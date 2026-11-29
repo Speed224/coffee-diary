@@ -6,25 +6,21 @@ analyzer:
     strict-inference: true
     strict-raw-types: true
   errors:
-    missing_required_param: error
-    missing_return: error
+    body_might_complete_normally_nullable: error
   exclude:
     - build/**
     - android/**
     - ios/**
     - "**/*.g.dart"
+    - lib/core/l10n/generated/**
 
 linter:
   rules:
     always_declare_return_types: true
-    avoid_print: true
     avoid_dynamic_calls: true
     directives_ordering: true
     prefer_const_constructors: true
     prefer_const_declarations: true
     prefer_final_locals: true
     prefer_single_quotes: true
-    require_trailing_commas: true
-    sort_child_properties_last: true
     unawaited_futures: true
-    use_super_parameters: true

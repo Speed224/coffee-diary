@@ -1,4 +1,4 @@
-package io.github.speed224.coffee_diary
+package io.github.speed224.coffeediary
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -54,15 +54,16 @@ memory file before working, and appends what it learned to its memory file after
 | **Rita** | Reviewer (Revisore) — quality gate | opus, high effort | [docs/agents/rita.md](docs/agents/rita.md) |
 | **Carlo** | Chronicler (Cronista) — changelog, roadmap, memory hygiene | haiku | [docs/agents/carlo.md](docs/agents/carlo.md) |
 
-**Model escalation:** Sergio starts on Sonnet. If Rita rejects his work for code quality
-twice on the same milestone, the coordinator switches Sergio to Opus and records it in
-`docs/agents/sergio.md`.
+**Model escalation:** Sergio starts on Sonnet. If Rita returns **CHANGES REQUIRED with a
+score ≤ 2** twice in the same milestone, the coordinator switches Sergio to Opus and records
+it in `docs/agents/sergio.md`.
 
 ## Workflow per feature
 
 1. **Arturo** writes/updates the spec section and any ADR.
 2. **Dario** provides or extends shared UI components and strings.
-3. **Sergio** implements on a `feat/<name>` branch.
+3. **Sergio** implements on a branch named as in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#git)
+   (`feat/…`, `fix/…`, `chore/…`, …).
 4. **Tommaso** adds tests; `flutter analyze` and `flutter test` must pass.
 5. **Rita** reviews against [docs/CONVENTIONS.md](docs/CONVENTIONS.md). Blocking.
 6. **Carlo** updates CHANGELOG, ROADMAP and memory files.

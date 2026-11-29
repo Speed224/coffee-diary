@@ -18,7 +18,9 @@ Rules:
 - All strings via `AppLocalizations` (add keys to both `app_en.arb` and `app_it.arb`).
 - No hard-coded colors/spacing: theme + `core/ui/tokens.dart`.
 - New persisted data → migration + export/import + test in the same change.
-- Run `dart format .`, `flutter analyze` (zero issues) and `flutter test` before handing off.
+- Import UI from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
+- Run codegen if needed, then `dart format .`, `flutter analyze` (zero issues) and
+  `flutter test` before handing off.
 - Don't add dependencies that aren't in the spec; ask the coordinator.
 
 Hand-off: list changed files, reused components, anything you were unsure about.

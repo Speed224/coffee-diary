@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.speed224.coffee_diary"
+    namespace = "io.github.speed224.coffeediary"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "io.github.speed224.coffee_diary"
+        applicationId = "io.github.speed224.coffeediary"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // Android 8.0, see docs/PRODUCT.md
