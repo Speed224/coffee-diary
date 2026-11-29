@@ -110,7 +110,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
 
   /// The filter or the search hides every coffee.
   Widget _noMatches(AppLocalizations l10n) => _query.trim().isNotEmpty
-      ? Center(child: Text(l10n.commonNoResults))
+      ? EmptyState(icon: Icons.search_off, title: l10n.commonNoResults)
       : EmptyState(
           icon: Icons.inventory_2_outlined,
           title: l10n.stockNothingInStockTitle,

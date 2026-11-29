@@ -125,8 +125,8 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     final discard = await showConfirmDialog(
       context: context,
       title: l10n.commonDiscardTitle,
-      message: '',
       confirmLabel: l10n.commonDiscard,
+      cancelLabel: l10n.commonKeepEditing,
     );
     if (discard && mounted) context.pop();
   }

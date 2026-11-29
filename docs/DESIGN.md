@@ -74,7 +74,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `picker_field.dart` (`PickerField`): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget).
-- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color).
+- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
   neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger.
 - Catalog (`lib/core/catalog/`): `catalog_labels.dart` holds the single `switch` kind to ARB getter
