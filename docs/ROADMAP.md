@@ -20,7 +20,7 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 Base (M1–M6) is built before the "nice to have" milestones.
 
 ## Open questions
-- Visual style: owner to choose 1 of 3 proposals.
+
 - iOS distribution channel.
 - Open-source license if the repo becomes public.
 - Release signing keys stored in 1Password (M11).
