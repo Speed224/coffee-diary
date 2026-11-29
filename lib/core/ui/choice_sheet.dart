@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shows a modal radio list and returns the tapped option (null if dismissed).
-Future<T?> showChoiceSheet<T>({
+/// Shows a modal radio list; returns `(value: picked)`, or null if dismissed.
+///
+/// The record wrapper lets callers tell a dismissal from picking a null option.
+Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
   required List<T> options,
@@ -10,12 +12,19 @@ Future<T?> showChoiceSheet<T>({
 }) {
   final items = [...options];
   if (!items.contains(selected)) {
-    items.add(selected);
+    var at = items.length;
     if (selected is Comparable) {
-      items.sort((a, b) => (a as Comparable).compareTo(b));
+      for (var i = 0; i < items.length; i++) {
+        final o = items[i];
+        if (o is Comparable && o.compareTo(selected) > 0) {
+          at = i;
+          break;
+        }
+      }
     }
+    items.insert(at, selected);
   }
-  return showModalBottomSheet<T>(
+  return showModalBottomSheet<({T value})>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(
@@ -32,7 +41,7 @@ Future<T?> showChoiceSheet<T>({
             ),
             RadioGroup<T>(
               groupValue: selected,
-              onChanged: (v) => Navigator.of(context).pop(v),
+              onChanged: (v) => Navigator.of(context).pop((value: v as T)),
               child: Column(
                 children: [
                   for (final o in items)

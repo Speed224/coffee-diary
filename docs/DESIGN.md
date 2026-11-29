@@ -6,7 +6,8 @@ Owner: **Dario**.
 
 Specialty layout (big timer numerals, primary action in the thumb zone), **neutral surfaces
 with accents**: colors of proposal C1 "Carta", shapes of proposal C3 "Crema".
-Material 3 with hand-tuned `ColorScheme` roles (not a generated seed scheme), bundled fonts.
+Material 3 with hand-tuned `ColorScheme` roles (roles not listed below are filled from
+`ColorScheme.fromSeed`). M1 uses the platform font; a bundled font may come later.
 
 ### Color roles
 

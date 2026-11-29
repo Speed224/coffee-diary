@@ -30,6 +30,9 @@ abstract final class Sizes {
   /// Smallest touch target.
   static const double minTouch = 48;
 
+  /// Illustrative icon in an empty state.
+  static const double emptyStateIcon = 48;
+
   /// Height of the timer button.
   static const double timerHeight = 72;
 

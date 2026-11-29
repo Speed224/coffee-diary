@@ -4,18 +4,18 @@ import 'choice_sheet.dart';
 
 /// The one settings row: a switch for `bool`, otherwise a tile opening a choice sheet.
 class SettingTile<T> extends StatelessWidget {
-  /// Creates a row; [options] is required unless [T] is `bool`.
+  /// Creates a row; [options] and [labelOf] are required unless [T] is `bool`.
   const SettingTile({
     required this.title,
     required this.value,
-    required this.labelOf,
     required this.onChanged,
+    this.labelOf,
     this.icon,
     this.options,
     super.key,
   }) : assert(
-         value is bool || options != null,
-         'options is required for non-bool values',
+         value is bool || (options != null && labelOf != null),
+         'options and labelOf are required for non-bool values',
        );
 
   /// Row title.
@@ -30,8 +30,8 @@ class SettingTile<T> extends StatelessWidget {
   /// Values offered by the choice sheet.
   final List<T>? options;
 
-  /// Display label of a value.
-  final String Function(T) labelOf;
+  /// Display label of a value (unused for `bool`).
+  final String Function(T)? labelOf;
 
   /// Called with the new value.
   final ValueChanged<T> onChanged;
@@ -51,16 +51,18 @@ class SettingTile<T> extends StatelessWidget {
     return ListTile(
       leading: leading,
       title: Text(title),
-      subtitle: Text(labelOf(value)),
+      subtitle: Text(labelOf!(value)),
       onTap: () async {
         final picked = await showChoiceSheet<T>(
           context: context,
           title: title,
           options: options!,
           selected: value,
-          labelOf: labelOf,
+          labelOf: labelOf!,
         );
-        if (picked != null && picked != value) onChanged(picked);
+        if (picked != null && picked.value != value) {
+          onChanged(picked.value);
+        }
       },
     );
   }

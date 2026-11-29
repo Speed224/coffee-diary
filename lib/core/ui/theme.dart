@@ -89,6 +89,8 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
             states.contains(WidgetState.selected) ? scheme.secondary : null,
       );
 
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -156,8 +158,7 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 12,
+        (states) => base.textTheme.labelMedium?.copyWith(
           color: states.contains(WidgetState.selected)
               ? scheme.primary
               : scheme.onSurfaceVariant,
@@ -167,7 +168,7 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? scheme.onPrimary
+            ? scheme.onSecondary
             : scheme.outline,
       ),
       trackColor: selectedSecondary(),

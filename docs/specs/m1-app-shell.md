@@ -92,7 +92,9 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
   (`Provider<AppSettings>` that throws `UnimplementedError`, overridden in `main`/tests, so the first
   frame has the right theme). `settingsProvider = NotifierProvider<SettingsController, AppSettings>`:
   `build()` reads the initial settings, and `Future<void> change(AppSettings Function(AppSettings) edit)`
-  saves, then sets `state` (M6 import reuses `change((_) => imported)`). `handednessProvider` is a
+  applies `edit` to the current state, sets `state` immediately, then saves (so overlapping changes
+  compose; review fix 2026-11-29). Locales not in `AppLocalizations.supportedLocales` are normalized
+  to `null` (system) in `build()` and `change()` (M6 import reuses `change((_) => imported)`). `handednessProvider` is a
   `select` on `settingsProvider`.
 - `lib/main.dart`: `ensureInitialized` → `AppDatabase.open()` → `await SettingsRepository(db).load()`
   → `runApp(ProviderScope(overrides: [appDatabaseProvider.overrideWithValue(db),

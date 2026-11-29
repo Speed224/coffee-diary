@@ -37,7 +37,7 @@ class EmptyState extends StatelessWidget {
             ExcludeSemantics(
               child: Icon(
                 icon,
-                size: Sizes.minTouch,
+                size: Sizes.emptyStateIcon,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),

@@ -12,3 +12,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `SettingTile<T>` dispatches on `value is bool`; the assert allows missing `options` only for bool.
 - `showChoiceSheet` inserts an off-preset `selected` and sorts only if it is `Comparable`.
 - ARB plural for "Off": ICU `=0{...}` works in both languages; Italian says "Disattivato".
+- 2026-11-29: showChoiceSheet returns record (value: v)? so null options are selectable; shared appLocalizationsDelegates lives in l10n.dart; derive text styles from a base ThemeData, never bare TextStyle.
