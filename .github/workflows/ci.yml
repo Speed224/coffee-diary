@@ -23,7 +23,8 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get --enforce-lockfile
-      # Codegen (drift, gen-l10n) is added here when introduced in M1/M2.
       - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter gen-l10n
+      - run: dart run build_runner build
       - run: flutter analyze
       - run: flutter test

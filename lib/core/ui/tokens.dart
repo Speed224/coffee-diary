@@ -1,0 +1,41 @@
+/// Spacing scale in dp.
+abstract final class Spacing {
+  /// 4 dp.
+  static const double xs = 4;
+
+  /// 8 dp.
+  static const double s = 8;
+
+  /// 16 dp.
+  static const double m = 16;
+
+  /// 24 dp.
+  static const double l = 24;
+
+  /// 32 dp.
+  static const double xl = 32;
+}
+
+/// Corner radii in dp. Buttons, chips and the FAB are stadium shaped.
+abstract final class Radii {
+  /// Text fields.
+  static const double field = 12;
+
+  /// Cards and sheets.
+  static const double card = 16;
+}
+
+/// Minimum interactive sizes in dp.
+abstract final class Sizes {
+  /// Smallest touch target.
+  static const double minTouch = 48;
+
+  /// Illustrative icon in an empty state.
+  static const double emptyStateIcon = 48;
+
+  /// Height of the timer button.
+  static const double timerHeight = 72;
+
+  /// Minimum width of the timer button.
+  static const double timerMinWidth = 160;
+}
