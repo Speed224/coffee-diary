@@ -6,14 +6,31 @@ import 'tokens.dart';
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   /// Creates the extra color set.
-  const AppColors({required this.tertiaryOutline});
+  const AppColors({
+    required this.tertiaryOutline,
+    required this.warning,
+    required this.warningOutline,
+  });
 
   /// Border of green (tertiary) chips.
   final Color tertiaryOutline;
 
+  /// Amber for "needs attention" (low stock); red stays for errors and actions.
+  final Color warning;
+
+  /// Border of amber (warning) chips.
+  final Color warningOutline;
+
   @override
-  AppColors copyWith({Color? tertiaryOutline}) =>
-      AppColors(tertiaryOutline: tertiaryOutline ?? this.tertiaryOutline);
+  AppColors copyWith({
+    Color? tertiaryOutline,
+    Color? warning,
+    Color? warningOutline,
+  }) => AppColors(
+    tertiaryOutline: tertiaryOutline ?? this.tertiaryOutline,
+    warning: warning ?? this.warning,
+    warningOutline: warningOutline ?? this.warningOutline,
+  );
 
   @override
   AppColors lerp(AppColors? other, double t) => other == null
@@ -24,6 +41,8 @@ class AppColors extends ThemeExtension<AppColors> {
             other.tertiaryOutline,
             t,
           )!,
+          warning: Color.lerp(warning, other.warning, t)!,
+          warningOutline: Color.lerp(warningOutline, other.warningOutline, t)!,
         );
 }
 
@@ -40,8 +59,16 @@ abstract final class AppTheme {
       Theme.of(context).extension<AppColors>()!;
 }
 
-const _lightColors = AppColors(tertiaryOutline: Color(0xFF9DB58E));
-const _darkColors = AppColors(tertiaryOutline: Color(0xFF5D7A50));
+const _lightColors = AppColors(
+  tertiaryOutline: Color(0xFF9DB58E),
+  warning: Color(0xFF8A5A00),
+  warningOutline: Color(0xFFD1A45A),
+);
+const _darkColors = AppColors(
+  tertiaryOutline: Color(0xFF5D7A50),
+  warning: Color(0xFFE5B867),
+  warningOutline: Color(0xFF8A6A2E),
+);
 
 final ColorScheme _lightScheme =
     ColorScheme.fromSeed(seedColor: const Color(0xFFA8323A)).copyWith(
@@ -174,6 +201,33 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
       trackColor: selectedSecondary(),
     ),
     radioTheme: RadioThemeData(fillColor: selectedSecondary()),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: selectedSecondary(),
+      checkColor: WidgetStatePropertyAll(scheme.onSecondary),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: const WidgetStatePropertyAll(stadium),
+        minimumSize: const WidgetStatePropertyAll(minSize),
+        side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+        foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.secondary.withValues(alpha: 0.16)
+              : Colors.transparent,
+        ),
+      ),
+    ),
+    searchBarTheme: SearchBarThemeData(
+      elevation: const WidgetStatePropertyAll(0),
+      backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      shape: const WidgetStatePropertyAll(stadium),
+      side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+      hintStyle: WidgetStatePropertyAll(
+        base.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+      ),
+    ),
     listTileTheme: ListTileThemeData(
       minVerticalPadding: Spacing.s,
       iconColor: scheme.secondary,

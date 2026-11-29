@@ -13,3 +13,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `showChoiceSheet` inserts an off-preset `selected` and sorts only if it is `Comparable`.
 - ARB plural for "Off": ICU `=0{...}` works in both languages; Italian says "Disattivato".
 - 2026-11-29: showChoiceSheet returns record (value: v)? so null options are selectable; shared appLocalizationsDelegates lives in l10n.dart; derive text styles from a base ThemeData, never bare TextStyle.
+- 2026-11-30 (M2 D1): one private `_ChoiceSheet` serves single and multi; results travel as private `_Single`/`_Many` so dismiss stays null.
+- gen-l10n select messages need `other{}` and a `key` String placeholder; write ICU apostrophes as ’ in ARB text with select/placeholders.
+- `catalogLabel` falls back to the raw key when the select yields ''; the only kind->ARB `switch` is in `catalog_labels.dart`.
+- Added `AppColors.warning/warningOutline` (amber) for low stock; red stays reserved. Dark SegmentedButton/SearchBar themed from scheme roles, not visually verified on device.
+- Added `commonDone`, `validationMin`, `validationMax` beyond the spec list (min-only price, Done button).
