@@ -17,3 +17,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29 (Rita, M1 review 3/5): never work around a shared-kit defect locally (I used a `''` sentinel and dummy `labelOf`); escalate to the coordinator/Dario so it is fixed once.
 - 2026-11-29 (Rita): in a Notifier, set `state = next` before awaiting the save (lost update); never drop a save Future silently (catch, show localized SnackBar).
 - 2026-11-29 (Rita): normalize external data (stored locale) against `supportedLocales` in one place; use shared `appLocalizationsDelegates`; cache `AppTheme.light()/dark()` as static finals.
+- 2026-11-30 (M2 S1): `make-migrations` needs the DB to compile first: temporarily drop `stepByStep`/steps import, run it, then restore `onUpgrade`. It never overwrites an existing `migration_test.dart`, so a header edit there survives the CI check.
+- 2026-11-30 (M2 S1): `prefer_initializing_formals` fires for private field + same-named named param; make the field public with a doc comment rather than `ignore`.
+- 2026-11-30 (M2 S1): shared helpers (`blankToNull`) go in `core/utils` at once when a second repository needs them; drift's generated `Lot.fromJson/toJson(serializer: exportSerializer)` round-trips ISO UTC dates.

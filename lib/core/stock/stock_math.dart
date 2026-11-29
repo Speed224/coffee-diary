@@ -1,0 +1,55 @@
+import '../db/app_database.dart';
+
+/// How much of a bag is left, relative to its low-stock threshold.
+enum StockStatus {
+  /// Enough left.
+  ok,
+
+  /// Below the low-stock threshold.
+  low,
+
+  /// Exactly zero left.
+  finished,
+
+  /// More used than the bag weight.
+  overdrawn,
+}
+
+/// Rounds [grams] to 0.1 g (hides floating-point sums).
+double roundGrams(double grams) => (grams * 10).roundToDouble() / 10;
+
+/// Status of a bag: below 0 overdrawn, 0 finished, below [threshold] low.
+///
+/// "Below" is strict; a threshold of 0 means never low.
+StockStatus stockStatusOf(double remaining, int threshold) {
+  if (remaining < 0) return StockStatus.overdrawn;
+  if (remaining == 0) return StockStatus.finished;
+  if (remaining < threshold) return StockStatus.low;
+  return StockStatus.ok;
+}
+
+/// Whether a change took a bag from some grams left to none (or less).
+bool crossedDepletion(double before, double after) => before > 0 && after <= 0;
+
+/// A bag with the grams used by its brews.
+class LotStock {
+  /// Creates a bag-with-usage value.
+  const LotStock({required this.lot, required this.usedGrams});
+
+  /// The bag.
+  final Lot lot;
+
+  /// Sum of the doses of the brews that used this bag.
+  final double usedGrams;
+
+  /// Grams left, rounded to 0.1 g; negative when overdrawn.
+  double get remainingGrams => roundGrams(lot.weightGrams - usedGrams);
+
+  /// The effective low-stock threshold, given the settings default.
+  int thresholdWith(int defaultGrams) =>
+      lot.lowStockThresholdGrams ?? defaultGrams;
+
+  /// The status using [defaultGrams] when the lot has no own threshold.
+  StockStatus statusWith(int defaultGrams) =>
+      stockStatusOf(remainingGrams, thresholdWith(defaultGrams));
+}

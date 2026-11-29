@@ -14,6 +14,7 @@ void main() {
     expect(defaults.timerHaptics, isTrue);
     expect(defaults.timerSound, isTrue);
     expect(defaults.timerKeepAwake, isTrue);
+    expect(defaults.autoArchiveFinishedLots, isFalse);
   });
 
   test('toJson -> fromJson round-trip', () {
@@ -26,6 +27,7 @@ void main() {
       timerHaptics: false,
       timerSound: false,
       timerKeepAwake: false,
+      autoArchiveFinishedLots: true,
     );
     expect(AppSettings.fromJson(s.toJson()), s);
     expect(AppSettings.fromJson(s.toJson()).hashCode, s.hashCode);
@@ -37,7 +39,7 @@ void main() {
     expect(j['themeMode'], 'system');
     expect(j['locale'], 'it');
     expect(j['handedness'], 'right');
-    expect(j.keys, hasLength(8));
+    expect(j.keys, hasLength(9));
   });
 
   test('missing and unknown keys give defaults', () {
@@ -55,6 +57,7 @@ void main() {
       'timerHaptics': 'yes',
       'timerSound': 0,
       'timerKeepAwake': null,
+      'autoArchiveFinishedLots': 'yes',
     });
     expect(s, defaults);
   });
