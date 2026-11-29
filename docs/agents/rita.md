@@ -17,3 +17,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29 (M1): A Notifier that awaits a save before `state = next` loses updates when two changes overlap. Check every async `change()` for read-modify-write races.
 - 2026-11-29 (M1): Test helpers that rebuild their own MaterialApp copy the app's delegates/themes. Share one const (e.g. delegates list) between app and tests. Mutation-test the app wiring (swap the delegates) to confirm the tests actually cover it.
 - 2026-11-29 (M1): Reproduce CI in a clean `git clone` (no local generated files) inside the scratchpad, then run format → gen-l10n → build_runner → analyze → test. Use throwaway probe tests there, never in the repo.
+- 2026-11-29 (M1 re-review): Error handlers in UI tend to use `on Object` (which also swallows programming `Error`s), and tests then throw `StateError` to match. Ask for `on Exception` plus a test that throws an `Exception`.

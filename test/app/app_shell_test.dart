@@ -14,8 +14,7 @@ class _FailingRepository extends SettingsRepository {
   _FailingRepository(super.db);
 
   @override
-  Future<void> save(AppSettings settings) async =>
-      throw StateError('disk full');
+  Future<void> save(AppSettings settings) async => throw Exception('disk full');
 }
 
 const _it = AppSettings(locale: Locale('it'));
@@ -229,6 +228,7 @@ void main() {
         find.text("Couldn't save the setting. Try again."),
         findsOneWidget,
       );
+      expect(find.text('Left'), findsOneWidget);
     });
 
     testWidgets('app title is localized', (tester) async {

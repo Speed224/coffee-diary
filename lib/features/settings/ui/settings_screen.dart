@@ -19,7 +19,7 @@ class SettingsScreen extends ConsumerWidget {
     Future<void> change(AppSettings Function(AppSettings) edit) async {
       try {
         await ref.read(settingsProvider.notifier).change(edit);
-      } on Object {
+      } on Exception {
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.settingsSaveError)));
