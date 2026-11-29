@@ -7,3 +7,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29: Project bootstrapped. Read AGENTS.md and the docs you own before each task.
 
 ## Learnings
+- 2026-11-29: `test/helpers/pump_app.dart` (`pumpApp`, `testApp`, `testOverrides`) and `test_db.dart` (`createTestDb`) are the shared helpers; reuse them for shell tests.
+- 2026-11-29: Riverpod 3 `Override` type must be imported from `package:flutter_riverpod/misc.dart`.
+- 2026-11-29: FAB/aligned x positions compare with `closeTo` (float error, e.g. 15.999999).
+- 2026-11-29: Use the delegates `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]` in test apps; `cancelButtonLabel` is 'Annulla' under `it`.
+- 2026-11-29: macOS BSD sed has no `\n` in replacements; use python or Edit for multi-line edits.

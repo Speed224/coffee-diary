@@ -1,0 +1,81 @@
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/db/database_provider.dart';
+import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/ui/theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_db.dart';
+
+/// Provider overrides every test needs: in-memory [db] and initial [settings].
+List<Override> testOverrides(AppDatabase db, AppSettings settings) => [
+  appDatabaseProvider.overrideWithValue(db),
+  initialSettingsProvider.overrideWithValue(settings),
+];
+
+/// Wraps [child] with theme, localizations and a [ProviderScope].
+///
+/// Locale and theme mode come from [settings]. Reusable by shell tests, which
+/// can pass `CoffeeDiaryApp` via their own scope using [testOverrides].
+Widget testApp(
+  Widget child, {
+  required AppSettings settings,
+  required AppDatabase db,
+  TextDirection? textDirection,
+}) {
+  return ProviderScope(
+    overrides: testOverrides(db, settings),
+    child: Consumer(
+      builder: (context, ref, _) {
+        final s = ref.watch(settingsProvider);
+        return MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: s.themeMode,
+          locale: s.locale,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: textDirection == null
+              ? null
+              : (context, w) =>
+                    Directionality(textDirection: textDirection, child: w!),
+          home: child,
+        );
+      },
+    ),
+  );
+}
+
+/// Pumps [child] in a fully configured app and returns the in-memory DB.
+Future<AppDatabase> pumpApp(
+  WidgetTester tester,
+  Widget child, {
+  AppSettings settings = const AppSettings(),
+  Locale? locale,
+  Handedness? handedness,
+  AppDatabase? db,
+  TextDirection? textDirection,
+}) async {
+  final database = db ?? createTestDb();
+  final effective = settings.copyWith(
+    locale: locale ?? settings.locale,
+    handedness: handedness ?? settings.handedness,
+  );
+  await tester.pumpWidget(
+    testApp(
+      child,
+      settings: effective,
+      db: database,
+      textDirection: textDirection,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return database;
+}
