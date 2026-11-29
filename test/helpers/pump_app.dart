@@ -1,3 +1,4 @@
+import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
@@ -74,6 +75,25 @@ Future<AppDatabase> pumpApp(
       settings: effective,
       db: database,
       textDirection: textDirection,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return database;
+}
+
+/// Pumps the real [CoffeeDiaryApp] (router, shell, tabs) on an in-memory DB.
+///
+/// Returns the DB so tests can reload persisted settings from it.
+Future<AppDatabase> pumpCoffeeDiary(
+  WidgetTester tester, {
+  AppSettings settings = const AppSettings(),
+  AppDatabase? db,
+}) async {
+  final database = db ?? createTestDb();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: testOverrides(database, settings),
+      child: const CoffeeDiaryApp(),
     ),
   );
   await tester.pumpAndSettle();

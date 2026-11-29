@@ -12,3 +12,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29: FAB/aligned x positions compare with `closeTo` (float error, e.g. 15.999999).
 - 2026-11-29: Use the delegates `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]` in test apps; `cancelButtonLabel` is 'Annulla' under `it`.
 - 2026-11-29: macOS BSD sed has no `\n` in replacements; use python or Edit for multi-line edits.
+- 2026-11-29: `pumpCoffeeDiary(tester, settings:, db:)` in `test/helpers/pump_app.dart` pumps the real `CoffeeDiaryApp`; persistence checks reload via `SettingsRepository(db).load()` on the returned DB.
+- 2026-11-29: Pick a choice-sheet option with `find.widgetWithText(RadioListTile<T>, label)` to avoid clashing with tile subtitles ("System" appears in several tiles).
+- 2026-11-29: Only one `createTestDb()` per test (loops pumping several apps trigger drift's multiple-database warning); use one test per variant.
