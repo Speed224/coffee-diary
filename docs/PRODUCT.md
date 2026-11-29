@@ -1,0 +1,89 @@
+# Product spec
+
+Decisions agreed with the product owner on 2026-11-29. Changes to this file need owner approval.
+
+## Goal
+
+Store and rate coffees and the brews made with different methods; keep a virtual
+stock of coffee bags that decreases as brews are logged.
+
+## Platforms and distribution
+
+- Android 8.0+ (API 26) and iOS 15+.
+- Distribution: Google Play and/or APK on GitHub Releases. iOS distribution TBD.
+
+## Non-functional requirements
+
+| # | Requirement |
+|---|---|
+| N1 | All data exportable in a structured format, and re-importable. |
+| N2 | Works fully offline. Online features are optional. |
+| N3 | Lightweight install size and memory footprint. |
+| N4 | Versioned on git (private GitHub repo). |
+| N5 | Theme: light / dark / system. |
+| N6 | Languages: English (default), Italian. Extensible. |
+| N7 | Code reuse: no parameter-only copies of code. |
+| N8 | Metric units only (g, ml, °C). |
+
+## Features
+
+### F1 — Settings
+- Theme mode (light / dark / system), language, handedness (left / center / right).
+- Handedness applies to **all** primary action buttons (FAB, timer, save, add).
+- Low-stock threshold (default value, overridable per lot).
+- "How was the coffee?" reminder delay in minutes (configurable, can be disabled).
+- Timer: haptics on/off, sound on/off, keep screen awake on/off.
+
+### F2 — Coffees and stock (magazzino)
+- **Coffee** = product record: roaster, name, origin country/region, variety, process,
+  roast level, flavor notes, photo, notes.
+- **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, price, notes.
+- Remaining grams = lot weight − sum of doses of brews using the lot.
+- Using more than remaining: **warn, allow negative** (not an inventory system).
+- Low-stock alert below a configurable threshold.
+- Finished lots are **archived** (hidden from pickers, kept in history).
+
+### F3 — Equipment
+- Brew methods. Built-in: V60, Chemex, Espresso, AeroPress, French Press, Moka,
+  Siphon, Hoop, Cold Brew. Users can add custom methods (name, icon, has bloom, fields shown).
+- Grinders: user-configurable list (name, notes).
+- Recipes: saved templates per method (dose, water, temperature, grinder, grind setting).
+
+### F4 — Brew logging and timer
+- Choose method, lot (optional), optionally a recipe to prefill.
+- Fields per method come from the method configuration: dose, water / yield, ratio (computed),
+  grinder + setting, water temperature, notes.
+- Timer with one big button: tap 1 start → tap 2 end of bloom (methods with bloom) →
+  further taps mark pours → long-press / final control stops. Marks are editable afterwards.
+- Haptics, sound and keep-awake per settings.
+- After N minutes (configurable) a local notification asks "How was the coffee?" and opens the rating.
+
+### F5 — Rating
+- Overall score 1–10.
+- Per-attribute scores 1–10: aroma, acidity, body, sweetness, aftertaste.
+- Flavor tags from the SCA flavor wheel (+ custom tags). Free notes.
+
+### F6 — Export / import / backup
+- Export: ZIP containing `data.json` (versioned schema) + `photos/`. CSV export of brews.
+- Import: restore from the ZIP (replace or merge — see ARCHITECTURE).
+- Optional backup to a user-chosen cloud folder (iCloud Drive / Google Drive) through the
+  system file picker. No account, no SDK, no API keys.
+
+### F7 — Photo recognition (OCR)
+- On-device text recognition from a bag photo **prefills** the coffee form; the user corrects it.
+- The photo is saved as the coffee's photo the first time; the user can change it anytime.
+
+### F8 — Statistics (after the base)
+- Consumption over time, average scores per coffee / method / origin.
+
+### F9 — Share card
+- Shareable image card for a brew/coffee, inspired by the idea of
+  [ridemountainpig/coffee-diary](https://github.com/ridemountainpig/coffee-diary).
+  That repo has **no license** → we write our own design and code from scratch; nothing is copied.
+
+### F10 — Coffee origins map
+- World map highlighting origin countries of coffees drunk. Fully offline using a bundled
+  public-domain Natural Earth low-resolution country dataset. See ADR-0004.
+
+## Out of scope (for now)
+- Accounts, multi-user, server sync. Imperial units.

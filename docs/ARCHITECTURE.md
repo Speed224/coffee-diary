@@ -1,0 +1,111 @@
+# Architecture
+
+Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
+
+## Stack
+
+| Concern | Choice | Notes |
+|---|---|---|
+| Framework | Flutter (stable channel) | ADR-0001 |
+| Language | Dart, sound null safety | |
+| State management | Riverpod | Compile-safe DI + state, testable |
+| Navigation | go_router | Declarative, deep-link ready (notification → rating) |
+| Persistence | drift (SQLite) | ADR-0002. Also stores settings (one storage, one export path) |
+| l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
+| IDs | UUID v4 strings | Merge-safe import/export |
+
+Planned, each introduced with its milestone and justified in the PR:
+`image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7), `archive` (ZIP export),
+`share_plus` (share card/export), `file_selector` (import, cloud folder backup),
+`flutter_local_notifications` (rating reminder), `wakelock_plus` (timer keep-awake).
+CSV is written by our own small encoder (no dependency).
+
+## Source layout (feature-first)
+
+```
+lib/
+  main.dart
+  app/                  # App widget, router, theme wiring
+  core/
+    db/                 # drift database, tables, migrations
+    export/             # export/import (JSON + ZIP + CSV)
+    l10n/               # ARB files + generated code
+    settings/           # settings repository + providers
+    ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout
+    utils/
+  features/
+    stock/              # coffees, lots          (F2)
+    equipment/          # methods, grinders, recipes (F3)
+    brew/               # brew form, timer       (F4)
+    rating/             # rating + reminder      (F5)
+    scan/               # OCR                    (F7)
+    stats/              # statistics + map       (F8, F10)
+    share/              # share card             (F9)
+```
+
+Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets, providers).
+No feature imports another feature's `ui/`; cross-feature reuse goes through `core/`.
+
+## Data model
+
+All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC).
+
+| Table | Key fields |
+|---|---|
+| `coffees` | roaster, name, originCountry (ISO 3166-1 alpha-2), region, farm, varieties, process, roastLevel, notes, photoPath |
+| `lots` | coffeeId → coffees, weightGrams, roastDate, purchaseDate, price, lowStockThresholdGrams (nullable = use default), archived, notes |
+| `grinders` | name, notes, archived |
+| `brew_methods` | builtInKey (nullable), name, icon, hasBloom, fields (set of `BrewField`), sortOrder, archived |
+| `recipes` | methodId, name, doseGrams, waterGrams, yieldGrams, waterTempC, grinderId, grindSetting, notes |
+| `brews` | methodId, lotId (nullable), recipeId (nullable), doseGrams, waterGrams, yieldGrams, grinderId, grindSetting, waterTempC, brewedAt, totalTimeMs, bloomEndMs, notes, photoPath |
+| `brew_marks` | brewId, atMs, kind (`bloomEnd` \| `pour`) |
+| `ratings` | brewId (1:1), overall, aroma, acidity, body, sweetness, aftertaste (1–10, nullable except overall), notes |
+| `flavor_tags` | label, category, builtIn |
+| `brew_flavor_tags` | brewId, tagId |
+| `coffee_flavor_tags` | coffeeId, tagId (roaster's declared notes) |
+| `settings` | key, value (JSON) |
+
+### Rules
+- **Remaining grams are derived**, never stored: `lot.weightGrams − Σ brews.doseGrams where lotId = lot.id`.
+  Negative is allowed; the UI warns.
+- **Method behaviour is data.** `BrewField` enum (`dose, water, yield, temperature, grinder,
+  grindSetting, bloom, pours`) drives which fields the brew form and timer show. Built-in methods
+  are seeded rows with a `builtInKey`; their display name comes from l10n via that key.
+  There are **no** `if (method == espresso)` branches in UI code.
+- Ratio is computed (`water / dose`, or `yield / dose` for espresso-like methods) — not stored.
+
+## Export format
+
+ZIP file `coffee-diary-YYYYMMDD-HHmm.zip`:
+
+```
+data.json
+photos/<uuid>.jpg
+```
+
+`data.json`:
+
+```json
+{
+  "format": "coffee-diary",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-29T20:00:00Z",
+  "appVersion": "0.1.0",
+  "settings": {},
+  "coffees": [], "lots": [], "grinders": [], "brewMethods": [], "recipes": [],
+  "brews": [], "brewMarks": [], "ratings": [], "flavorTags": [],
+  "brewFlavorTags": [], "coffeeFlavorTags": []
+}
+```
+
+- Field names: camelCase, same as the drift columns. Dates ISO-8601 UTC. Durations in ms.
+- `photoPath` in export is relative (`photos/<uuid>.jpg`).
+- `schemaVersion` bumps on every DB migration that changes exported data; the importer migrates
+  older versions forward.
+- Import modes: **replace** (wipe + load) and **merge** (upsert by id, newer `updatedAt` wins).
+- CSV export: one flat `brews.csv` (brew + coffee + lot + rating columns) for spreadsheets.
+- A round-trip test (export → import → export, identical JSON) is mandatory.
+
+## Offline policy
+Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
+(fonts are bundled). The map uses bundled geodata (ADR-0004).

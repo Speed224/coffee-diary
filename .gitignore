@@ -1,0 +1,48 @@
+# Secrets — never commit (store them in 1Password)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+key.properties
+**/android/key.properties
+
+# OS / editors
+.DS_Store
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+*.log
+
+# Android
+**/android/.gradle
+**/android/captures/
+**/android/local.properties
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+
+# iOS
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/ephemeral
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/ios/xcuserdata/
+**/ios/**/DerivedData/
