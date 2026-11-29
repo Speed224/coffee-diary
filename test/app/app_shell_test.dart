@@ -50,7 +50,7 @@ void main() {
       expect(find.text('No brews yet'), findsOneWidget);
 
       await _tapNav(tester, 'Stock');
-      expect(find.text('No bags in stock'), findsOneWidget);
+      expect(find.text('No coffees yet'), findsOneWidget);
 
       await _tapNav(tester, 'Settings');
       expect(find.text('Theme'), findsOneWidget);
@@ -71,19 +71,21 @@ void main() {
     });
   });
 
-  group('new brew FAB', () {
-    testWidgets('is visible on Diary and Stock, hidden on Settings', (
-      tester,
-    ) async {
-      await pumpCoffeeDiary(tester);
-      expect(find.text('New brew'), findsOneWidget);
-      await _tapNav(tester, 'Stock');
-      expect(find.text('New brew'), findsOneWidget);
-      await _tapNav(tester, 'Settings');
-      expect(find.byType(FloatingActionButton), findsNothing);
-      await _tapNav(tester, 'Diary');
-      expect(find.text('New brew'), findsOneWidget);
-    });
+  group('primary action FAB', () {
+    testWidgets(
+      'is New brew on Diary, Add coffee on Stock, hidden on Settings',
+      (tester) async {
+        await pumpCoffeeDiary(tester);
+        expect(find.text('New brew'), findsOneWidget);
+        await _tapNav(tester, 'Stock');
+        expect(find.text('Add coffee'), findsOneWidget);
+        expect(find.text('New brew'), findsNothing);
+        await _tapNav(tester, 'Settings');
+        expect(find.byType(FloatingActionButton), findsNothing);
+        await _tapNav(tester, 'Diary');
+        expect(find.text('New brew'), findsOneWidget);
+      },
+    );
 
     for (final h in Handedness.values) {
       testWidgets('follows handedness ${h.name}', (tester) async {
@@ -247,9 +249,9 @@ void main() {
       expect(find.text('No brews yet'), findsOneWidget);
       expect(find.text('Your first cup will show up here.'), findsOneWidget);
       await _tapNav(tester, 'Stock');
-      expect(find.text('No bags in stock'), findsOneWidget);
+      expect(find.text('No coffees yet'), findsOneWidget);
       expect(
-        find.text('Add a bag of beans to keep track of what is left.'),
+        find.text('Add a coffee and its first bag to see what is left.'),
         findsOneWidget,
       );
     });
@@ -259,8 +261,8 @@ void main() {
       expect(find.text('Ancora nessuna estrazione'), findsOneWidget);
       expect(find.text('La tua prima tazza comparirà qui.'), findsOneWidget);
       await _tapNav(tester, 'Scorte');
-      expect(find.text('Nessun sacchetto in scorta'), findsOneWidget);
-      expect(find.textContaining('Aggiungi un sacchetto'), findsOneWidget);
+      expect(find.text('Ancora nessun caffè'), findsOneWidget);
+      expect(find.textContaining('Aggiungi un caffè'), findsWidgets);
     });
   });
 

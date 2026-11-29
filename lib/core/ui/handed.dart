@@ -59,6 +59,8 @@ class HandedActionArea extends ConsumerWidget {
     child: Padding(
       padding: const EdgeInsets.all(Spacing.m),
       child: Align(
+        // Wrap the child's height, or this fills a bottomNavigationBar slot.
+        heightFactor: 1,
         alignment: ref.watch(handednessProvider).alignment,
         child: child,
       ),
