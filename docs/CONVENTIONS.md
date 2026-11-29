@@ -22,8 +22,12 @@ Owner: **Rita**. This is the checklist used in every review.
   spacing tokens in `core/ui/tokens.dart`.
 - Files ≲ 300 lines; widgets ≲ 100 lines in `build`. Split when larger.
 - Public APIs of `core/` have a one-line doc comment.
-- Generated files (`*.g.dart`, l10n output) are committed only if the tooling requires it
-  (decided at scaffold time and noted here).
+- **UI imports:** use `package:material_ui/material_ui.dart` (Flutter 3.50+ decoupled Material).
+  Never import `package:flutter/material.dart`.
+- **Generated code is not committed.** `*.g.dart` (drift) and `lib/core/l10n/generated/`
+  (gen-l10n) are git-ignored and excluded from analysis; regenerate with
+  `dart run build_runner build -d` and `flutter gen-l10n`. CI runs codegen before analyze.
+- **Riverpod without codegen** (plain `Provider`/`Notifier` declarations): one less build step.
 
 ## Data
 
