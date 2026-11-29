@@ -116,6 +116,10 @@
   "@settingsTimerKeepAwake": {
     "description": "Setting title."
   },
+  "settingsSaveError": "Couldn't save the setting. Try again.",
+  "@settingsSaveError": {
+    "description": "Snackbar shown when saving a setting fails."
+  },
   "unitGrams": "{grams} g",
   "@unitGrams": {
     "description": "A weight in grams.",

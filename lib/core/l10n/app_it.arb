@@ -29,6 +29,7 @@
   "settingsTimerHaptics": "Vibrazione del timer",
   "settingsTimerSound": "Suono del timer",
   "settingsTimerKeepAwake": "Schermo sempre acceso durante l'estrazione",
+  "settingsSaveError": "Impossibile salvare l'impostazione. Riprova.",
   "unitGrams": "{grams} g",
   "durationMinutesOrOff": "{minutes, plural, =0{Disattivato} =1{1 minuto} other{{minutes} minuti}}"
 }

@@ -7,10 +7,6 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 
-// The language option type is a language code; '' means "follow the system".
-// (A nullable option would be indistinguishable from a dismissed sheet.)
-const String _systemLanguage = '';
-
 /// All user settings, one [SettingTile] per setting.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -19,8 +15,16 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final s = ref.watch(settingsProvider);
-    void change(AppSettings Function(AppSettings) edit) =>
-        ref.read(settingsProvider.notifier).change(edit);
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> change(AppSettings Function(AppSettings) edit) async {
+      try {
+        await ref.read(settingsProvider.notifier).change(edit);
+      } on Object {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.settingsSaveError)));
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navSettings)),
@@ -39,22 +43,15 @@ class SettingsScreen extends ConsumerWidget {
             },
             onChanged: (v) => change((x) => x.copyWith(themeMode: v)),
           ),
-          SettingTile<String>(
+          SettingTile<Locale?>(
             title: l10n.settingsLanguage,
             icon: Icons.language,
-            value: s.locale?.languageCode ?? _systemLanguage,
-            options: [
-              _systemLanguage,
-              for (final l in AppLocalizations.supportedLocales) l.languageCode,
-            ],
-            labelOf: (code) => code == _systemLanguage
+            value: s.locale,
+            options: [null, ...AppLocalizations.supportedLocales],
+            labelOf: (locale) => locale == null
                 ? l10n.settingsLanguageSystem
-                : lookupAppLocalizations(Locale(code)).languageNativeName,
-            onChanged: (code) => change(
-              (x) => x.copyWith(
-                locale: code == _systemLanguage ? null : Locale(code),
-              ),
-            ),
+                : _nativeName(locale),
+            onChanged: (locale) => change((x) => x.copyWith(locale: locale)),
           ),
           SettingTile<Handedness>(
             title: l10n.settingsHandedness,
@@ -92,25 +89,30 @@ class SettingsScreen extends ConsumerWidget {
             title: l10n.settingsTimerHaptics,
             icon: Icons.vibration,
             value: s.timerHaptics,
-            labelOf: (_) => '',
             onChanged: (v) => change((x) => x.copyWith(timerHaptics: v)),
           ),
           SettingTile<bool>(
             title: l10n.settingsTimerSound,
             icon: Icons.volume_up_outlined,
             value: s.timerSound,
-            labelOf: (_) => '',
             onChanged: (v) => change((x) => x.copyWith(timerSound: v)),
           ),
           SettingTile<bool>(
             title: l10n.settingsTimerKeepAwake,
             icon: Icons.screen_lock_portrait_outlined,
             value: s.timerKeepAwake,
-            labelOf: (_) => '',
             onChanged: (v) => change((x) => x.copyWith(timerKeepAwake: v)),
           ),
         ],
       ),
     );
+  }
+}
+
+String _nativeName(Locale locale) {
+  try {
+    return lookupAppLocalizations(locale).languageNativeName;
+  } on Object {
+    return locale.toLanguageTag();
   }
 }

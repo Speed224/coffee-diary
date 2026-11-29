@@ -10,20 +10,20 @@ import 'router.dart';
 class CoffeeDiaryApp extends ConsumerWidget {
   const CoffeeDiaryApp({super.key});
 
+  static final ThemeData _light = AppTheme.light();
+  static final ThemeData _dark = AppTheme.dark();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
     final locale = ref.watch(settingsProvider.select((s) => s.locale));
     return MaterialApp.router(
       routerConfig: ref.watch(routerProvider),
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: _light,
+      darkTheme: _dark,
       themeMode: themeMode,
       locale: locale,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateTitle: (context) => context.l10n.appTitle,
     );
