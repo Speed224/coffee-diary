@@ -1,0 +1,67 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../settings/app_settings.dart';
+import '../settings/settings_providers.dart';
+import 'tokens.dart';
+
+/// Physical placement of primary actions for each [Handedness].
+extension HandedLayout on Handedness {
+  /// Physical alignment (a hand does not mirror in RTL).
+  Alignment get alignment => switch (this) {
+    Handedness.left => Alignment.centerLeft,
+    Handedness.center => Alignment.center,
+    Handedness.right => Alignment.centerRight,
+  };
+
+  /// FAB location matching this handedness.
+  FloatingActionButtonLocation get fabLocation =>
+      HandedFabLocation(alignment.x);
+}
+
+/// Float position along the bottom edge, between physical left and right.
+class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
+  /// [x] is -1 (left) to 1 (right).
+  const HandedFabLocation(this.x);
+
+  /// Horizontal position in [-1, 1].
+  final double x;
+
+  @override
+  double getOffsetX(ScaffoldPrelayoutGeometry geometry, double adjustment) {
+    final fab = geometry.floatingActionButtonSize.width;
+    final left = Spacing.m + geometry.minInsets.left;
+    final right =
+        geometry.scaffoldSize.width -
+        fab -
+        Spacing.m -
+        geometry.minInsets.right;
+    return left + (right - left) * (x + 1) / 2;
+  }
+
+  @override
+  bool operator ==(Object other) => other is HandedFabLocation && other.x == x;
+
+  @override
+  int get hashCode => x.hashCode;
+}
+
+/// Places an in-page primary action (save, add, timer) in the thumb zone.
+class HandedActionArea extends ConsumerWidget {
+  /// Wraps [child] aligned to the user's handedness.
+  const HandedActionArea({required this.child, super.key});
+
+  /// The primary action.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.all(Spacing.m),
+      child: Align(
+        alignment: ref.watch(handednessProvider).alignment,
+        child: child,
+      ),
+    ),
+  );
+}

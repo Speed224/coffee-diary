@@ -54,3 +54,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
 - Built-in methods and SCA flavor tags are localized through their stable keys.
+
+## Component kit (`lib/core/ui/`)
+- `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
+  hex values live only there; `AppColors` extension holds `tertiaryOutline`).
+- `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
+  A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
+- `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
+  `choice_sheet.dart` (`showChoiceSheet`), `section_header.dart`, `empty_state.dart`.
+- Switch and Radio use `secondary` (brown) when selected; red stays for the main action and active nav.
+- Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
+  use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.

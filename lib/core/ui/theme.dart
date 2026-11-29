@@ -1,0 +1,181 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'tokens.dart';
+
+/// Extra colors that have no `ColorScheme` role.
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  /// Creates the extra color set.
+  const AppColors({required this.tertiaryOutline});
+
+  /// Border of green (tertiary) chips.
+  final Color tertiaryOutline;
+
+  @override
+  AppColors copyWith({Color? tertiaryOutline}) =>
+      AppColors(tertiaryOutline: tertiaryOutline ?? this.tertiaryOutline);
+
+  @override
+  AppColors lerp(AppColors? other, double t) => other == null
+      ? this
+      : AppColors(
+          tertiaryOutline: Color.lerp(
+            tertiaryOutline,
+            other.tertiaryOutline,
+            t,
+          )!,
+        );
+}
+
+/// The "Carta" theme: light and dark share one builder.
+abstract final class AppTheme {
+  /// Light theme.
+  static ThemeData light() => _build(_lightScheme, _lightColors);
+
+  /// Dark theme.
+  static ThemeData dark() => _build(_darkScheme, _darkColors);
+
+  /// Reads the extra colors from [context]'s theme.
+  static AppColors colorsOf(BuildContext context) =>
+      Theme.of(context).extension<AppColors>()!;
+}
+
+const _lightColors = AppColors(tertiaryOutline: Color(0xFF9DB58E));
+const _darkColors = AppColors(tertiaryOutline: Color(0xFF5D7A50));
+
+final ColorScheme _lightScheme =
+    ColorScheme.fromSeed(seedColor: const Color(0xFFA8323A)).copyWith(
+      surface: const Color(0xFFFAF7F2),
+      surfaceContainer: const Color(0xFFFFFDF9),
+      onSurface: const Color(0xFF2B1E18),
+      onSurfaceVariant: const Color(0xFF8A7B72),
+      outline: const Color(0xFFCDBFB5),
+      outlineVariant: const Color(0xFFCDBFB5),
+      primary: const Color(0xFFA8323A),
+      onPrimary: const Color(0xFFFAF7F2),
+      tertiary: const Color(0xFF4D6B3F),
+      secondary: const Color(0xFF5C463B),
+    );
+
+final ColorScheme _darkScheme =
+    ColorScheme.fromSeed(
+      seedColor: const Color(0xFFE0676D),
+      brightness: Brightness.dark,
+    ).copyWith(
+      surface: const Color(0xFF16120F),
+      surfaceContainer: const Color(0xFF201A16),
+      onSurface: const Color(0xFFF1E9E2),
+      onSurfaceVariant: const Color(0xFF9C8D84),
+      outline: const Color(0xFF4A3B33),
+      outlineVariant: const Color(0xFF4A3B33),
+      primary: const Color(0xFFE0676D),
+      onPrimary: const Color(0xFF2A0C0E),
+      tertiary: const Color(0xFFAFCB9F),
+      secondary: const Color(0xFFD5C3B8),
+    );
+
+ThemeData _build(ColorScheme scheme, AppColors colors) {
+  const stadium = StadiumBorder();
+  const cardShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(Radii.card)),
+  );
+  const minSize = Size(Sizes.minTouch, Sizes.minTouch);
+  final field = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.field),
+  );
+  WidgetStateProperty<Color?> selectedSecondary() =>
+      WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? scheme.secondary : null,
+      );
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    extensions: [colors],
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: stadium, minimumSize: minSize),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(shape: stadium, minimumSize: minSize),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: stadium, minimumSize: minSize),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: stadium, minimumSize: minSize),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      shape: stadium,
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+    ),
+    chipTheme: ChipThemeData(
+      shape: stadium,
+      side: BorderSide(color: scheme.outline),
+    ),
+    cardTheme: CardThemeData(
+      shape: cardShape,
+      color: scheme.surfaceContainer,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainer,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: field,
+      enabledBorder: field.copyWith(
+        borderSide: BorderSide(color: scheme.outline),
+      ),
+      focusedBorder: field.copyWith(
+        borderSide: BorderSide(color: scheme.primary, width: 2),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surfaceContainer,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: scheme.primary.withValues(alpha: 0.12),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 12,
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.outline,
+      ),
+      trackColor: selectedSecondary(),
+    ),
+    radioTheme: RadioThemeData(fillColor: selectedSecondary()),
+    listTileTheme: ListTileThemeData(
+      minVerticalPadding: Spacing.s,
+      iconColor: scheme.secondary,
+    ),
+  );
+}
