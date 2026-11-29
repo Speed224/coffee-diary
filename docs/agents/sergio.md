@@ -10,3 +10,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 
 ## Model
 - 2026-11-29: Running on Sonnet. Escalate to Opus after 2 quality rejections by Rita in a milestone.
+- 2026-11-29 (S1): `flutter pub add` takes `--sdk=flutter` per invocation; add `flutter_localizations` as its own call. Build_runner 2.17 ignores `--delete-conflicting-outputs` (warning only).
+- 2026-11-29 (S1): `make-migrations` v1 writes only `drift_schemas/app_database/drift_schema_v1.json`; `test/drift/` and `.steps.dart` appear from v2.
+- 2026-11-29 (S1): `ThemeMode` comes from `material_ui`, not `flutter/material.dart`; `copyWith` on nullable fields (locale) uses a sentinel so null can be set.

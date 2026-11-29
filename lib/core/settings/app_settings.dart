@@ -1,0 +1,157 @@
+import 'dart:ui' show Locale;
+
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+
+/// Which hand the user holds the phone with; drives primary action placement.
+enum Handedness { left, center, right }
+
+/// Allowed low-stock thresholds offered in the UI (grams).
+const List<int> lowStockGramsPresets = [25, 50, 100, 150, 200, 250];
+
+/// Allowed rating reminder delays offered in the UI (minutes, 0 = off).
+const List<int> reminderMinutesPresets = [0, 5, 10, 15, 20, 30, 45, 60];
+
+const Object _unset = Object();
+final RegExp _languageCode = RegExp(r'^[a-z]{2,3}$');
+
+/// Immutable user settings. The JSON form is also `data.json.settings`
+/// in the export format; each field name is its JSON key.
+class AppSettings {
+  /// Creates settings; every parameter defaults to the app default.
+  const AppSettings({
+    this.themeMode = ThemeMode.system,
+    this.locale,
+    this.handedness = Handedness.right,
+    this.lowStockDefaultGrams = 50,
+    this.ratingReminderMinutes = 15,
+    this.timerHaptics = true,
+    this.timerSound = true,
+    this.timerKeepAwake = true,
+  });
+
+  /// Reads settings from JSON; never throws. Missing, unknown, wrong-type or
+  /// out-of-range values fall back to the default.
+  factory AppSettings.fromJson(Map<String, Object?> json) {
+    const d = AppSettings();
+    final language = json['locale'];
+    return AppSettings(
+      themeMode: _enumOf(ThemeMode.values, json['themeMode'], d.themeMode),
+      locale: language is String && _languageCode.hasMatch(language)
+          ? Locale(language)
+          : d.locale,
+      handedness: _enumOf(Handedness.values, json['handedness'], d.handedness),
+      lowStockDefaultGrams: _intOf(
+        json['lowStockDefaultGrams'],
+        0,
+        5000,
+        d.lowStockDefaultGrams,
+      ),
+      ratingReminderMinutes: _intOf(
+        json['ratingReminderMinutes'],
+        0,
+        240,
+        d.ratingReminderMinutes,
+      ),
+      timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),
+      timerSound: _boolOf(json['timerSound'], d.timerSound),
+      timerKeepAwake: _boolOf(json['timerKeepAwake'], d.timerKeepAwake),
+    );
+  }
+
+  /// Light, dark or follow the system.
+  final ThemeMode themeMode;
+
+  /// Forced UI language; `null` follows the system.
+  final Locale? locale;
+
+  /// Side of the screen for primary actions.
+  final Handedness handedness;
+
+  /// Default low-stock threshold for new bags, in grams (0-5000).
+  final int lowStockDefaultGrams;
+
+  /// Minutes after a brew before the rating reminder (0-240, 0 = off).
+  final int ratingReminderMinutes;
+
+  /// Vibrate on timer events.
+  final bool timerHaptics;
+
+  /// Play a sound on timer events.
+  final bool timerSound;
+
+  /// Keep the screen awake while the timer runs.
+  final bool timerKeepAwake;
+
+  /// Returns a copy with the given fields replaced; pass `locale: null` to
+  /// reset the language to the system one.
+  AppSettings copyWith({
+    ThemeMode? themeMode,
+    Object? locale = _unset,
+    Handedness? handedness,
+    int? lowStockDefaultGrams,
+    int? ratingReminderMinutes,
+    bool? timerHaptics,
+    bool? timerSound,
+    bool? timerKeepAwake,
+  }) {
+    return AppSettings(
+      themeMode: themeMode ?? this.themeMode,
+      locale: identical(locale, _unset) ? this.locale : locale as Locale?,
+      handedness: handedness ?? this.handedness,
+      lowStockDefaultGrams: lowStockDefaultGrams ?? this.lowStockDefaultGrams,
+      ratingReminderMinutes:
+          ratingReminderMinutes ?? this.ratingReminderMinutes,
+      timerHaptics: timerHaptics ?? this.timerHaptics,
+      timerSound: timerSound ?? this.timerSound,
+      timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
+    );
+  }
+
+  /// Flat JSON map (enums by name, locale as language code or `null`).
+  Map<String, Object?> toJson() => {
+    'themeMode': themeMode.name,
+    'locale': locale?.languageCode,
+    'handedness': handedness.name,
+    'lowStockDefaultGrams': lowStockDefaultGrams,
+    'ratingReminderMinutes': ratingReminderMinutes,
+    'timerHaptics': timerHaptics,
+    'timerSound': timerSound,
+    'timerKeepAwake': timerKeepAwake,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppSettings &&
+      other.themeMode == themeMode &&
+      other.locale == locale &&
+      other.handedness == handedness &&
+      other.lowStockDefaultGrams == lowStockDefaultGrams &&
+      other.ratingReminderMinutes == ratingReminderMinutes &&
+      other.timerHaptics == timerHaptics &&
+      other.timerSound == timerSound &&
+      other.timerKeepAwake == timerKeepAwake;
+
+  @override
+  int get hashCode => Object.hash(
+    themeMode,
+    locale,
+    handedness,
+    lowStockDefaultGrams,
+    ratingReminderMinutes,
+    timerHaptics,
+    timerSound,
+    timerKeepAwake,
+  );
+}
+
+T _enumOf<T extends Enum>(List<T> values, Object? raw, T fallback) {
+  for (final v in values) {
+    if (v.name == raw) return v;
+  }
+  return fallback;
+}
+
+int _intOf(Object? raw, int min, int max, int fallback) =>
+    raw is int && raw >= min && raw <= max ? raw : fallback;
+
+bool _boolOf(Object? raw, bool fallback) => raw is bool ? raw : fallback;

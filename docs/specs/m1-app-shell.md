@@ -46,7 +46,7 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter gen-l10n
-      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart run build_runner build
       - run: flutter analyze
       - run: flutter test
   ```
@@ -193,7 +193,7 @@ keeps the device's settings.
 
 **S1 — Sergio: DB + settings core.** Covers §1, §2 (except `l10n.yaml`), §3.1, and §3.2 without
 `main.dart`. AC:
-- `dart run build_runner build -d` is clean.
+- `dart run build_runner build` is clean.
 - The v1 schema snapshot is committed.
 - `AppSettings` imports nothing UI-related except `ThemeMode`.
 
