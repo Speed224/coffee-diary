@@ -117,4 +117,18 @@ void main() {
     expect(reminderMinutesPresets, contains(defaults.ratingReminderMinutes));
     expect(reminderMinutesPresets, contains(0));
   });
+
+  test('autoArchiveFinishedLots is read from its JSON key', () {
+    expect(
+      AppSettings.fromJson({'autoArchiveFinishedLots': true})
+          .autoArchiveFinishedLots,
+      isTrue,
+    );
+    expect(
+      const AppSettings(autoArchiveFinishedLots: true)
+          .toJson()['autoArchiveFinishedLots'],
+      true,
+    );
+    expect(defaults.copyWith(autoArchiveFinishedLots: true), isNot(defaults));
+  });
 }

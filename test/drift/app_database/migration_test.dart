@@ -3,6 +3,7 @@
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
+import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,20 +39,15 @@ void main() {
     }
   });
 
-  // The following template shows how to write tests ensuring your migrations
-  // preserve existing data.
-  // Testing this can be useful for migrations that change existing columns
-  // (e.g. by alterating their type or constraints). Migrations that only add
-  // tables or columns typically don't need these advanced tests. For more
-  // information, see https://drift.simonbinder.eu/migrations/tests/#verifying-data-integrity
-  // TODO: This generated template shows how these tests could be written. Adopt
-  // it to your own needs when testing migrations with data integrity.
-  test('migration from v1 to v2 does not corrupt data', () async {
-    // Add data to insert into the old database, and the expected rows after the
-    // migration.
-    // TODO: Fill these lists
-    final oldSettingsData = <v1.SettingsData>[];
-    final expectedNewSettingsData = <v2.SettingsData>[];
+  test('migration from v1 to v2 keeps settings and seeds built-ins', () async {
+    final oldSettingsData = <v1.SettingsData>[
+      const v1.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v1.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    ];
+    final expectedNewSettingsData = <v2.SettingsData>[
+      const v2.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v2.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    ];
 
     await verifier.testWithDataIntegrity(
       oldVersion: 1,
@@ -64,10 +60,30 @@ void main() {
       },
       validateItems: (newDb) async {
         expect(
-          expectedNewSettingsData,
           await newDb.select(newDb.settings).get(),
+          unorderedEquals(expectedNewSettingsData),
         );
       },
     );
+  });
+
+  test('after v1 to v2 upgrade the app database has all built-ins', () async {
+    final schema = await verifier.schemaAt(1);
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 2);
+    // beforeOpen seeds the catalog; the new tables are empty otherwise.
+    final expected = CatalogKind.values.fold<int>(
+      0,
+      (n, k) => n + k.builtInKeys.length,
+    );
+    expect(await db.select(db.catalogItems).get(), hasLength(expected));
+    expect(await db.select(db.coffees).get(), isEmpty);
+    expect(await db.select(db.lots).get(), isEmpty);
+    expect(await db.select(db.brews).get(), isEmpty);
+    final et = await (db.select(
+      db.catalogItems,
+    )..where((t) => t.id.equals('origin:ET'))).getSingle();
+    expect(et.builtInKey, 'ET');
   });
 }

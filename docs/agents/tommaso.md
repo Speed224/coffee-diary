@@ -20,3 +20,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29: Failing-save test: override `settingsRepositoryProvider` with a `SettingsRepository` subclass whose `save` throws.
 - 2026-11-29: `dart fix --apply` sorts imports (directives_ordering) after scripted edits; run it before analyze.
 - 2026-11-29: Apostrophes in ARB strings ("Couldn't") need double-quoted Dart literals in finders.
+- 2026-11-30: `test/helpers/fixtures.dart` (`Fixtures(db).coffee/lot/brew/readLot`) inserts raw rows so repo tests don't depend on the repo under test; reuse it for M4 brews.
+- 2026-11-30: Migration data test: fill the generated `v1.SettingsData`/`v2.SettingsData` lists and compare with `unorderedEquals`; built-ins are seeded by `beforeOpen`, so check them with a second `migrateAndValidate` test.
+- 2026-11-30: Drift `DataClass` rows (`Lot`, `Brew`, ...) have const ctors and `toJson(serializer: exportSerializer)`; wrap in `jsonEncode/jsonDecode` to prove the wire format round-trips.
+- 2026-11-30: Time zone offsets (UTC+14/-12) cannot be faked in Dart tests; `calendarDateUtc` is tested via wall-clock edge hours instead.
+- 2026-11-30: Stock tests in `app_shell_test.dart` break when stock empty-state strings change; update them with the S2 screen work.
