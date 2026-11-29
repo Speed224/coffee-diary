@@ -12,7 +12,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | State management | Riverpod (no codegen) | Compile-safe DI + state, testable |
 | Formatting dates/numbers | `intl` | Locale-aware, used by l10n |
 | Navigation | go_router | Declarative, deep-link ready (notification → rating) |
-| Persistence | drift (SQLite) | ADR-0002. Also stores settings (one storage, one export path) |
+| Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
 | IDs | UUID v4 strings | Merge-safe import/export |
 
@@ -31,8 +31,8 @@ lib/
   core/
     db/                 # drift database, tables, migrations
     export/             # export/import (JSON + ZIP + CSV)
-    l10n/               # ARB files + generated code
-    settings/           # settings repository + providers
+    l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
+    settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout
     utils/
   features/
@@ -43,6 +43,8 @@ lib/
     scan/               # OCR                    (F7)
     stats/              # statistics + map       (F8, F10)
     share/              # share card             (F9)
+    settings/           # settings screen        (F1)
+drift_schemas/          # committed drift schema snapshots (ADR-0007)
 ```
 
 Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets, providers).
@@ -50,7 +52,8 @@ No feature imports another feature's `ui/`; cross-feature reuse goes through `co
 
 ## Data model
 
-All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC).
+All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC), except `settings`.
+DateTimes are stored as ISO-8601 UTC text (ADR-0007).
 
 | Table | Key fields |
 |---|---|
@@ -65,7 +68,7 @@ All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC).
 | `flavor_tags` | label, category, builtIn |
 | `brew_flavor_tags` | brewId, tagId |
 | `coffee_flavor_tags` | coffeeId, tagId (roaster's declared notes) |
-| `settings` | key, value (JSON) |
+| `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
 
 ### Rules
 - **Remaining grams are derived**, never stored: `lot.weightGrams − Σ brews.doseGrams where lotId = lot.id`.
@@ -101,6 +104,7 @@ photos/<uuid>.jpg
 ```
 
 - Field names: camelCase, same as the drift columns. Dates ISO-8601 UTC. Durations in ms.
+- `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
 - `photoPath` in export is relative (`photos/<uuid>.jpg`).
 - `schemaVersion` bumps on every DB migration that changes exported data; the importer migrates
   older versions forward.

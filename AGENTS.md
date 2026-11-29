@@ -37,6 +37,7 @@ Full product spec: [docs/PRODUCT.md](docs/PRODUCT.md).
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy | Tommaso |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones and status | Carlo |
 | [docs/adr/](docs/adr/) | Architecture Decision Records | Arturo |
+| [docs/specs/](docs/specs/) | Milestone specs | Arturo |
 | [docs/agents/](docs/agents/) | Per-agent memory | each agent |
 | [CHANGELOG.md](CHANGELOG.md) | Keep-a-Changelog log | Carlo |
 

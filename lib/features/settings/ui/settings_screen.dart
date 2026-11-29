@@ -1,0 +1,118 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/settings/app_settings.dart';
+import '../../../core/settings/settings_providers.dart';
+import '../../../core/ui/section_header.dart';
+import '../../../core/ui/setting_tile.dart';
+
+/// All user settings, one [SettingTile] per setting.
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final s = ref.watch(settingsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> change(AppSettings Function(AppSettings) edit) async {
+      try {
+        await ref.read(settingsProvider.notifier).change(edit);
+      } on Exception {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.settingsSaveError)));
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.navSettings)),
+      body: ListView(
+        children: [
+          SectionHeader(l10n.settingsSectionAppearance),
+          SettingTile<ThemeMode>(
+            title: l10n.settingsThemeMode,
+            icon: Icons.brightness_6_outlined,
+            value: s.themeMode,
+            options: ThemeMode.values,
+            labelOf: (m) => switch (m) {
+              ThemeMode.system => l10n.settingsThemeSystem,
+              ThemeMode.light => l10n.settingsThemeLight,
+              ThemeMode.dark => l10n.settingsThemeDark,
+            },
+            onChanged: (v) => change((x) => x.copyWith(themeMode: v)),
+          ),
+          SettingTile<Locale?>(
+            title: l10n.settingsLanguage,
+            icon: Icons.language,
+            value: s.locale,
+            options: [null, ...AppLocalizations.supportedLocales],
+            labelOf: (locale) => locale == null
+                ? l10n.settingsLanguageSystem
+                : _nativeName(locale),
+            onChanged: (locale) => change((x) => x.copyWith(locale: locale)),
+          ),
+          SettingTile<Handedness>(
+            title: l10n.settingsHandedness,
+            icon: Icons.pan_tool_outlined,
+            value: s.handedness,
+            options: Handedness.values,
+            labelOf: (h) => switch (h) {
+              Handedness.left => l10n.settingsHandednessLeft,
+              Handedness.center => l10n.settingsHandednessCenter,
+              Handedness.right => l10n.settingsHandednessRight,
+            },
+            onChanged: (v) => change((x) => x.copyWith(handedness: v)),
+          ),
+          SectionHeader(l10n.settingsSectionStock),
+          SettingTile<int>(
+            title: l10n.settingsLowStockDefault,
+            icon: Icons.production_quantity_limits,
+            value: s.lowStockDefaultGrams,
+            options: lowStockGramsPresets,
+            labelOf: (g) => l10n.unitGrams(g),
+            onChanged: (v) =>
+                change((x) => x.copyWith(lowStockDefaultGrams: v)),
+          ),
+          SectionHeader(l10n.settingsSectionBrewing),
+          SettingTile<int>(
+            title: l10n.settingsRatingReminder,
+            icon: Icons.star_outline,
+            value: s.ratingReminderMinutes,
+            options: reminderMinutesPresets,
+            labelOf: l10n.durationMinutesOrOff,
+            onChanged: (v) =>
+                change((x) => x.copyWith(ratingReminderMinutes: v)),
+          ),
+          SettingTile<bool>(
+            title: l10n.settingsTimerHaptics,
+            icon: Icons.vibration,
+            value: s.timerHaptics,
+            onChanged: (v) => change((x) => x.copyWith(timerHaptics: v)),
+          ),
+          SettingTile<bool>(
+            title: l10n.settingsTimerSound,
+            icon: Icons.volume_up_outlined,
+            value: s.timerSound,
+            onChanged: (v) => change((x) => x.copyWith(timerSound: v)),
+          ),
+          SettingTile<bool>(
+            title: l10n.settingsTimerKeepAwake,
+            icon: Icons.screen_lock_portrait_outlined,
+            value: s.timerKeepAwake,
+            onChanged: (v) => change((x) => x.copyWith(timerKeepAwake: v)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _nativeName(Locale locale) {
+  try {
+    return lookupAppLocalizations(locale).languageNativeName;
+  } on Object {
+    return locale.toLanguageTag();
+  }
+}

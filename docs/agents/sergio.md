@@ -10,3 +10,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 
 ## Model
 - 2026-11-29: Running on Sonnet. Escalate to Opus after 2 quality rejections by Rita in a milestone.
+- 2026-11-29 (S1): `flutter pub add` takes `--sdk=flutter` per invocation; add `flutter_localizations` as its own call. Build_runner 2.17 ignores `--delete-conflicting-outputs` (warning only).
+- 2026-11-29 (S1): `make-migrations` v1 writes only `drift_schemas/app_database/drift_schema_v1.json`; `test/drift/` and `.steps.dart` appear from v2.
+- 2026-11-29 (S1): `ThemeMode` comes from `material_ui`, not `flutter/material.dart`; `copyWith` on nullable fields (locale) uses a sentinel so null can be set.
+- 2026-11-29 (S2): `flutter build apk --debug` takes ~6 min first time; piping it into `tail` hides output until the end.
+- 2026-11-29 (Rita, M1 review 3/5): never work around a shared-kit defect locally (I used a `''` sentinel and dummy `labelOf`); escalate to the coordinator/Dario so it is fixed once.
+- 2026-11-29 (Rita): in a Notifier, set `state = next` before awaiting the save (lost update); never drop a save Future silently (catch, show localized SnackBar).
+- 2026-11-29 (Rita): normalize external data (stored locale) against `supportedLocales` in one place; use shared `appLocalizationsDelegates`; cache `AppTheme.light()/dark()` as static finals.

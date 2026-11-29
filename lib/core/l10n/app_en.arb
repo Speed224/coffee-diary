@@ -1,0 +1,141 @@
+{
+  "@@locale": "en",
+  "appTitle": "Coffee Diary",
+  "@appTitle": {
+    "description": "App name shown in the task switcher."
+  },
+  "languageNativeName": "English",
+  "@languageNativeName": {
+    "description": "The language's own name, shown in the language picker."
+  },
+  "navDiary": "Diary",
+  "@navDiary": {
+    "description": "Bottom navigation label for the brew diary."
+  },
+  "navStock": "Stock",
+  "@navStock": {
+    "description": "Bottom navigation label for the coffee bags in stock."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Bottom navigation label for settings."
+  },
+  "brewNew": "New brew",
+  "@brewNew": {
+    "description": "Label of the main action that starts a brew."
+  },
+  "commonComingSoon": "Coming soon",
+  "@commonComingSoon": {
+    "description": "Message for features not built yet."
+  },
+  "diaryEmptyTitle": "No brews yet",
+  "@diaryEmptyTitle": {
+    "description": "Title of the empty diary."
+  },
+  "diaryEmptyMessage": "Your first cup will show up here.",
+  "@diaryEmptyMessage": {
+    "description": "Hint under the empty diary title."
+  },
+  "stockEmptyTitle": "No bags in stock",
+  "@stockEmptyTitle": {
+    "description": "Title of the empty stock list."
+  },
+  "stockEmptyMessage": "Add a bag of beans to keep track of what is left.",
+  "@stockEmptyMessage": {
+    "description": "Hint under the empty stock title."
+  },
+  "settingsSectionAppearance": "Appearance",
+  "@settingsSectionAppearance": {
+    "description": "Settings section header."
+  },
+  "settingsSectionStock": "Stock",
+  "@settingsSectionStock": {
+    "description": "Settings section header."
+  },
+  "settingsSectionBrewing": "Brewing",
+  "@settingsSectionBrewing": {
+    "description": "Settings section header."
+  },
+  "settingsThemeMode": "Theme",
+  "@settingsThemeMode": {
+    "description": "Setting title."
+  },
+  "settingsThemeSystem": "System",
+  "@settingsThemeSystem": {
+    "description": "Theme option: follow the device."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Theme option."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Theme option."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Setting title."
+  },
+  "settingsLanguageSystem": "System",
+  "@settingsLanguageSystem": {
+    "description": "Language option: follow the device."
+  },
+  "settingsHandedness": "Handedness",
+  "@settingsHandedness": {
+    "description": "Setting title: which hand holds the phone."
+  },
+  "settingsHandednessLeft": "Left",
+  "@settingsHandednessLeft": {
+    "description": "Handedness option."
+  },
+  "settingsHandednessCenter": "Center",
+  "@settingsHandednessCenter": {
+    "description": "Handedness option."
+  },
+  "settingsHandednessRight": "Right",
+  "@settingsHandednessRight": {
+    "description": "Handedness option."
+  },
+  "settingsLowStockDefault": "Low-stock alert",
+  "@settingsLowStockDefault": {
+    "description": "Setting title: grams left that count as low stock."
+  },
+  "settingsRatingReminder": "Rating reminder",
+  "@settingsRatingReminder": {
+    "description": "Setting title: delay before asking to rate a brew."
+  },
+  "settingsTimerHaptics": "Timer vibration",
+  "@settingsTimerHaptics": {
+    "description": "Setting title."
+  },
+  "settingsTimerSound": "Timer sound",
+  "@settingsTimerSound": {
+    "description": "Setting title."
+  },
+  "settingsTimerKeepAwake": "Keep screen on while brewing",
+  "@settingsTimerKeepAwake": {
+    "description": "Setting title."
+  },
+  "settingsSaveError": "Couldn't save the setting. Try again.",
+  "@settingsSaveError": {
+    "description": "Snackbar shown when saving a setting fails."
+  },
+  "unitGrams": "{grams} g",
+  "@unitGrams": {
+    "description": "A weight in grams.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutesOrOff": "{minutes, plural, =0{Off} =1{1 minute} other{{minutes} minutes}}",
+  "@durationMinutesOrOff": {
+    "description": "A duration in minutes, or Off when zero.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
+}

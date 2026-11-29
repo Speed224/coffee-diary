@@ -26,7 +26,7 @@ Owner: **Rita**. This is the checklist used in every review.
   Never import `package:flutter/material.dart`.
 - **Generated code is not committed.** `*.g.dart` (drift) and `lib/core/l10n/generated/`
   (gen-l10n) are git-ignored and excluded from analysis; regenerate with
-  `dart run build_runner build -d` and `flutter gen-l10n`. CI runs codegen before analyze.
+  `dart run build_runner build` and `flutter gen-l10n`. CI runs codegen before analyze.
 - **Riverpod without codegen** (plain `Provider`/`Notifier` declarations): one less build step.
 
 ## Data

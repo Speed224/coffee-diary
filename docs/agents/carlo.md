@@ -3,10 +3,7 @@
 Agent definition: [.claude/agents/carlo.md](../../.claude/agents/carlo.md).
 Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 
-## Current notes
-- 2026-11-29: Project bootstrapped. Read AGENTS.md and the docs you own before each task.
-
 ## Learnings
-- 2026-11-29: M0 marked ☑ in ROADMAP; CHANGELOG Added entries for the Flutter skeleton, lint, CI and smoke test.
-- 2026-11-29: All docs/agents/*.md files are under 15 lines; no pruning needed this pass.
-- 2026-11-29: Open questions now include release signing keys in 1Password (M11).
+- 2026-11-29: M0 ☑; CHANGELOG has Added entries for skeleton, lint, CI, smoke test.
+- 2026-11-29: M1 ☑ in ROADMAP; CHANGELOG Unreleased has M1 Added lines plus a Changed line for CI codegen. ROADMAP "Open questions" had no stray blank lines.
+- 2026-11-29: Hygiene: all agent files are under 30 lines. Duplicates to merge in the owners' files: the delegates rule (Arturo, Tommaso, Sergio). Stable facts to move to docs/ by their owners: the l10n delegates rule and the codegen-committed decision (Rita's open item, belongs in CONVENTIONS).
