@@ -6,9 +6,11 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 
 | Concern | Choice | Notes |
 |---|---|---|
-| Framework | Flutter (stable channel) | ADR-0001 |
+| Framework | Flutter 3.50.1 (pinned in `pubspec.yaml`, CI uses the same) | ADR-0001 |
 | Language | Dart, sound null safety | |
-| State management | Riverpod | Compile-safe DI + state, testable |
+| Material widgets | `material_ui` | Material library decoupled from the framework since 3.50 |
+| State management | Riverpod (no codegen) | Compile-safe DI + state, testable |
+| Formatting dates/numbers | `intl` | Locale-aware, used by l10n |
 | Navigation | go_router | Declarative, deep-link ready (notification → rating) |
 | Persistence | drift (SQLite) | ADR-0002. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
