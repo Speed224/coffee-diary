@@ -155,6 +155,63 @@ void main() {
     expect(find.byType(RadioListTile<int>), findsNWidgets(2));
   });
 
+  group('nullable option', () {
+    Future<List<int?>> open(
+      WidgetTester tester,
+      void Function(int?) onChanged, {
+      int? value = 50,
+      List<int?> options = const [null, 25, 50],
+    }) async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: SettingTile<int?>(
+            title: 'Low stock',
+            value: value,
+            options: options,
+            labelOf: (v) => v == null ? 'Off' : '$v g',
+            onChanged: onChanged,
+          ),
+        ),
+      );
+      await tester.tap(find.byType(ListTile));
+      await tester.pumpAndSettle();
+      return tester
+          .widgetList<RadioListTile<int?>>(find.byType(RadioListTile<int?>))
+          .map((t) => t.value)
+          .toList();
+    }
+
+    testWidgets('picking the null option calls onChanged(null)', (
+      tester,
+    ) async {
+      final calls = <int?>[];
+      await open(tester, calls.add);
+      await tester.tap(find.widgetWithText(RadioListTile<int?>, 'Off'));
+      await tester.pumpAndSettle();
+      expect(calls, [null]);
+    });
+
+    testWidgets('dismissing does not call onChanged', (tester) async {
+      var calls = 0;
+      await open(tester, (_) => calls++, value: null);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(calls, 0);
+    });
+
+    testWidgets('off-preset value goes before the first larger element, '
+        'others keep their order', (tester) async {
+      final order = await open(
+        tester,
+        (_) {},
+        value: 60,
+        options: const [25, null, 100, 200],
+      );
+      expect(order, [25, null, 60, 100, 200]);
+    });
+  });
+
   test('non-bool tile without options asserts', () {
     expect(
       () => SettingTile<int>(

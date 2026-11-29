@@ -24,13 +24,11 @@ void main() {
 
   test('every EN key has a description and no IT value is empty', () {
     final en = _arb('app_en.arb');
-    for (final k in _messageKeys(en).where((k) => k != '@@locale')) {
-      if (k == '@@locale') continue;
+    for (final k in _messageKeys(en)) {
       expect((en['@$k'] as Map?)?['description'], isNotNull, reason: k);
     }
     final it = _arb('app_it.arb');
     for (final k in _messageKeys(it)) {
-      if (k == '@@locale') continue;
       expect((it[k] as String).trim(), isNotEmpty, reason: k);
     }
   });
@@ -61,23 +59,23 @@ void main() {
     });
   }
 
-  testWidgets('Material labels are Italian under it and English under en', (
-    tester,
-  ) async {
+  Widget probe(void Function(BuildContext) grab) => Builder(
+    builder: (c) {
+      grab(c);
+      return const Scaffold();
+    },
+  );
+
+  testWidgets('Material labels are English under en', (tester) async {
     late BuildContext ctx;
-    Widget probe() => Builder(
-      builder: (c) {
-        ctx = c;
-        return const Scaffold();
-      },
-    );
-    await pumpApp(tester, probe(), locale: const Locale('en'));
+    await pumpApp(tester, probe((c) => ctx = c), locale: const Locale('en'));
     expect(MaterialLocalizations.of(ctx).cancelButtonLabel, 'Cancel');
     expect(ctx.l10n.languageNativeName, 'English');
+  });
 
-    await pumpApp(tester, probe(), locale: const Locale('it'));
-    await tester.pumpAndSettle();
-    expect(MaterialLocalizations.of(ctx).cancelButtonLabel, isNot('Cancel'));
+  testWidgets('Material labels are Italian under it', (tester) async {
+    late BuildContext ctx;
+    await pumpApp(tester, probe((c) => ctx = c), locale: const Locale('it'));
     expect(MaterialLocalizations.of(ctx).cancelButtonLabel, 'Annulla');
     expect(MaterialLocalizations.of(ctx).okButtonLabel, 'OK');
     expect(ctx.l10n.languageNativeName, 'Italiano');

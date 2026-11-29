@@ -3,10 +3,9 @@ import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_db.dart';
@@ -92,6 +91,36 @@ void main() {
         (await SettingsRepository(db).load()).handedness,
         Handedness.center,
       );
+    });
+
+    test('overlapping changes both persist in state and DB', () async {
+      final db = createTestDb();
+      final c = container(db);
+      final notifier = c.read(settingsProvider.notifier);
+      final first = notifier.change(
+        (s) => s.copyWith(handedness: Handedness.left),
+      );
+      final second = notifier.change(
+        (s) => s.copyWith(themeMode: ThemeMode.dark),
+      );
+      await Future.wait([first, second]);
+      for (final s in [
+        c.read(settingsProvider),
+        await SettingsRepository(db).load(),
+      ]) {
+        expect(s.handedness, Handedness.left);
+        expect(s.themeMode, ThemeMode.dark);
+      }
+    });
+
+    test('stored unsupported locale normalizes to null', () async {
+      final db = createTestDb();
+      await db
+          .into(db.settingsTable)
+          .insert(SettingsTableCompanion.insert(key: 'locale', value: '"fr"'));
+      final loaded = await SettingsRepository(db).load();
+      final c = container(db, loaded);
+      expect(c.read(settingsProvider).locale, isNull);
     });
 
     test('unoverridden initialSettingsProvider throws', () {

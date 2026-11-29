@@ -38,10 +38,7 @@ Widget testApp(
           darkTheme: AppTheme.dark(),
           themeMode: s.themeMode,
           locale: s.locale,
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: textDirection == null
               ? null

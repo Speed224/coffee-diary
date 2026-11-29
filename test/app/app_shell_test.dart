@@ -1,9 +1,22 @@
+import 'package:coffee_diary/app/app.dart';
+import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/pump_app.dart';
+import '../helpers/test_db.dart';
+
+class _FailingRepository extends SettingsRepository {
+  _FailingRepository(super.db);
+
+  @override
+  Future<void> save(AppSettings settings) async =>
+      throw StateError('disk full');
+}
 
 const _it = AppSettings(locale: Locale('it'));
 
@@ -130,7 +143,7 @@ void main() {
     ) async {
       final db = await pumpCoffeeDiary(tester);
       await _tapNav(tester, 'Settings');
-      await _choose<String>(tester, tile: 'Language', option: 'Italiano');
+      await _choose<Locale?>(tester, tile: 'Language', option: 'Italiano');
 
       expect(_appLocale(tester), const Locale('it'));
       expect(find.text('Impostazioni'), findsWidgets);
@@ -153,7 +166,7 @@ void main() {
       expect(find.text('Lingua'), findsOneWidget);
       expect(find.text('Italiano'), findsOneWidget); // current subtitle
 
-      await _choose<String>(tester, tile: 'Lingua', option: 'Sistema');
+      await _choose<Locale?>(tester, tile: 'Lingua', option: 'Sistema');
 
       // The test platform locale is en_US, so "System" resolves to English.
       expect(
@@ -163,6 +176,59 @@ void main() {
       expect(find.text('Language'), findsOneWidget);
       expect(find.text('Lingua'), findsNothing);
       expect((await SettingsRepository(db).load()).locale, isNull);
+    });
+
+    testWidgets('Material widgets are localized under Italian', (tester) async {
+      await pumpCoffeeDiary(tester, settings: _it);
+      final context = tester.element(find.byType(Scaffold).first);
+      expect(MaterialLocalizations.of(context).cancelButtonLabel, 'Annulla');
+      expect(
+        MaterialLocalizations.of(context).cancelButtonLabel,
+        isNot('Cancel'),
+      );
+    });
+
+    testWidgets('stored unsupported locale falls back and Settings opens', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await db
+          .into(db.settingsTable)
+          .insert(SettingsTableCompanion.insert(key: 'locale', value: '"fr"'));
+      final loaded = await SettingsRepository(db).load();
+      await pumpCoffeeDiary(tester, settings: loaded, db: db);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+        isNull,
+      );
+      await _tapNav(tester, 'Settings');
+      expect(find.text('Language'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('save error shows the error snackbar and keeps the value', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...testOverrides(db, const AppSettings()),
+            settingsRepositoryProvider.overrideWithValue(
+              _FailingRepository(db),
+            ),
+          ],
+          child: const CoffeeDiaryApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tapNav(tester, 'Settings');
+      await _choose<Handedness>(tester, tile: 'Handedness', option: 'Left');
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text("Couldn't save the setting. Try again."),
+        findsOneWidget,
+      );
     });
 
     testWidgets('app title is localized', (tester) async {

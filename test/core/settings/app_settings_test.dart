@@ -1,7 +1,6 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const defaults = AppSettings();
