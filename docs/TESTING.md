@@ -71,3 +71,17 @@ Photos and label reading (M7):
   integration test (`integration_test/`, committed test image with EXIF orientation 6 and fake GPS).
 - File checks go through `PhotoStore.dir` in a temp directory: discarded forms, replaced and removed photos
   and failed imports must leave no file behind.
+
+Statistics (M8):
+- Data tests use `statsFixture()` in `test/helpers/fixtures.dart` (3 coffees, a custom origin and a coffee
+  without one, roasters differing only in case, priced/unpriced bags, a bag-less brew, rated/unrated,
+  timed/untimed, brews exactly at `from` (in) and `to` (out)) and a batch generator for 10,000 brews (< 1 s per
+  query on CI; the same generator makes the 2,000+-brew backup for the device check).
+- "Now" is always injected (`nowProvider` override / `now:` argument); period edges are asserted to be local
+  midnight, which covers DST without changing the test time zone. Quartiles are checked against a Dart
+  nearest-rank reference for n = 1, 2, 3, 4, 5, 8.
+- Range queries carry a query-plan test: `EXPLAIN QUERY PLAN` must mention `brews_brewed_at`.
+- Painters (`BarChart`, `RangeBar`) have no goldens: pure layout helpers (`niceCeil`, `labelStride`,
+  `barRects`) are unit tested and bars are checked through their semantics nodes (walk the `SemanticsNode`
+  tree; `find.bySemanticsLabel` does not see painter nodes). Kit widgets pump through
+  `test/helpers/pump_kit.dart` in light and dark, EN and IT, 360x640, text scale 1.3.

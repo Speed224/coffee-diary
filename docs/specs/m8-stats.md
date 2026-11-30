@@ -183,7 +183,8 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
 - `chart_style.dart`: `ChartStyle.of(BuildContext)` — the only place charts and the M10 map read colors and
   text styles: `bar` = `secondary`, `barSelected` = `tertiary`, `track` = `surfaceContainerHighest`,
   `grid` = `outlineVariant`, `label` = `labelSmall` in `onSurfaceVariant` with tabular figures, `textScaler`.
-  No hex values; light and dark follow the theme.
+  No hex values; light and dark follow the theme. **D1:** also `tick` = `onSurface` (`RangeBar` median) and
+  `measure(text)` → a `TextPainter` with the label style and `textScaler`.
 - `bar_chart.dart`: `BarChart({required List<double> values, required List<String> axisLabels, required List<String> semanticLabels, required int? selected, required ValueChanged<int> onSelect, required String Function(double) formatValue, double height = 160})`.
   - Pure helpers (top-level, tested): `double niceCeil(double v)` (1, 2, 2.5, 5 × 10ⁿ; 0 → 1),
     `int labelStride(double slotWidth, double maxLabelWidth)` (smallest s with `s × slot ≥ label + Spacing.xs`),
@@ -192,33 +193,45 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
     (rounded top `Radii.field / 3`); axis labels at indices where `(n − 1 − i) % stride == 0` (latest always
     labelled). `onTapUp` → nearest bar → `onSelect`.
   - `semanticsBuilder`: one node per bar (rect = its slot, `label` = `semanticLabels[i]`, `selected`,
-    `onTap` → `onSelect(i)`).
+    `onTap` → `onSelect(i)`). **D1: no table fallback** — the selected bar's value is shown as text by the
+    card (ST5), and every bar is reachable through its own node.
 - `range_bar.dart`: `RangeBar({required int min, required int p25, required int median, required int p75, required int max, double height = 12})`
   — track min→max (`track`), box p25→p75 (`bar`), median tick (`onSurface`, 2 dp); scale = its own min–max
   (`min == max` → full box + centered tick). Wrapped in `ExcludeSemantics`.
 
 ### 3.2 Feature widgets — `lib/features/stats/ui/widgets/` (Dario layout, Sergio wiring)
-- `stats_period_bar.dart`: `StatsPeriodBar()` (ConsumerWidget) — full-width `SegmentedButton<StatsPeriod>`
-  (no selected icon, labels `statsPeriod`), on `surfaceContainer` with a top hairline, padding `Spacing.m`
-  horizontal / `Spacing.s` vertical. Reads/writes `statsPeriodProvider`. M10 reuses it on the map page.
+- **D1:** the bar is split in two. `period_bar.dart` (kit, Dario): `PeriodBar<T>({required List<T> values,
+  required T selected, required String Function(T) labelOf, required ValueChanged<T> onChanged})` — pure,
+  no provider: full-width `SegmentedButton<T>` (48 dp, no selected icon) on `surfaceContainer` with a top
+  hairline, padding `Spacing.m` horizontal / `Spacing.s` vertical. `stats_period_bar.dart` (**S2**, Sergio):
+  `StatsPeriodBar()` (ConsumerWidget, ≤ 30 lines) = `PeriodBar<StatsPeriod>(values: StatsPeriod.values,
+  labelOf: l10n.statsPeriod(name), …)` bound to `statsPeriodProvider`. M10 reuses `StatsPeriodBar` on the map
+  page (unchanged contract for M10).
 - `stats_card.dart`: `StatsCard({required String title, String? subtitle, Widget? header, required Widget child, String? emptyHint})`
   — Card (16 dp), title `titleMedium` with `Semantics(header: true)`, optional subtitle (`bodySmall`,
   `onSurfaceVariant`), optional `header` (chips), then `child`, or `emptyHint` text when given.
-- `summary_tiles.dart`: 2-column `Wrap` of tiles (value `headlineSmall` tabular + caption); each tile is one
-  merged semantics node "Brews: 42".
+- `summary_tiles.dart`: `SummaryTiles({required List<SummaryTile> tiles})`, `SummaryTile({required String label,
+  required String value, String? detail})`. **D1:** rows of two (not a `Wrap`): each row has equal-height tiles,
+  a lone last tile takes one column; value `headlineSmall` tabular (scales down instead of wrapping) +
+  caption + optional detail ("12 rated"); each tile is one merged semantics node "Brews: 42" (`statsTileSemantics`).
+- `ranking_row.dart` (**D1**, kit): `RankingRow({required String label, String? detail, required double fraction,
+  required String value, String? caption, VoidCallback? onTap})` — name (+ detail) over an 8 dp bar (`bar` on
+  `track`, filled to `fraction`, clamped 0–1), value + caption at the end, ≥ 48 dp, tappable only with `onTap`.
+  `AverageCard` rows are `RankingRow`s (`fraction = avg / 10`, `caption = statsRatedCount`); M10 may reuse it.
 - `stats_format.dart` (`lib/features/stats/ui/`, pure except `AppLocalizations`):
-  `formatMass(l10n, grams)` (ST10, `unitGramsDecimal` / `unitKilogramsDecimal`), `formatScore(locale, v)`
-  (`NumberFormat('0.0', locale)`), `formatAmount(locale, v)` (`NumberFormat.decimalPatternDigits(locale:, decimalDigits: 2)`),
-  `bucketAxisLabel(locale, bucket, start)` (week `DateFormat.MMMd`, month `DateFormat.MMM`, year `DateFormat.y`),
+  `formatMass(l10n, grams)` (ST10, `unitGramsDecimal` / `unitKilogramsDecimal`; rounded to 0.1 g first, so
+  999.96 g → `1.0 kg`), `formatScore(locale, v)` (`NumberFormat('0.0', locale)`), `formatAmount(locale, v)`
+  (`NumberFormat.decimalPatternDigits(locale:, decimalDigits: 2)`), **D1:** `formatCount(locale, int)`
+  (`decimalPattern`). **D1 → S2:** the label helpers below need the S1 enums, so Sergio adds them to the same
+  file in S2: `bucketAxisLabel(locale, bucket, start)` (week `DateFormat.MMMd`, month `DateFormat.MMM`, year `DateFormat.y`),
   `bucketLabel(l10n, locale, bucket, start)` (week `statsWeekOf(DateFormat.MMMd)`, month `DateFormat.yMMMM`,
   year `DateFormat.y`), `groupLabel(l10n, group, stat, {methods, origins})` (coffee/roaster `label`;
   method → `methodLabel` of the row from `brewMethodsProvider`, hidden included; origin → `catalogLabel`
   from `catalogItemsProvider(CatalogKind.origin)`; null key → `brewNoLot` for coffee, else `commonNotSet`).
   Every number goes through `intl` with the current locale; no `toString()` on numbers in UI.
 - Cards (each ≤ 150 lines): `consumption_card.dart` (ST5; header `ChipsField<StatsMetric>` single),
-  `average_card.dart` (ST6; header `ChipsField<StatsGroup>` single; rows = `ListTile`-height rows: label +
-  detail, `FractionallySizedBox(widthFactor: avg / 10)` bar in `bar` over `track`, value, `statsRatedCount`;
-  coffee rows tap → `AppRoutes.coffee(id)`; "Show all"/"Show less" `TextButton`), `brew_time_card.dart`
+  `average_card.dart` (ST6; header `ChipsField<StatsGroup>` single; rows = `RankingRow` (D1): label +
+  detail, bar `avg / 10`, value, `statsRatedCount`; coffee rows tap → `AppRoutes.coffee(id)`; "Show all"/"Show less" `TextButton`), `brew_time_card.dart`
   (ST7; `methodIconData` leading; median `titleLarge` tabular; `RangeBar`; row semantics
   `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
@@ -277,8 +290,9 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
   `stats_models.dart`, `stats_repository.dart`, `stats_providers.dart`. AC: unit tests of T1 green; no
   Flutter import in `data/` except drift; `flutter analyze` clean.
 - **D1 Dario — kit + strings.** §3.1, the layout parts of §3.2, `stats_format.dart`, §4 strings EN + IT,
-  DESIGN.md (tab, period bar, chart roles, semantics). AC: `BarChart`/`RangeBar`/`StatsCard`/`StatsPeriodBar`
-  widget tests in light + dark; no hex in `features/stats/`.
+  DESIGN.md (tab, period bar, chart roles, semantics). AC: `BarChart`/`RangeBar`/`StatsCard`/`PeriodBar`/
+  `SummaryTiles`/`RankingRow` widget tests in light + dark; no hex in `features/stats/`. **Done (808b72f)**;
+  deviations recorded inline above (marked D1).
 - **T1 Tommaso — data tests** (start after S1): `test/features/stats/data/`
   - `stats_period_test`: weeks with Monday and Sunday starts (now on the first day, mid-week, last day);
     12 months across a year end; `all` → months for ≤ 24, years for 25+; no brew → null; every edge is local
@@ -293,7 +307,8 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
     brew and after a rating; `EXPLAIN QUERY PLAN` uses `brews_brewed_at`; 10,000-brew batch fixture < 1 s.
   - `rank_by_average_test`, `stats_format_test` (EN/IT: `850 g`, `1,2 kg` in IT, kg threshold, score `8,4`).
   - migration test v6 → v7 (generated) and `exportSteps` keys `1..6`; round trip unchanged.
-- **S2 Sergio — screen.** §3.2 wiring, §3.3, §3.4. AC: the screen file ≤ 300 lines; cards ≤ 150 lines; no
+- **S2 Sergio — screen.** §3.2 wiring (incl. `StatsPeriodBar` wrapper and `bucketAxisLabel`/`bucketLabel`/
+  `groupLabel` in `stats_format.dart`, unit-tested EN/IT), §3.3, §3.4. AC: the screen file ≤ 300 lines; cards ≤ 150 lines; no
   stats SQL outside the repository; no `switch` on `StatsGroup` outside `StatsGroup`/`groupLabel`.
 - **T2 Tommaso — widget tests** (`test/features/stats/ui/`, `usePhoneView` 360×640, EN and IT):
   empty state; period empty; switching period updates the chart (semantics count 12 / 12 / n); bar
@@ -314,10 +329,13 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
 ## 8. What M10 (origins map) gets from M8
 `StatsRepository.watchGroups(StatsGroup.origin | coffee, range, originId:)` with `GroupStat.coffees`,
 `statsPeriodProvider` and
-`StatsPeriodBar`, `StatsCard`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
+`StatsPeriodBar` (over the pure `PeriodBar<T>`), `StatsCard`, `RankingRow`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
 route `/stats/origins`), and the insertion point after `ConsumptionCard`.
 
 ## 9. Doc updates to apply (on the M8 branch)
+Status (2026-11-30, `feat/m8`): ARCHITECTURE, DESIGN (kit by Dario in D1, non-kit notes by Arturo), TESTING and
+PRODUCT (ST1–ST12 pending) applied. Open: CONVENTIONS (Rita), ROADMAP/CHANGELOG (Carlo). AGENTS.md needs no
+change (speed rules unaffected; no new agent, file or golden rule).
 - **ARCHITECTURE.md** (Arturo/Sergio)
   - Layout: `features/stats/  # statistics: period/range + SQL aggregates (data/), tab, cards, charts (ui/charts/) (ADR-0025, ADR-0026)`;
     `core/utils/` also holds `clock.dart` (`nowProvider`).

@@ -47,8 +47,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Setting `handedness: left | center | right` controls horizontal placement of **all**
   primary actions (FAB, timer button, save, add). Implemented once in `core/ui`
   (a `HandedAlignment` helper + a custom `FloatingActionButtonLocation`) and reused everywhere.
-- Bottom navigation: Diary · Stock · (Brew) · Settings. The shell FAB depends on the tab:
-  Diary "New brew", Stock "Add coffee", Settings none. Detail and form screens are full screen
+- Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
+  Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
@@ -99,6 +99,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     coffee has a photo. Brew screens and pickers show no photo.
   - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
     problems are SnackBars.
+- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is the full-width period bar
+  (12 weeks · 12 months · All) pinned at the bottom of the tab, just above the navigation bar (thumb zone;
+  full width, so handedness does not apply); the origins map page (M10) puts the same bar at its bottom.
+  Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
+  Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
+  `EmptyState` and no period bar.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization

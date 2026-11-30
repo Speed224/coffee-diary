@@ -240,6 +240,33 @@ stock of coffee bags that decreases as brews are logged.
 
 ### F8 — Statistics (after the base)
 - Consumption over time, average scores per coffee / method / origin.
+- Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
+  Details: [specs/m8-stats.md](specs/m8-stats.md).
+  - ST1: Stats is a 4th tab: Diary · Stock · Stats · Settings, with no add button.
+  - ST2: Period bar at the bottom of the tab, full width: 12 weeks (per week) · 12 months (per month, default)
+    · All (per month; per year beyond 24 months). Shared with the origins map; not remembered after closing the
+    app.
+  - ST3: Periods follow the phone's calendar; weeks start on the language's first day (Monday in Italian,
+    Sunday in US English); the current week/month is included.
+  - ST4: Summary tiles: Brews · Coffee used · Average score ("12 rated") · Cost (only if a brew used a priced
+    bag).
+  - ST5: Consumption bar chart, Grams / Brews (default Grams); tapping a bar shows its value under the title;
+    the latest bar is selected at first.
+  - ST6: Average score by Coffee (default) · Method · Origin · Roaster, best first (ties: more ratings, then
+    name); bar out of 10, one decimal, "N rated"; top 5 then "Show all (N)"; only rated brews; "No bag" /
+    "Not set"; a coffee row opens the coffee; roasters grouped ignoring case.
+  - ST7: Brew time per method (most timed brews first): median, middle half, count, min–max bar; each row its
+    own scale.
+  - ST8: Spending: cost of coffee brewed (dose × price ÷ bag weight, "per brew", "31 of 40 brews have a priced
+    bag") and bags bought in the period (purchase date, else the day added). No currency symbol; no prices →
+    "Add a price to your bags to see costs."
+  - ST9: Empty states: no brews at all → "No statistics yet" (no period bar); empty period → "No brews in this
+    period"; a card without data shows a one-line hint.
+  - ST10: Under 1,000 g in grams, from 1,000 g in kg with one decimal; scores with one decimal; times `m:ss` /
+    `h:mm:ss`; numbers and dates in the app language's format.
+  - ST11: Live: saving, editing or deleting a brew, rating or bag updates the tab in place.
+  - ST12: Not in M8: diary filters/search (after M10), custom date ranges, period comparisons, per-attribute
+    averages.
 
 ### F9 — Share card
 - Shareable image card for a brew/coffee, inspired by the idea of
