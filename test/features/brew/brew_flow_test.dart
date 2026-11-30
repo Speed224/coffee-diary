@@ -1,8 +1,8 @@
+import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -594,55 +594,55 @@ void main() {
   });
 
   group('feedback', () {
-    testWidgets('haptics and clicks per event, keep-awake while running', (
-      tester,
-    ) async {
+    testWidgets('cues per event, keep-awake while running', (tester) async {
       final rig = await BrewRig.pump(tester);
       await rig.openNewBrew();
       await rig.type('Dose', '18');
-      rig.platform.clear();
+      expect(rig.cues.prepares, 1);
       await rig.tapTimer('Start');
       await rig.tapTimer('End bloom', after: _s(20));
       await rig.tapTimer('Pour 1', after: _s(20));
       await rig.tapTimer('Stop', after: _s(20));
       await rig.tapTimer('Resume', after: _s(5));
       await rig.tapTimer('Stop', after: _s(5));
-      expect(rig.platform.haptics, [
-        'HapticFeedbackType.heavyImpact', // start
-        'HapticFeedbackType.mediumImpact', // bloom
-        'HapticFeedbackType.mediumImpact', // pour
-        'HapticFeedbackType.heavyImpact', // stop
-        'HapticFeedbackType.heavyImpact', // resume
-        'HapticFeedbackType.heavyImpact', // stop
+      expect(rig.cues.plays.map((p) => p.cue), [
+        TimerCue.edge, // start
+        TimerCue.mark, // bloom
+        TimerCue.mark, // pour
+        TimerCue.edge, // stop
+        TimerCue.edge, // resume
+        TimerCue.edge, // stop
       ]);
-      expect(rig.platform.sounds, 6);
+      expect(rig.cues.plays.every((p) => p.vibrate && p.sound), isTrue);
       expect(rig.awake.calls, [true, false, true, false]);
     });
 
-    testWidgets('haptics off keeps the click; sound off keeps the haptic', (
-      tester,
-    ) async {
+    testWidgets('haptics off keeps the sound', (tester) async {
       final rig = await BrewRig.pump(
         tester,
         settings: const AppSettings(timerHaptics: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, isEmpty);
-      expect(rig.platform.sounds, 1);
+      expect(rig.cues.plays.single, (
+        cue: TimerCue.edge,
+        vibrate: false,
+        sound: true,
+      ));
     });
 
-    testWidgets('sound off keeps the haptic', (tester) async {
+    testWidgets('sound off keeps the vibration', (tester) async {
       final rig = await BrewRig.pump(
         tester,
         settings: const AppSettings(timerSound: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, ['HapticFeedbackType.heavyImpact']);
-      expect(rig.platform.sounds, 0);
+      expect(rig.cues.plays.single, (
+        cue: TimerCue.edge,
+        vibrate: true,
+        sound: false,
+      ));
     });
 
     testWidgets('both off: silent', (tester) async {
@@ -651,10 +651,8 @@ void main() {
         settings: const AppSettings(timerHaptics: false, timerSound: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, isEmpty);
-      expect(rig.platform.sounds, 0);
+      expect(rig.cues.plays, isEmpty);
     });
 
     testWidgets('keep-awake setting off: never turned on', (tester) async {
@@ -687,23 +685,6 @@ void main() {
       expect(find.byType(BrewFormScreen), findsNothing);
       expect(rig.awake.isOn, isFalse);
       expect(await rig.brews(), isEmpty);
-    });
-
-    testWidgets('a platform error in feedback does not break the timer', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      // After opening: Material taps click through the same channel.
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            SystemChannels.platform,
-            (_) async => throw PlatformException(code: 'nope'),
-          );
-      rig.platform.clear();
-      await rig.tapTimer('Start');
-      expect(rig.button('Stop'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   });
 }

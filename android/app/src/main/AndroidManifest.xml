@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Timer vibration (ADR-0034); normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- The release app has no network access (ADR-0023): ML Kit's diagnostics transport merges
          INTERNET; debug/profile manifests re-add it for Flutter tooling. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>

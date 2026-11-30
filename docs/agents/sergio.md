@@ -111,3 +111,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M8 S2): `BrewMethod` row has no `methodIcon`; use `MethodIcon.parse(method.icon)` then `methodIconData`. Lazy `ListView` children are not built until scrolled: widget tests `scrollUntilVisible` before tapping chips of lower cards.
 - 2026-11-30 (M8 S2): A failing widget test can leave the runner hanging ("Cannot close sink"); run with `timeout` and fix the failing test rather than waiting. Never kill by name: only own PIDs.
 - 2026-11-30 (M8 S2): Keep shell changes to one `_Destination` entry + one router branch (M7 adds a Stock FAB in the same file); adding a tab shifts `selectedIndex` of Settings in `app_shell_test`.
+
+## 2026-11-30 — F1 S3 (timer cues)
+- New pbxproj ids must be checked with `grep` for collisions: `...AF01/AF02` already belonged to InfoPlist.strings and gave "Unexpected duplicate tasks" in Xcode (analyze and Gradle did not notice). Use an unused prefix.
+- A fresh worktree has no drift/l10n generated code: run `dart run build_runner build -d` before `flutter analyze`.
+- Test helper overrides cannot be stacked: a provider overridden in `testOverrides` and again in a rig fails ("override twice"). Pass the fake through `testOverrides(cues:)` / `pumpCoffeeDiary(cues:)`.
+- Release APK check: `aapt2 dump permissions` (build-tools in ~/Library/Android/sdk) and `unzip -v` for Stored WAVs both passed with `noCompress += "wav"`.
