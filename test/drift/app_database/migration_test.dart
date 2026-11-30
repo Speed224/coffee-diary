@@ -9,6 +9,8 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
+import 'package:coffee_diary/core/rating/rating.dart';
+import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:coffee_diary/core/stock/depletion.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -54,16 +57,16 @@ void main() {
       const v1.SettingsData(key: 'themeMode', value: '"dark"'),
       const v1.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
-    final expectedNewSettingsData = <v4.SettingsData>[
-      const v4.SettingsData(key: 'themeMode', value: '"dark"'),
-      const v4.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    final expectedNewSettingsData = <v5.SettingsData>[
+      const v5.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v5.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
 
     await verifier.testWithDataIntegrity(
       oldVersion: 1,
-      newVersion: 4,
+      newVersion: 5,
       createOld: v1.DatabaseAtV1.new,
-      createNew: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.settings, oldSettingsData);
@@ -81,7 +84,7 @@ void main() {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
     // beforeOpen seeds the catalog; the new tables are empty otherwise.
     final expected = CatalogKind.values.fold<int>(
       0,
@@ -98,13 +101,13 @@ void main() {
   });
 
   test(
-    'migration from v2 to v4 keeps rows and seeds built-in methods',
+    'migration from v2 to v5 keeps rows and seeds built-in methods',
     () async {
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 4,
+        newVersion: 5,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v4.DatabaseAtV4.new,
+        createNew: v5.DatabaseAtV5.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -114,18 +117,18 @@ void main() {
         },
         validateItems: (newDb) async {
           expect(await newDb.select(newDb.settings).get(), [
-            const v4.SettingsData(key: 'themeMode', value: '"dark"'),
+            const v5.SettingsData(key: 'themeMode', value: '"dark"'),
           ]);
         },
       );
     },
   );
 
-  test('after v2 to v4 upgrade the built-in methods exist', () async {
+  test('after v2 to v5 upgrade the built-in methods exist', () async {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
     expect(
       await db.select(db.brewMethods).get(),
       hasLength(BuiltInMethod.values.length),
@@ -135,7 +138,7 @@ void main() {
   });
 
   test(
-    'v2 data survives the upgrade to v4 and new tables are usable',
+    'v2 data survives the upgrade to v5 and new tables are usable',
     () async {
       const t = '2026-03-01T12:00:00.000Z';
       const custom = v2.CatalogItemsData(
@@ -174,9 +177,9 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 4,
+        newVersion: 5,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v4.DatabaseAtV4.new,
+        createNew: v5.DatabaseAtV5.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(oldDb.settings, setting);
@@ -227,11 +230,11 @@ void main() {
     },
   );
 
-  test('a v4 database created by upgrade accepts recipe rows', () async {
+  test('a v5 database created by upgrade accepts recipe rows', () async {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
     await db.customStatement('PRAGMA foreign_keys = ON');
     final t = DateTime.utc(2026);
     await db
@@ -269,14 +272,14 @@ void main() {
   });
 
   test(
-    'a v3 brew survives the v4 rebuild with method:v60 and no marks',
+    'a v3 brew survives the v5 upgrade with method:v60 and no marks',
     () async {
       const t = '2026-03-01T12:00:00.000Z';
       await verifier.testWithDataIntegrity(
         oldVersion: 3,
-        newVersion: 4,
+        newVersion: 5,
         createOld: v3.DatabaseAtV3.new,
-        createNew: v4.DatabaseAtV4.new,
+        createNew: v5.DatabaseAtV5.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -328,13 +331,13 @@ void main() {
     },
   );
 
-  test('v3 to v4 keeps several brews, grinders and recipes intact', () async {
+  test('v3 to v5 keeps several brews, grinders and recipes intact', () async {
     const t = '2026-03-01T12:00:00.000Z';
     await verifier.testWithDataIntegrity(
       oldVersion: 3,
-      newVersion: 4,
+      newVersion: 5,
       createOld: v3.DatabaseAtV3.new,
-      createNew: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(
@@ -431,7 +434,7 @@ void main() {
       );
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
       final lots = LotsRepository(db);
       final repo = BrewsRepository(
         db,
@@ -457,4 +460,39 @@ void main() {
       expect(b.timing.totalMs, 120000);
     },
   );
+
+  test('a v4 brew survives the v5 upgrade unrated and can be rated', () async {
+    final schema = await verifier.schemaAt(4);
+    const t = '2026-03-01T12:00:00.000Z';
+    schema.rawDatabase.execute(
+      'INSERT INTO brews (id, created_at, updated_at, method_id, dose_grams, '
+      "brewed_at) VALUES ('b1', ?, ?, 'method:v60', 15.0, ?)",
+      [t, t, t],
+    );
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+    expect(await db.select(db.ratings).get(), isEmpty);
+    expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
+    final brew = await db.select(db.brews).getSingle();
+    expect((brew.id, brew.doseGrams), ('b1', 15.0));
+    // The 68 flavor built-ins of the wheel are seeded on the upgraded database.
+    final flavors = await (db.select(
+      db.catalogItems,
+    )..where((c) => c.kind.equalsValue(CatalogKind.flavor))).get();
+    expect(flavors, hasLength(CatalogKind.flavor.builtInKeys.length));
+
+    final repo = RatingsRepository(db);
+    await repo.save(
+      'b1',
+      const RatingDraft(
+        overall: 8,
+        scores: {RatingAttribute.aroma: 7},
+        flavorIds: ['flavor:berry'],
+      ),
+    );
+    final entry = (await repo.watch('b1').first)!;
+    expect((entry.rating.overall, entry.rating.aroma), (8, 7));
+    expect(entry.flavors.single.id, 'flavor:berry');
+  });
 }

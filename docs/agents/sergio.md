@@ -41,3 +41,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M4 S2): `PopupMenuButton` never calls `onSelected` for a `null` value; use a one-value enum even for a single Delete item. With a bar in `bottomNavigationBar`, `find` of pill labels must use icons/text, `FilledButton.first` is the secondary on right-handed layouts.
 - 2026-11-30 (M4 S2): A screen that must leave when its row vanishes uses `ref.listen` on the entry stream (one pop path, also covers delete-from-detail); do not also pop after the delete.
 - 2026-11-30 (M4 S2): TimerFeedback awaits platform channels; in widget tests set a mock handler on `SystemChannels.platform` or the feedback future never completes.
+- 2026-11-30 (M5 S1): `dart format` crashes on `while (map[x] case final p?)`; use a `for` loop. Typed drift `write`/`insertAll` reject `RawValuesInsertable`; for generic link-table work use `customUpdate` with `updates:` (streams still invalidate).
+- 2026-11-30 (M5 S1): A `catalogFlavor` ICU select needs every new built-in key in EN and IT or the label test fails; usage across several link tables is one `UNION ALL` customSelect built from the link list.
+- 2026-11-30 (M5 S1): "mapping only in file X" ACs: keep the entry class (RatingEntry) in the same file as the mapping, even when the spec lists it elsewhere; flag the deviation.
+- 2026-11-30 (M5 S1): After a schema bump, every `migrateAndValidate`/`testWithDataIntegrity` target in migration_test moves to the new latest version (beforeOpen seeds all tables); add a vOld to vNew test with a raw-SQL row.
