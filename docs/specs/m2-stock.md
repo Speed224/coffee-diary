@@ -404,7 +404,8 @@ becomes "Add coffee". AC:
 
 **Deferred** (not M2):
 - M4: when a brew save auto-archives several lots, show ONE SnackBar with a count and a single Undo (review L4).
-- M6: imported dates before the DateField's `firstDate` must not assert — clamp or relax `firstDate` (review L6).
+- ~~M6: imported dates before the DateField's `firstDate` must not assert — clamp or relax `firstDate` (review L6).~~
+  **Resolved in M6** (m6 §5.1): `firstDate` = the earlier of `DateTime(2000)` and the current value; data is never clamped.
 - Later: error state for stock/detail/form streams instead of a blank screen (review L5).
 - Coffee photo (M7).
 - Renaming and deleting custom catalog values (M3 generic scaffold).

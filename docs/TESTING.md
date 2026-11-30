@@ -41,3 +41,16 @@ Ratings and reminders (M5):
 - `pumpCoffeeDiary` overrides `reminderSchedulerProvider` with the fake by default: widget tests never
   hit the `coffee_diary/reminders` channel. Only `reminder_scheduler_test` talks to a mocked channel
   (method names and arguments, missing plugin swallowed).
+
+Export, import and backup (M6):
+- The round trip is **byte-identical**: `Fixtures.everything()` → export with an injected clock →
+  replace-import (and merge into an empty DB) → export with the same clock → same `data.json` bytes; CSV of
+  both DBs identical.
+- One hand-written export fixture per schema version in `test/fixtures/export/` (`v1.json … vN.json`, plus
+  `cli.zip` made with the `zip` CLI); a schema bump adds the next fixture and its test.
+- Registry guards: every drift table except `settings` is in `exportTables` (parents first),
+  `exportReferences` matches `PRAGMA foreign_key_list`, `exportSteps` keys = `1..schemaVersion-1`.
+- Platform: `FakeFileTransfer` (records calls; scripted cancel/`unavailable`/`notPersistable`) and the M5
+  `FakeTimers` + injected clock for `BackupService`; widget tests never hit the `coffee_diary/files`
+  channel. Only `file_transfer_test` talks to a mocked channel.
+- Byte checks (BOM, ZIP bytes) read bytes: `File.readAsStringSync` strips the UTF-8 BOM.

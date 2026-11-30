@@ -168,6 +168,36 @@ stock of coffee bags that decreases as brews are logged.
 - Import: restore from the ZIP (replace or merge — see ARCHITECTURE).
 - Optional backup to a user-chosen cloud folder (iCloud Drive / Google Drive) through the
   system file picker. No account, no SDK, no API keys.
+- Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
+  Details: [specs/m6-export.md](specs/m6-export.md).
+  - E1: Settings → last section "Data" → one row "Backup & export" (subtitle = backup status, red when it
+    fails) → a page with Export, Restore and Automatic backup. No new tab.
+  - E2: Export asks "Share…" or "Save to…" first, then builds the file with a progress dialog and opens the
+    system share sheet or "save as" picker.
+  - E3: File names (local time): `coffee-diary-YYYYMMDD-HHmm.zip`, `coffee-diary-brews-YYYYMMDD-HHmm.csv`;
+    automatic backup `coffee-diary-backup.zip`.
+  - E4: CSV: every brew, oldest first, one row per brew; comma-separated, `.` decimals, UTF-8 with BOM, CRLF;
+    headers and labels in the app language; local dates `yyyy-MM-dd HH:mm`; whole seconds; multi-values
+    joined with `; `; formula-safe text cells.
+  - E5: Import: pick a file → checked first → a sheet shows its date, app version and counts → Merge
+    (primary, handed) or Replace all data (secondary, confirmed). A `.zip` backup or a bare `data.json`.
+  - E6: Merge adds what is new and keeps the most recently edited version of each item; the phone's settings
+    stay. Items deleted on this phone after the backup come back; same-name custom values from two phones
+    both stay.
+  - E7: Replace deletes everything on the phone and loads the backup, settings included.
+  - E8: Nothing is half-imported: a damaged file, a file from a newer app or one with impossible values is
+    refused whole, with a reason; the data is untouched.
+  - E9: Undo: a private copy of the data is kept before every import; Undo in the SnackBar and "Undo the last
+    import" on the page until the next import.
+  - E10: Automatic backup is off by default. "Backup location" opens the system picker — iOS: a folder;
+    Android: where to save the backup file. Choosing it turns automatic backup on and backs up at once.
+  - E11: Backup 2 minutes after the last change while the app is open, right away when the app is left, or on
+    the next start if the app was closed first. No schedule. "Back up now" always available.
+  - E12: One rolling backup file, replaced each time (a safety copy, not a history); Export makes copies to
+    keep.
+  - E13: Location gone or access lost: automatic backups pause and Settings/page show "Can't reach the backup
+    location. Choose it again." No notification. Other failures retry on the next change.
+  - E14: Photos are not exported yet (M7); the backup format already has their place.
 
 ### F7 — Photo recognition (OCR)
 - On-device text recognition from a bag photo **prefills** the coffee form; the user corrects it.
@@ -183,7 +213,7 @@ stock of coffee bags that decreases as brews are logged.
 
 ### F10 — Coffee origins map
 - World map highlighting origin countries of coffees drunk. Fully offline using a bundled
-  public-domain Natural Earth low-resolution country dataset. See ADR-0004.
+  public-domain Natural Earth low-resolution country dataset. See ADR-0027 (supersedes ADR-0004).
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync. Imperial units.

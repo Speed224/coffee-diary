@@ -19,6 +19,7 @@ Full product spec: [docs/PRODUCT.md](docs/PRODUCT.md).
    Prefer the Flutter SDK and small, maintained packages.
 4. **Everything is exportable.** Any new persisted field must appear in the export format
    (and import) in the same change. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#export-format).
+   (Device-local state such as the backup location is the only exception, ADR-0021.)
 5. **All user-facing text is localized** (English default, Italian). No hard-coded strings in widgets.
 6. **One-hand UX.** Primary actions respect the user's handedness setting (left / center / right).
 7. **Metric units only.** Grams, millilitres, °C.
