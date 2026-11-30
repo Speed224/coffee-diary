@@ -25,7 +25,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | B9 | **`brewedAt`** = when the timer was started, else when the brew is saved. Not editable in M4. |
 | B10 | **The method cannot be changed while the timer runs.** After Stop it can; marks for phases the new method lacks are dropped on save. |
 | B11 | **Editing never drops stored data:** the edit form shows the method's fields plus every field (and timer phase) the brew already has a value for. |
-| B12 | **Feedback:** each accepted timer tap gives a haptic (heavy for start/stop/resume, medium for bloom/pour) and the system click, per settings. The screen is kept awake only while the timer runs (setting on). |
+| B12 | **Feedback:** each accepted timer tap gives a haptic (heavy for start/stop/resume, medium for bloom/pour) and the system click, per settings. The screen is kept awake only while the timer runs (setting on). *(Feedback changed in F1: own cues, ADR-0034.)* |
 | B13 | **Diary:** newest first, grouped by day (Today, Yesterday, then the date). A row shows the coffee (or the method when there is no bag) and `method · dose · ratio · time`. Row menu: Delete (confirm). Tap opens the detail. |
 | B14 | **Brew detail** shows every stored value, even fields the method no longer lists. Handed FAB: Edit. App-bar menu: Delete. Deleting gives the grams back to the bag; a bag archived by that brew stays archived. |
 | B15 | **Limits:** total time ≤ 48 h; at most 30 pour marks. |
@@ -209,6 +209,7 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
      wall set back after a sleep, run past 48 h, and bloom added after pours then Resume.
 
 ### 3.2 Feedback and keep-awake
+> Changed in F1 (spec f1 §3, ADR-0034): vibration and sound go through `TimerCues` (`coffee_diary/timer_cues`).
 - `lib/core/platform/keep_awake.dart` (ADR-0014): `KeepAwake` (`Future<void> set(bool on)`), channel
   `coffee_diary/screen`, method `keepAwake` with a bool argument; swallows `PlatformException` and
   `MissingPluginException`. `keepAwakeProvider`.
@@ -250,6 +251,7 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
   `timer.load(brew.timing)` with `phases = TimerPhases.of(method) | brew.timing.present`.
 
 ### 3.4 Edit times — `lib/features/brew/ui/brew_times_page.dart`
+> Changed in F1 (spec f1 §4.6): bloom first, Total last, splits under each mark.
 `Navigator.push<BrewTiming>(MaterialPageRoute(fullscreenDialog: true, …))` from the bar. A `FormPage`
 (title `brewTimesTitle`, `guardDiscard`) with:
 - `DurationField` total (required when any mark is filled), bloom end (when `phases.bloom`), one
@@ -327,6 +329,7 @@ unused.
   (`DateFormat.MMMd`) · grams left (`unitGramsDecimal`), skipping missing parts. Field label `brewLotField`.
 
 ### 4.3 Timer bar — `lib/features/brew/ui/widgets/brew_timer_bar.dart`
+> Changed in F1 (spec f1 §4.7): marks caption replaced by the `BrewTimeline` strip + one split line.
 `BrewTimerBar({required BrewTimer timer, required VoidCallback? save, required ValueChanged<TimerEvent> onEvent, required VoidCallback onEditTimes})`.
 - Layout (top to bottom, `surfaceContainer`, top hairline): elapsed time (`displayMedium`, tabular figures,
   `formatBrewDuration`), a caption (phase: `timerPhaseBloom` in tertiary, `timerPhaseBrewing`; when not

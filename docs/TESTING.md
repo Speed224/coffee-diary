@@ -123,3 +123,15 @@ in total, full suite under ~4 minutes.** Every agent follows these rules when ad
   case). If a new test pushes the count up, merge or drop an older, weaker one.
 - Count with `flutter test --reporter=json | grep -c '"type":"testDone"'` (includes one
   "loading" entry per file).
+
+Owner feedback (F1):
+- `FakeTimerCues` (`test/helpers/`) is in `testOverrides` and records `(cue, vibrate, sound)`; only
+  `timer_cues_test` talks to a mocked `coffee_diary/timer_cues` channel. `FakeFileTransfer` scripts backup
+  `targets` and records `target`/`folderName`.
+- Generated assets have a byte test: `test/tool/timer_sounds_test.dart` regenerates the WAVs and compares them
+  with the committed files (header, durations, peak).
+- Schema v8: drift migration v1..v7 → v8, fixture `v7.json`, round trip with grinder scales and clicks/RPM.
+
+Lean suite (owner rule 2026-11-30): about **500 tests in total**; per screen one happy path plus the key edges
+(regressions, golden-rule guards); no EN/IT × light/dark matrices (one locale/theme pass per kit widget is
+enough). Full rules: Tommaso's lean-suite change.

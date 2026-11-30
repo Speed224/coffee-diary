@@ -33,12 +33,14 @@ stock of coffee bags that decreases as brews are logged.
 - Low-stock threshold (default value, overridable per lot).
 - "How was the coffee?" reminder delay in minutes (configurable, can be disabled): local notification
   (inexact on Android), in-app prompt while the app is open.
-- Timer: haptics on/off, sound on/off (sound = the system click, ADR-0014), keep screen awake on/off.
+- Timer: haptics on/off, sound on/off (own timer sounds, silent in silent/vibrate mode, ADR-0034; F1 OF11),
+  keep screen awake on/off.
 
 ### F2 — Coffees and stock (magazzino)
 - **Coffee** = product record: roaster, name, origin country/region, variety, process,
   roast level, flavor notes, photo, notes.
-- **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, price, notes.
+- **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, price, notes. Price per kg is shown
+  and editable next to the price but derived, never stored (F1 OF8).
 - Remaining grams = lot weight − sum of doses of brews using the lot.
 - Using more than remaining: **warn, allow negative** (not an inventory system).
 - Low-stock alert below a configurable threshold.
@@ -56,7 +58,7 @@ stock of coffee bags that decreases as brews are logged.
 ### F3 — Equipment
 - Brew methods. Built-in: V60, Chemex, Espresso, AeroPress, French Press, Moka,
   Siphon, Hoop, Cold Brew. Users can add custom methods (name, icon, has bloom, fields shown).
-- Grinders: user-configurable list (name, notes).
+- Grinders: user-configurable list (name, notes; optional click range + step and RPM range, F1 OF2–OF3).
 - Recipes: saved templates per method (dose, water, temperature, grinder, grind setting).
 - Decisions below are **Coordinator decision — validate at final test** (the owner delegated product
   decisions until the first final version, 2026-11-30). Details: [specs/m3-equipment.md](specs/m3-equipment.md).
@@ -91,6 +93,8 @@ stock of coffee bags that decreases as brews are logged.
 - Timer with one big button: tap 1 start → tap 2 end of bloom (methods with bloom) →
   further taps mark pours → long-press / final control stops. Marks are editable afterwards.
 - Haptics, sound and keep-awake per settings.
+- Grind: clicks / RPM sliders when the grinder has a range, else free text; the timer shows a compact
+  timeline strip and one split line (F1 OF4, OF5, OF9, OF10).
 - After N minutes (configurable) a local notification (inexact on Android) asks "How was the coffee?" and
   opens the rating; while the app is open an in-app prompt is shown instead.
 - Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
@@ -119,7 +123,7 @@ stock of coffee bags that decreases as brews are logged.
   - B11: Editing never drops stored data: the edit form shows the method's fields plus every field (and
     timer phase) the brew already has a value for.
   - B12: Each accepted timer tap gives a haptic (heavy for start/stop/resume, medium for bloom/pour) and the
-    system click, per settings. The screen stays awake only while the timer runs (setting on).
+    system click, per settings. *(Changed in F1, OF11: own vibration and sounds, ADR-0034.)* The screen stays awake only while the timer runs (setting on).
   - B13: Diary: newest first, grouped by day (Today, Yesterday, then the date). A row shows the coffee (or the
     method when there is no bag) and `method · dose · ratio · time`. Row menu: Delete (confirm). Tap opens
     the detail.
@@ -193,8 +197,9 @@ stock of coffee bags that decreases as brews are logged.
     "Undo the last import" on the page until the next import (destructive confirm first). Undo swaps: it
     keeps a copy of the current data before restoring, so an undo can itself be undone. *(Amended
     2026-11-30.)*
-  - E10: Automatic backup is off by default. "Backup location" opens the system picker — iOS: a folder;
-    Android: where to save the backup file. Choosing it turns automatic backup on and backs up at once.
+  - E10: Automatic backup is off by default. "Backup location": Android — Google Drive (one file) or a folder,
+    where a "Coffee Diary" folder is created; iOS — a folder, "Coffee Diary" created inside (F1 OF13,
+    ADR-0036). Choosing it turns automatic backup on and backs up at once.
   - E11: Backup 2 minutes after the last change while the app is open, right away when the app is left, or on
     the next start if the app was closed first. No schedule. "Back up now" always available.
   - E12: One rolling backup file, replaced each time (a safety copy, not a history); Export makes copies to
@@ -242,7 +247,8 @@ stock of coffee bags that decreases as brews are logged.
 - Consumption over time, average scores per coffee / method / origin.
 - Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
   Details: [specs/m8-stats.md](specs/m8-stats.md).
-  - ST1: Stats is a 4th tab: Diary · Stock · Stats · Settings, with no add button.
+  - ST1: Stats is a 4th tab: Diary · Stock · Stats · Settings, with no add button. *(Order follows handedness
+    from F1, OF1.)*
   - ST2: Period bar at the bottom of the tab, full width: 12 weeks (per week) · 12 months (per month, default)
     · All (per month; per year beyond 24 months). Shared with the origins map; not remembered after closing the
     app.
@@ -276,6 +282,24 @@ stock of coffee bags that decreases as brews are logged.
 ### F10 — Coffee origins map
 - World map highlighting origin countries of coffees drunk. Fully offline using a bundled
   public-domain Natural Earth low-resolution country dataset. See ADR-0027 (supersedes ADR-0004).
+
+### Owner feedback round 1 (F1)
+- Owner requests from testing M6 on his phone; details filled in by the architect are **pending owner
+  verification** (on his phone, before the F1 merge). Details: [specs/f1-owner-feedback.md](specs/f1-owner-feedback.md) §0, §10.
+  - OF1: Bottom navigation follows handedness: right = Settings · Stats · Stock · Diary; left and center = Diary first.
+  - OF2–OF3: Grinder clicks (min, max, step 1 · 0.5 · 0.25 · 0.1) and RPM (min, max, multiples of 10), optional.
+  - OF4–OF5: Brew/recipe form: clicks and RPM sliders (− / + and clear) when the grinder has a range, else free
+    text; stored as numbers, never checked against the grinder's current range; another grinder clears them.
+  - OF6: Origins ordered by production (USDA 2025/26, then FAOSTAT 2024); custom origins after them A–Z.
+  - OF7: Multi-choice sheets apply on dismiss (tap outside, swipe, Back); no Done button.
+  - OF8: Bag price per kg, derived; the field typed last is the anchor.
+  - OF9: Edit times: bloom first (green), pours, Total last; every mark shows its split.
+  - OF10: Timer bar: proportional timeline strip + one line with at most three parts.
+  - OF11: Timer vibration and sound work with system touch sounds off; sound muted in silent/vibrate mode.
+  - OF12: Not in F1: per-kg on tiles/stats, splits on the detail, remembered clicks per coffee, louder alarm,
+    custom click steps.
+  - OF13: Backup location: Google Drive option (one file) or a folder with an automatic "Coffee Diary" folder;
+    no Drive API, no sign-in, no internet permission.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync. Imperial units.

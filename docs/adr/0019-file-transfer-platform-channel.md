@@ -1,6 +1,6 @@
 # ADR-0019: Share, save, open and backup location through our own `coffee_diary/files` channel
 
-- Status: Accepted · 2026-11-30 (to be implemented in M6)
+- Status: Accepted · 2026-11-30 (to be implemented in M6). Backup location part superseded by ADR-0036 (F1).
 - Replaces the *planned* `share_plus` and `file_selector` entries in ARCHITECTURE (never added).
 - Same trade-off as ADR-0014 and ADR-0017. Adds `path_provider` as a **direct** dependency (it is already
   in the lockfile through `drift_flutter`, so it adds no code).

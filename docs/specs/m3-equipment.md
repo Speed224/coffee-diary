@@ -52,7 +52,7 @@ Every table uses `EntityColumns`. Optional text is trimmed and blank is stored a
 
 | File → class (data class) | Columns | Keys / FKs |
 |---|---|---|
-| `grinders_table.dart` → `Grinders` (`Grinder`) | `name` text, `notes` text?, `archived` bool (default false) | |
+| `grinders_table.dart` → `Grinders` (`Grinder`) | `name` text, `notes` text?, `archived` bool (default false). *Changed in F1 (spec f1, ADR-0035): + click/RPM scale columns.* | |
 | `brew_methods_table.dart` → `BrewMethods` (`BrewMethod`) | `builtInKey` text? **unique**, `name` text? (custom only), `icon` text (`MethodIcon` name), `fields` text `.map(BrewFieldSetConverter())`, `ratioBasis` textEnum `RatioBasis`, `archived` bool (default false) | |
 | `recipes_table.dart` → `Recipes` (`Recipe`) | `methodId`, `name` text, `doseGrams` real, `waterGrams` real?, `beverageGrams` real?, `waterTempC` int?, `grinderId` text?, `grindSetting` text?, `notes` text? | `methodId` → brew_methods **CASCADE**, index `recipes_method`; `grinderId` → grinders **RESTRICT**, index `recipes_grinder` |
 
