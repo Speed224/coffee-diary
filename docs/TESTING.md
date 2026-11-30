@@ -55,3 +55,19 @@ Export, import and backup (M6):
   `FakeTimers` + injected clock for `BackupService`; widget tests never hit the `coffee_diary/files`
   channel. Only `file_transfer_test` talks to a mocked channel.
 - Byte checks (BOM, ZIP bytes) read bytes: `File.readAsStringSync` strips the UTF-8 BOM.
+
+Photos and label reading (M7):
+- OCR fixtures live in `test/fixtures/ocr/*.json` (each file = a list of pages, each page an `OcrPage` JSON
+  list of lines; hand-written from typical bags, our own text). Real-bag fixtures are added from device runs:
+  debug builds `debugPrint` each page's JSON. Shared parser setup (built-in catalog items, lexicon, fixture
+  loader) is `test/helpers/scan_kit.dart`; keep roaster lists per test (a shared roaster changes other fixtures).
+- Parser tests pin the exact preselected set per fixture and the `ScanScores` constants; the 300-line parse
+  stays under 300 ms.
+- Platform: `FakePhotoCapture` (scripted files / cancel / `PhotoException`; `normalize` copies bytes) and
+  `FakeTextRecognizer` (pages by path from fixtures; can throw) in `test/helpers/`; widget tests never hit the
+  `coffee_diary/photos` or `coffee_diary/ocr` channels. Only `photo_capture_test` and `text_recognizer_test`
+  talk to a mocked channel. `tinyJpeg()` gives valid image bytes for the photo store and import checks.
+- Native normalize (upright, ≤ 1600 px, no GPS/Make/Model) and real OCR are covered only by the device
+  integration test (`integration_test/`, committed test image with EXIF orientation 6 and fake GPS).
+- File checks go through `PhotoStore.dir` in a temp directory: discarded forms, replaced and removed photos
+  and failed imports must leave no file behind.

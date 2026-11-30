@@ -49,8 +49,11 @@ Each item is a **Coordinator decision — validate at final test**.
   PhotosUI, ImageIO, AVFoundation (system).
 - **Size budget (AC):** arm64 split APK grows by ≤ 14 MB and the AAB download (bundletool `get-size total`,
   arm64 device spec) by ≤ 7 MB versus `main`; iOS IPA by ≤ 0.3 MB. Over budget → stop and report.
+  **Measured (S2, 2026-11-30):** arm64 release split APK **22.1 → 35.1 MB (+13.0 MB)** with bundled ML Kit —
+  within budget and equal to the ADR-0023 probe. AAB download and IPA deltas: still to measure for the PR table.
 - **Permission AC:** `aapt2 dump permissions` on the release APK lists no `INTERNET` and no `CAMERA`; the debug
-  APK still has `INTERNET`.
+  APK still has `INTERNET`. **Verified (S2):** the release APK has no `INTERNET` (only `ACCESS_NETWORK_STATE`,
+  merged by ML Kit's `datatransport`); debug keeps `INTERNET`.
 
 ## 2. Data and storage (Sergio)
 
@@ -90,6 +93,10 @@ final photoStoreProvider = Provider<PhotoStore>((ref) => throw UnimplementedErro
 final photoJanitorProvider = Provider<PhotoJanitor>(...);   // db + store + <temp>/captures
 final capturesDirProvider = Provider<Directory>(...);       // overridden in main and tests
 ```
+- **S2 contract:** the captures directory is exactly `<getTemporaryDirectory()>/captures` (Android:
+  `cacheDir/captures`, the only cache path in `file_paths.xml`; iOS: the caches directory). The Android
+  channel refuses any other `dir` with `bad_args`, which Dart maps to `PhotoProblem.failed` — so
+  `capturesDirProvider` must never point elsewhere (tests use the fake, not the channel).
 - `main.dart`: resolve `getApplicationDocumentsDirectory()` and `getTemporaryDirectory()` before `runApp`,
   override `photoStoreProvider` and `capturesDirProvider`; after `runApp`, `unawaited(janitor.sweep())`.
 - `sweep` only touches names matching `pathPattern` (and `.staging-*` folders) inside `photos/`; it never
@@ -168,13 +175,17 @@ final textRecognizerProvider = Provider<TextRecognizer>((ref) => const ChannelTe
   confidence?}]}`. Error codes = `PhotoProblem` names / `unreadable`, `failed`; anything else → `failed`.
   `MissingPluginException` is not swallowed (user-visible actions, as ADR-0019).
 - `OcrPage.fromJson` sorts lines by `top`, then `left`, clamps boxes to 0–1 and drops blank texts.
+- **S2/S3 contract:** `OcrLine` and `OcrPage` live in `lib/core/platform/ocr_page.dart` (pure Dart, no Flutter
+  import) and `text_recognizer.dart` re-exports it, so the pure parser (`features/scan/data/label_*`) imports
+  `ocr_page.dart` and never `flutter/services`. Callers of the recognizer keep importing `text_recognizer.dart`.
 
 ### 3.2 Android — `MainActivity.kt` registers `PhotosChannel.kt` (~200 lines), `OcrChannel.kt` (~80), `ImageLoader.kt` (~70)
 - **Activity results:** M6's `FilesChannel` already handles `onActivityResult`; route results by request
   code through one small dispatcher in `MainActivity` (extract it now — second user). One pending request
   per channel (else `busy`).
 - `capture(camera)`: `ACTION_IMAGE_CAPTURE` with `EXTRA_OUTPUT` = `FileProvider` URI of
-  `<dir>/<uuid>.jpg` (`dir` must be `cacheDir/captures`), `FLAG_GRANT_WRITE_URI_PERMISSION` and `ClipData`;
+  `<dir>/<uuid>.jpg` (`dir` must canonicalize to `cacheDir/captures`, else `bad_args`; checked for camera and
+  gallery), `FLAG_GRANT_WRITE_URI_PERMISSION` and `ClipData`;
   `ActivityNotFoundException` → `noCamera`; OK and non-empty file → path; else delete the file, `null`.
 - `capture(gallery)`: `MediaStore.ACTION_PICK_IMAGES` when available (API 33+, or SDK extension R ≥ 2),
   else `ACTION_OPEN_DOCUMENT` + `CATEGORY_OPENABLE`, type `image/*` → copy the stream to `<dir>/<uuid>.img`
@@ -274,6 +285,11 @@ const Map<ScanField, ScanField> newValueTarget = {ScanField.origin: ScanField.re
 /// Kinds whose bare words are too common to trust without context ("medium", "light").
 const Set<ScanField> needsContext = {ScanField.roastLevel};
 ```
+- **S3 additions (data, same file):** `roasterWords` (words that mark a roaster line: "roasters", "roastery",
+  "torrefazione", "tostadores", "Rösterei"…) and `newValueFillers` (words dropped from the start of a new
+value: "notes of", "sentori di", "with"…). The
+  origin and flavor alias maps live in `label_aliases_origin.dart` and `label_aliases_flavor.dart`;
+  `labelAliases` in `label_aliases.dart` assembles them (file-size rule).
 - Languages: EN, IT, ES, PT, FR, DE for keywords and boilerplate; aliases for **every origin key** (ES/PT/
   FR/DE names and common variants: "Ivory Coast", "DR Congo", "PNG", "East Timor", "Hawaii" → US…), every
   process key ("fully washed", "lavado", "lavé", "gewaschen", "dry process", "naturel", "miel", "red honey",
@@ -284,15 +300,25 @@ const Set<ScanField> needsContext = {ScanField.roastLevel};
 - **AC (test):** every alias key is a built-in key of its kind; no folded keyword of one field equals a
   folded alias of another field; lists are non-empty per language for every keyword field.
 
-### 4.4 Lexicon — `label_lexicon.dart`
+### 4.4 Lexicon — `label_lexicon.dart`, `label_lexicon_builder.dart`
 ```dart
+// label_lexicon.dart (pure Dart)
+class LexiconTerm { const LexiconTerm(this.field, this.itemId, this.text); } // roaster: itemId = its name
 class LabelLexicon {
-  /// Every catalog item (built-in and custom), the built-in labels in every [l10ns] locale,
-  /// [labelAliases], and the user's [roasters].
-  factory LabelLexicon.build({required List<CatalogItem> items, required List<AppLocalizations> l10ns,
-    required Iterable<String> roasters});
+  /// Indexes [terms]; the word lists default to the §4.3 data (tests may pass their own).
+  factory LabelLexicon.fromTerms(Iterable<LexiconTerm> terms, {Map<ScanField, List<String>> keywords,
+    List<String> boilerplate, List<String> negatives, List<String> roasterWords, List<String> fillers,
+    Set<ScanField> needsContext, Map<ScanField, ScanField> newValueTarget});
 }
+// label_lexicon_builder.dart (imports catalog labels, drift row types, l10n)
+/// Every catalog item (built-in and custom), the built-in labels in every [l10ns] locale,
+/// [aliases], and the user's [roasters].
+LabelLexicon buildLabelLexicon({required List<CatalogItem> items, required List<AppLocalizations> l10ns,
+  required Iterable<String> roasters, Map<CatalogKind, Map<String, List<String>>> aliases = labelAliases});
 ```
+- **S3 contract:** the builder is the top-level `buildLabelLexicon` in its own file (not a
+  `LabelLexicon.build` factory), so every `label_*` parser file stays free of Flutter, l10n and drift imports.
+  A built-in label equal to its raw key (the l10n fallback, e.g. "ET") is skipped like an empty one.
 - Entries: `(ScanField field, String itemId, String folded, int tokenCount, bool hasKeyword)`; `hasKeyword` =
   the alias contains one of its field's keywords ("medium roast"). Exact index `Map<String (no spaces),
   List<entry>>` and length buckets for fuzzy search. Plain data, sendable to an isolate.
@@ -306,7 +332,9 @@ class LabelParser {
   /// [pages][0] is the front (the coffee photo). [filled] fields get no preselection.
   LabelScan parse(List<OcrPage> pages, {Set<ScanField> filled = const {}});
 }
-/// Score constants (ADR-0024); tests pin them.
+/// `Isolate.run` wrapper used by the service (lexicon and pages are plain data).
+Future<LabelScan> parseLabelInIsolate(LabelLexicon lexicon, List<OcrPage> pages, {Set<ScanField> filled});
+/// Score constants (ADR-0024); tests pin them. S3: in `scan_scores.dart`, re-exported by `label_parser.dart`.
 abstract final class ScanScores { exact = 0.6, oneEdit = 0.45, twoEdits = 0.35, context = 0.3,
   otherContext = -0.3, noContext = -0.2 /* needsContext kinds */, ambiguous = -0.15, negative = -0.4,
   lowOcr = -0.1, repeat = 0.05, repeatMax = 0.1, keep = 0.3, select = 0.6, rivalGap = 0.1, newValue = 0.5,
@@ -343,6 +371,20 @@ Steps (each a private function, file ≲ 300 lines; split helpers into `label_te
 10. **Order / caps:** per field best first, duplicates (same item / same folded text) merged keeping the best;
     at most 4 per text field, 8 per catalog field, 12 flavors. `lines` = all original texts in page order.
 
+**S3 contract refinements** (implemented and pinned by `label_parser_test.dart`; they narrow, never widen):
+- **Name candidates (steps 7–8):** a front-page line is *eligible* only if it is not noise, has no field
+  context, has no origin-negative phrase ("Roasted in USA"), is **not fully explained** by catalog matches plus
+  boilerplate (e.g. a line that is only "Ethiopia · Washed"), and keeps at least one token that is neither
+  boilerplate nor a bare number after weights/altitudes/dates/URLs are stripped. `roasterLargest` takes the
+  largest *eligible* line (not any non-noise line). Equal scores sort longer text first ("Morning Glory"
+  before "Glory").
+- **New values (step 5):** a piece with no catalog match is offered whole; a partly matched piece is offered
+  (only its leftover words) only when the field redirects unknown values (`newValueTarget`, origin → region).
+  Leading `newValueFillers` are dropped.
+- **Matching (step 3–4):** boilerplate and negative phrases are skipped for every match, field keywords only
+  for fuzzy ones; when the line's context field has an entry in a span, the span's other-field entries are
+  dropped (no `otherContext` duplicates).
+
 ### 4.6 Service — `scan_service.dart`
 ```dart
 class ScanService {
@@ -356,8 +398,9 @@ class ScanService {
 }
 final scanServiceProvider = Provider.autoDispose<ScanService>(...); // l10ns = every supported locale
 ```
-- Lexicon built once per service: catalog items of every kind (`catalog.watch(kind).first`) + distinct
-  non-null `coffees.roaster` (one `selectOnly` query here).
+- Lexicon built once per service with `buildLabelLexicon`: catalog items of every kind
+  (`catalog.watch(kind).first`) + distinct non-null `coffees.roaster` (one `selectOnly` query here); parsing
+  goes through `parseLabelInIsolate`.
 - Debug builds only (`assert`): `debugPrint` each page's JSON, so device runs can become fixtures.
 
 ## 5. UI
@@ -514,7 +557,8 @@ media", "Torrefazione …"), `es_pt` (Colombia "Proceso: Lavado", "Variedad: Cas
 Natural", "Variedade: Bourbon Amarelo"), `de_fr` (Herkunft/Aufbereitung/Sorte; Origine/Traitement/Notes de
 dégustation), `messy` (all caps, "ETHIOPLA", "Natura1", "SL 28", name split over two lines, "Roasted in USA",
 "honey" in notes and as process), `blend` (two origins), `known_roaster` (roaster with one typo),
-`noise_only` (weights, dates, URL).
+`noise_only` (weights, dates, URL). **S3:** `de_fr` landed as two files, `de_herkunft` and `fr_origine`, plus
+`pt_br` (Portuguese-only bag); shared parser test setup is `test/helpers/scan_kit.dart`.
 - **Unit:**
   - `text_fold_test`: diacritics (è, ñ, ü, ß, œ, ł), apostrophes ("dell’Etiopia"), punctuation, `displayCase`
     (shouting, mixed, `SL28`), `boundedDistance` limits.
@@ -596,6 +640,13 @@ dégustation), `messy` (all caps, "ETHIOPLA", "Natura1", "SL 28", name split ove
   `aapt2 dump permissions` (no `INTERNET`).
 
 ## 11. Doc updates to apply (on the M7 branch)
+**Status 2026-11-30 (Arturo, `feat/m7-native`):** applied — ARCHITECTURE, CONVENTIONS, TESTING, DESIGN
+non-kit notes (one-hand layout section), PRODUCT (O1–O16 under F7 as pending coordinator decisions, F2 photo
+line pointing to them, E14 note), m6 §2.5 M7 details. S2/S3 contract deviations are recorded inline above
+(§1 measured size and permissions, §2.2 captures dir, §3.1 `ocr_page.dart`, §4.3–§4.6 parser files and
+refinements, §8 fixtures). Still open: DESIGN kit entries (Dario, D1), ROADMAP and CHANGELOG (Carlo), PRODUCT
+F2/F7 final wording after the owner's final test.
+
 - **ARCHITECTURE.md** (Arturo/Sergio)
   - Stack/planned list: remove `image_picker` and `google_mlkit_text_recognition`; add "Photos: own channel
     `coffee_diary/photos` — capture, upright + resize + strip metadata (ADR-0022)" and "OCR: own channel

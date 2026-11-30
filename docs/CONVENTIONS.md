@@ -42,6 +42,12 @@ Owner: **Rita**. This is the checklist used in every review.
 - Device-local state (backup location, status) stays out of the DB and the export (`backup_state.json`,
   ADR-0021).
 - Units in names: `doseGrams`, `waterTempC`, `totalTimeMs`.
+- A new photo column = one `photoColumns` entry (`core/export/export_tables.dart`); export, import and the photo
+  janitor read only that list (ADR-0022). Photo files are never overwritten: a new photo is a new file.
+- Label words (field keywords, aliases, boilerplate, roaster words) are **data** in
+  `features/scan/data/label_*.dart` covered by `label_data_test.dart`, never parser branches (ADR-0024).
+- No `INTERNET` permission in the Android release build without a new ADR (ADR-0023); after adding an Android
+  library, check the release APK with `aapt2 dump permissions`.
 
 ## Git
 

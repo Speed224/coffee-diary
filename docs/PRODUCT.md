@@ -49,7 +49,9 @@ stock of coffee bags that decreases as brews are logged.
   the user adds a new one on the spot. Used later by the origins map (F10).
 - **Process, roast level, variety**: predefined localized lists + user-added custom values
   (owner decision 2026-11-29). One shared "list + custom" mechanism for all of them.
-- Coffee photo is **not** in M2: it arrives with OCR in M7 (owner decision 2026-11-29).
+- Coffee photo is **not** in M2: it arrives with OCR in M7 (owner decision 2026-11-29). M7 rules (one photo
+  per coffee, long edge 1600 px, location/camera/date metadata removed) are pending decisions O1, O9 under F7;
+  this line is replaced by the validated rules after the final test.
 
 ### F3 — Equipment
 - Brew methods. Built-in: V60, Chemex, Espresso, AeroPress, French Press, Moka,
@@ -199,11 +201,42 @@ stock of coffee bags that decreases as brews are logged.
     keep.
   - E13: Location gone or access lost: automatic backups pause and Settings/page show "Can't reach the backup
     location. Choose it again." No notification. Other failures retry on the next change.
-  - E14: Photos are not exported yet (M7); the backup format already has their place.
+  - E14: Photos are not exported yet (M7); the backup format already has their place. (From M7 the backup ZIP
+    carries the coffee photos under `photos/`.)
 
 ### F7 — Photo recognition (OCR)
 - On-device text recognition from a bag photo **prefills** the coffee form; the user corrects it.
 - The photo is saved as the coffee's photo the first time; the user can change it anytime.
+- Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
+  Details: [specs/m7-photo-ocr.md](specs/m7-photo-ocr.md).
+  - O1: One photo per coffee (normally the bag front). Extra sides (back label) are used only for reading and
+    are not kept.
+  - O2: Entry points: Stock tab — a small camera button above "Add coffee", same handed side ("Add coffee from
+    photo"); the photo area at the top of the coffee form (new and edit). No new tab.
+  - O3: Camera or gallery is asked each time ("Take a photo" / "Choose from gallery").
+  - O4: New coffee: adding a photo reads the label and opens the review at once. Saved coffee: changing the
+    photo only changes the photo; "Read the label" is in the photo menu.
+  - O5: Review screen "Check the label": one row of chips per form field, in form order. Confident values for
+    fields still empty are preselected. Selected chips go into the form: single-value fields are replaced,
+    multi-value fields (varieties, flavors) are added to. Nothing is saved until the form's Save. Close = keep
+    the photo, fill nothing.
+  - O6: Unknown values next to a field word ("Variety: Wolisho") appear as "new value" chips (+ icon), not
+    preselected; picking one creates the custom value when the form is filled. An unknown value on an origin
+    line goes to Region.
+  - O7: Up to 3 sides per reading ("Add another side"); the first photo stays the coffee photo.
+  - O8: "All text read" is shown collapsed, with a switch "Add this text to the notes" (off by default).
+  - O9: Stored photo: long edge 1600 px, JPEG quality 85 (≈ 0.2–0.5 MB); orientation fixed; location, camera
+    model and date removed.
+  - O10: Photos show on the coffee detail (top; tap = full screen with pinch zoom) and as a small thumbnail on
+    Stock cards. Brew screens and pickers: no photo.
+  - O11: Brew photos are not in M7 (the design allows them later).
+  - O12: Label languages: Latin-script labels; field words understood in EN, IT, ES, PT, FR, DE. Non-Latin
+    scripts are not read.
+  - O13: Android size: offline OCR adds ≈ 6 MB to the Play download and ≈ 13 MB installed (arm64 release APK
+    measured 22.1 → 35.1 MB); it works in airplane mode and without Google Play services. iOS: no size change.
+  - O14: Camera access denied (iOS): a dialog explains it, with "Open Settings"; the gallery still works.
+  - O15: Remove photo is in the photo menu; the file is deleted after Save.
+  - O16: No internet permission in the Android release app (diagnostics of the OCR library can never be sent).
 
 ### F8 — Statistics (after the base)
 - Consumption over time, average scores per coffee / method / origin.
