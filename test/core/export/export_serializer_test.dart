@@ -375,4 +375,42 @@ void main() {
     expect(json['grinderId'], isNull);
     expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
   });
+
+  test('Rating, full and with nulls', () {
+    final rows = [
+      Rating(
+        brewId: 'b1',
+        overall: 8,
+        aroma: 7,
+        acidity: 9,
+        body: 6,
+        sweetness: 8,
+        aftertaste: 10,
+        notes: 'Jammy',
+        createdAt: t1,
+        updatedAt: t2,
+      ),
+      Rating(brewId: 'b2', overall: 1, createdAt: t1, updatedAt: t2),
+    ];
+    for (final row in rows) {
+      final json = row.toJson(serializer: exportSerializer);
+      expect(json.keys.toSet(), {
+        'brewId', 'overall', 'aroma', 'acidity', 'body', 'sweetness', //
+        'aftertaste', 'notes', 'createdAt', 'updatedAt',
+      });
+      expectIso(json['createdAt']);
+      expectIso(json['updatedAt']);
+      expect(Rating.fromJson(wire(json), serializer: exportSerializer), row);
+    }
+  });
+
+  test('RatingFlavorTag link', () {
+    const row = RatingFlavorTag(brewId: 'b1', itemId: 'flavor:berry');
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {'brewId', 'itemId'});
+    expect(
+      RatingFlavorTag.fromJson(wire(json), serializer: exportSerializer),
+      row,
+    );
+  });
 }

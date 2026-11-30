@@ -220,6 +220,40 @@ class Fixtures {
       l.itemId,
   };
 
+  /// Inserts a rating of [brewId] (raw, nothing is validated) with built-in
+  /// flavor [flavors] keys as tags.
+  Future<void> rating(
+    String brewId,
+    int overall, {
+    int? aroma,
+    List<String> flavors = const [],
+    String? notes,
+    DateTime? createdAt,
+  }) async {
+    await db
+        .into(db.ratings)
+        .insert(
+          RatingsCompanion.insert(
+            brewId: brewId,
+            overall: overall,
+            aroma: Value(aroma),
+            notes: Value(notes),
+            createdAt: createdAt ?? fixtureTime,
+            updatedAt: createdAt ?? fixtureTime,
+          ),
+        );
+    for (final key in flavors) {
+      await db
+          .into(db.ratingFlavorTags)
+          .insert(
+            RatingFlavorTagsCompanion.insert(
+              brewId: brewId,
+              itemId: CatalogRepository.builtInId(CatalogKind.flavor, key),
+            ),
+          );
+    }
+  }
+
   /// Reads lot [id].
   Future<Lot> readLot(String id) =>
       (db.select(db.lots)..where((t) => t.id.equals(id))).getSingle();
