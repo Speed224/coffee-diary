@@ -71,7 +71,11 @@ class _Attribute extends StatelessWidget {
     spacing: Spacing.xs,
     children: [
       Text(label, style: Theme.of(context).textTheme.labelLarge),
-      ScoreBar(value: value, semanticLabel: label, height: Spacing.l),
+      ScoreBar(
+        value: value,
+        semanticLabel: label,
+        height: Sizes.scoreBarCompact,
+      ),
     ],
   );
 }

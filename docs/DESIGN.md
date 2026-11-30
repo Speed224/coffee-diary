@@ -58,13 +58,6 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 200 dp tall.
-- **Rating screen** (M5, `features/rating/ui/rating_screen.dart`, spec m5 §4.2): a `FormPage` (handed Save,
-  discard guard). Top to bottom: brew header (`brewTitle` in `titleMedium`, `brewSubtitle` + local date-time
-  in `onSurfaceVariant`), Overall as a large full-width score bar (value in `headlineMedium`, 56 dp tall;
-  1 always on the left, never mirrored by handedness), Flavor notes (catalog field, grouped by wheel
-  category), a collapsed "Taste details" section with one clearable bar per attribute (open when the rating
-  has any), Notes. Opened from the brew detail's handed FAB (Rate / Edit rating), the diary row's trailing
-  star, the notification and the in-app prompt.
 - **Brew detail and diary** (M5): the detail's handed FAB is Rate / Edit rating; Edit brew, Remove rating
   and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.
@@ -193,6 +186,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `EntityRow.trailing`: a widget before the row menu (diary: `StatusChip` score `8/10` or a star "Rate" button).
 - `catalog_chips.dart` (`CatalogChips(items)`): positive `StatusChip`s in catalog order; the coffee header and the
   rating section use it.
-- Rating screen (`FormPage`): brew title + subtitle, large overall `ScoreField`, flavor `CatalogField`, collapsible
-  "Taste details" with five clearable `ScoreField`s, notes. Reminder: in M5 an in-app prompt is a 10 s `SnackBar`
+- Rating screen (M5, `features/rating/ui/rating_screen.dart`, `FormPage`, handed Save, discard guard): brew title
+  (`titleMedium`) + subtitle (`onSurfaceVariant`), large overall `ScoreField` (56 dp, `Sizes.scoreBarLarge`; 1 always
+  on the left, never mirrored), flavor `CatalogField` grouped by wheel category, collapsible "Taste details" (open
+  when the rating has any) with five clearable `ScoreField`s, notes. Opened from the detail FAB, the diary star, the
+  notification and the in-app prompt. `Sizes.scoreBarCompact` (24 dp) is the read-only bar in the detail.
+  Reminder: in M5 an in-app prompt is a 10 s `SnackBar`
   with a "Rate" action; the Android notification small icon is `ic_stat_reminder` (monochrome coffee cup).

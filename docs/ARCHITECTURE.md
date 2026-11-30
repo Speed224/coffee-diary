@@ -120,7 +120,9 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5)
 - `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
 - **Ratings** (ADR-0015): one per brew; `checkRating` (`core/rating/rating.dart`) is the only score rule
   (1–10, overall required, notes trimmed, flavor ids de-duplicated). Only `RatingsRepository` writes
-  ratings and their tags; the attribute ↔ column mapping lives only there. Missing brew or flavor →
+  ratings and their tags — except `CatalogRepository.replace`, which moves/drops `rating_flavor_tags`
+  rows and bumps the affected ratings' `updatedAt` (m5 §2.5); the attribute ↔ column mapping lives only
+  in `RatingsRepository`. Missing brew or flavor →
   `NotFoundException`; a non-flavor catalog item → `ArgumentError`. Catalog usage, delete and replace count
   coffee **and** rating links (one link-table list in `CatalogRepository`).
 - **Reminder** (ADR-0017): derived, never stored — `dueAt = brew.createdAt + ratingReminderMinutes`
