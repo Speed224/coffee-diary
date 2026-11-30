@@ -69,3 +69,42 @@ class HandedActionArea extends ConsumerWidget {
     ),
   );
 }
+
+/// A primary action with an optional smaller [secondary] beside it.
+///
+/// Meant inside a [HandedActionArea]: a row with the secondary on the inner
+/// side of the primary (left of it for right and center handedness, right of
+/// it for left), `Spacing.m` apart. The physical order does not mirror in RTL.
+class HandedActionPair extends ConsumerWidget {
+  /// Creates the pair; without [secondary] only the primary shows.
+  const HandedActionPair({required this.primary, this.secondary, super.key});
+
+  /// The big action, on the outer side.
+  final Widget primary;
+
+  /// The smaller companion, on the inner side; null for none.
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final second = secondary;
+    if (second == null) return primary;
+    final left = ref.watch(handednessProvider) == Handedness.left;
+    final text = Directionality.of(context);
+    Widget cell(Widget w) => Flexible(
+      child: Directionality(textDirection: text, child: w),
+    );
+    final children = [
+      cell(left ? primary : second),
+      cell(left ? second : primary),
+    ];
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Spacing.m,
+        children: children,
+      ),
+    );
+  }
+}

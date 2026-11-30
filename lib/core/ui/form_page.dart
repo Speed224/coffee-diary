@@ -14,7 +14,8 @@ class FormPageController {
   void markDirty() => _onDirty?.call();
 }
 
-/// A full-screen form: app bar, scrolling fields and a handed Save button.
+/// A full-screen form: app bar, scrolling fields and a handed Save button
+/// (or a custom bottom area, see [actions]).
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -29,6 +30,7 @@ class FormPage extends ConsumerStatefulWidget {
     required this.children,
     this.guardDiscard = false,
     this.controller,
+    this.actions,
     super.key,
   });
 
@@ -46,6 +48,12 @@ class FormPage extends ConsumerStatefulWidget {
 
   /// Optional handle to flag edits made outside text fields.
   final FormPageController? controller;
+
+  /// Replaces the bottom Save area (e.g. the brew timer bar).
+  ///
+  /// Null keeps the handed Save button. `save` is null while saving and runs
+  /// the same validate, saving and error path as that button.
+  final Widget Function(BuildContext context, VoidCallback? save)? actions;
 
   @override
   ConsumerState<FormPage> createState() => _FormPageState();
@@ -137,12 +145,14 @@ class _FormPageState extends ConsumerState<FormPage> {
           ),
         ),
       ),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(context.l10n.commonSave),
-        ),
-      ),
+      bottomNavigationBar: widget.actions != null
+          ? widget.actions!(context, _saving ? null : _save)
+          : HandedActionArea(
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(context.l10n.commonSave),
+              ),
+            ),
     ),
   );
 }

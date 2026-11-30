@@ -8,7 +8,6 @@ import '../ui/tokens.dart';
 import '../utils/numbers.dart';
 import '../utils/text.dart';
 import 'brew_field.dart';
-import 'brew_method_config.dart';
 import 'brew_values.dart';
 import 'brew_values_format.dart';
 import 'grinder_field.dart';
@@ -97,6 +96,7 @@ class BrewValuesFields extends StatelessWidget {
   const BrewValuesFields({
     required this.method,
     required this.controller,
+    this.extraFields = const {},
     super.key,
   });
 
@@ -105,6 +105,9 @@ class BrewValuesFields extends StatelessWidget {
 
   /// Holds the typed values.
   final BrewValuesController controller;
+
+  /// Fields shown even when the method does not list them (stored values).
+  final Set<BrewField> extraFields;
 
   Widget _field(BuildContext context, BrewField field) {
     final l10n = context.l10n;
@@ -147,7 +150,10 @@ class BrewValuesFields extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
           children: [
-            for (final f in method.valueFields) _field(context, f),
+            for (final f in BrewField.values)
+              if (!f.isTimer &&
+                  (method.fields.contains(f) || extraFields.contains(f)))
+                _field(context, f),
             if (ratio != null)
               Text(
                 l10n.brewRatioLabel(brewRatioText(l10n, ratio)),

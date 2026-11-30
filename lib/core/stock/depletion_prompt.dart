@@ -9,7 +9,7 @@ import 'stock_providers.dart';
 /// Tells the user about bags a change ran out (ADR-0009).
 ///
 /// Proposed bags get an archive question; bags archived automatically get a
-/// SnackBar with Undo. Everything it needs from [context] and [ref] is read
+/// single SnackBar with the count and one Undo for all of them. Everything it needs from [context] and [ref] is read
 /// before the first await, so the Undo action still works after the calling
 /// screen is gone.
 Future<void> resolveDepletion(
@@ -42,17 +42,21 @@ Future<void> resolveDepletion(
     );
     if (archive) await setArchived(id, true);
   }
-  for (final id in result.archived) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.lotArchivedSnack),
-          action: SnackBarAction(
-            label: l10n.commonUndo,
-            onPressed: () => setArchived(id, false),
-          ),
+  final archived = result.archived.toList();
+  if (archived.isEmpty) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.lotArchivedSnackCount(archived.length)),
+        action: SnackBarAction(
+          label: l10n.commonUndo,
+          onPressed: () async {
+            for (final id in archived) {
+              await setArchived(id, false);
+            }
+          },
         ),
-      );
-  }
+      ),
+    );
 }

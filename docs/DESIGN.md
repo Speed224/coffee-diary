@@ -91,7 +91,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success. `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
-- `picker_field.dart` (`PickerField`): read-only input-look field that runs `onTap`; base of `DateField`
+- `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
+  `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
+  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`).
+- `handed.dart` also has `HandedActionPair(primary, secondary?)`: a row with the secondary on the inner side of
+  the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
+  mirroring). Used by the timer bar; M9's share preview reuses it.
+- `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
@@ -128,6 +134,16 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
   (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
-  `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
+  `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
+  `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields)` also
+  shows fields a stored brew has but the method lacks; `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
   plus the current one; `BrewValuesFields` holds the only `switch (field.input)` and `BrewValuesController`
   owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).
+- Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, helperText)` over `lotChoicesProvider`:
+  "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
+  then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
+  grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
+- Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
+  timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
+  Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
+  wide in EN and IT, all three handedness modes (probed, not committed).

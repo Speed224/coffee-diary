@@ -27,3 +27,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `BrewValuesController` keeps a `Map<BrewField, TextEditingController>` built from `isNumeric`/`input`, so no per-field switch is needed; `amountOf` drives `load`.
 - With `iconOf`, tiles use `controlAffinity: trailing` so the icon leads and the radio/checkbox sits at the end.
 - Auto-mode blocked writing a probe test under test/ (Tommaso's area); widget behaviour of the new kit is untested by me, flagged to the coordinator.
+- 2026-11-30 (M4 D1): `HandedActionPair` wraps cells in `Directionality(ltr)` for the physical order but restores the text direction inside each cell.
+- `DurationController.duration` returns the stored `initial` while the text is unchanged, so edit pages keep sub-second marks.
+- A timer-style `Ticker` starts in `initState` only when already running; `setState` from a listener runs on the timer's own taps, never in `initState`.
+- Probing a kit widget: copy a scratch test under `test/`, run, delete; a bare `TextField` in `FormPage` children needs no Material, but outside a Scaffold it does.
+- In `Row` the secondary button comes first for right/center, so tests must tap by text or icon, never `FilledButton.first`.
+

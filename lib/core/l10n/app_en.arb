@@ -424,10 +424,6 @@
   "@lotDepletedMessage": {
     "description": "Body of the bag-finished dialog."
   },
-  "lotArchivedSnack": "Bag finished and archived",
-  "@lotArchivedSnack": {
-    "description": "Snackbar after a bag was archived automatically."
-  },
   "lotWeightBelowUsed": "Brews already used {used} g, more than this weight.",
   "@lotWeightBelowUsed": {
     "description": "Helper when the new bag weight is below the grams already used.",
@@ -819,5 +815,193 @@
   "validationDuplicate": "Already exists",
   "@validationDuplicate": {
     "description": "Form validation: the name is already used."
+  },
+  "brewEditTitle": "Edit brew",
+  "@brewEditTitle": {
+    "description": "App bar title of the edit-brew form."
+  },
+  "brewLotField": "Coffee",
+  "@brewLotField": {
+    "description": "Field label: the bag a brew used."
+  },
+  "brewNoLot": "No bag",
+  "@brewNoLot": {
+    "description": "Bag picker option: the brew used no bag."
+  },
+  "brewLotLeftAfter": "{grams} g left after this brew",
+  "@brewLotLeftAfter": {
+    "description": "Helper under the bag field: grams left after the brew.",
+    "placeholders": {
+      "grams": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "brewLotOverdrawn": "Uses {grams} g more than what is left",
+  "@brewLotOverdrawn": {
+    "description": "Warning under the bag field when the brew needs more than the bag holds.",
+    "placeholders": {
+      "grams": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fieldRecipe": "Recipe",
+  "@fieldRecipe": {
+    "description": "Field label: recipe."
+  },
+  "durationHint": "m:ss",
+  "@durationHint": {
+    "description": "Hint in time fields: minutes and seconds."
+  },
+  "timerStart": "Start",
+  "@timerStart": {
+    "description": "Timer pill: start the brew timer."
+  },
+  "timerEndBloom": "End bloom",
+  "@timerEndBloom": {
+    "description": "Timer pill: mark the end of the bloom."
+  },
+  "timerPour": "Pour {n}",
+  "@timerPour": {
+    "description": "Timer pill: mark pour number n.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timerStop": "Stop",
+  "@timerStop": {
+    "description": "Timer button: stop the timer."
+  },
+  "timerResume": "Resume",
+  "@timerResume": {
+    "description": "Timer button: continue after a stop."
+  },
+  "timerPhaseBloom": "Bloom",
+  "@timerPhaseBloom": {
+    "description": "Timer caption while the bloom runs."
+  },
+  "timerPhaseBrewing": "Brewing",
+  "@timerPhaseBrewing": {
+    "description": "Timer caption while brewing after the bloom."
+  },
+  "timerTapToEdit": "Tap to enter times",
+  "@timerTapToEdit": {
+    "description": "Timer caption when no times are set."
+  },
+  "timerEditTimes": "Edit times",
+  "@timerEditTimes": {
+    "description": "Accessibility label of the tappable time display."
+  },
+  "brewTimesTitle": "Edit times",
+  "@brewTimesTitle": {
+    "description": "Title of the edit-times page."
+  },
+  "brewTotalTime": "Total time",
+  "@brewTotalTime": {
+    "description": "Field label: total brew time."
+  },
+  "brewBloomEnd": "Bloom ends at",
+  "@brewBloomEnd": {
+    "description": "Field label: when the bloom ended."
+  },
+  "brewPourN": "Pour {n} at",
+  "@brewPourN": {
+    "description": "Field label: when pour n happened.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "brewAddPour": "Add pour",
+  "@brewAddPour": {
+    "description": "Button: add a pour mark."
+  },
+  "brewClearTimes": "Clear times",
+  "@brewClearTimes": {
+    "description": "Button: remove every time."
+  },
+  "brewBloomAt": "Bloom {time}",
+  "@brewBloomAt": {
+    "description": "Marks summary: bloom ended at time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewPourAt": "Pour {n} {time}",
+  "@brewPourAt": {
+    "description": "Marks summary and detail: pour n at time.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "validationDurationFormat": "Use m:ss or h:mm:ss",
+  "@validationDurationFormat": {
+    "description": "Validation: the time is not in a known format."
+  },
+  "validationDurationMax": "At most 48 h",
+  "@validationDurationMax": {
+    "description": "Validation: the time is above the limit."
+  },
+  "validationTimeBeforeTotal": "Must be before the total time",
+  "@validationTimeBeforeTotal": {
+    "description": "Validation: a mark is not before the total."
+  },
+  "validationTimeAfterBloom": "Must be after the bloom ends",
+  "@validationTimeAfterBloom": {
+    "description": "Validation: a pour is not after the bloom end."
+  },
+  "validationTotalNeeded": "Enter the total time first",
+  "@validationTotalNeeded": {
+    "description": "Validation: marks need a total time."
+  },
+  "diaryToday": "Today",
+  "@diaryToday": {
+    "description": "Diary day heading for today."
+  },
+  "diaryYesterday": "Yesterday",
+  "@diaryYesterday": {
+    "description": "Diary day heading for yesterday."
+  },
+  "brewEdit": "Edit",
+  "@brewEdit": {
+    "description": "Brew detail action: edit the brew."
+  },
+  "brewDeleteTitle": "Delete this brew?",
+  "@brewDeleteTitle": {
+    "description": "Title of the delete-brew confirmation."
+  },
+  "brewDeleteMessage": "The grams go back to the bag.",
+  "@brewDeleteMessage": {
+    "description": "Body of the delete-brew confirmation."
+  },
+  "brewRecipe": "Recipe",
+  "@brewRecipe": {
+    "description": "Brew detail row label: the recipe used."
+  },
+  "brewPours": "Pours",
+  "@brewPours": {
+    "description": "Brew detail row label: the pour marks."
+  },
+  "lotArchivedSnackCount": "{count, plural, =1{Bag finished and archived} other{{count} bags finished and archived}}",
+  "@lotArchivedSnackCount": {
+    "description": "Snackbar after bags were archived automatically.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
