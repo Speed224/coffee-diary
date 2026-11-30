@@ -273,7 +273,32 @@ void main() {
       expect(done, greaterThan(search));
     });
 
-    testWidgets('onCreate throwing shows feedback and keeps the sheet open', (
+    Finder errorInSheet() => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Couldn’t save. Try again.'),
+    );
+
+    Future<void> failCreate(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField), 'Delta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+    }
+
+    void expectErrorVisibleAndUsable(WidgetTester tester) {
+      expect(errorInSheet(), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(errorInSheet().hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, 'Add “Delta”'))
+            .enabled,
+        isTrue,
+      );
+    }
+
+    testWidgets('onCreate throwing shows error on the sheet, stays open', (
       tester,
     ) async {
       final out = _Out<({String value})?>();
@@ -282,21 +307,14 @@ void main() {
         out,
         onCreate: (_) async => throw Exception('db down'),
       );
-      await tester.enterText(find.byType(TextField), 'Delta');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add “Delta”'));
-      await tester.pumpAndSettle();
-      expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+      await failCreate(tester);
+      expectErrorVisibleAndUsable(tester);
       expect(find.text('Pick one'), findsOneWidget);
       expect(out.done, isFalse);
-      expect(tester.takeException(), isNull);
-      // The tile is usable again.
-      expect(
-        tester
-            .widget<ListTile>(find.widgetWithText(ListTile, 'Add “Delta”'))
-            .enabled,
-        isTrue,
-      );
+
+      await tester.enterText(find.byType(TextField), 'Delt');
+      await tester.pumpAndSettle();
+      expect(errorInSheet(), findsNothing);
     });
 
     testWidgets('multi: onCreate throwing keeps the sheet and selection', (
@@ -308,13 +326,14 @@ void main() {
         out,
         onCreate: (_) async => throw Exception('db down'),
       );
-      await tester.enterText(find.byType(TextField), 'Delta');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add “Delta”'));
-      await tester.pumpAndSettle();
-      expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+      await failCreate(tester);
+      expectErrorVisibleAndUsable(tester);
       expect(find.text('Pick many'), findsOneWidget);
       expect(out.done, isFalse);
+
+      await tester.enterText(find.byType(TextField), 'Delt');
+      await tester.pumpAndSettle();
+      expect(errorInSheet(), findsNothing);
     });
   });
 }

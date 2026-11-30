@@ -108,6 +108,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   final _search = TextEditingController();
   String _query = '';
   bool _creating = false;
+  bool _createFailed = false;
 
   /// Options plus any off-list selection, kept in order when comparable.
   List<T> _withInitial() {
@@ -147,17 +148,15 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   Future<void> _create() async {
     if (_creating) return;
     setState(() => _creating = true);
-    final messenger = ScaffoldMessenger.of(context);
-    final message = context.l10n.commonSaveError;
     final T created;
     try {
       created = await widget.onCreate!(_trimmed);
     } on Exception {
       if (!mounted) return;
-      setState(() => _creating = false);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      setState(() {
+        _creating = false;
+        _createFailed = true;
+      });
       return;
     }
     if (!mounted) return;
@@ -237,9 +236,13 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               ),
               child: TextField(
                 controller: _search,
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (v) => setState(() {
+                  _query = v;
+                  _createFailed = false;
+                }),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
+                  errorText: _createFailed ? l10n.commonSaveError : null,
                   hintText: l10n.catalogSearchHint,
                   prefixIcon: const Icon(Icons.search),
                 ),

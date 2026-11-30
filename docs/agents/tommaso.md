@@ -35,3 +35,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: On a 640px screen long choice-sheet lists put options off-screen; narrow them via the sheet search field before tapping. Off-screen form fields: `tester.dragUntilVisible(field, find.byType(Scrollable).first, Offset(0,-200))`.
 - 2026-11-30: macOS `sed -i` needs `-i ''`; a failed `sed` plus a pipe to `flutter test` can hang the shell, run them separately with `timeout`.
 - 2026-11-30: `FormPage` tests host the page behind a push button (`_host`) so back/discard works; `pumpApp` already provides the ProviderScope it needs.
+
+## 2026-11-30
+- In lazy-list forms, scroll back to the top and assert the target field is rebuilt before interacting, so regressions fail fast instead of hanging.
+- Sheet error feedback belongs inside the sheet: assert with find.descendant(BottomSheet) plus hitTestable, and that no SnackBar exists.

@@ -73,7 +73,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
   the thumb zone: the field is at the bottom (above Done in multi mode) with the Add tile right above it,
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
-  keeps the sheet open and shows `commonSaveError`.
+  keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
+  cleared on the next keystroke; a SnackBar would hide behind the modal).
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables

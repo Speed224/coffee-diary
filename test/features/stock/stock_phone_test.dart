@@ -44,8 +44,11 @@ Future<void> _saveWithInvalid(
   );
   await tester.enterText(_field(label), value);
   await tester.pump();
-  await tester.showKeyboard(_field('Name'));
+  // Scroll back first so Name is built again (a lazy list would drop it).
   await _scrollTop(tester);
+  expect(tester.takeException(), isNull, reason: 'scrolling back crashed');
+  expect(_field('Name'), findsOneWidget, reason: 'Name not rebuilt on top');
+  await tester.showKeyboard(_field('Name'));
   await _tap(tester, find.widgetWithText(FilledButton, 'Save'));
 }
 
