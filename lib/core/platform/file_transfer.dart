@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 /// A place the automatic backup writes to: an opaque platform reference (a
 /// content URI on Android, a bookmark on iOS) and a label to show.
 class BackupLocation {
@@ -40,8 +43,8 @@ class BackupLocationRejected implements Exception {
 
 /// Share, save, open and backup-location access through the OS (ADR-0019).
 ///
-/// The platform channel implementation lives next to this interface (S2);
-/// `DataTransfer` and the backup service depend on the interface only.
+/// [ChannelFileTransfer] is the implementation; `DataTransfer` and the backup
+/// service depend on the interface only.
 abstract interface class FileTransfer {
   /// Opens the system share sheet for [file].
   Future<void> share(File file, {required String mimeType});
@@ -75,3 +78,107 @@ abstract interface class FileTransfer {
   /// Ends the background work started by [beginBackgroundWork].
   Future<void> endBackgroundWork(int? id);
 }
+
+/// The [FileTransfer] on the `coffee_diary/files` platform channel.
+///
+/// Unlike keep-awake, nothing is swallowed: these are user-visible actions
+/// and the caller reports a failure. A refused durable grant becomes
+/// [BackupLocationRejected]; every other [PlatformException] propagates.
+class ChannelFileTransfer implements FileTransfer {
+  /// Creates the transfer; [channel] is injectable for tests.
+  const ChannelFileTransfer({this.channel = defaultChannel});
+
+  /// The channel the native side listens on.
+  static const MethodChannel defaultChannel = MethodChannel(
+    'coffee_diary/files',
+  );
+
+  /// The channel used.
+  final MethodChannel channel;
+
+  Future<T?> _invoke<T>(String method, [Map<String, Object?>? args]) async {
+    try {
+      return await channel.invokeMethod<T>(method, args);
+    } on PlatformException catch (e) {
+      if (e.code == 'notPersistable') throw const BackupLocationRejected();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> share(File file, {required String mimeType}) =>
+      _invoke<void>('share', {'path': file.path, 'mimeType': mimeType});
+
+  @override
+  Future<bool> saveAs(
+    File file, {
+    required String fileName,
+    required String mimeType,
+  }) async =>
+      await _invoke<bool>('saveAs', {
+        'path': file.path,
+        'fileName': fileName,
+        'mimeType': mimeType,
+      }) ??
+      false;
+
+  @override
+  Future<File?> openFile() async {
+    final path = await _invoke<String>('openFile');
+    return path == null ? null : File(path);
+  }
+
+  @override
+  Future<BackupLocation?> chooseBackupLocation({
+    required String fileName,
+  }) async {
+    final map = await _invoke<Map<Object?, Object?>>('chooseBackupLocation', {
+      'fileName': fileName,
+    });
+    final ref = map?['ref'];
+    final label = map?['label'];
+    if (ref is! String || label is! String) return null;
+    return BackupLocation(ref: ref, label: label);
+  }
+
+  @override
+  Future<({BackupWriteStatus status, BackupLocation? refreshed})> writeBackup(
+    BackupLocation at,
+    File file,
+  ) async {
+    final map = await _invoke<Map<Object?, Object?>>('writeBackup', {
+      'path': file.path,
+      'ref': at.ref,
+    });
+    final name = map?['status'];
+    final status = BackupWriteStatus.values.firstWhere(
+      (s) => s.name == name,
+      orElse: () => BackupWriteStatus.failed,
+    );
+    final ref = map?['ref'];
+    return (
+      status: status,
+      refreshed: ref is String && ref != at.ref
+          ? BackupLocation(ref: ref, label: at.label)
+          : null,
+    );
+  }
+
+  @override
+  Future<void> releaseBackupLocation(BackupLocation at) =>
+      _invoke<void>('releaseBackupLocation', {'ref': at.ref});
+
+  @override
+  Future<int?> beginBackgroundWork() => _invoke<int>('beginBackgroundWork');
+
+  @override
+  Future<void> endBackgroundWork(int? id) async {
+    if (id == null) return;
+    await _invoke<void>('endBackgroundWork', {'id': id});
+  }
+}
+
+/// The file transfer; tests override it with `FakeFileTransfer`.
+final fileTransferProvider = Provider<FileTransfer>(
+  (ref) => const ChannelFileTransfer(),
+);

@@ -62,3 +62,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M6 S1): Generated `fromJson` throws `TypeError` (an Error) for a missing/wrong column; the reader catches `TypeError`, `FormatException`, `ArgumentError` explicitly (no `on Object`). Covariant `ExportTable<R>` function fields are not safe to call through the raw type: expose methods that take `DataClass` and cast inside.
 - 2026-11-30 (M6 S1): `File.readAsStringSync` strips the UTF-8 BOM; assert the BOM on bytes. `Fixtures.everything()` uses random uuids for the "bare" rows, so tests that compare two separately built databases must export one and edit the same database.
 - 2026-11-30 (M6 S1): FileTransfer interface (no channel) was needed by DataTransfer, so `core/platform/file_transfer.dart` holds the pure-Dart types only; S2 adds `ChannelFileTransfer` and `fileTransferProvider` in the same file.
+
+## 2026-11-30 — M6 S2 (files channel + backup service)
+- `flutter pub run drift_dev schema steps ...` with a guessed path overwrote `app_database.steps.dart` (87 analyzer errors): for the drift check run only `dart run drift_dev make-migrations` (as CI) and `git status` after.
+- Native channels: one Dart-side `ChannelFileTransfer`, Android `FilesChannel` claims its own request codes from `MainActivity.onActivityResult` (single dispatcher; M7 adds its own codes there); iOS `FilesChannel.shared.register` in `didInitializeImplicitFlutterEngine`; new Swift files must be added to `project.pbxproj` by hand (4 entries).
+- Service tests: gate the injected `buildBackup` with a Future to test "change during a run"; do not start a second service on the same fake timers.
+- Provider-wired services that watch the DB must subscribe after `db.doWhenOpened` so built-in seeding in `beforeOpen` is not a change.

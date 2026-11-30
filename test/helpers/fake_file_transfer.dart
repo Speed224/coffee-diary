@@ -33,23 +33,63 @@ class FakeFileTransfer implements FileTransfer {
   @override
   Future<File?> openFile() async => pick;
 
+  /// What [chooseBackupLocation] returns (null = cancelled).
+  BackupLocation? chosen;
+
+  /// Set to make [chooseBackupLocation] throw [BackupLocationRejected].
+  bool rejectChoice = false;
+
+  /// Scripted [writeBackup] results, consumed in order; `ok` once empty.
+  final List<({BackupWriteStatus status, BackupLocation? refreshed})>
+  writeResults = [];
+
+  /// Set to make [writeBackup] throw.
+  Object? writeError;
+
+  /// Locations passed to [writeBackup], in order.
+  final List<BackupLocation> writes = [];
+
+  /// Sizes of the files passed to [writeBackup], in order.
+  final List<int> writtenBytes = [];
+
+  /// Locations passed to [releaseBackupLocation].
+  final List<BackupLocation> released = [];
+
+  /// Background-work calls: `begin`, `end:<id>`.
+  final List<String> background = [];
+
   @override
   Future<BackupLocation?> chooseBackupLocation({
     required String fileName,
-  }) async => null;
+  }) async {
+    if (rejectChoice) throw const BackupLocationRejected();
+    return chosen;
+  }
 
   @override
   Future<({BackupWriteStatus status, BackupLocation? refreshed})> writeBackup(
     BackupLocation at,
     File file,
-  ) async => (status: BackupWriteStatus.ok, refreshed: null);
+  ) async {
+    writes.add(at);
+    writtenBytes.add(file.lengthSync());
+    final error = writeError;
+    if (error != null) throw error;
+    return writeResults.isEmpty
+        ? (status: BackupWriteStatus.ok, refreshed: null)
+        : writeResults.removeAt(0);
+  }
 
   @override
-  Future<void> releaseBackupLocation(BackupLocation at) async {}
+  Future<void> releaseBackupLocation(BackupLocation at) async =>
+      released.add(at);
 
   @override
-  Future<int?> beginBackgroundWork() async => null;
+  Future<int?> beginBackgroundWork() async {
+    background.add('begin');
+    return 7;
+  }
 
   @override
-  Future<void> endBackgroundWork(int? id) async {}
+  Future<void> endBackgroundWork(int? id) async => background.add('end:$id');
 }
