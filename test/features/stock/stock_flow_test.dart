@@ -179,7 +179,8 @@ void main() {
       await _tapPicker(tester, 'Varieties');
       await _tapText(tester, 'Bourbon');
       await _tapText(tester, 'Gesha');
-      await _tapText(tester, 'Done');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(find.text('Bourbon, Gesha'), findsOneWidget);
       await _tapText(tester, 'Save');
       expect(

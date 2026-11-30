@@ -1,4 +1,6 @@
+import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/ui/duration_field.dart';
+import 'package:coffee_diary/core/ui/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -185,5 +187,79 @@ void main() {
       expect(find.text('Al massimo 48 ore'), findsOneWidget);
       expect(await _type(tester, '1:30'), isTrue);
     });
+  });
+
+  group('accent and icon', () {
+    Future<void> pumpAccent(
+      WidgetTester tester, {
+      required bool accent,
+      required Brightness brightness,
+    }) async {
+      final c = DurationController();
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: brightness == Brightness.dark
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: DurationField(
+              label: 'Bloom',
+              controller: c,
+              icon: Icons.local_florist_outlined,
+              accent: accent,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final brightness in Brightness.values) {
+      testWidgets('accent paints label, icon and outline green '
+          '(${brightness.name})', (tester) async {
+        await pumpAccent(tester, accent: true, brightness: brightness);
+        final context = tester.element(find.byType(TextFormField));
+        final scheme = Theme.of(context).colorScheme;
+        final soft = Theme.of(context).extension<AppColors>()!.tertiaryOutline;
+        final decoration = tester
+            .widget<InputDecorator>(find.byType(InputDecorator))
+            .decoration;
+        expect(decoration.labelStyle?.color, scheme.tertiary);
+        expect(decoration.floatingLabelStyle?.color, scheme.tertiary);
+        expect(
+          (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
+          soft,
+        );
+        expect(
+          (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
+          scheme.tertiary,
+        );
+        final icon = tester.widget<Icon>(
+          find.byIcon(Icons.local_florist_outlined),
+        );
+        expect(icon.color, scheme.tertiary);
+      });
+
+      testWidgets('without accent the theme colors stay (${brightness.name})', (
+        tester,
+      ) async {
+        await pumpAccent(tester, accent: false, brightness: brightness);
+        final decoration = tester
+            .widget<InputDecorator>(find.byType(InputDecorator))
+            .decoration;
+        expect(decoration.labelStyle, isNull);
+        final context = tester.element(find.byType(TextFormField));
+        final theme = Theme.of(context);
+        expect(
+          (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
+          theme.colorScheme.outline,
+        );
+      });
+    }
   });
 }

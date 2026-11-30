@@ -336,7 +336,7 @@ void main() {
       await tester.tap(find.widgetWithText(CheckboxListTile, 'Jasmine'));
       await tester.tap(find.widgetWithText(CheckboxListTile, 'Berry'));
       await tester.pump();
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       final labels = [
         for (final i in out.single! as List<CatalogItem>) catalogLabel(en, i),

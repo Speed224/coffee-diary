@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'handed.dart';
 import 'section_header.dart';
 import 'tokens.dart';
 
@@ -43,8 +42,8 @@ Future<({T value})?> showChoiceSheet<T>({
 
 /// Like [showChoiceSheet] but with no current value: plain tiles without radios
 /// and nothing is inserted into [options]. Returns `(value: picked)`, or null if
-/// dismissed (used to pick a replacement or a recipe). [subtitleOf] adds a
-/// wrapping second line to a tile.
+/// dismissed (used to pick a replacement, a recipe or a backup location).
+/// [subtitleOf] adds a wrapping second line to a tile (null = none).
 Future<({T value})?> showPickSheet<T>({
   required BuildContext context,
   required String title,
@@ -74,11 +73,15 @@ Future<({T value})?> showPickSheet<T>({
   return result is _Single<T> ? (value: result.value) : null;
 }
 
-/// Shows a modal checkbox list; returns the chosen values, or null if dismissed.
+/// Shows a modal checkbox list and returns the chosen values (in [options]
+/// order, off-list [selected] values in place) when the sheet closes in any way:
+/// barrier tap, swipe down or Back. There is no Done button; the sheet shows a
+/// drag handle and keeps the selection in a holder, so a dismissal is never a
+/// cancel.
 ///
 /// [searchable] and [onCreate] behave as in [showChoiceSheet]; a created value
-/// is selected. The Done button sits in the thumb zone.
-Future<List<T>?> showMultiChoiceSheet<T>({
+/// is selected.
+Future<List<T>> showMultiChoiceSheet<T>({
   required BuildContext context,
   required String title,
   required List<T> options,
@@ -89,21 +92,24 @@ Future<List<T>?> showMultiChoiceSheet<T>({
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
 }) async {
-  final result = await _show<T>(
+  final holder = _Selection<T>([...selected]);
+  await _show<T>(
     context,
     _ChoiceSheet<T>(
       title: title,
       options: options,
       initial: selected,
       multi: true,
+      holder: holder,
       labelOf: labelOf,
       iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
     ),
+    dragHandle: true,
   );
-  return result is _Many<T> ? result.values : null;
+  return holder.values;
 }
 
 class _Single<T> {
@@ -111,18 +117,23 @@ class _Single<T> {
   final T value;
 }
 
-class _Many<T> {
-  const _Many(this.values);
-  final List<T> values;
+/// The ticked options of a multi sheet, written by the sheet on every change.
+class _Selection<T> {
+  _Selection(this.values);
+  List<T> values;
 }
 
-Future<Object?> _show<T>(BuildContext context, _ChoiceSheet<T> sheet) =>
-    showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => sheet,
-    );
+Future<Object?> _show<T>(
+  BuildContext context,
+  _ChoiceSheet<T> sheet, {
+  bool dragHandle = false,
+}) => showModalBottomSheet<Object>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: dragHandle,
+  builder: (_) => sheet,
+);
 
 class _ChoiceSheet<T> extends StatefulWidget {
   const _ChoiceSheet({
@@ -132,10 +143,11 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.multi,
     required this.labelOf,
     required this.iconOf,
-    this.subtitleOf,
     required this.searchable,
     required this.onCreate,
     required this.groupOf,
+    this.subtitleOf,
+    this.holder,
   });
 
   final String title;
@@ -148,6 +160,9 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final bool searchable;
   final Future<T> Function(String)? onCreate;
   final String? Function(T)? groupOf;
+
+  /// Multi mode only: receives the selection after every change.
+  final _Selection<T>? holder;
 
   @override
   State<_ChoiceSheet<T>> createState() => _ChoiceSheetState<T>();
@@ -179,6 +194,20 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
       items.insert(at, selected);
     }
     return items;
+  }
+
+  /// Writes the ticked options, in list order, to the holder (multi mode).
+  void _publish() {
+    widget.holder?.values = [
+      for (final o in _items)
+        if (_chosen.contains(o)) o,
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _publish();
   }
 
   @override
@@ -221,6 +250,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
       _chosen.add(created);
       _query = '';
       _search.clear();
+      _publish();
     });
   }
 
@@ -253,14 +283,23 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         ? ListTileControlAffinity.platform
         : ListTileControlAffinity.trailing;
     Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
+    final subtitleOf = widget.subtitleOf;
+    Widget? subtitle(T o) {
+      final text = subtitleOf?.call(o);
+      return text == null ? null : Text(text);
+    }
+
     final Widget Function(T) tile = widget.multi
         ? (o) => CheckboxListTile(
             value: _chosen.contains(o),
             title: Text(widget.labelOf(o)),
+            subtitle: subtitle(o),
             secondary: leading(o),
             controlAffinity: affinity,
-            onChanged: (on) =>
-                setState(() => on == true ? _chosen.add(o) : _chosen.remove(o)),
+            onChanged: (on) => setState(() {
+              on == true ? _chosen.add(o) : _chosen.remove(o);
+              _publish();
+            }),
           )
         : widget.initial.isEmpty
         // Pick mode: nothing is current, so no radios (a null option would
@@ -268,16 +307,13 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         ? (o) => ListTile(
             leading: leading(o),
             title: Text(widget.labelOf(o)),
-            subtitle: switch (widget.subtitleOf?.call(o)) {
-              final text? => Text(text),
-              null => null,
-            },
-            isThreeLine: widget.subtitleOf?.call(o) != null,
+            subtitle: subtitle(o),
             onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
         : (o) => RadioListTile<T>(
             value: o,
             title: Text(widget.labelOf(o)),
+            subtitle: subtitle(o),
             secondary: leading(o),
             controlAffinity: affinity,
           );
@@ -290,8 +326,14 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
             child: rows,
           );
 
+    // The multi sheet has no Done bar: its last row clears the home indicator
+    // (the modal's SafeArea only covers the top).
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final safeBottom = widget.multi && inset == 0
+        ? MediaQuery.viewPaddingOf(context).bottom
+        : 0.0;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: inset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,7 +344,14 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          Flexible(child: SingleChildScrollView(child: list)),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: widget.searchable ? 0 : safeBottom,
+              ),
+              child: list,
+            ),
+          ),
           if (widget.searchable) ...[
             if (_canCreate)
               ListTile(
@@ -312,11 +361,11 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
                 onTap: _create,
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 Spacing.m,
                 Spacing.s,
                 Spacing.m,
-                Spacing.m,
+                Spacing.m + safeBottom,
               ),
               child: TextField(
                 controller: _search,
@@ -333,18 +382,6 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               ),
             ),
           ],
-          if (widget.multi)
-            HandedActionArea(
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(
-                  _Many<T>([
-                    for (final o in _items)
-                      if (_chosen.contains(o)) o,
-                  ]),
-                ),
-                child: Text(l10n.commonDone),
-              ),
-            ),
         ],
       ),
     );
