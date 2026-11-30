@@ -83,11 +83,13 @@ Future<AppDatabase> pumpApp(
 /// Pumps the real [CoffeeDiaryApp] (router, shell, tabs) on an in-memory DB.
 ///
 /// Returns the DB so tests can reload persisted settings from it. [overrides]
-/// are added after the standard ones (fake clock, fake keep-awake, ...).
+/// are added after the standard ones (fake clock, fake keep-awake, ...);
+/// [scheduler] replaces the default fake reminder scheduler.
 Future<AppDatabase> pumpCoffeeDiary(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(),
   AppDatabase? db,
+  FakeReminderScheduler? scheduler,
   List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
@@ -95,7 +97,9 @@ Future<AppDatabase> pumpCoffeeDiary(
     ProviderScope(
       overrides: [
         ...testOverrides(database, settings),
-        reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+        reminderSchedulerProvider.overrideWithValue(
+          scheduler ?? FakeReminderScheduler(),
+        ),
         ...overrides,
       ],
       child: const CoffeeDiaryApp(),

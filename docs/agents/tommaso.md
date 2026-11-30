@@ -107,3 +107,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Lifecycle in tests: `handleAppLifecycleStateChanged(inactive)` then `resumed` (paused -> resumed asserts); semantics actions via `tester.semantics.increase(find.semantics.byLabel(...))`.
 - Gesture tests on a parent-owned value need `tester.pump()` after each tap, or the widget still sees the old value (re-tap/clear logic reads `widget.value`).
 - Group header tests: flavor root labels are not the obvious ones (chocolate is under "Nutty/Cocoa"); assert headers from the wheel data, not guesses.
+
+## 2026-11-30 (M5 T1 flow/phone tests)
+- `pumpCoffeeDiary`/`BrewRig.pump` take `scheduler:` (a `FakeReminderScheduler`, exposed as `rig.scheduler`); never add a second `reminderSchedulerProvider` override in `overrides` (Riverpod asserts on a double override).
+- `test/helpers/rating_ui.dart`: `scoreBar(label)`, `tapScore(tester, label, n)` (ensureVisible + tapAt segment), `filledSegments`; `appBarAction(tester, text)` in `equipment_ui.dart` opens the app bar menu. `Fixtures.rating` takes all five attributes.
+- Discard dialog's cancel is "Keep editing" (not "Cancel"); a wrong dialog finder in a flow test makes `flutter test` hang after the failure, so always run with `timeout` and `pkill -f flutter_tester`.
+- A new brew needs `rig.type('Dose', ...)` before `rig.save()`, else the form silently does not save (and the reminder permission is never asked).
+- Read-only `ScoreBar` taps miss hit-testing on purpose: assert `onChanged == null` and use `tap(..., warnIfMissed: false)`.
