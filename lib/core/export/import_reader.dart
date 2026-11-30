@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../photos/photo_store.dart';
 import '../settings/app_settings.dart';
 import 'export_migrations.dart';
 import 'export_tables.dart';
@@ -27,9 +28,7 @@ const String dataJsonEntry = 'data.json';
 
 /// The only photo entry names an import looks at (M7); every other name,
 /// `__MACOSX/` included, is ignored. Names are never used as paths.
-final RegExp photoEntryName = RegExp(
-  r'^photos/[A-Za-z0-9_-]{1,64}\.(jpg|jpeg|png)$',
-);
+final RegExp photoEntryName = PhotoStore.pathPattern;
 
 /// Whether an import looks at the ZIP entry [name] at all: `data.json` or a
 /// photo with a plain file name. Anything else (`../x`, `/abs`, `__MACOSX/`)
@@ -46,6 +45,8 @@ class ImportPlan {
     required this.appVersion,
     required this.settings,
     required this.rows,
+    this.source,
+    this.photos = const {},
   });
 
   /// The `schemaVersion` the file had before migration.
@@ -62,6 +63,14 @@ class ImportPlan {
 
   /// The rows by [ExportTable.key], normalized and checked.
   final Map<String, List<DataClass>> rows;
+
+  /// The file the plan was read from; photos are extracted from it when the
+  /// plan is applied. Null for a plan that was not read from a file.
+  final String? source;
+
+  /// The photo entries (`photos/<name>`) that rows reference; all are in
+  /// [source]. Empty for a bare `data.json`.
+  final Set<String> photos;
 
   /// How many rows table [key] has.
   int count(String key) => rows[key]?.length ?? 0;
@@ -82,10 +91,15 @@ class ImportReader {
   Future<ImportPlan> read(File file) async {
     final path = file.path;
     final loaded = await Isolate.run(() => loadBackupJson(path));
-    return _plan(loaded.json, loaded.version);
+    return _plan(loaded.json, loaded.version, path, loaded.photos);
   }
 
-  ImportPlan _plan(JsonMap json, int version) {
+  ImportPlan _plan(
+    JsonMap json,
+    int version,
+    String source,
+    Map<String, int>? zipPhotos,
+  ) {
     final rows = <String, List<DataClass>>{};
     for (final table in exportTables) {
       final raw = json[table.key];
@@ -95,7 +109,13 @@ class ImportReader {
       final list = (raw as List?) ?? const [];
       final decoded = <DataClass>[];
       for (var i = 0; i < list.length; i++) {
-        final map = normalizeRow(_db, table, list[i], i);
+        final map = normalizeRow(
+          _db,
+          table,
+          list[i],
+          i,
+          keepPhotos: zipPhotos != null,
+        );
         try {
           decoded.add(table.fromJson(map));
         } on TypeError {
@@ -109,6 +129,7 @@ class ImportReader {
       rows[table.key] = decoded;
     }
     checkPlanRows(_db, rows);
+    final photos = _checkPhotos(rows, zipPhotos);
     final exportedAt = json['exportedAt'];
     final appVersion = json['appVersion'];
     return ImportPlan(
@@ -117,7 +138,43 @@ class ImportReader {
       appVersion: appVersion is String ? appVersion : null,
       settings: normalizeImportedSettings(json['settings']),
       rows: rows,
+      source: source,
+      photos: photos,
     );
+  }
+
+  /// Every referenced photo is an entry of the ZIP and not too large; returns
+  /// the referenced names.
+  Set<String> _checkPhotos(
+    Map<String, List<DataClass>> rows,
+    Map<String, int>? zipPhotos,
+  ) {
+    final names = <String>{};
+    for (final table in exportTables) {
+      for (final column in photoColumnsOf(table)) {
+        for (final row in rows[table.key] ?? const <DataClass>[]) {
+          final path = table.rowJson(row)[column.jsonKey];
+          if (path is! String) continue;
+          final size = zipPhotos?[path];
+          if (size == null) {
+            throw ImportException(
+              ImportProblem.brokenReference,
+              table: table.key,
+              row: table.keyOf(_db, row),
+            );
+          }
+          if (size > maxPhotoBytes) {
+            throw ImportException(
+              ImportProblem.tooLarge,
+              table: table.key,
+              row: table.keyOf(_db, row),
+            );
+          }
+          names.add(path);
+        }
+      }
+    }
+    return names;
   }
 
   ImportException _invalidRow(
@@ -132,12 +189,18 @@ class ImportReader {
 }
 
 /// Opens the container, decodes and migrates `data.json`; runs in a
-/// background isolate. Returns the migrated map and the file's own version.
-Future<({JsonMap json, int version})> loadBackupJson(String path) async {
+/// background isolate. Returns the migrated map, the file's own version and,
+/// for a ZIP, its photo entries (name to size; null for a bare `data.json`).
+Future<({JsonMap json, int version, Map<String, int>? photos})> loadBackupJson(
+  String path,
+) async {
   final file = File(path);
   final Uint8List bytes;
+  Map<String, int>? photos;
   if (await _isZip(file)) {
-    bytes = await _readDataJsonEntry(file);
+    final read = await _readDataJsonEntry(file);
+    bytes = read.bytes;
+    photos = read.photos;
   } else {
     bytes = await _readBareJson(file);
   }
@@ -161,7 +224,7 @@ Future<({JsonMap json, int version})> loadBackupJson(String path) async {
   if (version > AppDatabase.latestSchemaVersion) {
     throw ImportException(ImportProblem.newerVersion, version: version);
   }
-  return (json: migrateExport(json, version), version: version);
+  return (json: migrateExport(json, version), version: version, photos: photos);
 }
 
 Future<bool> _isZip(File file) async {
@@ -182,7 +245,9 @@ Future<List<int>> _head(File file, int count) async {
   }
 }
 
-Future<Uint8List> _readDataJsonEntry(File file) async {
+Future<({Uint8List bytes, Map<String, int> photos})> _readDataJsonEntry(
+  File file,
+) async {
   final ZipReader zip;
   try {
     zip = await ZipReader.open(file, maxEntries: maxEntries);
@@ -194,7 +259,14 @@ Future<Uint8List> _readDataJsonEntry(File file) async {
   try {
     final entry = zip.entries.where((e) => e.name == dataJsonEntry);
     if (entry.isEmpty) throw const ImportException(ImportProblem.notBackup);
-    return await zip.read(entry.first, maxBytes: maxDataJsonBytes);
+    final bytes = await zip.read(entry.first, maxBytes: maxDataJsonBytes);
+    final photos = <String, int>{};
+    for (final e in zip.entries) {
+      if (photoEntryName.hasMatch(e.name)) {
+        photos.putIfAbsent(e.name, () => e.size);
+      }
+    }
+    return (bytes: bytes, photos: photos);
   } on ZipFormatException {
     throw const ImportException(ImportProblem.unreadable);
   } on ZipLimitException {

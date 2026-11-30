@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/catalog/catalog_rules.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/photos/photo_janitor.dart';
+import '../../../core/photos/photo_store.dart';
 import '../../../core/stock/lots_repository.dart';
 import '../../../core/utils/ids.dart';
 import '../../../core/utils/text.dart';
@@ -16,6 +18,7 @@ class CoffeeDraft {
     this.region,
     this.farm,
     this.notes,
+    this.photoPath,
     this.itemIds = const {},
   });
 
@@ -33,6 +36,9 @@ class CoffeeDraft {
 
   /// Free notes.
   final String? notes;
+
+  /// The photo as a relative path `photos/<uuid>.jpg` (null = no photo).
+  final String? photoPath;
 
   /// Selected catalog item ids per kind (at most one for single kinds).
   final Map<CatalogKind, List<String>> itemIds;
@@ -52,12 +58,14 @@ class CoffeeView {
 
 /// Reads and writes coffees and their catalog links.
 class CoffeesRepository {
-  /// Creates a repository; [now] is injectable for tests.
-  CoffeesRepository(this._db, {DateTime Function()? now})
+  /// Creates a repository; [now] is injectable for tests. With [photos], a
+  /// photo file that no coffee uses any more is deleted after the commit.
+  CoffeesRepository(this._db, {DateTime Function()? now, this._photos})
     : _now = now ?? DateTime.now,
       _lots = LotsRepository(_db, now: now);
 
   final AppDatabase _db;
+  final PhotoJanitor? _photos;
   final DateTime Function() _now;
   final LotsRepository _lots;
 
@@ -69,9 +77,9 @@ class CoffeesRepository {
       _viewsQuery(id).watch().map((rows) => _group(rows).firstOrNull);
 
   /// Creates a coffee, its links and optionally its first bag; returns its id.
-  Future<String> create(CoffeeDraft draft, {LotDraft? firstLot}) {
+  Future<String> create(CoffeeDraft draft, {LotDraft? firstLot}) async {
     final fields = _checked(draft);
-    return _db.transaction(() async {
+    final id = await _db.transaction(() async {
       final id = newId();
       final now = _now().toUtc();
       await _db
@@ -86,18 +94,22 @@ class CoffeesRepository {
               region: Value(fields.region),
               farm: Value(fields.farm),
               notes: Value(fields.notes),
+              photoPath: Value(fields.photoPath),
             ),
           );
       await _insertLinks(id, draft);
       if (firstLot != null) await _lots.insert(id, firstLot);
       return id;
     });
+    _committed(fields.photoPath);
+    return id;
   }
 
   /// Replaces the fields and links of coffee [id] and bumps `updatedAt`.
-  Future<void> update(String id, CoffeeDraft draft) {
+  Future<void> update(String id, CoffeeDraft draft) async {
     final fields = _checked(draft);
-    return _db.transaction(() async {
+    final old = await _db.transaction(() async {
+      final before = await _photoOf(id);
       await (_db.update(_db.coffees)..where((t) => t.id.equals(id))).write(
         CoffeesCompanion(
           name: Value(fields.name),
@@ -105,6 +117,7 @@ class CoffeesRepository {
           region: Value(fields.region),
           farm: Value(fields.farm),
           notes: Value(fields.notes),
+          photoPath: Value(fields.photoPath),
           updatedAt: Value(_now().toUtc()),
         ),
       );
@@ -112,13 +125,16 @@ class CoffeesRepository {
         _db.coffeeCatalogItems,
       )..where((t) => t.coffeeId.equals(id))).go();
       await _insertLinks(id, draft);
+      return before;
     });
+    _committed(fields.photoPath);
+    if (old != fields.photoPath) await _photos?.release(old);
   }
 
   /// Deletes coffee [id] with its bags and links; throws
   /// [StockInUseException] if any of its bags has brews.
-  Future<void> delete(String id) {
-    return _db.transaction(() async {
+  Future<void> delete(String id) async {
+    final old = await _db.transaction(() async {
       final used =
           await (_db.selectOnly(_db.brews).join([
                   innerJoin(_db.lots, _db.lots.id.equalsExp(_db.brews.lotId)),
@@ -128,20 +144,49 @@ class CoffeesRepository {
                 ..limit(1))
               .get();
       if (used.isNotEmpty) throw const StockInUseException();
+      final photo = await _photoOf(id);
       await (_db.delete(_db.coffees)..where((t) => t.id.equals(id))).go();
+      return photo;
     });
+    await _photos?.release(old);
   }
 
-  ({String name, String? roaster, String? region, String? farm, String? notes})
+  Future<String?> _photoOf(String id) async {
+    final row =
+        await (_db.selectOnly(_db.coffees)
+              ..addColumns([_db.coffees.photoPath])
+              ..where(_db.coffees.id.equals(id)))
+            .getSingleOrNull();
+    return row?.read(_db.coffees.photoPath);
+  }
+
+  /// The saved photo is referenced now: it no longer needs its pin.
+  void _committed(String? photoPath) {
+    if (photoPath != null) _photos?.store.unpin(photoPath);
+  }
+
+  ({
+    String name,
+    String? roaster,
+    String? region,
+    String? farm,
+    String? notes,
+    String? photoPath,
+  })
   _checked(CoffeeDraft draft) {
     final name = requireName(draft.name);
     checkSingleValued(draft.itemIds);
+    final photo = draft.photoPath;
+    if (photo != null && !PhotoStore.pathPattern.hasMatch(photo)) {
+      throw ArgumentError.value(photo, 'photoPath', 'not a photo path');
+    }
     return (
       name: name,
       roaster: blankToNull(draft.roaster),
       region: blankToNull(draft.region),
       farm: blankToNull(draft.farm),
       notes: blankToNull(draft.notes),
+      photoPath: photo,
     );
   }
 

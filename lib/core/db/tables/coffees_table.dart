@@ -19,4 +19,9 @@ class Coffees extends Table with EntityColumns {
 
   /// Free notes.
   TextColumn get notes => text().nullable()();
+
+  /// The coffee's photo as a path relative to the documents directory,
+  /// `photos/<uuid>.jpg` (ADR-0022); null = no photo. Photo files never change
+  /// once written.
+  TextColumn get photoPath => text().nullable()();
 }

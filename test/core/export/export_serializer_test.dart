@@ -63,6 +63,7 @@ void main() {
         region: 'Re',
         farm: 'F',
         notes: 'n',
+        photoPath: 'photos/a.jpg',
         createdAt: t1,
         updatedAt: t2,
       ),
@@ -71,7 +72,7 @@ void main() {
     for (final row in rows) {
       final json = row.toJson(serializer: exportSerializer);
       expect(json.keys.toSet(), {
-        'id', 'roaster', 'name', 'region', 'farm', 'notes', //
+        'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
         'createdAt', 'updatedAt',
       });
       expectIso(json['createdAt']);

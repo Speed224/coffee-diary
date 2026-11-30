@@ -44,7 +44,8 @@ void main() {
     expect(input['schemaVersion'], 3);
     expect((input['brews']! as List).single, {'id': 'b', 'doseGrams': 15});
     // A current file is only re-stamped; no steps run.
-    expect(migrateExport({'x': 1}, 5), {'x': 1, 'schemaVersion': 5});
+    const latest = AppDatabase.latestSchemaVersion;
+    expect(migrateExport({'x': 1}, latest), {'x': 1, 'schemaVersion': latest});
   });
 
   Future<(AppDatabase, ImportPlan)> readFixture(String name) async {

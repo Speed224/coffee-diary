@@ -6,6 +6,8 @@ import 'package:coffee_diary/core/export/data_transfer.dart';
 import 'package:coffee_diary/core/export/export_writer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
+import 'package:coffee_diary/core/photos/photo_janitor.dart';
+import 'package:coffee_diary/core/photos/photo_store.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,10 +35,12 @@ Future<String> exportText(
   AppDatabase db, {
   AppSettings settings = const AppSettings(),
   DateTime? at,
+  PhotoStore? photos,
 }) async {
   final file = File('${createTestDir().path}/data.json');
   await ExportWriter(
     db,
+    photos: photos,
     now: () => at ?? exportClock,
   ).writeDataJson(file, settings);
   return file.readAsString();
@@ -64,8 +68,11 @@ class TestTransfer {
     final root = createTestDir();
     temp = Directory('${root.path}/temp')..createSync();
     support = Directory('${root.path}/support')..createSync();
+    photos = PhotoStore(Directory('${root.path}/documents')..createSync());
+    janitor = PhotoJanitor(db, photos);
     transfer = DataTransfer(
       db: db,
+      janitor: janitor,
       files: files,
       tempDir: () async => temp,
       supportDir: () async => support,
@@ -99,6 +106,12 @@ class TestTransfer {
 
   /// The support directory.
   late final Directory support;
+
+  /// The photo files (`<root>/documents/photos`).
+  late final PhotoStore photos;
+
+  /// The janitor of [photos].
+  late final PhotoJanitor janitor;
 
   /// The orchestrator under test.
   late final DataTransfer transfer;
