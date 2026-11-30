@@ -1098,5 +1098,318 @@
   "catalogCustomGroup": "Added by you",
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
+  },
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} other{}}",
+  "@csvColumn": {
+    "description": "Header of a column of the brews CSV export, by column key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSectionData": "Data",
+  "@settingsSectionData": {
+    "description": "Settings section header for backup and export."
+  },
+  "dataTitle": "Backup & export",
+  "@dataTitle": {
+    "description": "Title of the data page and of its Settings row."
+  },
+  "dataSectionExport": "Export",
+  "@dataSectionExport": {
+    "description": "Section header on the data page."
+  },
+  "dataSectionRestore": "Restore",
+  "@dataSectionRestore": {
+    "description": "Section header on the data page."
+  },
+  "dataSectionBackup": "Automatic backup",
+  "@dataSectionBackup": {
+    "description": "Section header on the data page."
+  },
+  "dataExportBackup": "Export backup",
+  "@dataExportBackup": {
+    "description": "Row: export all data as a ZIP file."
+  },
+  "dataExportBackupHint": "All your data in one ZIP file",
+  "@dataExportBackupHint": {
+    "description": "Subtitle of the export backup row."
+  },
+  "dataExportCsv": "Export brews (CSV)",
+  "@dataExportCsv": {
+    "description": "Row: export brews as a CSV file."
+  },
+  "dataExportCsvHint": "One row per brew, for spreadsheets",
+  "@dataExportCsvHint": {
+    "description": "Subtitle of the CSV export row."
+  },
+  "dataImport": "Import a backup",
+  "@dataImport": {
+    "description": "Row: import a backup file."
+  },
+  "dataImportHint": "A Coffee Diary ZIP file",
+  "@dataImportHint": {
+    "description": "Subtitle of the import row."
+  },
+  "dataUndoImport": "Undo the last import",
+  "@dataUndoImport": {
+    "description": "Row that restores the data as it was before the last import."
+  },
+  "dataUndoImportHint": "Back to your data of {date}",
+  "@dataUndoImportHint": {
+    "description": "Subtitle of the undo-import row; date is the moment of the import.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportShare": "Share…",
+  "@exportShare": {
+    "description": "Choice after tapping an export row."
+  },
+  "exportSaveAs": "Save to…",
+  "@exportSaveAs": {
+    "description": "Choice after tapping an export row."
+  },
+  "exportWorking": "Preparing the file…",
+  "@exportWorking": {
+    "description": "Progress message while an export file is built."
+  },
+  "exportSaved": "File saved",
+  "@exportSaved": {
+    "description": "SnackBar after saving an export file."
+  },
+  "exportFailed": "Couldn’t create the file. Check the free space and try again.",
+  "@exportFailed": {
+    "description": "Error when an export file cannot be created."
+  },
+  "importReading": "Checking the backup…",
+  "@importReading": {
+    "description": "Progress message while a backup file is read."
+  },
+  "importApplying": "Importing…",
+  "@importApplying": {
+    "description": "Progress message while a backup is applied."
+  },
+  "importTitle": "Import this backup?",
+  "@importTitle": {
+    "description": "Title of the import sheet."
+  },
+  "importUndoConfirmTitle": "Go back to your data of {date}?",
+  "@importUndoConfirmTitle": {
+    "description": "Title of the confirm dialog before undoing the last import; date is the moment of the import.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importUndoConfirmMessage": "Changes made since then will be lost.",
+  "@importUndoConfirmMessage": {
+    "description": "Body of the confirm dialog before undoing the last import."
+  },
+  "importMadeOn": "Made on {date} · app {version}",
+  "@importMadeOn": {
+    "description": "Import sheet line: when and by which version the backup was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "importCountCoffees": "{count, plural, =0{No coffees} =1{1 coffee} other{{count} coffees}}",
+  "@importCountCoffees": {
+    "description": "Import sheet count of coffees in the backup.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountBags": "{count, plural, =0{No bags} =1{1 bag} other{{count} bags}}",
+  "@importCountBags": {
+    "description": "Import sheet count of bags in the backup.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountBrews": "{count, plural, =0{No brews} =1{1 brew} other{{count} brews}}",
+  "@importCountBrews": {
+    "description": "Import sheet count of brews in the backup.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountRatings": "{count, plural, =0{No ratings} =1{1 rating} other{{count} ratings}}",
+  "@importCountRatings": {
+    "description": "Import sheet count of ratings in the backup.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importMerge": "Merge",
+  "@importMerge": {
+    "description": "Import sheet primary button."
+  },
+  "importMergeHint": "Adds what’s new and keeps the latest edit of each item. Your settings stay. Items you deleted after this backup come back.",
+  "@importMergeHint": {
+    "description": "Explains the merge choice in the import sheet."
+  },
+  "importReplace": "Replace all data",
+  "@importReplace": {
+    "description": "Import sheet destructive button."
+  },
+  "importReplaceHint": "Deletes everything on this phone, then loads the backup, settings included.",
+  "@importReplaceHint": {
+    "description": "Explains the replace choice in the import sheet."
+  },
+  "importReplaceConfirmTitle": "Replace all data?",
+  "@importReplaceConfirmTitle": {
+    "description": "Title of the replace confirmation."
+  },
+  "importReplaceConfirmMessage": "Everything on this phone will be replaced by the backup. You can undo it right after.",
+  "@importReplaceConfirmMessage": {
+    "description": "Message of the replace confirmation."
+  },
+  "importReplaceConfirm": "Replace",
+  "@importReplaceConfirm": {
+    "description": "Confirm button of the replace confirmation."
+  },
+  "importMerged": "Backup merged",
+  "@importMerged": {
+    "description": "SnackBar after a merge import."
+  },
+  "importReplaced": "Data replaced",
+  "@importReplaced": {
+    "description": "SnackBar after a replace import."
+  },
+  "importUndone": "Import undone",
+  "@importUndone": {
+    "description": "SnackBar after undoing an import."
+  },
+  "importErrorTitle": "Can’t import this file",
+  "@importErrorTitle": {
+    "description": "Title of the import error dialog."
+  },
+  "importErrorUnreadable": "The file can’t be read. It may be damaged or not a Coffee Diary backup.",
+  "@importErrorUnreadable": {
+    "description": "Import error: unreadable file."
+  },
+  "importErrorNotBackup": "This file isn’t a Coffee Diary backup.",
+  "@importErrorNotBackup": {
+    "description": "Import error: not a backup."
+  },
+  "importErrorNewer": "This backup comes from a newer version of Coffee Diary (data version {version}). Update the app, then try again.",
+  "@importErrorNewer": {
+    "description": "Import error: backup from a newer app version.",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "importErrorTooLarge": "The file is too large to import.",
+  "@importErrorTooLarge": {
+    "description": "Import error: size limit exceeded."
+  },
+  "importErrorInvalid": "The backup contains values the app can’t accept. Nothing was changed.",
+  "@importErrorInvalid": {
+    "description": "Import error: invalid values."
+  },
+  "importErrorBrokenLink": "The backup is incomplete: some items point to data that isn’t in it. Nothing was changed.",
+  "@importErrorBrokenLink": {
+    "description": "Import error: missing referenced data."
+  },
+  "importErrorFailed": "The import failed. Nothing was changed.",
+  "@importErrorFailed": {
+    "description": "Import error: database write failed."
+  },
+  "importErrorDetails": "Where: {table}, {row}",
+  "@importErrorDetails": {
+    "description": "Small line under an import error telling the table and row of the problem.",
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "backupLocation": "Backup location",
+  "@backupLocation": {
+    "description": "Row: where the automatic backup is kept."
+  },
+  "backupLocationNone": "Choose where to keep a copy, e.g. iCloud Drive or Google Drive",
+  "@backupLocationNone": {
+    "description": "Subtitle of the backup location row when none is set."
+  },
+  "backupLocationRejected": "That location can’t be used for backups. Try another one.",
+  "@backupLocationRejected": {
+    "description": "SnackBar when the chosen backup location refuses a lasting permission."
+  },
+  "backupAuto": "Back up automatically",
+  "@backupAuto": {
+    "description": "Switch: automatic backup."
+  },
+  "backupAutoHint": "Replaces one backup file a few minutes after each change. For copies to keep, use Export backup.",
+  "@backupAutoHint": {
+    "description": "Subtitle of the automatic backup switch."
+  },
+  "backupNow": "Back up now",
+  "@backupNow": {
+    "description": "Row: run a backup right now."
+  },
+  "backupRunning": "Backing up…",
+  "@backupRunning": {
+    "description": "Status while a backup runs."
+  },
+  "backupLast": "Last backup: {when}",
+  "@backupLast": {
+    "description": "Status with the time of the last backup.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNever": "No backup yet",
+  "@backupNever": {
+    "description": "Status when no backup was made yet."
+  },
+  "backupOff": "Automatic backup off",
+  "@backupOff": {
+    "description": "Status when automatic backup is off."
+  },
+  "backupErrorUnavailable": "Can’t reach the backup location. Choose it again.",
+  "@backupErrorUnavailable": {
+    "description": "Backup error: location gone."
+  },
+  "backupErrorFailed": "The last backup failed. It will be retried.",
+  "@backupErrorFailed": {
+    "description": "Backup error: write failed."
+  },
+  "backupForget": "Stop using this location",
+  "@backupForget": {
+    "description": "Row: forget the backup location."
+  },
+  "backupForgetMessage": "Automatic backup will stop. The file already there is not deleted.",
+  "@backupForgetMessage": {
+    "description": "Message of the forget-location confirmation."
+  },
+  "backupDone": "Backup saved",
+  "@backupDone": {
+    "description": "SnackBar after a manual backup succeeds."
   }
 }

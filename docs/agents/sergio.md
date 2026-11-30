@@ -57,3 +57,30 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Android: ignore the launch intent extra on recreate (`savedInstanceState != null`) and `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`; always `setIntent` with the cleaned intent.
 - Declare shared platform constants once (`internal const`); reply to Flutter channel results on the main thread (iOS).
 - Extract one `_confirmAndRun` instead of two near-identical confirm flows; use drift `actualTableName`/column `.name` in raw SQL.
+- 2026-11-30 (M6 S1): This agent harness refuses heredoc-fed `python3 -` and long compound shell commands; write scripts with the Write tool into the scratchpad and run them, or use Edit. Dart 3.12+ private named params (`required this._db`) satisfy `prefer_initializing_formals` without `late final`.
+- 2026-11-30 (M6 S1): Drift stores DateTime as unix seconds, so a file `updatedAt` with milliseconds is "newer" than the stored copy forever; compare merge stamps at whole-second precision (`~/ 1000`) or merging twice is not idempotent. `DateTime.parse('2026-02-21')` is local time; imported zone-less dates must be forced to UTC (append `T00:00:00Z` / `Z`) or the day shifts.
+- 2026-11-30 (M6 S1): Generated `fromJson` throws `TypeError` (an Error) for a missing/wrong column; the reader catches `TypeError`, `FormatException`, `ArgumentError` explicitly (no `on Object`). Covariant `ExportTable<R>` function fields are not safe to call through the raw type: expose methods that take `DataClass` and cast inside.
+- 2026-11-30 (M6 S1): `File.readAsStringSync` strips the UTF-8 BOM; assert the BOM on bytes. `Fixtures.everything()` uses random uuids for the "bare" rows, so tests that compare two separately built databases must export one and edit the same database.
+- 2026-11-30 (M6 S1): FileTransfer interface (no channel) was needed by DataTransfer, so `core/platform/file_transfer.dart` holds the pure-Dart types only; S2 adds `ChannelFileTransfer` and `fileTransferProvider` in the same file.
+
+## 2026-11-30 — M6 S2 (files channel + backup service)
+- `flutter pub run drift_dev schema steps ...` with a guessed path overwrote `app_database.steps.dart` (87 analyzer errors): for the drift check run only `dart run drift_dev make-migrations` (as CI) and `git status` after.
+- Native channels: one Dart-side `ChannelFileTransfer`, Android `FilesChannel` claims its own request codes from `MainActivity.onActivityResult` (single dispatcher; M7 adds its own codes there); iOS `FilesChannel.shared.register` in `didInitializeImplicitFlutterEngine`; new Swift files must be added to `project.pbxproj` by hand (4 entries).
+- Service tests: gate the injected `buildBackup` with a Future to test "change during a run"; do not start a second service on the same fake timers.
+- Provider-wired services that watch the DB must subscribe after `db.doWhenOpened` so built-in seeding in `beforeOpen` is not a change.
+- 2026-11-30 (M6 S3): Widget tests that run real I/O or `Isolate.run` under a progress dialog never settle (the spinner animates forever): pump in a loop (short `runAsync` wait + `pump`) until the spinner is gone; do not `await` provider futures or wrap taps in `runAsync` when the DB lives in the fake zone. Build fixture backups from a second DB created inside `runAsync`.
+- 2026-11-30 (M6 S3): `BackupService.states` as `async*` could lose a state emitted between the first `yield` and the subscribe (memory store in tests); now a controller that subscribes in `onListen`. Any "current value then changes" stream should subscribe in the same turn.
+- 2026-11-30 (M6 S3): Keep the Replace confirmation inside the import sheet so Cancel returns to the sheet; errors are dialogs (never SnackBars behind sheets); snackbar Undo uses `ProviderScope.containerOf(context)` so it survives leaving the page.
+
+## 2026-11-30 (M6 fixes after Tommaso T1)
+- SnackBar callbacks must capture l10n, ScaffoldMessenger and ProviderContainer when created; never read the page context in them afterwards.
+- Merge compares `updatedAt` at millisecond precision (the export's); the DB stores full precision, so floor the device value.
+- After a replace import that changes language, build the SnackBar from `lookupAppLocalizations(newLocale)`.
+- A provider nobody watches keeps a stale `.value` after `invalidate`; tests read `.future`.
+
+## 2026-11-30 (M6 review fixes, Rita)
+- Destructive one-tap rows need a confirm; make "undo" a swap (snapshot current data first) so it can be undone. Undo through a SnackBar with no page has no progress dialog: tests wait on the result message (`untilTrue`), not `untilIdle`.
+- Service code: catch `Exception` only; clear `running` in `finally`; re-run only when the change generation moved. Tests that throw use `Exception`, not `StateError`.
+- ZIP reader: keep raw central-directory name lengths; never re-encode a decoded name.
+- Shared rules (e.g. recipe/method) are pure functions used by both repository and import checks.
+- Native: require both READ+WRITE persistable grants; cap Open copy size; delete temp copies (iOS Inbox, save-as staging).

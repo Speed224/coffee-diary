@@ -1,6 +1,6 @@
 # ADR-0006: Optional cloud backup through the system file picker
 
-- Status: Proposed · 2026-11-29 (implemented in M6)
+- Status: Superseded by ADR-0021 · 2026-11-30
 
 ## Context
 The owner wants an optional cloud backup without breaking offline-first and without accounts.

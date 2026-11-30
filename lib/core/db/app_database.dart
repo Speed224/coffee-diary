@@ -55,8 +55,11 @@ class AppDatabase extends _$AppDatabase {
     ),
   );
 
+  /// The schema version of this build; also the export `schemaVersion`.
+  static const int latestSchemaVersion = 5;
+
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => latestSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

@@ -9,6 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var reminders: ReminderChannel? = null
+    private var files: FilesChannel? = null
 
     private var recreated = false
 
@@ -35,6 +36,7 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        files = FilesChannel(this, messenger)
         val channel = ReminderChannel(this, messenger)
         reminders = channel
         // Cold start: the notification that launched the activity.
@@ -48,6 +50,8 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         reminders = null
+        files?.dispose()
+        files = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -64,5 +68,12 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         reminders?.onPermissionResult(requestCode)
+    }
+
+    /** The one place activity results arrive; each channel claims its own request codes. */
+    @Deprecated("FlutterActivity is not a ComponentActivity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (files?.onActivityResult(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 }

@@ -4,7 +4,17 @@ import '../db/app_database.dart';
 import '../db/built_ins.dart' as db_built_ins;
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
+import '../utils/text.dart';
 import 'catalog_kind.dart';
+
+/// A table that links an owner row to catalog values.
+enum CatalogLink {
+  /// Coffee to its origin, process, varieties, ...
+  coffees,
+
+  /// Rating to its flavor tags.
+  ratings,
+}
 
 /// Reads, seeds and extends the catalog of built-in and custom values.
 class CatalogRepository {
@@ -47,8 +57,7 @@ class CatalogRepository {
   /// Adds a custom value; returns the existing custom item if one has the
   /// same label (case-insensitive). Throws [ArgumentError] on a blank label.
   Future<CatalogItem> createCustom(CatalogKind kind, String label) async {
-    final text = label.trim();
-    if (text.isEmpty) throw ArgumentError.value(label, 'label', 'is blank');
+    final text = requireName(label, 'label');
     return _db.transaction(() async {
       final customs = await (_db.select(
         _db.catalogItems,
@@ -85,8 +94,7 @@ class CatalogRepository {
   /// [DuplicateNameException] when another custom value of the kind has the
   /// same label (case-insensitive).
   Future<void> rename(String id, String label) async {
-    final text = label.trim();
-    if (text.isEmpty) throw ArgumentError.value(label, 'label', 'is blank');
+    final text = requireName(label, 'label');
     await _db.transaction(() async {
       final item = await _customItem(id);
       final others =
@@ -116,6 +124,7 @@ class CatalogRepository {
   /// more entry.
   late final List<_LinkTable> _links = [
     _LinkTable(
+      which: CatalogLink.coffees,
       table: _db.coffeeCatalogItems,
       owner: _db.coffeeCatalogItems.coffeeId,
       item: _db.coffeeCatalogItems.itemId,
@@ -124,6 +133,7 @@ class CatalogRepository {
       parentUpdatedAt: _db.coffees.updatedAt,
     ),
     _LinkTable(
+      which: CatalogLink.ratings,
       table: _db.ratingFlavorTags,
       owner: _db.ratingFlavorTags.brewId,
       item: _db.ratingFlavorTags.itemId,
@@ -132,6 +142,30 @@ class CatalogRepository {
       parentUpdatedAt: _db.ratings.updatedAt,
     ),
   ];
+
+  /// Every catalog value linked through [link], grouped by owner key
+  /// (coffee id or brew id); owners without links are absent.
+  Future<Map<String, List<CatalogItem>>> itemsByOwner(CatalogLink link) async {
+    final l = _links.firstWhere((t) => t.which == link);
+    final rows = await _db
+        .customSelect(
+          'SELECT ${l.owner.name} AS owner_id, ${l.item.name} AS item_id '
+          'FROM ${l.table.actualTableName}',
+          readsFrom: {l.table},
+        )
+        .get();
+    final items = {
+      for (final i in await _db.select(_db.catalogItems).get()) i.id: i,
+    };
+    final byOwner = <String, List<CatalogItem>>{};
+    for (final r in rows) {
+      final item = items[r.read<String>('item_id')];
+      if (item != null) {
+        (byOwner[r.read<String>('owner_id')] ??= []).add(item);
+      }
+    }
+    return byOwner;
+  }
 
   /// Streams how many times each value of [kind] is used, by coffees and
   /// ratings together, keyed by item id.
@@ -198,6 +232,7 @@ class CatalogRepository {
 /// One table linking an owner row (coffee, rating) to catalog items.
 class _LinkTable {
   const _LinkTable({
+    required this.which,
     required this.table,
     required this.owner,
     required this.item,
@@ -205,6 +240,9 @@ class _LinkTable {
     required this.parentKey,
     required this.parentUpdatedAt,
   });
+
+  /// Which link this is.
+  final CatalogLink which;
 
   /// The link table.
   final TableInfo<Table, dynamic> table;

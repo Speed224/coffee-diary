@@ -1,0 +1,14 @@
+/// `yyyyMMdd-HHmm` of [local] (a local date-time), for file names.
+String exportStamp(DateTime local) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${local.year.toString().padLeft(4, '0')}${two(local.month)}'
+      '${two(local.day)}-${two(local.hour)}${two(local.minute)}';
+}
+
+/// Name of a user backup: `coffee-diary-YYYYMMDD-HHmm.zip` (local time).
+String backupFileName(DateTime now) =>
+    'coffee-diary-${exportStamp(now.toLocal())}.zip';
+
+/// Name of a brews CSV: `coffee-diary-brews-YYYYMMDD-HHmm.csv` (local time).
+String brewsCsvFileName(DateTime now) =>
+    'coffee-diary-brews-${exportStamp(now.toLocal())}.csv';

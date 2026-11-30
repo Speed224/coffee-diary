@@ -11,6 +11,7 @@ class SettingTile<T> extends StatelessWidget {
     required this.onChanged,
     this.labelOf,
     this.icon,
+    this.subtitle,
     this.options,
     super.key,
   }) : assert(
@@ -23,6 +24,9 @@ class SettingTile<T> extends StatelessWidget {
 
   /// Optional leading icon.
   final IconData? icon;
+
+  /// Optional second line of a `bool` row (choice rows show the value label).
+  final String? subtitle;
 
   /// Current value.
   final T value;
@@ -44,6 +48,7 @@ class SettingTile<T> extends StatelessWidget {
       return SwitchListTile(
         secondary: leading,
         title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
         value: current,
         onChanged: (v) => onChanged(v as T),
       );

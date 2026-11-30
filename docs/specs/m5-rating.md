@@ -478,9 +478,9 @@ and `FakeTimers` (manual `startTimer` + `advance`) in `test/helpers/`.
 - Merge: ratings upsert by `brewId`, newer `updatedAt` wins; tag links follow their rating (ADR-0010 link
   rule). A rating whose brew is not in the file refuses the import (`brokenReference`: references resolve
   inside the file, ADR-0020).
-- Replace: call `RatingReminders.cancelAll()` before wiping; afterwards the service re-syncs from the
+- Replace: the importer calls `RatingReminders.cancelAll()` before its transaction; afterwards the service re-syncs from the
   stream by itself (imported brews have past save times → no reminders).
-- CSV `brews.csv`: `overall, aroma, acidity, body, sweetness, aftertaste, flavors` (labels in the current
+- CSV (`coffee-diary-brews-YYYYMMDD-HHmm.csv`, m6 E3): `overall, aroma, acidity, body, sweetness, aftertaste, flavors` (labels in the current
   locale joined with `; `), `ratingNotes`.
 - Round-trip test includes ratings and tags.
 

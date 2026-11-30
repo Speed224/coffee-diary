@@ -1,0 +1,295 @@
+import 'package:coffee_diary/core/catalog/catalog_kind.dart';
+import 'package:coffee_diary/core/catalog/catalog_repository.dart';
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:drift/drift.dart';
+
+import 'fixtures.dart';
+
+/// Ids of the rows made by [FixturesEverything.everything].
+class EverythingIds {
+  /// Creates the ids.
+  const EverythingIds({
+    required this.coffeeFull,
+    required this.coffeeBare,
+    required this.lotFull,
+    required this.lotBare,
+    required this.grinderFull,
+    required this.grinderBare,
+    required this.methodCustom,
+    required this.recipeFull,
+    required this.recipeBare,
+    required this.brewFull,
+    required this.brewBare,
+    required this.customFlavor,
+    required this.customOrigin,
+  });
+
+  /// A coffee with every column set and several links.
+  final String coffeeFull;
+
+  /// A coffee with only a name.
+  final String coffeeBare;
+
+  /// A lot with every column set.
+  final String lotFull;
+
+  /// A lot with only the required columns.
+  final String lotBare;
+
+  /// A grinder with notes, archived.
+  final String grinderFull;
+
+  /// A grinder with only a name.
+  final String grinderBare;
+
+  /// A custom, archived method with every field.
+  final String methodCustom;
+
+  /// A recipe with every column set.
+  final String recipeFull;
+
+  /// A recipe with only the dose.
+  final String recipeBare;
+
+  /// A brew with every column set and timing.
+  final String brewFull;
+
+  /// A bag-less brew with only the dose.
+  final String brewBare;
+
+  /// A custom flavor value.
+  final String customFlavor;
+
+  /// A custom origin value.
+  final String customOrigin;
+}
+
+/// A database with every table filled (T1 `Fixtures.everything()`).
+extension FixturesEverything on Fixtures {
+  /// Fills every table: every column set at least once and null at least
+  /// once, built-in and custom rows, archived flags, pour marks, a rating with
+  /// tags and one without. Times are whole seconds (they could carry milliseconds; the export keeps them).
+  Future<EverythingIds> everything() async {
+    final t1 = DateTime.utc(2026, 3, 1, 8, 30, 15);
+    final t2 = DateTime.utc(2026, 3, 2, 9, 45, 30);
+    final t3 = DateTime.utc(2026, 3, 3, 18, 5);
+
+    Future<String> customItem(String id, CatalogKind kind, String label) async {
+      await db
+          .into(db.catalogItems)
+          .insert(
+            CatalogItemsCompanion.insert(
+              id: id,
+              kind: kind,
+              label: Value(label),
+              createdAt: t1,
+              updatedAt: t2,
+            ),
+          );
+      return id;
+    }
+
+    final customOrigin = await customItem(
+      'item-origin-kivu',
+      CatalogKind.origin,
+      'Kivu, "high" altitude',
+    );
+    final customFlavor = await customItem(
+      'item-flavor-toffee',
+      CatalogKind.flavor,
+      'Toffee',
+    );
+    final customVariety = await customItem(
+      'item-variety-local',
+      CatalogKind.variety,
+      'Local',
+    );
+
+    await db
+        .into(db.coffees)
+        .insert(
+          CoffeesCompanion.insert(
+            id: 'coffee-full',
+            name: 'Kivu Washed',
+            roaster: const Value('Tostatura Uno'),
+            region: const Value('South Kivu'),
+            farm: const Value('Co-op'),
+            notes: const Value('Sweet\nand clean'),
+            createdAt: t1,
+            updatedAt: t2,
+          ),
+        );
+    final coffeeBare = await coffee(name: 'Plain', createdAt: t1);
+    for (final itemId in [
+      customOrigin,
+      CatalogRepository.builtInId(CatalogKind.process, 'washed'),
+      CatalogRepository.builtInId(CatalogKind.roastLevel, 'light'),
+      CatalogRepository.builtInId(CatalogKind.variety, 'gesha'),
+      customVariety,
+      CatalogRepository.builtInId(CatalogKind.flavor, 'berry'),
+    ]) {
+      await link('coffee-full', itemId);
+    }
+
+    await db
+        .into(db.lots)
+        .insert(
+          LotsCompanion.insert(
+            id: 'lot-full',
+            coffeeId: 'coffee-full',
+            weightGrams: 250,
+            roastDate: Value(DateTime.utc(2026, 2, 20)),
+            purchaseDate: Value(DateTime.utc(2026, 2, 25)),
+            price: const Value(14.5),
+            lowStockThresholdGrams: const Value(0),
+            archived: const Value(true),
+            notes: const Value('Gift'),
+            createdAt: t1,
+            updatedAt: t3,
+          ),
+        );
+    final lotBare = await lot(coffeeBare, weight: 1000, createdAt: t1);
+
+    await db
+        .into(db.grinders)
+        .insert(
+          GrindersCompanion.insert(
+            id: 'grinder-full',
+            name: 'Niche Zero',
+            notes: const Value('Burrs: 63 mm'),
+            archived: const Value(true),
+            createdAt: t1,
+            updatedAt: t2,
+          ),
+        );
+    final grinderBare = await grinder(name: 'Hand mill');
+
+    await db
+        .into(db.brewMethods)
+        .insert(
+          BrewMethodsCompanion.insert(
+            id: 'method-custom',
+            name: const Value('Kalita'),
+            icon: 'drop',
+            fields: BrewField.values.toSet(),
+            ratioBasis: RatioBasis.beverage,
+            archived: const Value(true),
+            createdAt: t1,
+            updatedAt: t2,
+          ),
+        );
+    // A built-in edited by the user (hidden).
+    await (db.update(
+      db.brewMethods,
+    )..where((m) => m.id.equals('method:moka'))).write(
+      BrewMethodsCompanion(archived: const Value(true), updatedAt: Value(t3)),
+    );
+
+    await db
+        .into(db.recipes)
+        .insert(
+          RecipesCompanion.insert(
+            id: 'recipe-full',
+            methodId: 'method:espresso',
+            name: 'Morning shot',
+            doseGrams: 18.5,
+            waterGrams: const Value(40.0),
+            beverageGrams: const Value(37.5),
+            waterTempC: const Value(93),
+            grinderId: const Value('grinder-full'),
+            grindSetting: const Value('2.5'),
+            notes: const Value('Pre-infuse 5 s'),
+            createdAt: t1,
+            updatedAt: t2,
+          ),
+        );
+    final recipeBare = await recipe('method:v60', name: 'Plain', dose: 15);
+
+    await db
+        .into(db.brews)
+        .insert(
+          BrewsCompanion.insert(
+            id: 'brew-full',
+            lotId: const Value('lot-full'),
+            methodId: 'method:v60',
+            recipeId: const Value(null),
+            doseGrams: 15.5,
+            waterGrams: const Value(250.0),
+            beverageGrams: const Value(240.5),
+            waterTempC: const Value(94),
+            grinderId: const Value('grinder-full'),
+            grindSetting: const Value('14'),
+            totalTimeMs: const Value(185000),
+            bloomEndMs: const Value(40000),
+            pourMarksMs: const Value([70000, 110000, 150000]),
+            notes: const Value('Bright, a bit "tea-like"'),
+            brewedAt: t2,
+            createdAt: t2,
+            updatedAt: t3,
+          ),
+        );
+    final brewBare = await brew(null, 18, brewedAt: t3, createdAt: t3);
+    await db
+        .into(db.brews)
+        .insert(
+          BrewsCompanion.insert(
+            id: 'brew-recipe',
+            methodId: 'method:espresso',
+            recipeId: const Value('recipe-full'),
+            doseGrams: 18.5,
+            beverageGrams: const Value(37.0),
+            brewedAt: t1,
+            createdAt: t1,
+            updatedAt: t1,
+          ),
+        );
+
+    await db
+        .into(db.ratings)
+        .insert(
+          RatingsCompanion.insert(
+            brewId: 'brew-full',
+            overall: 9,
+            aroma: const Value(8),
+            acidity: const Value(9),
+            body: const Value(6),
+            sweetness: const Value(7),
+            aftertaste: const Value(10),
+            notes: const Value('Lovely'),
+            createdAt: t3,
+            updatedAt: t3,
+          ),
+        );
+    for (final itemId in [
+      customFlavor,
+      CatalogRepository.builtInId(CatalogKind.flavor, 'cherry'),
+    ]) {
+      await db
+          .into(db.ratingFlavorTags)
+          .insert(
+            RatingFlavorTagsCompanion.insert(
+              brewId: 'brew-full',
+              itemId: itemId,
+            ),
+          );
+    }
+    await rating(brewBare, 4, createdAt: t3);
+
+    return EverythingIds(
+      coffeeFull: 'coffee-full',
+      coffeeBare: coffeeBare,
+      lotFull: 'lot-full',
+      lotBare: lotBare,
+      grinderFull: 'grinder-full',
+      grinderBare: grinderBare,
+      methodCustom: 'method-custom',
+      recipeFull: 'recipe-full',
+      recipeBare: recipeBare,
+      brewFull: 'brew-full',
+      brewBare: brewBare,
+      customFlavor: customFlavor,
+      customOrigin: customOrigin,
+    );
+  }
+}

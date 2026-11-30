@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exports to share (ADR-0019): <cache>/exports/ only. -->
+    <cache-path name="exports" path="exports/"/>
+</paths>

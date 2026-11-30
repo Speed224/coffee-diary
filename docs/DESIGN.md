@@ -66,6 +66,18 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
   Apache-2.0) on Android. Settings shows a warning row "Notifications are off" (amber icon) when reminders
   are on but notifications are disabled.
+- **Backup & export** (M6, `features/settings/ui/data_screen.dart`, spec m6 §5.2): Settings ends with a
+  "Data" section holding one navigating row "Backup & export" whose subtitle is the backup status
+  (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed.
+  The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
+  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (location;
+  then switch, "Back up now" with status, "Stop using this location"). Export first asks Share / Save to in
+  a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
+  results carry Undo). Error text uses `colorScheme.error`; no other status colors.
+- **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
+  ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
+  secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
+  360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -193,3 +205,23 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   notification and the in-app prompt. `Sizes.scoreBarCompact` (24 dp) is the read-only bar in the detail.
   Reminder: in M5 an in-app prompt is a 10 s `SnackBar`
   with a "Rate" action; the Android notification small icon is `ic_stat_reminder` (monochrome coffee cup).
+- `action_tile.dart` (M6): `ActionTile(icon, title, subtitle?, error, navigates, onTap)` is the one settings-style
+  row for navigation and actions (replaced the private `_navTile`). `navigates` adds a chevron, `error` paints the
+  subtitle in `colorScheme.error` (status line of a failed backup), null `onTap` = disabled look. Subtitles wrap
+  (no truncation), rows are at least 48 dp. `SettingTile` has `subtitle` for `bool` rows (choice rows keep the value
+  label as subtitle).
+- `progress_dialog.dart` (M6): `runWithProgress<T>(context, message, task)` shows a modal, non-dismissible dialog
+  (spinner + message, back blocked, live region for screen readers), closes it in `finally` and rethrows the task's
+  error. Every export, import and backup action uses it; no screen builds its own spinner dialog.
+- `DateField` opens the picker for a stored date before 2000 (`firstDate` is year 2000 or the stored day, whichever is
+  earlier); data is never clamped (M2 L6).
+- Status colors: success stays neutral text (SnackBar), problems use `colorScheme.error` (ActionTile `error`,
+  error dialogs, the destructive Replace button); amber `warning` is only for "needs attention soon" (low stock,
+  notifications off). A backup error is `error`, not `warning`.
+- Data page and import sheet (screens are Sergio's, S3): the data page is a `ListView` of `SectionHeader` +
+  `ActionTile`/`SettingTile`; the import sheet is title, `importMadeOn`, counts joined by ` · `, the merge hint and a
+  handed primary Merge (`HandedActionArea`), then the replace hint and a secondary Replace in the error color. Errors
+  show in a dialog (never behind a sheet). Strings: `data*`, `export*`, `import*`, `backup*` in the ARB files
+  (`importErrorUnreadable/NotBackup/Newer/TooLarge/Invalid/BrokenLink/Failed` map 1:1 to `ImportProblem`;
+  `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key.
+

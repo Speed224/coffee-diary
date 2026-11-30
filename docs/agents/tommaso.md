@@ -121,3 +121,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Geometry for headers: `getTopLeft`/`getTopRight` of the `Text` inside `SectionHeader` vs `getRect(find.byType(BottomSheet))`; `pumpApp(textDirection: rtl)`; `_open` in the sheet tests now forwards `textDirection`.
 - `BrewRig.pump(overrides: [...])` takes extra provider overrides (e.g. a repository subclass whose `delete` throws `Exception`) to reach the SnackBar error path.
 - Sort imports alphabetically (`directives_ordering` is flagged by analyze after hand-adding imports).
+
+## 2026-11-30 (M6 T1 flow/phone/lifecycle tests)
+- `test/helpers/data_ui.dart`: `pumpData` (app on Settings or the data page, fake files + memory backup store), `untilIdle` (progress dialog) / `untilTrue` (no dialog), `backupOf` (real ZIP from another DB), `fileWith`, `v5Json`, `rowsOf`, `dataJsonOf`. Anything touching the import reader or zip isolate must run inside `t.runAsync` or the test hangs (and `flutter test` then prints nothing until killed).
+- Tapping a button that starts work behind `runWithProgress` must be followed by `untilIdle`, never `pumpAndSettle` (the spinner never settles).
+- Drift `store_date_time_values_as_text` keeps full precision (ms and even us) in the DB and the export; the importer's merge compares whole seconds on purpose, so a same-second edit ties and keeps the device row.
+- `integration_test/` has no `integration_test` package in pubspec: the file uses only `flutter_test` + test helpers (analyze clean). To check it headless, copy it into `test/` with the imports rewritten, run, delete (a file under `integration_test/` makes `flutter test` ask for a device).
+- Full-app lifecycle: `binding.handleAppLifecycleStateChanged(inactive)` then `hidden` fires `AppLifecycleListener.onHide`; DB edits inside `t.runAsync` reach the service via `tableUpdates`.

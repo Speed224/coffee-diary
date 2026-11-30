@@ -4,6 +4,7 @@ import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
+import 'lot_rules.dart';
 import 'stock_math.dart';
 
 /// Thrown when deleting a coffee or lot that brews still reference.
@@ -115,8 +116,15 @@ class LotsRepository {
     ).remainingGrams;
   }
 
+  LotNumbers _numbers(LotDraft d) => checkLotNumbers(
+    weightGrams: d.weightGrams,
+    lowStockThresholdGrams: d.lowStockThresholdGrams,
+    price: d.price,
+  );
+
   /// Inserts a bag for [coffeeId]; returns its new id.
   Future<String> insert(String coffeeId, LotDraft draft) async {
+    final numbers = _numbers(draft);
     final id = newId();
     final now = _utcNow;
     await _db
@@ -125,15 +133,13 @@ class LotsRepository {
           LotsCompanion.insert(
             id: id,
             coffeeId: coffeeId,
-            weightGrams: _checkedWeight(draft.weightGrams),
+            weightGrams: numbers.weightGrams,
             createdAt: now,
             updatedAt: now,
             roastDate: Value(draft.roastDate),
             purchaseDate: Value(draft.purchaseDate),
-            price: Value(_checkedPrice(draft.price)),
-            lowStockThresholdGrams: Value(
-              _checkedThreshold(draft.lowStockThresholdGrams),
-            ),
+            price: Value(numbers.price),
+            lowStockThresholdGrams: Value(numbers.lowStockThresholdGrams),
             notes: Value(blankToNull(draft.notes)),
           ),
         );
@@ -142,15 +148,14 @@ class LotsRepository {
 
   /// Replaces the editable fields of bag [id] and bumps `updatedAt`.
   Future<void> update(String id, LotDraft draft) async {
+    final numbers = _numbers(draft);
     await (_db.update(_db.lots)..where((t) => t.id.equals(id))).write(
       LotsCompanion(
-        weightGrams: Value(_checkedWeight(draft.weightGrams)),
+        weightGrams: Value(numbers.weightGrams),
         roastDate: Value(draft.roastDate),
         purchaseDate: Value(draft.purchaseDate),
-        price: Value(_checkedPrice(draft.price)),
-        lowStockThresholdGrams: Value(
-          _checkedThreshold(draft.lowStockThresholdGrams),
-        ),
+        price: Value(numbers.price),
+        lowStockThresholdGrams: Value(numbers.lowStockThresholdGrams),
         notes: Value(blankToNull(draft.notes)),
         updatedAt: Value(_utcNow),
       ),
@@ -174,29 +179,5 @@ class LotsRepository {
             .get();
     if (used.isNotEmpty) throw const StockInUseException();
     await (_db.delete(_db.lots)..where((t) => t.id.equals(id))).go();
-  }
-
-  int _checkedWeight(int grams) {
-    RangeError.checkValueInInterval(grams, 1, 100000, 'weightGrams');
-    return grams;
-  }
-
-  int? _checkedThreshold(int? grams) {
-    if (grams != null) {
-      RangeError.checkValueInInterval(grams, 0, 5000, 'lowStockThresholdGrams');
-    }
-    return grams;
-  }
-
-  double? _checkedPrice(double? price) {
-    if (price != null) {
-      if (!price.isFinite) {
-        throw ArgumentError.value(price, 'price', 'must be finite');
-      }
-      if (price < 0 || price > 1000000) {
-        throw RangeError.value(price, 'price', 'must be 0..1000000');
-      }
-    }
-    return price;
   }
 }

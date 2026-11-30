@@ -1,0 +1,31 @@
+{
+"format": "coffee-diary",
+"schemaVersion": 3,
+"exportedAt": "2026-03-01T10:00:00.000Z",
+"appVersion": "0.0.3",
+"settings": {},
+"catalogItems": [
+  {"id": "origin:ET", "kind": "origin", "builtInKey": "ET", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+],
+"coffees": [
+  {"id": "coffee-1", "roaster": null, "name": "Yirgacheffe", "region": null, "farm": null, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:30:00.000Z"}
+],
+"coffeeCatalogItems": [
+  {"coffeeId": "coffee-1", "itemId": "origin:ET"}
+],
+"lots": [
+  {"id": "lot-1", "coffeeId": "coffee-1", "weightGrams": 250, "roastDate": null, "purchaseDate": null, "price": null, "lowStockThresholdGrams": null, "archived": false, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+],
+"grinders": [
+  {"id": "grinder-1", "name": "Hand mill", "notes": null, "archived": false, "createdAt": "2026-03-01T08:00:00.000Z", "updatedAt": "2026-03-01T08:00:00.000Z"}
+],
+"brewMethods": [
+  {"id": "method:v60", "builtInKey": "v60", "name": null, "icon": "pourOver", "fields": ["dose", "water", "temperature"], "ratioBasis": "water", "archived": false, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+],
+"recipes": [
+  {"id": "recipe-1", "methodId": "method:v60", "name": "Basic", "doseGrams": 15.0, "waterGrams": 250.0, "beverageGrams": null, "waterTempC": 93, "grinderId": "grinder-1", "grindSetting": null, "notes": null, "createdAt": "2026-03-01T08:30:00.000Z", "updatedAt": "2026-03-01T08:30:00.000Z"}
+],
+"brews": [
+  {"id": "brew-1", "lotId": "lot-1", "doseGrams": 15.0, "brewedAt": "2026-03-01T09:00:00.000Z", "createdAt": "2026-03-01T09:00:00.000Z", "updatedAt": "2026-03-01T09:00:00.000Z"}
+]
+}

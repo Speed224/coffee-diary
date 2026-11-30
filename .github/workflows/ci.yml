@@ -33,3 +33,4 @@ jobs:
           test -z "$(git status --porcelain -- drift_schemas lib/core/db test/drift)"
       - run: flutter analyze
       - run: flutter test
+      - run: flutter test integration_test -d flutter-tester

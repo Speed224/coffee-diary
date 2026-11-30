@@ -19,6 +19,7 @@ Full product spec: [docs/PRODUCT.md](docs/PRODUCT.md).
    Prefer the Flutter SDK and small, maintained packages.
 4. **Everything is exportable.** Any new persisted field must appear in the export format
    (and import) in the same change. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#export-format).
+   (Device-local state such as the backup location is the only exception, ADR-0021.)
 5. **All user-facing text is localized** (English default, Italian). No hard-coded strings in widgets.
 6. **One-hand UX.** Primary actions respect the user's handedness setting (left / center / right).
 7. **Metric units only.** Grams, millilitres, °C.
@@ -66,6 +67,12 @@ it in `docs/agents/sergio.md`.
 3. **Sergio** implements on a branch named as in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#git)
    (`feat/…`, `fix/…`, `chore/…`, …).
 4. **Tommaso** adds tests; `flutter analyze` and `flutter test` must pass.
-5. **Rita** reviews against [docs/CONVENTIONS.md](docs/CONVENTIONS.md). Blocking.
+5. **Rita** reviews against [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — **one round per milestone**.
+   Blocking only for severe findings (correctness, data loss, crash, security, broken golden rule);
+   minor findings are fixed and verified by Tommaso's tests without a second review round.
 6. **Carlo** updates CHANGELOG, ROADMAP and memory files.
 7. Coordinator opens the PR, merges (squash) into `main`.
+
+**Speed rules (owner decision 2026-11-30):** while working, run only the tests of the area you
+touch (`flutter test test/<area>`); the full suite runs once before review and in CI. Build the
+native apps (`flutter build apk` / `ios --simulator`) only when Android/iOS code or config changed.
