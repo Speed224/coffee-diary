@@ -100,3 +100,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Set text scale with `tester.platformDispatcher.textScaleFactorTestValue` after `BrewRig.pump` (reset via addTearDown).
 - Rendered sizes can be 47.999999999999986: compare 48 dp minimums with a 1e-6 tolerance.
 - Past 1 h: `clock.advance` + `tester.pump(duration)` in one jump is enough to reach the h:mm:ss display.
+
+## 2026-11-30 (M5 T1 kit/service tests)
+- `test/helpers/fake_timers.dart` (`FakeTimers.startTimer` + `advance`/`fireNext`/`pending`) replaces ad-hoc timer fakes; `RatingReminders` tests set `now` first, then `timers.fireNext()`.
+- Host tests (`reminder_tap_test.dart`) override `routerProvider` with a tiny GoRouter and `ratingRemindersProvider` with a fake-clock service; read the pushed route via `router.routerDelegate.currentConfiguration.last.matchedLocation` (`.uri` ignores pushes).
+- Lifecycle in tests: `handleAppLifecycleStateChanged(inactive)` then `resumed` (paused -> resumed asserts); semantics actions via `tester.semantics.increase(find.semantics.byLabel(...))`.
+- Gesture tests on a parent-owned value need `tester.pump()` after each tap, or the widget still sees the old value (re-tap/clear logic reads `widget.value`).
+- Group header tests: flavor root labels are not the obvious ones (chocolate is under "Nutty/Cocoa"); assert headers from the wheel data, not guesses.
