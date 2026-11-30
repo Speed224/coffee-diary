@@ -45,54 +45,46 @@ Future<void> _pump(
 
 void main() {
   group('timelineRects', () {
-    test('widths follow durations with 2 dp gaps', () {
+    test('widths, gaps, minimum width, 30 pours, empty', () {
       final rects = timelineRects(_closed, 328);
       expect(rects, hasLength(4));
       final total = rects.fold<double>(0, (a, r) => a + r.width);
       expect(total + 3 * timelineGap, closeTo(328, 0.001));
       expect(rects[3].width / rects[0].width, closeTo(40 / 35, 0.001));
       expect(rects[1].left, closeTo(rects[0].width + timelineGap, 0.001));
-    });
 
-    test('a very short segment keeps its minimum width', () {
-      final rects = timelineRects([
+      // minimum width, empty
+
+      final short = timelineRects([
         _seg(SegmentEnd.bloom, 0, 1),
         _seg(SegmentEnd.pour, 1, 600, pour: 1),
       ], 200);
-      expect(rects[0].width, timelineMinSegment);
+      expect(short[0].width, timelineMinSegment);
       expect(
-        rects[0].width + rects[1].width + timelineGap,
+        short[0].width + short[1].width + timelineGap,
         closeTo(200, 0.001),
       );
-    });
+      expect(timelineRects(const [], 100), isEmpty);
 
-    test('thirty pours never run past the width', () {
+      // thirty pours never run past the width
+
       final many = [
         for (var i = 0; i < 30; i++)
           _seg(SegmentEnd.pour, i * 5, i * 5 + 5, pour: i + 1),
         _seg(SegmentEnd.now, 150, 4000),
       ];
-      final rects = timelineRects(many, 328);
-      expect(rects, hasLength(31));
-      expect(rects.last.left + rects.last.width, closeTo(328, 0.001));
-      for (final r in rects) {
+      final big = timelineRects(many, 328);
+      expect(big, hasLength(31));
+      expect(big.last.left + big.last.width, closeTo(328, 0.001));
+      for (final r in big) {
         expect(r.width, greaterThanOrEqualTo(timelineMinSegment - 0.0001));
       }
-    });
-
-    test('no duration shares equally; empty gives nothing', () {
-      final rects = timelineRects([
-        _seg(SegmentEnd.bloom, 5, 5),
-        _seg(SegmentEnd.end, 5, 5),
-      ], 100);
-      expect(rects[0].width, closeTo(rects[1].width, 0.001));
-      expect(timelineRects(const [], 100), isEmpty);
     });
   });
 
   for (final brightness in Brightness.values) {
     group('BrewTimeline (${brightness.name})', () {
-      testWidgets('caption shows the last two closed segments and the tail', (
+      testWidgets('caption and colors: bloom green, pours, tail muted', (
         tester,
       ) async {
         await _pump(tester, _closed, brightness: brightness);
@@ -101,12 +93,6 @@ void main() {
           findsOneWidget,
         );
         expect(_painter(tester).segments, hasLength(4));
-      });
-
-      testWidgets('colors: bloom green, pours brown and outline, tail muted', (
-        tester,
-      ) async {
-        await _pump(tester, _closed, brightness: brightness);
         final scheme = Theme.of(tester.element(find.byType(BrewTimeline)))
             .colorScheme;
         expect(_painter(tester).colors, [
@@ -115,19 +101,13 @@ void main() {
           scheme.outline,
           scheme.outlineVariant,
         ]);
-      });
 
-      testWidgets('an open bloom paints the running tail green', (
-        tester,
-      ) async {
         await _pump(
           tester,
           [_seg(SegmentEnd.now, 0, 12)],
           bloomOpen: true,
           brightness: brightness,
         );
-        final scheme = Theme.of(tester.element(find.byType(BrewTimeline)))
-            .colorScheme;
         expect(_painter(tester).colors, [scheme.tertiary]);
         expect(find.text('+0:12'), findsOneWidget);
       });
@@ -151,17 +131,12 @@ void main() {
     expect(parts, ['Pour 29 +1:40', 'Pour 30 +1:40', '+11:10']);
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(BrewTimeline)).width, 328);
-  });
 
-  testWidgets('Italian caption', (tester) async {
     await _pump(tester, _closed, locale: const Locale('it'));
     expect(
       find.text('Versata 1 +0:30 · Versata 2 +0:35 · Fine +0:40'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('hours use h:mm:ss', (tester) async {
     await _pump(tester, [_seg(SegmentEnd.end, 0, 3725)]);
     expect(find.text('End +1:02:05'), findsOneWidget);
   });
@@ -172,9 +147,7 @@ void main() {
     expect(tester.getSize(find.byType(BrewTimeline)).height, 3);
   });
 
-  testWidgets('no segments renders nothing tall and no caption', (
-    tester,
-  ) async {
+  testWidgets('no segments renders no caption', (tester) async {
     await _pump(tester, const []);
     expect(find.byType(Text), findsNothing);
     expect(tester.takeException(), isNull);

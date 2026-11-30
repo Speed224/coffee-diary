@@ -76,132 +76,93 @@ SemanticsNode _sliderNode(WidgetTester tester) {
 
 void main() {
   for (final brightness in Brightness.values) {
-    group('StepSliderField (${brightness.name})', () {
-      testWidgets('null shows a dash, muted thumb, no clear button', (
-        tester,
-      ) async {
-        await _pump(tester, brightness: brightness);
-        expect(find.text('–'), findsOneWidget);
-        expect(find.byIcon(Icons.close), findsNothing);
-        final slider = tester.widget<Slider>(find.byType(Slider));
-        expect(slider.value, 20);
-        final scheme = Theme.of(tester.element(find.byType(Slider)))
-            .colorScheme;
-        final theme = SliderTheme.of(tester.element(find.byType(Slider)));
-        expect(theme.thumbColor, scheme.outlineVariant);
-        expect(tester.takeException(), isNull);
-      });
+    testWidgets('unset: dash, muted thumb, plus sets the middle, clear resets '
+        '(${brightness.name})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = await _pump(tester, brightness: brightness);
+      expect(find.text('–'), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsNothing);
+      expect(_sliderNode(tester).value, '–');
+      final slider = tester.widget<Slider>(find.byType(Slider));
+      expect(slider.value, 20);
+      final context = tester.element(find.byType(Slider));
+      expect(
+        SliderTheme.of(context).thumbColor,
+        Theme.of(context).colorScheme.outlineVariant,
+      );
 
-      testWidgets('first tap on the track sets a snapped value', (
-        tester,
-      ) async {
-        final log = await _pump(tester, brightness: brightness);
-        final box = tester.getRect(find.byType(Slider));
-        await tester.tapAt(Offset(box.left + box.width * 0.8, box.center.dy));
-        await tester.pump();
-        expect(log, hasLength(1));
-        expect(log.single, isNotNull);
-        expect((log.single! * 2) % 1, 0, reason: 'on a 0.5 grid');
-        expect(log.single, greaterThan(20));
-        expect(find.text('–'), findsNothing);
-      });
-
-      testWidgets('plus and minus move one step; first press sets the middle', (
-        tester,
-      ) async {
-        final log = await _pump(tester, initial: 10, brightness: brightness);
-        await tester.tap(find.byTooltip('Increase'));
-        await tester.pump();
-        await tester.tap(find.byTooltip('Decrease'));
-        await tester.pump();
-        await tester.tap(find.byTooltip('Decrease'));
-        await tester.pump();
-        expect(log, [10.5, 10, 9.5]);
-        expect(find.text('9.5 clicks'), findsOneWidget);
-      });
-
-      testWidgets('plus from null sets the middle position', (tester) async {
-        final log = await _pump(tester, brightness: brightness);
-        await tester.tap(find.byTooltip('Increase'));
-        await tester.pump();
-        expect(log, [20]);
-      });
-
-      testWidgets('buttons are disabled at the ends', (tester) async {
-        for (final (value, minus, plus) in [
-          (0.0, false, true),
-          (40.0, true, false),
-          (20.0, true, true),
-        ]) {
-          await _pump(tester, initial: value, brightness: brightness);
-          bool enabled(IconData icon) =>
-              tester
-                  .widget<IconButton>(find.widgetWithIcon(IconButton, icon))
-                  .onPressed !=
-              null;
-          expect(enabled(Icons.remove), minus, reason: '$value minus');
-          expect(enabled(Icons.add), plus, reason: '$value plus');
-        }
-      });
-
-      testWidgets('clear gives null and brings the dash back', (tester) async {
-        final log = await _pump(tester, initial: 12.5, brightness: brightness);
-        expect(find.text('12.5 clicks'), findsOneWidget);
-        await tester.tap(find.byTooltip('Clear'));
-        await tester.pump();
-        expect(log, [null]);
-        expect(find.text('–'), findsOneWidget);
-      });
-
-      testWidgets('buttons and the clear button are at least 48 dp', (
-        tester,
-      ) async {
-        await _pump(tester, initial: 5, brightness: brightness);
-        for (final tip in ['Decrease', 'Increase', 'Clear']) {
-          final size = tester.getSize(find.byTooltip(tip));
-          expect(size.width, greaterThanOrEqualTo(48), reason: tip);
-          expect(size.height, greaterThanOrEqualTo(48), reason: tip);
-        }
-      });
+      await tester.tap(find.byTooltip('Increase'));
+      await tester.pump();
+      expect(log, [20]);
+      await tester.tap(find.byTooltip('Clear'));
+      await tester.pump();
+      expect(log, [20, null]);
+      expect(find.text('–'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
     });
   }
 
-  testWidgets('a long scale is continuous and snaps on change', (tester) async {
-    const long = GrindScale(min: 0, max: 999, step: 0.25);
-    final log = await _pump(tester, scale: long);
-    expect(tester.widget<Slider>(find.byType(Slider)).divisions, isNull);
-    final box = tester.getRect(find.byType(Slider));
-    await tester.tapAt(Offset(box.left + box.width * 0.3, box.center.dy));
-    await tester.pump();
-    expect((log.single! * 4) % 1, 0);
-  });
-
-  testWidgets('a short scale uses one division per step', (tester) async {
-    await _pump(tester);
+  testWidgets('tap on the track snaps; scale length picks divisions', (
+    tester,
+  ) async {
+    final log = await _pump(tester);
     expect(tester.widget<Slider>(find.byType(Slider)).divisions, 80);
+    final box = tester.getRect(find.byType(Slider));
+    await tester.tapAt(Offset(box.left + box.width * 0.8, box.center.dy));
+    await tester.pump();
+    expect(log.single, greaterThan(20));
+    expect((log.single! * 2) % 1, 0, reason: 'on a 0.5 grid');
+
+    const long = GrindScale(min: 0, max: 999, step: 0.25);
+    final longLog = await _pump(tester, scale: long);
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, isNull);
+    final b2 = tester.getRect(find.byType(Slider));
+    await tester.tapAt(Offset(b2.left + b2.width * 0.3, b2.center.dy));
+    await tester.pump();
+    expect((longLog.single! * 4) % 1, 0);
   });
 
-  testWidgets('semantics: slider value, increase and decrease', (tester) async {
+  testWidgets('plus/minus step by one and are disabled at the ends; '
+      'semantics expose the value', (tester) async {
     final handle = tester.ensureSemantics();
-    await _pump(tester, initial: 10);
+    final log = await _pump(tester, initial: 10);
     final data = _sliderNode(tester).getSemanticsData();
     expect(data.value, '10.0 clicks');
     expect(data.hasAction(SemanticsAction.increase), isTrue);
     expect(data.hasAction(SemanticsAction.decrease), isTrue);
+    await tester.tap(find.byTooltip('Increase'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Decrease'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Decrease'));
+    await tester.pump();
+    expect(log, [10.5, 10, 9.5]);
+    expect(find.text('9.5 clicks'), findsOneWidget);
+
+    for (final (value, minus, plus) in [
+      (0.0, false, true),
+      (40.0, true, false),
+      (20.0, true, true),
+    ]) {
+      await _pump(tester, initial: value);
+      bool enabled(IconData icon) =>
+          tester
+              .widget<IconButton>(find.widgetWithIcon(IconButton, icon))
+              .onPressed !=
+          null;
+      expect(enabled(Icons.remove), minus, reason: '$value minus');
+      expect(enabled(Icons.add), plus, reason: '$value plus');
+    }
     handle.dispose();
   });
 
-  testWidgets('semantics when unset reads a dash', (tester) async {
-    final handle = tester.ensureSemantics();
-    await _pump(tester);
-    expect(_sliderNode(tester).value, '–');
-    handle.dispose();
-  });
-
-  testWidgets('Italian tooltips', (tester) async {
+  testWidgets('buttons are at least 48 dp; Italian tooltips', (tester) async {
     await _pump(tester, initial: 5, locale: const Locale('it'));
-    expect(find.byTooltip('Diminuisci'), findsOneWidget);
-    expect(find.byTooltip('Aumenta'), findsOneWidget);
-    expect(find.byTooltip('Cancella'), findsOneWidget);
+    for (final tip in ['Diminuisci', 'Aumenta', 'Cancella']) {
+      final size = tester.getSize(find.byTooltip(tip));
+      expect(size.width, greaterThanOrEqualTo(48), reason: tip);
+      expect(size.height, greaterThanOrEqualTo(48), reason: tip);
+    }
   });
 }

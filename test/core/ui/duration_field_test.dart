@@ -219,14 +219,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final brightness in Brightness.values) {
-      testWidgets('accent paints label, icon and outline green '
-          '(${brightness.name})', (tester) async {
+    testWidgets('accent paints label, icon and outline green; without it '
+        'the theme stays (light and dark)', (tester) async {
+      for (final brightness in Brightness.values) {
         await pumpAccent(tester, accent: true, brightness: brightness);
         final context = tester.element(find.byType(TextFormField));
         final scheme = Theme.of(context).colorScheme;
         final soft = Theme.of(context).extension<AppColors>()!.tertiaryOutline;
-        final decoration = tester
+        var decoration = tester
             .widget<InputDecorator>(find.byType(InputDecorator))
             .decoration;
         expect(decoration.labelStyle?.color, scheme.tertiary);
@@ -239,27 +239,21 @@ void main() {
           (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
           scheme.tertiary,
         );
-        final icon = tester.widget<Icon>(
-          find.byIcon(Icons.local_florist_outlined),
+        expect(
+          tester.widget<Icon>(find.byIcon(Icons.local_florist_outlined)).color,
+          scheme.tertiary,
         );
-        expect(icon.color, scheme.tertiary);
-      });
 
-      testWidgets('without accent the theme colors stay (${brightness.name})', (
-        tester,
-      ) async {
         await pumpAccent(tester, accent: false, brightness: brightness);
-        final decoration = tester
+        decoration = tester
             .widget<InputDecorator>(find.byType(InputDecorator))
             .decoration;
         expect(decoration.labelStyle, isNull);
-        final context = tester.element(find.byType(TextFormField));
-        final theme = Theme.of(context);
         expect(
           (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
-          theme.colorScheme.outline,
+          scheme.outline,
         );
-      });
-    }
+      }
+    });
   });
 }
