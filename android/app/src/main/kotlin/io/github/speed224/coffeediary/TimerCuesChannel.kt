@@ -58,10 +58,16 @@ class TimerCuesChannel(private val context: Context, messenger: BinaryMessenger)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val sp = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(attrs).build()
-        val loader = FlutterInjector.instance().flutterLoader()
-        for (cue in listOf("edge", "mark")) {
-            val key = loader.getLookupKeyForAsset("assets/sounds/timer_$cue.wav")
-            context.assets.openFd(key).use { soundIds[cue] = sp.load(it, 1) }
+        try {
+            val loader = FlutterInjector.instance().flutterLoader()
+            for (cue in listOf("edge", "mark")) {
+                val key = loader.getLookupKeyForAsset("assets/sounds/timer_$cue.wav")
+                context.assets.openFd(key).use { soundIds[cue] = sp.load(it, 1) }
+            }
+        } catch (e: Exception) {
+            sp.release()
+            soundIds.clear()
+            throw e
         }
         pool = sp
     }

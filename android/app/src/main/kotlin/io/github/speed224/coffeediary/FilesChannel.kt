@@ -257,6 +257,8 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
         folderName: String,
         result: MethodChannel.Result,
     ) {
+        // A grant that existed before this pick may be the current backup location (same folder re-picked).
+        val alreadyGranted = activity.contentResolver.persistedUriPermissions.any { it.uri == tree }
         try {
             takeGrant(tree, data)
         } catch (e: SecurityException) {
@@ -269,7 +271,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 null
             }
             if (file == null) {
-                release(tree.toString())
+                if (!alreadyGranted) release(tree.toString())
                 throw TreeRejected()
             }
             val treeRoot = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
