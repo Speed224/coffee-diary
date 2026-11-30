@@ -11,6 +11,7 @@ import 'brew_field.dart';
 import 'brew_method_config.dart';
 import 'brew_values.dart';
 import 'brew_values_format.dart';
+import 'grind_setting_fields.dart';
 import 'grinder_field.dart';
 import 'method_labels.dart';
 
@@ -23,7 +24,7 @@ class BrewValuesController extends ChangeNotifier {
   BrewValuesController({
     required this.locale,
     BrewValues initial = const BrewValues(),
-  }) {
+  }) : _loaded = initial {
     for (final c in _texts.values) {
       c.addListener(notifyListeners);
     }
@@ -38,6 +39,9 @@ class BrewValuesController extends ChangeNotifier {
       if (f.isNumeric || f.input == BrewInput.text) f: TextEditingController(),
   };
   String? _grinderId;
+  double? _grindClicks;
+  int? _grindRpm;
+  BrewValues _loaded;
 
   /// The text controller of a numeric or text [field].
   TextEditingController textOf(BrewField field) => _texts[field]!;
@@ -45,11 +49,38 @@ class BrewValuesController extends ChangeNotifier {
   /// The chosen grinder id.
   String? get grinderId => _grinderId;
 
+  /// Another grinder clears [grindClicks], [grindRpm] and their loaded memory
+  /// (they mean nothing on a different grinder).
   set grinderId(String? id) {
     if (id == _grinderId) return;
     _grinderId = id;
+    _grindClicks = null;
+    _grindRpm = null;
+    _loaded = BrewValues(grindSetting: _loaded.grindSetting);
     notifyListeners();
   }
+
+  /// The chosen click position.
+  double? get grindClicks => _grindClicks;
+
+  set grindClicks(double? value) {
+    if (value == _grindClicks) return;
+    _grindClicks = value;
+    notifyListeners();
+  }
+
+  /// The chosen grinder speed.
+  int? get grindRpm => _grindRpm;
+
+  set grindRpm(int? value) {
+    if (value == _grindRpm) return;
+    _grindRpm = value;
+    notifyListeners();
+  }
+
+  /// The values given at construction or to the last [load]; what a stored
+  /// record held (B11: a stored value is never hidden).
+  BrewValues get loaded => _loaded;
 
   void _fill(BrewValues v) {
     final f = NumberFormat('0.#', locale).format;
@@ -60,6 +91,9 @@ class BrewValuesController extends ChangeNotifier {
     }
     _texts[BrewField.grindSetting]!.text = v.grindSetting ?? '';
     _grinderId = v.grinderId;
+    _grindClicks = v.grindClicks;
+    _grindRpm = v.grindRpm;
+    _loaded = v;
   }
 
   /// Replaces every field with [v] and notifies once.
@@ -78,6 +112,8 @@ class BrewValuesController extends ChangeNotifier {
     waterTempC: _number(BrewField.temperature)?.round(),
     grinderId: _grinderId,
     grindSetting: blankToNull(_texts[BrewField.grindSetting]!.text),
+    grindClicks: _grindClicks,
+    grindRpm: _grindRpm,
   );
 
   @override
@@ -130,9 +166,10 @@ class BrewValuesFields extends StatelessWidget {
         selectedId: controller.grinderId,
         onChanged: (id) => controller.grinderId = id,
       ),
-      BrewInput.text => TextFormField(
-        controller: controller.textOf(field),
-        decoration: InputDecoration(labelText: label),
+      BrewInput.text => GrindSettingFields(
+        controller: controller,
+        label: label,
+        textController: controller.textOf(field),
       ),
       BrewInput.timer => const SizedBox.shrink(),
     };
