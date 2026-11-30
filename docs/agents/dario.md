@@ -68,3 +68,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A bare word that is also a country (ES `jamaica` = hibiscus) must not be a flavor alias.
 - Kit viewer close tooltip uses `MaterialLocalizations.closeButtonTooltip`, so no new string is needed.
 - Stage a single DESIGN.md hunk when another agent has uncommitted edits in it: build the staged blob from HEAD plus your block and `git update-index --cacheinfo`.
+- 2026-11-30: PhotoField with null onTap is an inert placeholder; handedness mappings belong in HandedLayout.
