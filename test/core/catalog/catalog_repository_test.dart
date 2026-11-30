@@ -166,4 +166,235 @@ void main() {
       );
     });
   });
+
+  group('rename details', () {
+    test('bumps updatedAt, keeps createdAt and kind', () async {
+      final db = createTestDb();
+      final t = DateTime.utc(2026, 6, 1);
+      final repo = CatalogRepository(db, now: () => t);
+      final a = await repo.createCustom(CatalogKind.process, 'Frozen');
+      final clock = t.add(const Duration(days: 2));
+      await CatalogRepository(db, now: () => clock).rename(a.id, 'Iced');
+      final row = await (db.select(
+        db.catalogItems,
+      )..where((x) => x.id.equals(a.id))).getSingle();
+      expect(row.updatedAt, clock);
+      expect(row.createdAt, t);
+      expect(row.kind, CatalogKind.process);
+    });
+
+    test('renaming to its own label with other case is allowed', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final a = await repo.createCustom(CatalogKind.process, 'frozen');
+      await repo.rename(a.id, 'Frozen');
+      final row = await (db.select(
+        db.catalogItems,
+      )..where((x) => x.id.equals(a.id))).getSingle();
+      expect(row.label, 'Frozen');
+    });
+
+    test('the same label in another kind is not a duplicate', () async {
+      final repo = CatalogRepository(createTestDb());
+      final a = await repo.createCustom(CatalogKind.process, 'Frozen');
+      await repo.createCustom(CatalogKind.flavor, 'Iced');
+      await repo.rename(a.id, 'ICED');
+    });
+
+    test('duplicate is case-insensitive and keeps the old label', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      await repo.createCustom(CatalogKind.variety, 'Mine');
+      final b = await repo.createCustom(CatalogKind.variety, 'Other');
+      await expectLater(
+        repo.rename(b.id, '  MINE '),
+        throwsA(isA<DuplicateNameException>()),
+      );
+      final row = await (db.select(
+        db.catalogItems,
+      )..where((x) => x.id.equals(b.id))).getSingle();
+      expect(row.label, 'Other');
+    });
+
+    test('unknown id is an ArgumentError', () async {
+      final repo = CatalogRepository(createTestDb());
+      await expectLater(repo.rename('nope', 'X'), throwsArgumentError);
+    });
+
+    test('exception types and messages', () {
+      expect(const DuplicateNameException().toString(), contains('exists'));
+      expect(const InUseException(), isA<Exception>());
+      expect(const InUseException(), isNot(isA<DuplicateNameException>()));
+    });
+  });
+
+  group('watchUsage', () {
+    test('counts per item, per kind, and updates live', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      final c1 = await fx.coffee();
+      final c2 = await fx.coffee();
+      await fx.linkBuiltIn(c1, CatalogKind.flavor, 'honey');
+      await fx.linkBuiltIn(c2, CatalogKind.flavor, 'honey');
+      await fx.linkBuiltIn(c1, CatalogKind.flavor, 'cocoa');
+      await fx.linkBuiltIn(c1, CatalogKind.origin, 'ET');
+      final seen = <Map<String, int>>[];
+      final sub = repo.watchUsage(CatalogKind.flavor).listen(seen.add);
+      await pumpEventQueue();
+      expect(seen.last, {'flavor:honey': 2, 'flavor:cocoa': 1});
+      await fx.linkBuiltIn(c2, CatalogKind.flavor, 'cocoa');
+      await pumpEventQueue();
+      expect(seen.last, {'flavor:honey': 2, 'flavor:cocoa': 2});
+      await sub.cancel();
+    });
+
+    test('is empty when nothing is used', () async {
+      final repo = CatalogRepository(createTestDb());
+      expect(await repo.watchUsage(CatalogKind.origin).first, isEmpty);
+    });
+
+    test('a deleted coffee stops counting', () async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final c = await fx.coffee();
+      await fx.linkBuiltIn(c, CatalogKind.process, 'washed');
+      await (db.delete(db.coffees)..where((t) => t.id.equals(c))).go();
+      expect(
+        await CatalogRepository(db).watchUsage(CatalogKind.process).first,
+        isEmpty,
+      );
+    });
+  });
+
+  group('deleteCustom', () {
+    test('removes an unused custom item', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final item = await repo.createCustom(CatalogKind.flavor, 'Smoke');
+      await repo.deleteCustom(item.id);
+      expect(await db.select(db.catalogItems).get(), hasLength(total));
+    });
+
+    test('a used item is blocked and kept', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      final item = await repo.createCustom(CatalogKind.flavor, 'Smoke');
+      await fx.link(await fx.coffee(), item.id);
+      await expectLater(
+        repo.deleteCustom(item.id),
+        throwsA(isA<InUseException>()),
+      );
+      expect(await db.select(db.catalogItems).get(), hasLength(total + 1));
+    });
+
+    test('a built-in or unknown id is an ArgumentError', () async {
+      final repo = CatalogRepository(createTestDb());
+      await expectLater(repo.deleteCustom('flavor:honey'), throwsArgumentError);
+      await expectLater(repo.deleteCustom('nope'), throwsArgumentError);
+    });
+  });
+
+  group('replace', () {
+    test('moves links and bumps only the affected coffees', () async {
+      final db = createTestDb();
+      final t = DateTime.utc(2026, 7, 1);
+      final repo = CatalogRepository(db, now: () => t);
+      final fx = Fixtures(db);
+      final custom = await repo.createCustom(CatalogKind.process, 'Frozen');
+      final used = await fx.coffee();
+      final other = await fx.coffee();
+      await fx.link(used, custom.id);
+      await fx.linkBuiltIn(other, CatalogKind.process, 'natural');
+      await repo.replace(custom.id, 'process:washed');
+      expect(await fx.linksOf(used), {'process:washed'});
+      expect(await fx.linksOf(other), {'process:natural'});
+      expect((await fx.readCoffee(used)).updatedAt, t);
+      expect((await fx.readCoffee(other)).updatedAt, fixtureTime);
+      expect(
+        await (db.select(
+          db.catalogItems,
+        )..where((x) => x.id.equals(custom.id))).get(),
+        isEmpty,
+      );
+    });
+
+    test('with null removes the links and the value', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db, now: () => DateTime.utc(2026, 7, 1));
+      final fx = Fixtures(db);
+      final custom = await repo.createCustom(CatalogKind.flavor, 'Smoke');
+      final c = await fx.coffee();
+      await fx.link(c, custom.id);
+      await fx.linkBuiltIn(c, CatalogKind.flavor, 'honey');
+      await repo.replace(custom.id, null);
+      expect(await fx.linksOf(c), {'flavor:honey'});
+      expect((await fx.readCoffee(c)).updatedAt, DateTime.utc(2026, 7, 1));
+      expect(await db.select(db.catalogItems).get(), hasLength(total));
+    });
+
+    test('multi kind: coffee already has the target, no PK clash', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      expect(CatalogKind.variety.multiple, isTrue);
+      final typo = await repo.createCustom(CatalogKind.variety, 'Gesha');
+      final both = await fx.coffee();
+      final onlyTypo = await fx.coffee();
+      await fx.link(both, typo.id);
+      await fx.linkBuiltIn(both, CatalogKind.variety, 'gesha');
+      await fx.link(onlyTypo, typo.id);
+      await repo.replace(typo.id, 'variety:gesha');
+      expect(await fx.linksOf(both), {'variety:gesha'});
+      expect(await fx.linksOf(onlyTypo), {'variety:gesha'});
+      expect(await repo.watchUsage(CatalogKind.variety).first, {
+        'variety:gesha': 2,
+      });
+    });
+
+    test('multi kind: other values of the coffee are kept', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      final a = await repo.createCustom(CatalogKind.flavor, 'A');
+      final b = await repo.createCustom(CatalogKind.flavor, 'B');
+      final c = await fx.coffee();
+      await fx.link(c, a.id);
+      await fx.link(c, b.id);
+      await fx.linkBuiltIn(c, CatalogKind.flavor, 'honey');
+      await repo.replace(a.id, b.id);
+      expect(await fx.linksOf(c), {b.id, 'flavor:honey'});
+    });
+
+    test('an unused value is simply deleted', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final custom = await repo.createCustom(CatalogKind.process, 'Frozen');
+      await repo.replace(custom.id, 'process:washed');
+      expect(await db.select(db.catalogItems).get(), hasLength(total));
+    });
+
+    test('invalid targets are ArgumentErrors and change nothing', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      final custom = await repo.createCustom(CatalogKind.process, 'Frozen');
+      final c = await fx.coffee();
+      await fx.link(c, custom.id);
+      for (final target in ['origin:ET', custom.id, 'nope']) {
+        await expectLater(
+          repo.replace(custom.id, target),
+          throwsArgumentError,
+          reason: target,
+        );
+      }
+      await expectLater(
+        repo.replace('process:washed', 'process:natural'),
+        throwsArgumentError,
+      );
+      expect(await fx.linksOf(c), {custom.id});
+      expect((await fx.readCoffee(c)).updatedAt, fixtureTime);
+    });
+  });
 }

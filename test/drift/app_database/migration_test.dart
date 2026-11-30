@@ -1,10 +1,11 @@
 // dart format width=80
 // ignore_for_file: directives_ordering
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,6 +126,133 @@ void main() {
       hasLength(BuiltInMethod.values.length),
     );
     expect(await db.select(db.grinders).get(), isEmpty);
+    expect(await db.select(db.recipes).get(), isEmpty);
+  });
+
+  test('v2 data survives the v3 upgrade and new tables are usable', () async {
+    const t = '2026-03-01T12:00:00.000Z';
+    const custom = v2.CatalogItemsData(
+      id: 'custom1',
+      createdAt: t,
+      updatedAt: t,
+      kind: 'process',
+      label: 'Frozen',
+    );
+    const coffee = v2.CoffeesData(
+      id: 'c1',
+      createdAt: t,
+      updatedAt: t,
+      name: 'Kenya AA',
+      roaster: 'R',
+    );
+    const link = v2.CoffeeCatalogItemsData(coffeeId: 'c1', itemId: 'custom1');
+    const lot = v2.LotsData(
+      id: 'l1',
+      createdAt: t,
+      updatedAt: t,
+      coffeeId: 'c1',
+      weightGrams: 250,
+      archived: 0,
+      price: 12.5,
+    );
+    const brew = v2.BrewsData(
+      id: 'b1',
+      createdAt: t,
+      updatedAt: t,
+      lotId: 'l1',
+      doseGrams: 18.5,
+      brewedAt: t,
+    );
+    const setting = v2.SettingsData(key: 'themeMode', value: '"dark"');
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(oldDb.settings, setting);
+        batch.insert(oldDb.catalogItems, custom);
+        batch.insert(oldDb.coffees, coffee);
+        batch.insert(oldDb.coffeeCatalogItems, link);
+        batch.insert(oldDb.lots, lot);
+        batch.insert(oldDb.brews, brew);
+      },
+      validateItems: (newDb) async {
+        final items = await newDb.select(newDb.catalogItems).get();
+        final survivor = items.singleWhere((i) => i.id == 'custom1');
+        expect(survivor.label, 'Frozen');
+        expect(survivor.builtInKey, isNull);
+        expect(survivor.kind, 'process');
+        // Built-in catalog values are seeded next to the custom one.
+        expect(items.where((i) => i.builtInKey != null), isNotEmpty);
+
+        final c = await newDb.select(newDb.coffees).getSingle();
+        expect(
+          (c.id, c.name, c.roaster, c.createdAt),
+          ('c1', 'Kenya AA', 'R', t),
+        );
+        final l = await newDb.select(newDb.lots).getSingle();
+        expect((l.weightGrams, l.price, l.archived), (250, 12.5, 0));
+        final b = await newDb.select(newDb.brews).getSingle();
+        expect((b.lotId, b.doseGrams), ('l1', 18.5));
+        final links = await newDb.select(newDb.coffeeCatalogItems).get();
+        expect(links.single.itemId, 'custom1');
+        final settings = await newDb.select(newDb.settings).get();
+        expect(settings.single.value, '"dark"');
+
+        final methods = await newDb.select(newDb.brewMethods).get();
+        expect(methods, hasLength(BuiltInMethod.values.length));
+        const converter = BrewFieldSetConverter();
+        for (final m in BuiltInMethod.values) {
+          final row = methods.singleWhere((r) => r.builtInKey == m.name);
+          expect(row.id, 'method:${m.name}');
+          expect(converter.fromSql(row.fields), m.fields);
+          expect(row.ratioBasis, m.ratioBasis.name);
+        }
+      },
+    );
+  });
+
+  test('a v3 database created by upgrade accepts recipe rows', () async {
+    final schema = await verifier.schemaAt(2);
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 3);
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    final t = DateTime.utc(2026);
+    await db
+        .into(db.grinders)
+        .insert(
+          GrindersCompanion.insert(
+            id: 'g',
+            name: 'G',
+            createdAt: t,
+            updatedAt: t,
+          ),
+        );
+    await db
+        .into(db.recipes)
+        .insert(
+          RecipesCompanion.insert(
+            id: 'r',
+            methodId: 'method:v60',
+            name: 'R',
+            doseGrams: 15,
+            grinderId: const Value('g'),
+            createdAt: t,
+            updatedAt: t,
+          ),
+        );
+    // Cascade from the method and restrict from the grinder work after upgrade.
+    await expectLater(
+      db.customStatement("DELETE FROM grinders WHERE id = 'g'"),
+      throwsA(anything),
+    );
+    await db.customStatement(
+      "DELETE FROM brew_methods WHERE id = 'method:v60'",
+    );
     expect(await db.select(db.recipes).get(), isEmpty);
   });
 }

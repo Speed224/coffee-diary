@@ -39,3 +39,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## 2026-11-30
 - In lazy-list forms, scroll back to the top and assert the target field is rebuilt before interacting, so regressions fail fast instead of hanging.
 - Sheet error feedback belongs inside the sheet: assert with find.descendant(BottomSheet) plus hitTestable, and that no SnackBar exists.
+
+## 2026-11-30 (M3 T1 data layer)
+- Migration test loops must only target the latest schema: the app's `beforeOpen` seeds tables that do not exist at intermediate targets (v1->v2 alone would fail); chain coverage comes from v1->3 and v2->3.
+- In `testWithDataIntegrity`, `newDb` is the generated `DatabaseAtVn` (raw strings/ints, no converters); decode with `BrewFieldSetConverter().fromSql` and compare enums by `.name`. Importing `drift/drift.dart` clashes with matcher's `isNull`: use `hide isNull, isNotNull`.
+- Drift data classes compare `Set` fields by identity: assert `row.fields` separately, never `expect(row, equalsOtherRow)` when a Set is inside (the export `Recipe`/`Grinder` ones are fine).
+- `Fixtures` now has `grinder`, `method`, `recipe`, `link`, `readCoffee`, `linksOf`; use them instead of repositories when setting up preconditions.
+- Duplicate-vs-built-in-label checks are form (UI) logic, not repository: the repo only checks other customs of the same kind.
