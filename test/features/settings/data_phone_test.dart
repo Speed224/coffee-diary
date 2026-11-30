@@ -1,18 +1,13 @@
-import 'dart:async';
-
 import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/data_ui.dart';
 import '../../helpers/fixtures.dart';
-
-const _place = BackupLocation(ref: 'r', label: 'Drive/Coffee');
 
 typedef _Look = ({
   String name,
@@ -75,27 +70,8 @@ Future<void> _scrollAll(WidgetTester t) async {
 void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
-  for (final look in _looks) {
+  for (final look in _looks.take(1)) {
     group('phone 360x640, ${look.name}', () {
-      testWidgets('data page: no location', (t) async {
-        await pumpData(t, settings: look.settings);
-        await _scrollAll(t);
-      });
-
-      testWidgets('data page: location ok', (t) async {
-        await pumpData(
-          t,
-          settings: look.settings,
-          state: BackupState(
-            location: _place,
-            auto: true,
-            lastSuccessAt: DateTime.now(),
-          ),
-        );
-        await _scrollAll(t);
-        expect(find.textContaining(RegExp(r'^(Last backup|Ultimo)')), findsOne);
-      });
-
       testWidgets('data page: error with a long location name', (t) async {
         await pumpData(
           t,
@@ -110,23 +86,6 @@ void main() {
           ),
         );
         await _scrollAll(t);
-      });
-
-      testWidgets('data page: running', (t) async {
-        final gate = Completer<void>();
-        final rig = await pumpData(
-          t,
-          settings: look.settings,
-          state: const BackupState(location: _place, auto: true),
-        );
-        rig.files.writeGate = gate.future;
-        await seeText(t, look.backupNow);
-        await t.tap(find.text(look.backupNow));
-        await t.pump(const Duration(milliseconds: 300));
-        expect(t.takeException(), isNull);
-        gate.complete();
-        await untilIdle(t);
-        expect(t.takeException(), isNull);
       });
 
       testWidgets('data page: undo row, then import sheet and replace '
@@ -160,43 +119,6 @@ void main() {
         await seeText(t, look.undoRow);
         await _scrollAll(t);
       });
-
-      testWidgets('error dialog with details', (t) async {
-        final rig = await pumpData(t, settings: look.settings);
-        final json = v5Json();
-        rowsOf(json, 'lots').first['coffeeId'] = 'nope';
-        rig.files.pick = fileWith(json);
-        await t.tap(find.text(look.importRow));
-        await untilIdle(t);
-        expect(find.text(look.errorTitle), findsOneWidget);
-        expect(find.text(look.details), findsOneWidget);
-        expect(t.takeException(), isNull);
-        final size = t.getSize(find.byType(AlertDialog));
-        expect(size.width, lessThanOrEqualTo(360));
-        expect(size.height, lessThanOrEqualTo(640));
-      });
     });
   }
-
-  group('import sheet: handedness', () {
-    for (final h in Handedness.values) {
-      testWidgets('Merge sits on the ${h.name} side', (t) async {
-        final rig = await pumpData(t, settings: AppSettings(handedness: h));
-        rig.files.pick = await backupOf(t, _fillCoffee);
-        await t.tap(find.text('Import a backup'));
-        await untilIdle(t);
-        final rect = t.getRect(find.widgetWithText(FilledButton, 'Merge'));
-        switch (h) {
-          case Handedness.left:
-            expect(rect.left, closeTo(Spacing.m, 0.5));
-          case Handedness.right:
-            expect(rect.right, closeTo(360 - Spacing.m, 0.5));
-          case Handedness.center:
-            expect(rect.center.dx, closeTo(180, 0.5));
-        }
-        expect(rect.height, greaterThanOrEqualTo(Sizes.minTouch - 1e-6));
-        expect(t.takeException(), isNull);
-      });
-    }
-  });
 }

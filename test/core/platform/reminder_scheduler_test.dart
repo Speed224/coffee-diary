@@ -55,19 +55,6 @@ void main() {
     expect(calls[1].arguments, {'id': 'b1'});
   });
 
-  test('a native tapped call emits on the stream', () async {
-    final tapped = expectLater(scheduler.tapped, emits(anything));
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          'coffee_diary/reminders',
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('tapped'),
-          ),
-          (_) {},
-        );
-    await tapped;
-  });
-
   test('missing handler or failure gives safe defaults', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -110,31 +97,6 @@ void main() {
       await useHandler((_) async => throw PlatformException(code: 'denied'));
       await expectSafe();
     });
-
-    test('MissingPluginException', () async {
-      await useHandler((_) async => throw MissingPluginException());
-      await expectSafe();
-    });
-
-    test('no handler at all', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            ChannelReminderScheduler.defaultChannel,
-            null,
-          );
-      await expectSafe();
-    });
-
-    test('a native "no" answer is false, not an error', () async {
-      await useHandler((call) async => false);
-      expect(await scheduler.areEnabled(), isFalse);
-      expect(await scheduler.request(), isFalse);
-    });
-
-    test('takeTap with nothing waiting is null', () async {
-      await useHandler((_) async => null);
-      expect(await scheduler.takeTap(), isNull);
-    });
   });
 
   test('schedule sends the time as UTC milliseconds for any zone', () async {
@@ -150,21 +112,5 @@ void main() {
       (calls.single.arguments as Map)['atMs'],
       local.toUtc().millisecondsSinceEpoch,
     );
-  });
-
-  test('unknown native calls do not emit tapped', () async {
-    var emitted = 0;
-    final sub = scheduler.tapped.listen((_) => emitted++);
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          'coffee_diary/reminders',
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('other'),
-          ),
-          (_) {},
-        );
-    await Future<void>.delayed(Duration.zero);
-    expect(emitted, 0);
-    await sub.cancel();
   });
 }

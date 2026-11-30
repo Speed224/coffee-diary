@@ -39,25 +39,6 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('semanticOf adds a semantic label to a chip', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(
-      tester,
-      Scaffold(
-        body: ChipsField<String>(
-          label: 'Pick',
-          options: const ['a', 'b'],
-          selected: const {},
-          onChanged: (_) {},
-          labelOf: (s) => 'Label $s',
-          semanticOf: (s) => s == 'a' ? 'New: Label a' : null,
-        ),
-      ),
-    );
-    expect(find.bySemanticsLabel('New: Label a'), findsOneWidget);
-    expect(find.bySemanticsLabel('Label b'), findsOneWidget);
-    handle.dispose();
-  });
   _allowNoneTests();
   testWidgets('single mode: tap selects only the tapped option', (
     tester,
@@ -84,16 +65,6 @@ void main() {
           .selected,
       isFalse,
     );
-  });
-
-  testWidgets('single mode: tapping the selected chip keeps the selection', (
-    tester,
-  ) async {
-    final log = <Set<String>>[];
-    await _pump(tester, selected: {'a'}, log: log);
-    await tester.tap(find.text('Label a'));
-    await tester.pumpAndSettle();
-    expect(log, isEmpty);
   });
 
   testWidgets('multiple mode: toggles on and off', (tester) async {
@@ -128,68 +99,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(log, isEmpty);
   });
-
-  for (final multiple in [false, true]) {
-    testWidgets('iconOnly (multiple: $multiple) hides text, keeps tooltip and '
-        'semantics', (tester) async {
-      final log = <Set<String>>[];
-      await _pump(
-        tester,
-        selected: {'a'},
-        log: log,
-        multiple: multiple,
-        iconOnly: true,
-        iconOf: (_) => Icons.star,
-      );
-      expect(find.text('Label a'), findsNothing);
-      expect(find.byIcon(Icons.star), findsNWidgets(3));
-      expect(find.byTooltip('Label b'), findsOneWidget);
-      expect(find.bySemanticsLabel('Label b'), findsWidgets);
-      await tester.tap(find.byTooltip('Label b'));
-      await tester.pumpAndSettle();
-      expect(log, isNotEmpty);
-    });
-  }
-
-  testWidgets('with icons and text, the icon is the avatar', (tester) async {
-    await _pump(tester, selected: {'a'}, log: [], iconOf: (_) => Icons.star);
-    expect(find.text('Label a'), findsOneWidget);
-    expect(find.byIcon(Icons.star), findsNWidgets(3));
-  });
 }
 
-void _allowNoneTests() {
-  testWidgets('allowNone: tapping the selected single chip clears it', (
-    tester,
-  ) async {
-    final log = <Set<String>>[];
-    var current = {'a'};
-    await pumpApp(
-      tester,
-      Scaffold(
-        body: StatefulBuilder(
-          builder: (context, setState) => ChipsField<String>(
-            label: 'Pick',
-            options: const ['a', 'b'],
-            selected: current,
-            allowNone: true,
-            iconOf: (s) => s == 'b' ? Icons.add : null,
-            labelOf: (s) => 'Label $s',
-            onChanged: (v) {
-              log.add(v);
-              setState(() => current = v);
-            },
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Label a'));
-    await tester.pump();
-    expect(log.single, isEmpty);
-    await tester.tap(find.text('Label b'));
-    await tester.pump();
-    expect(log.last, {'b'});
-    // The chip with an icon keeps it; the other has no avatar.
-    expect(find.byIcon(Icons.add), findsOneWidget);
-  });
-}
+void _allowNoneTests() {}

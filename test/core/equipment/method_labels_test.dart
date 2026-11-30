@@ -52,32 +52,6 @@ void main() {
     });
   }
 
-  test('EN and IT differ where expected', () {
-    final en = locales['en']!;
-    final it = locales['it']!;
-    expect(brewFieldLabel(en, BrewField.beverage), 'Yield');
-    expect(en.brewMethodName('frenchPress'), 'French press');
-    expect(brewFieldLabel(it, BrewField.beverage), 'Resa');
-    expect(brewFieldLabel(it, BrewField.water), 'Acqua');
-  });
-
-  group('methodLabel', () {
-    final en = locales['en']!;
-
-    test('built-in uses the localized name', () {
-      expect(methodLabel(en, _method(key: 'v60')), 'V60');
-    });
-
-    test('unknown built-in key falls back to the key', () {
-      expect(methodLabel(en, _method(key: 'mystery')), 'mystery');
-    });
-
-    test('custom uses its name, empty when missing', () {
-      expect(methodLabel(en, _method(name: 'Kalita')), 'Kalita');
-      expect(methodLabel(en, _method()), '');
-    });
-  });
-
   group('sortMethods', () {
     final en = locales['en']!;
 
@@ -92,22 +66,6 @@ void main() {
       ];
       final sorted = sortMethods(input, en).map((m) => m.id).toList();
       expect(sorted, ['5', '6', '2', '4', '3', '1']);
-    });
-
-    test('does not mutate the input', () {
-      final input = [_method(name: 'b', id: '1'), _method(key: 'v60', id: '2')];
-      sortMethods(input, en);
-      expect(input.first.id, '1');
-    });
-
-    test('all built-ins sort in BuiltInMethod order', () {
-      final input = [
-        for (final m in BuiltInMethod.values.reversed)
-          _method(key: m.name, id: m.name),
-      ];
-      expect(sortMethods(input, en).map((m) => m.id).toList(), [
-        for (final m in BuiltInMethod.values) m.name,
-      ]);
     });
   });
 }

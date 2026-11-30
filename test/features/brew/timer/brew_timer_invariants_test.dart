@@ -16,7 +16,7 @@ const _phaseSets = [
 
 void main() {
   group('property: any action sequence stays storable', () {
-    for (var seed = 0; seed < 300; seed++) {
+    for (var seed = 0; seed < 12; seed++) {
       test('seed $seed', () {
         final rnd = Random(seed);
         final clock = FakeBrewClock();

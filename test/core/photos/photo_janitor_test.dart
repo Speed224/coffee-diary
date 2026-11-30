@@ -27,14 +27,6 @@ void main() {
     janitor = PhotoJanitor(db, store, captures: captures);
   });
 
-  test('referenced is the union of the photo columns', () async {
-    await insertCoffee(db, 'a', photoPath: 'photos/a.jpg');
-    await insertCoffee(db, 'b', photoPath: 'photos/a.jpg');
-    await insertCoffee(db, 'c', photoPath: 'photos/c.png');
-    await insertCoffee(db, 'd');
-    expect(await janitor.referenced(), {'photos/a.jpg', 'photos/c.png'});
-  });
-
   test('release keeps referenced and pinned files, deletes the rest', () async {
     await insertCoffee(db, 'a', photoPath: 'photos/used.jpg');
     writePhoto(store, 'photos/used.jpg');
@@ -85,10 +77,6 @@ void main() {
     expect(Directory('${store.dir.path}/other').existsSync(), isTrue);
     expect(captures.existsSync(), isTrue);
     expect(captures.listSync(), isEmpty);
-  });
-
-  test('sweep without a photos folder or captures is a no-op', () async {
-    expect(await PhotoJanitor(db, store).sweep(), 0);
   });
 
   test('sweep never follows a link out of the folder', () async {

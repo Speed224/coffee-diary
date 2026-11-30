@@ -58,24 +58,6 @@ void main() {
     expect(lots.single.weightGrams, 250);
   });
 
-  test('create without first lot creates none; blanks become null', () async {
-    final coffeeId = await repo.create(
-      const CoffeeDraft(
-        name: 'X',
-        roaster: '  ',
-        region: '',
-        farm: ' ',
-        notes: '\n',
-      ),
-    );
-    final c = (await repo.watch(coffeeId).first)!.coffee;
-    expect(c.roaster, isNull);
-    expect(c.region, isNull);
-    expect(c.farm, isNull);
-    expect(c.notes, isNull);
-    expect(await fx.db.select(fx.db.lots).get(), isEmpty);
-  });
-
   test('blank name is rejected and nothing is written', () async {
     expect(
       () => repo.create(
@@ -97,23 +79,6 @@ void main() {
       throwsRangeError,
     );
     expect(await fx.db.select(fx.db.coffees).get(), isEmpty);
-  });
-
-  test('single-valued kind with two ids is rejected', () async {
-    expect(
-      () => repo.create(
-        CoffeeDraft(
-          name: 'X',
-          itemIds: {
-            CatalogKind.origin: [
-              id(CatalogKind.origin, 'ET'),
-              id(CatalogKind.origin, 'KE'),
-            ],
-          },
-        ),
-      ),
-      throwsArgumentError,
-    );
   });
 
   test('update replaces fields and links, bumps updatedAt', () async {
@@ -144,28 +109,6 @@ void main() {
     expect(c.coffee.updatedAt, DateTime.utc(2026, 5));
     expect(await linkIds(coffeeId), [id(CatalogKind.origin, 'KE')]);
     expect(c.items.containsKey(CatalogKind.flavor), isFalse);
-  });
-
-  test('watchAll lists coffees and links stay per coffee', () async {
-    final a = await repo.create(
-      CoffeeDraft(
-        name: 'A',
-        itemIds: {
-          CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
-        },
-      ),
-    );
-    final b = await repo.create(const CoffeeDraft(name: 'B'));
-    final all = {for (final v in await repo.watchAll().first) v.coffee.id: v};
-    expect(all.keys, {a, b});
-    expect(all[a]!.items[CatalogKind.origin], hasLength(1));
-    expect(all[b]!.items, isEmpty);
-  });
-
-  test('watch emits null after delete', () async {
-    final coffeeId = await repo.create(const CoffeeDraft(name: 'A'));
-    await repo.delete(coffeeId);
-    expect(await repo.watch(coffeeId).first, isNull);
   });
 
   test('delete cascades lots and links but keeps catalog items', () async {

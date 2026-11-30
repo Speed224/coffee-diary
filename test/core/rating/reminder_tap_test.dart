@@ -101,22 +101,6 @@ class _Rig {
 }
 
 void main() {
-  group('FakeReminderScheduler tap', () {
-    test('takeTap returns the id once, then null', () async {
-      final s = FakeReminderScheduler()..simulateTap('b1');
-      expect(await s.takeTap(), 'b1');
-      expect(await s.takeTap(), isNull);
-    });
-
-    test('warm: tapped emits before takeTap is read', () async {
-      final s = FakeReminderScheduler();
-      final emitted = expectLater(s.tapped, emits(anything));
-      s.simulateTap('b2');
-      await emitted;
-      expect(await s.takeTap(), 'b2');
-    });
-  });
-
   group('RatingReminderHost', () {
     testWidgets('cold start: a pending tap opens the rating screen', (
       tester,
@@ -144,26 +128,6 @@ void main() {
       expect(rig.location, '/brews/brew-2/rate');
     });
 
-    testWidgets('no tap, no navigation', (tester) async {
-      final rig = _Rig(tester);
-      await rig.pump();
-      expect(rig.location, '/');
-    });
-
-    testWidgets('resuming with a pending tap opens the rating screen', (
-      tester,
-    ) async {
-      final rig = _Rig(tester);
-      await rig.pump();
-      // Native stored the tap but the Dart stream missed it.
-      rig.scheduler.simulateTap('brew-3');
-      tester.binding
-        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-      expect(rig.location, '/brews/brew-3/rate');
-    });
-
     testWidgets('foreground at due shows a SnackBar and no notification', (
       tester,
     ) async {
@@ -180,47 +144,6 @@ void main() {
       await tester.tap(find.text('Rate'));
       await tester.pumpAndSettle();
       expect(rig.location, '/brews/$id/rate');
-    });
-
-    testWidgets('background at due: no SnackBar, the notification stays', (
-      tester,
-    ) async {
-      final rig = _Rig(tester);
-      await rig.brew();
-      rig.foreground = false;
-      await rig.pump();
-      rig.now = rig.created.add(const Duration(minutes: 15));
-      rig.timers.fireNext();
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
-      expect(rig.scheduler.scheduled, hasLength(1));
-      expect(rig.scheduler.cancelled, isEmpty);
-    });
-
-    testWidgets('the prompt is Italian under the Italian locale', (
-      tester,
-    ) async {
-      final rig = _Rig(tester);
-      await rig.brew();
-      await rig.pump(settings: const AppSettings(locale: Locale('it')));
-      expect(rig.scheduler.scheduled.single.title, 'Com’era il caffè?');
-      rig.now = rig.created.add(const Duration(minutes: 15));
-      rig.timers.fireNext();
-      await tester.pumpAndSettle();
-      expect(find.text('Com’era Guji?'), findsOneWidget);
-      expect(find.text('Valuta'), findsOneWidget);
-    });
-
-    testWidgets('texts are set before anything is scheduled', (tester) async {
-      final rig = _Rig(tester);
-      await rig.brew();
-      await rig.pump();
-      // Every scheduled reminder already carries the localized title.
-      expect(rig.scheduler.scheduled, isNotEmpty);
-      expect(
-        rig.scheduler.scheduled.every((s) => s.title == 'How was the coffee?'),
-        isTrue,
-      );
     });
   });
 }

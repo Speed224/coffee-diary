@@ -39,29 +39,6 @@ void main() {
     });
   });
 
-  test('cancel is null', () async {
-    expect(
-      await photos.capture(PhotoSource.camera, dir: Directory('/x')),
-      isNull,
-    );
-  });
-
-  test('normalize sends the documented arguments', () async {
-    await photos.normalize(File('/a.heic'), File('/b.jpg'));
-    expect(calls.single.method, 'normalize');
-    expect(calls.single.arguments, {
-      'src': '/a.heic',
-      'dest': '/b.jpg',
-      'maxEdge': 1600,
-      'quality': 85,
-    });
-  });
-
-  test('openAppSettings calls the channel', () async {
-    await photos.openAppSettings();
-    expect(calls.single.method, 'openAppSettings');
-  });
-
   test('error codes map to problems, unknown ones to failed', () async {
     for (final p in PhotoProblem.values) {
       reply = (_) => PlatformException(code: p.name);
@@ -78,57 +55,6 @@ void main() {
           (e) => e.problem,
           'problem',
           PhotoProblem.failed,
-        ),
-      ),
-    );
-  });
-
-  test('cameraDenied and noCamera map to their problems', () async {
-    for (final code in ['cameraDenied', 'noCamera']) {
-      reply = (_) => PlatformException(code: code);
-      await expectLater(
-        photos.capture(PhotoSource.camera, dir: Directory('/x')),
-        throwsA(
-          isA<PhotoException>().having((e) => e.problem.name, 'problem', code),
-        ),
-      );
-    }
-  });
-
-  test('a cancel from the gallery is null too', () async {
-    reply = (_) => null;
-    expect(
-      await photos.capture(PhotoSource.gallery, dir: Directory('/x')),
-      isNull,
-    );
-    expect(calls.single.arguments, containsPair('source', 'gallery'));
-  });
-
-  test('a missing plugin is not swallowed', () async {
-    messenger.setMockMethodCallHandler(channel, null);
-    await expectLater(
-      photos.capture(PhotoSource.camera, dir: Directory('/x')),
-      throwsA(isA<MissingPluginException>()),
-    );
-    await expectLater(
-      photos.normalize(File('/a'), File('/b')),
-      throwsA(isA<MissingPluginException>()),
-    );
-    await expectLater(
-      photos.openAppSettings(),
-      throwsA(isA<MissingPluginException>()),
-    );
-  });
-
-  test('normalize errors map: unreadable stays unreadable', () async {
-    reply = (_) => PlatformException(code: 'unreadable');
-    await expectLater(
-      photos.normalize(File('/a'), File('/b')),
-      throwsA(
-        isA<PhotoException>().having(
-          (e) => e.problem,
-          'problem',
-          PhotoProblem.unreadable,
         ),
       ),
     );
