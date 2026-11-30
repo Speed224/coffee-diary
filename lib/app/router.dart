@@ -15,6 +15,7 @@ import '../features/equipment/ui/recipes_screen.dart';
 import '../features/rating/ui/rating_screen.dart';
 import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
+import '../features/settings/ui/data_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
@@ -27,6 +28,9 @@ abstract final class AppRoutes {
   static const String diary = '/diary';
   static const String stock = '/stock';
   static const String settings = '/settings';
+
+  /// Backup and export page.
+  static const String data = '/settings/data';
   static const String coffeeNew = '/coffees/new';
 
   /// New brew form.
@@ -184,6 +188,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/brews/:brewId/rate',
         builder: (context, state) =>
             RatingScreen(brewId: state.pathParameters['brewId']!),
+      ),
+      GoRoute(
+        path: AppRoutes.data,
+        builder: (context, state) => const DataScreen(),
       ),
       // Equipment and catalog screens. `new` stays before the `:id` routes.
       GoRoute(

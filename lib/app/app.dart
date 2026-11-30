@@ -5,6 +5,7 @@ import '../core/l10n/l10n.dart';
 import '../core/settings/settings_providers.dart';
 import '../core/ui/theme.dart';
 import '../features/rating/ui/rating_reminder_host.dart';
+import '../features/settings/ui/backup_host.dart';
 import 'router.dart';
 
 /// Root widget of Coffee Diary.
@@ -26,7 +27,8 @@ class CoffeeDiaryApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => RatingReminderHost(child: child!),
+      builder: (context, child) =>
+          RatingReminderHost(child: BackupHost(child: child!)),
       onGenerateTitle: (context) => context.l10n.appTitle,
     );
   }

@@ -1,4 +1,6 @@
 import 'package:coffee_diary/app/app.dart';
+import 'package:coffee_diary/core/backup/backup_providers.dart';
+import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
@@ -90,6 +92,7 @@ Future<AppDatabase> pumpCoffeeDiary(
   AppSettings settings = const AppSettings(),
   AppDatabase? db,
   FakeReminderScheduler? scheduler,
+  BackupStateStore? backupStore,
   List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
@@ -99,6 +102,10 @@ Future<AppDatabase> pumpCoffeeDiary(
         ...testOverrides(database, settings),
         reminderSchedulerProvider.overrideWithValue(
           scheduler ?? FakeReminderScheduler(),
+        ),
+        // The app starts the automatic backup: keep it off the disk.
+        backupStateStoreProvider.overrideWithValue(
+          backupStore ?? MemoryBackupStateStore(),
         ),
         ...overrides,
       ],

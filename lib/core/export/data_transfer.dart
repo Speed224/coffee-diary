@@ -74,6 +74,16 @@ class DataTransfer {
     return target;
   }
 
+  /// Builds the user-facing backup ZIP in `<temp>/exports/` under the E3 name
+  /// (the exports directory is emptied first, see [newExportFile]).
+  Future<File> buildBackupExport() async {
+    final target = await newExportFile(backupFileName(_now()));
+    return buildBackup(
+      dir: target.parent,
+      fileName: target.uri.pathSegments.last,
+    );
+  }
+
   /// Writes every brew, oldest first, to a new CSV export file.
   Future<File> buildBrewsCsv(AppLocalizations l10n) async {
     final file = await newExportFile(brewsCsvFileName(_now()));

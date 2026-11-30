@@ -47,9 +47,19 @@ class BackupService {
   bool _disposed = false;
 
   /// The current state, then every change of it.
-  Stream<BackupState> get states async* {
-    yield _state;
-    yield* _controller.stream;
+  Stream<BackupState> get states {
+    late final StreamController<BackupState> out;
+    StreamSubscription<BackupState>? inner;
+    out = StreamController<BackupState>(
+      // Subscribe in the same turn as the first event: nothing is lost
+      // between "the current state" and "every change of it".
+      onListen: () {
+        out.add(_state);
+        inner = _controller.stream.listen(out.add, onDone: out.close);
+      },
+      onCancel: () => inner?.cancel(),
+    );
+    return out.stream;
   }
 
   /// The current state.
