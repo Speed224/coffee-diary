@@ -90,7 +90,7 @@ class BrewValuesController extends ChangeNotifier {
 
 /// The value fields a [method] asks for, in enum order, plus the ratio line.
 ///
-/// This holds the only `switch` over `BrewInput`: which control each field uses.
+/// This holds the only `switch` over `BrewInput` that builds controls (see `brewFieldValueText` for text): which control each field uses.
 class BrewValuesFields extends StatelessWidget {
   /// Creates the fields; the [controller] outlives method changes.
   const BrewValuesFields({

@@ -137,7 +137,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
   `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields)` also
   shows fields a stored brew has but the method lacks; `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
-  plus the current one; `BrewValuesFields` holds the only `switch (field.input)` and `BrewValuesController`
+  plus the current one; `BrewValuesFields` holds the only `switch (field.input)` that builds *controls*; `brewFieldValueText` in
+  `brew_values_format.dart` holds the only one that builds *display text* (different output type, no
+  shared body worth extracting, and both are exhaustive so a new `BrewInput` fails to compile in both). The
+  `BrewValuesController` `BrewValuesController`
   owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).
 - Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, helperText)` over `lotChoicesProvider`:
   "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
@@ -146,4 +149,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
   timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
   Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
-  wide in EN and IT, all three handedness modes (probed, not committed).
+  wide in EN and IT, all three handedness modes (probed, not committed). While the keyboard is open
+  (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
+  icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
+  (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.

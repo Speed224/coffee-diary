@@ -33,3 +33,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Probing a kit widget: copy a scratch test under `test/`, run, delete; a bare `TextField` in `FormPage` children needs no Material, but outside a Scaffold it does.
 - In `Row` the secondary button comes first for right/center, so tests must tap by text or icon, never `FilledButton.first`.
 
+
+## 2026-11-30
+- Bars pinned above the keyboard must read `MediaQuery.viewInsetsOf` and shrink to one row (BrewTimerBar compact, 72 dp); never hide a running timer.
+- `HandedActionArea(dense: true)` halves vertical padding for compact bars.
+- Two `switch (field.input)` exist by design: controls (BrewValuesFields) and text (brewFieldValueText); documented in DESIGN.md.

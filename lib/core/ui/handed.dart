@@ -49,7 +49,10 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
 /// Places an in-page primary action (save, add, timer) in the thumb zone.
 class HandedActionArea extends ConsumerWidget {
   /// Wraps [child] aligned to the user's handedness.
-  const HandedActionArea({required this.child, super.key});
+  const HandedActionArea({required this.child, this.dense = false, super.key});
+
+  /// Halves the vertical padding (compact bars above the keyboard).
+  final bool dense;
 
   /// The primary action.
   final Widget child;
@@ -57,7 +60,10 @@ class HandedActionArea extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SafeArea(
     child: Padding(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.symmetric(
+        horizontal: Spacing.m,
+        vertical: dense ? Spacing.s : Spacing.m,
+      ),
       child: Align(
         // Full width (so alignment works) but only the child's height: an
         // Align without a heightFactor expands to all available height, which
