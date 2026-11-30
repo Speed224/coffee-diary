@@ -137,7 +137,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5)
 - **Import** (ADR-0020) = read (isolate) → migrate (`exportSteps`) → normalize → check → apply in **one**
   transaction (`PRAGMA defer_foreign_keys = ON`); refused whole on any problem, references must resolve
   inside the file. Merge = upsert (`ON CONFLICT DO UPDATE`), strictly newer `updatedAt` wins (compared at
-  whole-second precision, so merging the same file twice is a no-op), ties keep the device, link rows
+  millisecond precision; export may carry microseconds when the DB has them, sub-ms differences are ties,
+  so merging the same file twice is a no-op), ties keep the device, link rows
   follow their parent; never `INSERT OR REPLACE`/`insertOrReplace` (it deletes the row and cascades to
   children).
 - **Export registry:** `exportTables` (`core/export/export_tables.dart`) is the only per-table list for
@@ -202,7 +203,7 @@ photos/<uuid>.jpg      # M7; stored, not deflated
 - Import modes: **replace** (wipe + load, applies the file's settings) and **merge** (upsert by key, newer
   `updatedAt` wins, keeps the device's settings; link rows follow their parent). Before every import a
   safety copy `<app-support>/safety/before-import.zip` is kept for Undo (replaced only when the import
-  succeeds).
+  succeeds). Undo swaps: it snapshots the current data first, so an undo can be undone.
 - CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
   [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018).
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the

@@ -19,7 +19,8 @@ Mandatory tests:
 - Timer state machine: start → bloom → pours → stop, and editing marks afterwards.
 - Both locales build every screen without missing keys.
 
-Commands: `flutter analyze`, `flutter test`, `flutter test integration_test` (device/emulator).
+Commands: `flutter analyze`, `flutter test`, `flutter test integration_test -d flutter-tester` (headless, no
+device; runs in CI after `flutter test`). On a device/emulator: `flutter test integration_test -d <id>`.
 
 Regression rules (M3):
 - Every form gets at least one phone-size (360x640) test; the tall view alone hides overflow and range bugs.

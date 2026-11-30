@@ -187,8 +187,10 @@ stock of coffee bags that decreases as brews are logged.
   - E7: Replace deletes everything on the phone and loads the backup, settings included.
   - E8: Nothing is half-imported: a damaged file, a file from a newer app or one with impossible values is
     refused whole, with a reason; the data is untouched.
-  - E9: Undo: a private copy of the data is kept before every import; Undo in the SnackBar and "Undo the last
-    import" on the page until the next import.
+  - E9: Undo: a private copy of the data is kept before every import; Undo in the SnackBar (no confirm) and
+    "Undo the last import" on the page until the next import (destructive confirm first). Undo swaps: it
+    keeps a copy of the current data before restoring, so an undo can itself be undone. *(Amended
+    2026-11-30.)*
   - E10: Automatic backup is off by default. "Backup location" opens the system picker — iOS: a folder;
     Android: where to save the backup file. Choosing it turns automatic backup on and backs up at once.
   - E11: Backup 2 minutes after the last change while the app is open, right away when the app is left, or on
