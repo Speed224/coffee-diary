@@ -48,6 +48,7 @@ Future<void> _openMulti(
   WidgetTester tester,
   _Out<List<String>> out, {
   List<String> selected = const ['Beta'],
+  List<String> options = const ['Alpha', 'Beta', 'Gamma'],
   Future<String> Function(String)? onCreate,
 }) async {
   await pumpApp(
@@ -59,7 +60,7 @@ Future<void> _openMulti(
             out.value = await showMultiChoiceSheet<String>(
               context: context,
               title: 'Pick many',
-              options: const ['Alpha', 'Beta', 'Gamma'],
+              options: options,
               selected: selected,
               labelOf: (s) => s,
               searchable: true,
@@ -188,6 +189,24 @@ void main() {
         expect(out.value, ['Alpha', 'Gamma']);
       },
     );
+
+    testWidgets('a long list on a 360x640 phone leaves a barrier strip', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      final out = _Out<List<String>>();
+      await _openMulti(
+        tester,
+        out,
+        selected: const ['Option 1'],
+        options: [for (var i = 0; i < 40; i++) 'Option $i'],
+      );
+      expect(tester.getTopLeft(find.text('Pick many')).dy, greaterThan(60));
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, ['Option 1']);
+    });
 
     testWidgets('closing with no change returns the initial selection', (
       tester,

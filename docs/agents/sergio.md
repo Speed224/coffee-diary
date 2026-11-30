@@ -127,3 +127,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Parallel branches: code that needs strings another agent adds (`unitClicks`, `unitRpm`) cannot compile alone; add them locally uncommitted (with the same keys), test, then restore the clean ARBs before committing and tell the coordinator the merge order.
 - Origin order is data only (`sortByLabel: false` plus ordered `builtInKeys`); the old "sorts by Italian label" test had to be rewritten, custom origins sort after built-ins.
 - Generic serializer key-set tests (`export_serializer_test`) list every column: add new columns there at once.
+## 2026-11-30 (F1 S2 screens)
+- Controllers that format numbers need the locale: create them as `late final` fields first touched in `build` (not `initState`), instead of a provider or `didChangeDependencies` flag; dispose is safe because build always ran.
+- Cross-field validators: add an `extraValidator` hook to `NumberField` (runs after built-ins, also on empty) rather than a second field widget; the check reads sibling controllers at Save time.
+- Two-way derived fields (price / per kg): one `_writing` guard around programmatic writes plus a single anchor flag keeps listeners from looping; import pure helpers with a prefix when the controller field has the same name.
+- Handed nav: wrap `NavigationBar` in `Directionality(ltr)` and re-apply the ambient direction on each destination; tests read tab positions via `getTopLeft().dx`.
+- A shared sheet cap (`constraints.maxHeight = 85%`) is enough to leave a barrier strip; test with 40 options at 360x640 and tap near the top. Existing timer-bar tests that assumed the old marks caption need updating, not the widget.

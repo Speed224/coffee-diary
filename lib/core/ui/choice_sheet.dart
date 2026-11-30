@@ -132,6 +132,11 @@ Future<Object?> _show<T>(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: dragHandle,
+  // The multi sheet closes on dismiss: keep a barrier strip to tap (OF7), also
+  // on a 640 dp phone where a full-height sheet would leave none.
+  constraints: dragHandle
+      ? BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85)
+      : null,
   builder: (_) => sheet,
 );
 
