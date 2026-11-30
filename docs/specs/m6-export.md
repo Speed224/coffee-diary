@@ -239,8 +239,9 @@ class Importer {
   plan's settings with `SettingsRepository.save`; re-seed built-ins (`CatalogRepository.seedBuiltIns`,
   `MethodsRepository.seedBuiltIns`, insert-or-ignore).
 - **Merge:** per entity table: read device `pk → updatedAt` (one query), then insert new rows, upsert rows
-  whose file `updatedAt` is strictly newer **at whole-second precision** (S1: `ms ~/ 1000` on both sides, so
-  sub-second differences count as a tie and merging the same file twice is a no-op) (`insertOnConflictUpdate` — **never** `InsertMode.replace` or
+  whose file `updatedAt` is strictly newer **at millisecond precision** (the export's precision: `millisecondsSinceEpoch` on both sides;
+  the device may store more digits, they are floored, so a tie keeps the device and merging the same file
+  twice is a no-op) (`insertOnConflictUpdate` — **never** `InsertMode.replace` or
   `insertOrReplace`, which delete and cascade children), skip the rest; record winners (inserted or
   upserted). Link tables: for each winning parent, delete the device links of that parent and insert the
   file's links of that parent; links of losing parents are ignored. Settings untouched.

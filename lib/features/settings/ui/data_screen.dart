@@ -14,6 +14,7 @@ import '../../../core/export/import_reader.dart';
 import '../../../core/export/importer.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
+import '../../../core/settings/app_settings.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
@@ -67,8 +68,14 @@ class DataScreen extends ConsumerWidget {
               subtitle: l10n.dataUndoImportHint(
                 DateFormat.yMMMd(locale).add_Hm().format(snapshot),
               ),
-              onTap: () =>
-                  unawaited(_undo(context, ProviderScope.containerOf(context))),
+              onTap: () => unawaited(
+                _undo(
+                  context,
+                  l10n: l10n,
+                  messenger: ScaffoldMessenger.of(context),
+                  container: ProviderScope.containerOf(context),
+                ),
+              ),
             ),
           SectionHeader(l10n.dataSectionBackup),
           ActionTile(
@@ -108,9 +115,28 @@ class DataScreen extends ConsumerWidget {
 }
 
 void _snack(BuildContext context, String message, {SnackBarAction? action}) =>
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), action: action));
+    _snackOn(ScaffoldMessenger.of(context), message, action: action);
+
+void _snackOn(
+  ScaffoldMessengerState messenger,
+  String message, {
+  SnackBarAction? action,
+}) => messenger
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(message), action: action));
+
+/// The strings in the language [settings] will apply; [fallback] when they
+/// follow the system or name a language the app doesn't ship.
+AppLocalizations _l10nFor(AppSettings settings, AppLocalizations fallback) {
+  final locale = settings.locale;
+  if (locale == null ||
+      !AppLocalizations.supportedLocales.any(
+        (l) => l.languageCode == locale.languageCode,
+      )) {
+    return fallback;
+  }
+  return lookupAppLocalizations(locale);
+}
 
 /// Runs [action]; a failure shows [message] (default: the export failure).
 Future<void> _guard(
@@ -180,6 +206,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final transfer = ref.read(dataTransferProvider);
   final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
   final File? file;
   try {
     file = await ref.read(fileTransferProvider).openFile();
@@ -214,21 +241,32 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   } finally {
     container.invalidate(importSnapshotDateProvider);
   }
-  if (!context.mounted) return;
-  _snack(
-    context,
-    mode == ImportMode.merge ? l10n.importMerged : l10n.importReplaced,
+  // The SnackBar is built now, in the language just applied, and never
+  // touches the page again: it must work after the user left it.
+  final after = mode == ImportMode.replace
+      ? _l10nFor(plan.settings, l10n)
+      : l10n;
+  _snackOn(
+    messenger,
+    mode == ImportMode.merge ? after.importMerged : after.importReplaced,
     action: SnackBarAction(
-      label: l10n.commonUndo,
-      onPressed: () => unawaited(_undo(context, container)),
+      label: after.commonUndo,
+      onPressed: () => unawaited(
+        _undo(context, l10n: after, messenger: messenger, container: container),
+      ),
     ),
   );
 }
 
-/// Restores the data from before the last import. [container] outlives the
-/// page, so Undo still works from a SnackBar after leaving it.
-Future<void> _undo(BuildContext context, ProviderContainer container) async {
-  final l10n = context.l10n;
+/// Restores the data from before the last import. Everything it needs is
+/// passed in: [context] is only used (if still mounted) to show progress, so
+/// Undo still works from a SnackBar after leaving the page.
+Future<void> _undo(
+  BuildContext context, {
+  required AppLocalizations l10n,
+  required ScaffoldMessengerState messenger,
+  required ProviderContainer container,
+}) async {
   final transfer = container.read(dataTransferProvider);
   try {
     if (context.mounted) {
@@ -246,7 +284,7 @@ Future<void> _undo(BuildContext context, ProviderContainer container) async {
   } finally {
     container.invalidate(importSnapshotDateProvider);
   }
-  if (context.mounted) _snack(context, l10n.importUndone);
+  _snackOn(messenger, l10n.importUndone);
 }
 
 Future<void> _chooseLocation(BuildContext context, WidgetRef ref) async {

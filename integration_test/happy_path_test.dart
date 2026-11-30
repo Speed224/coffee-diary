@@ -3,15 +3,14 @@
 //
 // It reuses the widget-test helpers and a fake files channel, so it also runs
 // headless with `flutter test integration_test/happy_path_test.dart`.
-// To run it on a device or emulator (`flutter test integration_test -d <id>`),
-// add `integration_test: {sdk: flutter}` to dev_dependencies and call
-// `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` first in `main`.
+// On a device or emulator: `flutter test integration_test -d <id>`.
 import 'dart:convert';
 
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/brew_ui.dart';
@@ -23,6 +22,7 @@ import '../test/helpers/rating_ui.dart';
 import '../test/helpers/temp_dir.dart';
 
 void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
   testWidgets('coffee + bag, brew with timer, rate, stock down, export', (

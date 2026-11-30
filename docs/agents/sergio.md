@@ -71,3 +71,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M6 S3): Widget tests that run real I/O or `Isolate.run` under a progress dialog never settle (the spinner animates forever): pump in a loop (short `runAsync` wait + `pump`) until the spinner is gone; do not `await` provider futures or wrap taps in `runAsync` when the DB lives in the fake zone. Build fixture backups from a second DB created inside `runAsync`.
 - 2026-11-30 (M6 S3): `BackupService.states` as `async*` could lose a state emitted between the first `yield` and the subscribe (memory store in tests); now a controller that subscribes in `onListen`. Any "current value then changes" stream should subscribe in the same turn.
 - 2026-11-30 (M6 S3): Keep the Replace confirmation inside the import sheet so Cancel returns to the sheet; errors are dialogs (never SnackBars behind sheets); snackbar Undo uses `ProviderScope.containerOf(context)` so it survives leaving the page.
+
+## 2026-11-30 (M6 fixes after Tommaso T1)
+- SnackBar callbacks must capture l10n, ScaffoldMessenger and ProviderContainer when created; never read the page context in them afterwards.
+- Merge compares `updatedAt` at millisecond precision (the export's); the DB stores full precision, so floor the device value.
+- After a replace import that changes language, build the SnackBar from `lookupAppLocalizations(newLocale)`.
+- A provider nobody watches keeps a stale `.value` after `invalidate`; tests read `.future`.

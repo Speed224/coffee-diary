@@ -8,7 +8,7 @@ import '../../helpers/transfer.dart';
 
 /// Answers Arturo's question: does drift (`store_date_time_values_as_text`)
 /// keep milliseconds, and what does that mean for the merge comparison of
-/// `updatedAt`, which works on whole seconds?
+/// `updatedAt`, which compares at millisecond precision (the export's)?
 void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
@@ -56,7 +56,7 @@ void main() {
     );
   });
 
-  group('merge compares at whole seconds', () {
+  group('merge compares at milliseconds', () {
     /// Merges a file whose coffee was edited at [file] into a device row
     /// edited at [device]; returns the coffee name afterwards.
     Future<String> merged(DateTime device, DateTime file) async {
@@ -90,16 +90,35 @@ void main() {
       );
     });
 
+    test('same second, file later by milliseconds: the file wins', () async {
+      expect(
+        await merged(
+          DateTime.utc(2026, 3, 1, 12, 0, 0, 100),
+          DateTime.utc(2026, 3, 1, 12, 0, 0, 900),
+        ),
+        'file',
+      );
+    });
+
+    test('rows 1 ms apart compare correctly', () async {
+      final base = DateTime.utc(2026, 3, 1, 12, 0, 0, 500);
+      expect(
+        await merged(base, base.add(const Duration(milliseconds: 1))),
+        'file',
+      );
+      expect(
+        await merged(base.add(const Duration(milliseconds: 1)), base),
+        'device',
+      );
+      expect(await merged(base, base), 'device');
+    });
+
     test(
-      'same second, file later by milliseconds: a tie, device kept',
+      'a device time with microseconds never loses to its own export',
       () async {
-        // The database does hold the milliseconds, so this is a deliberate
-        // truncation in the importer, not a storage limit.
+        final at = DateTime.utc(2026, 3, 1, 12, 0, 0, 500, 700);
         expect(
-          await merged(
-            DateTime.utc(2026, 3, 1, 12, 0, 0, 100),
-            DateTime.utc(2026, 3, 1, 12, 0, 0, 900),
-          ),
+          await merged(at, DateTime.utc(2026, 3, 1, 12, 0, 0, 500)),
           'device',
         );
       },

@@ -166,8 +166,9 @@ void main() {
         for (final (stamp, wins) in [
           ('2026-03-01T12:00:01.000Z', true),
           ('2026-03-01T11:59:59.000Z', false),
-          ('2026-03-01T12:00:00.500Z', false),
+          ('2026-03-01T12:00:00.001Z', true),
           ('2026-03-01T12:00:00.000Z', false),
+          ('2026-03-01T11:59:59.999Z', false),
         ]) {
           await (db.update(
             db.coffees,
@@ -189,6 +190,40 @@ void main() {
         }
       },
     );
+
+    test('sub-second order: device .100 vs file .900, file wins', () async {
+      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
+        CoffeesCompanion(
+          updatedAt: Value(DateTime.utc(2026, 3, 1, 12, 0, 0, 100)),
+        ),
+      );
+      await importer.apply(
+        await plan(
+          file(
+            coffees: [coffeeRow(coffeeId, 'File', '2026-03-01T12:00:00.900Z')],
+          ),
+        ),
+        ImportMode.merge,
+      );
+      expect((await coffeeById(coffeeId)).name, 'File');
+    });
+
+    test('a device time with microseconds is a tie with its export', () async {
+      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
+        CoffeesCompanion(
+          updatedAt: Value(DateTime.utc(2026, 3, 1, 12, 0, 0, 123, 456)),
+        ),
+      );
+      await importer.apply(
+        await plan(
+          file(
+            coffees: [coffeeRow(coffeeId, 'File', '2026-03-01T12:00:00.123Z')],
+          ),
+        ),
+        ImportMode.merge,
+      );
+      expect((await coffeeById(coffeeId)).name, 'Device');
+    });
 
     test(
       'a winning coffee replaces its links, a losing one keeps them',

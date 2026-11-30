@@ -69,7 +69,7 @@ class EverythingIds {
 extension FixturesEverything on Fixtures {
   /// Fills every table: every column set at least once and null at least
   /// once, built-in and custom rows, archived flags, pour marks, a rating with
-  /// tags and one without. Times are whole seconds (the database's precision).
+  /// tags and one without. Times are whole seconds (they could carry milliseconds; the export keeps them).
   Future<EverythingIds> everything() async {
     final t1 = DateTime.utc(2026, 3, 1, 8, 30, 15);
     final t2 = DateTime.utc(2026, 3, 2, 9, 45, 30);

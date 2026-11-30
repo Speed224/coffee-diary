@@ -154,9 +154,6 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    // lib bug (reported): `_undo` reads `context.l10n` first, and the page's
-    // context is deactivated once the user left it, so the SnackBar Undo
-    // throws before undoing anything (debug assertion).
     testWidgets('Undo from the SnackBar still works after leaving the page', (
       t,
     ) async {
@@ -174,10 +171,16 @@ void main() {
       await _tapBusy(t, 'Undo');
       expect(t.takeException(), isNull);
       expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
-      expect(rig.container.read(importSnapshotDateProvider).value, isNull);
+      // No page watches the snapshot date any more: read it afresh.
+      expect(
+        await t.runAsync(
+          () => rig.container.read(importSnapshotDateProvider.future),
+        ),
+        isNull,
+      );
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
-    }, skip: true);
+    });
 
     testWidgets('a merged coffee shows in Stock', (t) async {
       final rig = await pumpData(t);
@@ -209,12 +212,12 @@ void main() {
       await untilIdle(t);
       expect(await t.runAsync(() => _coffeeNames(db)), ['Theirs']);
       // The file's language is applied at once.
-      // (The SnackBar keeps the language it was built in: English.)
-      expect(find.text('Data replaced'), findsOneWidget);
+      // The SnackBar and its Undo are in the new language too.
+      expect(find.text('Dati sostituiti'), findsOneWidget);
       expect(find.text('Backup ed esportazione'), findsOneWidget);
       final stored = await t.runAsync(() => SettingsRepository(db).load());
       expect(stored!.locale, const Locale('it'));
-      await _tapBusy(t, 'Undo');
+      await _tapBusy(t, 'Annulla');
       expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
       expect(find.text('Importazione annullata'), findsOneWidget);
       // The device language is back too.
