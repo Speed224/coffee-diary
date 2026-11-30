@@ -1197,6 +1197,19 @@
   "@importTitle": {
     "description": "Title of the import sheet."
   },
+  "importUndoConfirmTitle": "Go back to your data of {date}?",
+  "@importUndoConfirmTitle": {
+    "description": "Title of the confirm dialog before undoing the last import; date is the moment of the import.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importUndoConfirmMessage": "Changes made since then will be lost.",
+  "@importUndoConfirmMessage": {
+    "description": "Body of the confirm dialog before undoing the last import."
+  },
   "importMadeOn": "Made on {date} · version {version}",
   "@importMadeOn": {
     "description": "Import sheet line: when and by which version the backup was made.",
