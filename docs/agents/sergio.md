@@ -150,3 +150,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Two `pumpCoffeeDiary` calls in one test create two databases (drift warning, flaky); one rig per test.
 - macOS `sed -i` needs `''`; use python for multi-line edits.
 - Opening a screen from a test: `unawaited(GoRouter.of(ctx).push(...))` then `pumpAndSettle`.
+- 2026-11-30 (M10 S1): Build tools under `tool/` may import the app's pure-Dart lib files via `package:coffee_diary/...` (shared `pointInRings`), so hit testing and anchor validation use one implementation; keep Flutter imports (`registerMapLicense`) in a separate file so the tool stays Flutter-free.
+- 2026-11-30 (M10 S1): The dot rule needs no format flag: dots come from the runtime bbox size, so the asset has only ISO, anchor and rings; anchor validity is checked with the same even-odd test as the hit test (holes included, so ZA never anchors in Lesotho).
+- 2026-11-30 (M10 S1): Worktree-isolated bash refuses compound commands that mention git-like words or heredocs; split into plain commands and use the Write tool for files. Full `flutter test` is very slow when other agents run tests: run it in the background to a scratchpad file.
