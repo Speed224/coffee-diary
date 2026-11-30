@@ -1,0 +1,118 @@
+[
+ [
+  {
+   "text": "Hazel & Pine Coffee Roasters",
+   "left": 0.29,
+   "top": 0.05,
+   "width": 0.42,
+   "height": 0.03
+  },
+  {
+   "text": "GATOMBA HILL",
+   "left": 0.26,
+   "top": 0.1,
+   "width": 0.48,
+   "height": 0.08
+  },
+  {
+   "text": "Single Origin",
+   "left": 0.4188,
+   "top": 0.2,
+   "width": 0.1625,
+   "height": 0.025
+  },
+  {
+   "text": "Whole Bean",
+   "left": 0.45,
+   "top": 0.245,
+   "width": 0.1,
+   "height": 0.02
+  },
+  {
+   "text": "250 g",
+   "left": 0.475,
+   "top": 0.285,
+   "width": 0.05,
+   "height": 0.02
+  }
+ ],
+ [
+  {
+   "text": "Origin: Kenya",
+   "left": 0.4188,
+   "top": 0.05,
+   "width": 0.1625,
+   "height": 0.025
+  },
+  {
+   "text": "Region: Nyeri",
+   "left": 0.4188,
+   "top": 0.095,
+   "width": 0.1625,
+   "height": 0.025
+  },
+  {
+   "text": "Farm: Karindundu Estate",
+   "left": 0.3562,
+   "top": 0.14,
+   "width": 0.2875,
+   "height": 0.025
+  },
+  {
+   "text": "Process: Fully Washed",
+   "left": 0.3688,
+   "top": 0.185,
+   "width": 0.2625,
+   "height": 0.025
+  },
+  {
+   "text": "Variety: SL28, SL34",
+   "left": 0.3812,
+   "top": 0.23,
+   "width": 0.2375,
+   "height": 0.025
+  },
+  {
+   "text": "Roast Level: Light",
+   "left": 0.3875,
+   "top": 0.275,
+   "width": 0.225,
+   "height": 0.025
+  },
+  {
+   "text": "Notes: Blackcurrant, grapefruit, brown sugar",
+   "left": 0.225,
+   "top": 0.32,
+   "width": 0.55,
+   "height": 0.025
+  },
+  {
+   "text": "Altitude 1800 masl",
+   "left": 0.3875,
+   "top": 0.365,
+   "width": 0.225,
+   "height": 0.025
+  },
+  {
+   "text": "Roasted by: Hazel & Pine Coffee Roasters",
+   "left": 0.25,
+   "top": 0.41,
+   "width": 0.5,
+   "height": 0.025
+  },
+  {
+   "text": "www.hazelandpine.com",
+   "left": 0.375,
+   "top": 0.455,
+   "width": 0.25,
+   "height": 0.025
+  },
+  {
+   "text": "Best before 03/2027",
+   "left": 0.3812,
+   "top": 0.5,
+   "width": 0.2375,
+   "height": 0.025
+  }
+ ]
+]

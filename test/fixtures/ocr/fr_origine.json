@@ -1,0 +1,76 @@
+[
+ [
+  {
+   "text": "Torréfacteur Les Deux Rives",
+   "left": 0.2975,
+   "top": 0.05,
+   "width": 0.405,
+   "height": 0.03
+  },
+  {
+   "text": "Cuvée Printemps",
+   "left": 0.2375,
+   "top": 0.1,
+   "width": 0.525,
+   "height": 0.07
+  },
+  {
+   "text": "Café en grains",
+   "left": 0.43,
+   "top": 0.19,
+   "width": 0.14,
+   "height": 0.02
+  },
+  {
+   "text": "250 g",
+   "left": 0.475,
+   "top": 0.23,
+   "width": 0.05,
+   "height": 0.02
+  }
+ ],
+ [
+  {
+   "text": "Origine: Colombie",
+   "left": 0.3937,
+   "top": 0.05,
+   "width": 0.2125,
+   "height": 0.025
+  },
+  {
+   "text": "Traitement: Lavé",
+   "left": 0.4,
+   "top": 0.095,
+   "width": 0.2,
+   "height": 0.025
+  },
+  {
+   "text": "Variété: Caturra",
+   "left": 0.4,
+   "top": 0.14,
+   "width": 0.2,
+   "height": 0.025
+  },
+  {
+   "text": "Torréfaction: Moyenne",
+   "left": 0.3688,
+   "top": 0.185,
+   "width": 0.2625,
+   "height": 0.025
+  },
+  {
+   "text": "Notes de dégustation: Chocolat noir, cerise, caramel",
+   "left": 0.175,
+   "top": 0.23,
+   "width": 0.65,
+   "height": 0.025
+  },
+  {
+   "text": "À consommer avant 12/2026",
+   "left": 0.3438,
+   "top": 0.275,
+   "width": 0.3125,
+   "height": 0.025
+  }
+ ]
+]
