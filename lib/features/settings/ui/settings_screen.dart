@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/catalog/catalog_kind.dart';
-import '../../../core/equipment/grinder_field.dart';
+import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';

@@ -1,5 +1,5 @@
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/equipment/grinder_field.dart';
+import 'package:coffee_diary/core/equipment/grinder_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';

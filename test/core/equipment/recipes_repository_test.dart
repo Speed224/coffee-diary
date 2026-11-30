@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/method_icon.dart';
@@ -32,23 +33,26 @@ void main() {
       RecipeDraft(methodId: methodId, name: name, values: values, notes: notes);
 
   group('unknown method', () {
-    test('create and update throw ArgumentError and write nothing', () async {
-      const values = BrewValues(doseGrams: 18);
-      await expectLater(
-        repo.create(draft('missing', values)),
-        throwsArgumentError,
-      );
-      expect(await db.select(db.recipes).get(), isEmpty);
+    test(
+      'create and update throw NotFoundException and write nothing',
+      () async {
+        const values = BrewValues(doseGrams: 18);
+        await expectLater(
+          repo.create(draft('missing', values)),
+          throwsA(isA<NotFoundException>()),
+        );
+        expect(await db.select(db.recipes).get(), isEmpty);
 
-      final id = await repo.create(draft('method:espresso', values));
-      await expectLater(
-        repo.update(id, draft('missing', values, name: 'Changed')),
-        throwsArgumentError,
-      );
-      final r = await get(id);
-      expect(r.methodId, 'method:espresso');
-      expect(r.name, 'R');
-    });
+        final id = await repo.create(draft('method:espresso', values));
+        await expectLater(
+          repo.update(id, draft('missing', values, name: 'Changed')),
+          throwsA(isA<NotFoundException>()),
+        );
+        final r = await get(id);
+        expect(r.methodId, 'method:espresso');
+        expect(r.name, 'R');
+      },
+    );
   });
 
   group('create', () {

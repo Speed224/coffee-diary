@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'brew_values.dart';
@@ -52,9 +53,7 @@ class RecipesRepository {
     final method = await (_db.select(
       _db.brewMethods,
     )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
-    if (method == null) {
-      throw ArgumentError.value(draft.methodId, 'methodId', 'unknown method');
-    }
+    if (method == null) throw const NotFoundException();
     return (name, checkBrewValues(draft.values.only(method.fields)));
   }
 
