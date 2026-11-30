@@ -1,0 +1,24 @@
+import '../db/app_database.dart';
+import 'brew_field.dart';
+import 'method_icon.dart';
+
+/// Read helpers on a stored method (ADR-0011).
+extension BrewMethodConfig on BrewMethod {
+  /// Whether this is a seeded built-in method.
+  bool get isBuiltIn => builtInKey != null;
+
+  /// Whether the bloom timer phase is on.
+  bool get hasBloom => fields.contains(BrewField.bloom);
+
+  /// Whether pours are marked on the timer.
+  bool get hasPours => fields.contains(BrewField.pours);
+
+  /// The shown non-timer fields, in enum order.
+  List<BrewField> get valueFields => [
+    for (final f in BrewField.values)
+      if (!f.isTimer && fields.contains(f)) f,
+  ];
+
+  /// The method icon, with a fallback for unknown names.
+  MethodIcon get methodIcon => MethodIcon.parse(icon);
+}

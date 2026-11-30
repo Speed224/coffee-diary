@@ -15,6 +15,7 @@ Future<({T value})?> showChoiceSheet<T>({
   required List<T> options,
   required T selected,
   required String Function(T) labelOf,
+  IconData Function(T)? iconOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
 }) async {
@@ -26,6 +27,35 @@ Future<({T value})?> showChoiceSheet<T>({
       initial: [selected],
       multi: false,
       labelOf: labelOf,
+      iconOf: iconOf,
+      searchable: searchable,
+      onCreate: onCreate,
+    ),
+  );
+  return result is _Single<T> ? (value: result.value) : null;
+}
+
+/// Like [showChoiceSheet] but with no current value: plain tiles without radios
+/// and nothing is inserted into [options]. Returns `(value: picked)`, or null if
+/// dismissed (used to pick a replacement or a recipe).
+Future<({T value})?> showPickSheet<T>({
+  required BuildContext context,
+  required String title,
+  required List<T> options,
+  required String Function(T) labelOf,
+  IconData Function(T)? iconOf,
+  bool searchable = false,
+  Future<T> Function(String)? onCreate,
+}) async {
+  final result = await _show<T>(
+    context,
+    _ChoiceSheet<T>(
+      title: title,
+      options: options,
+      initial: const [],
+      multi: false,
+      labelOf: labelOf,
+      iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
     ),
@@ -43,6 +73,7 @@ Future<List<T>?> showMultiChoiceSheet<T>({
   required List<T> options,
   required List<T> selected,
   required String Function(T) labelOf,
+  IconData Function(T)? iconOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
 }) async {
@@ -54,6 +85,7 @@ Future<List<T>?> showMultiChoiceSheet<T>({
       initial: selected,
       multi: true,
       labelOf: labelOf,
+      iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
     ),
@@ -86,6 +118,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.initial,
     required this.multi,
     required this.labelOf,
+    required this.iconOf,
     required this.searchable,
     required this.onCreate,
   });
@@ -95,6 +128,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final List<T> initial;
   final bool multi;
   final String Function(T) labelOf;
+  final IconData Function(T)? iconOf;
   final bool searchable;
   final Future<T> Function(String)? onCreate;
 
@@ -182,6 +216,12 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         if (needle.isEmpty || widget.labelOf(o).toLowerCase().contains(needle))
           o,
     ];
+    // With icons the icon leads and the control moves to the trailing side.
+    final iconOf = widget.iconOf;
+    final affinity = iconOf == null
+        ? ListTileControlAffinity.platform
+        : ListTileControlAffinity.trailing;
+    Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
     final Widget list = widget.multi
         ? Column(
             children: [
@@ -189,9 +229,24 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
                 CheckboxListTile(
                   value: _chosen.contains(o),
                   title: Text(widget.labelOf(o)),
+                  secondary: leading(o),
+                  controlAffinity: affinity,
                   onChanged: (on) => setState(
                     () => on == true ? _chosen.add(o) : _chosen.remove(o),
                   ),
+                ),
+            ],
+          )
+        : widget.initial.isEmpty
+        // Pick mode: nothing is current, so no radios (a null option would
+        // otherwise look checked next to a null group value).
+        ? Column(
+            children: [
+              for (final o in shown)
+                ListTile(
+                  leading: leading(o),
+                  title: Text(widget.labelOf(o)),
+                  onTap: () => Navigator.of(context).pop(_Single<T>(o)),
                 ),
             ],
           )
@@ -201,7 +256,12 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
             child: Column(
               children: [
                 for (final o in shown)
-                  RadioListTile<T>(value: o, title: Text(widget.labelOf(o))),
+                  RadioListTile<T>(
+                    value: o,
+                    title: Text(widget.labelOf(o)),
+                    secondary: leading(o),
+                    controlAffinity: affinity,
+                  ),
               ],
             ),
           );

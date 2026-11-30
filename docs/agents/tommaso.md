@@ -39,3 +39,31 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## 2026-11-30
 - In lazy-list forms, scroll back to the top and assert the target field is rebuilt before interacting, so regressions fail fast instead of hanging.
 - Sheet error feedback belongs inside the sheet: assert with find.descendant(BottomSheet) plus hitTestable, and that no SnackBar exists.
+
+## 2026-11-30 (M3 T1 data layer)
+- Migration test loops must only target the latest schema: the app's `beforeOpen` seeds tables that do not exist at intermediate targets (v1->v2 alone would fail); chain coverage comes from v1->3 and v2->3.
+- In `testWithDataIntegrity`, `newDb` is the generated `DatabaseAtVn` (raw strings/ints, no converters); decode with `BrewFieldSetConverter().fromSql` and compare enums by `.name`. Importing `drift/drift.dart` clashes with matcher's `isNull`: use `hide isNull, isNotNull`.
+- Drift data classes compare `Set` fields by identity: assert `row.fields` separately, never `expect(row, equalsOtherRow)` when a Set is inside (the export `Recipe`/`Grinder` ones are fine).
+- `Fixtures` now has `grinder`, `method`, `recipe`, `link`, `readCoffee`, `linksOf`; use them instead of repositories when setting up preconditions.
+- Duplicate-vs-built-in-label checks are form (UI) logic, not repository: the repo only checks other customs of the same kind.
+
+## 2026-11-30 (M3 T1 kit/widget tests)
+- `pumpApp` ends in `pumpAndSettle`, which never returns with a spinner on screen: for loading states use `tester.pumpWidget(testApp(...))` plus `pump()`.
+- `pump_app.dart` imports the real app/router, so any widget test fails to compile while lib/ is mid-edit by another agent; pure unit tests (labels, format) still run alone.
+- A sheet's search `TextField` clashes with form fields: scope with `find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField))`.
+- Pick-sheet tests: assert no `Radio`/`RadioListTile<T>` and that a null option is `(value: null)`, not a dismissal (tap the barrier at `Offset(10,10)`).
+- Don't compare EN/IT labels where Italian equals English (Dose); use clearly different ones (Yield/Resa).
+
+## 2026-11-30 (M3 T1 flow/phone tests)
+- Shared flow helpers live in `test/helpers/equipment_ui.dart` (`goTo` pushes any route on the real router, `rowAction(title, action)` opens a row menu, `tapPicker`, `typeInto` = enterText+pump, `tapSave`, `goBack`); `goTo` leaves the shell on the Diary tab, so `goBack` then `tapNavDestination` works.
+- `flutter test` can hang for minutes after the first failing test in a file; run with `-r expanded` into a scratchpad log, kill with `pkill -f flutter_tester`, and fix the failure rather than waiting. Filter one test with `--plain-name`.
+- Coffee detail renders catalog values as one rich line ("Process: Washed"), so assert `find.text('Process: Washed', findRichText: true)`; the stock list hides coffees without a lot (default In stock filter), so add `fx.lot` before looking for one.
+- Confirm buttons share text with the menu item ("Reset to defaults", "Delete"): scope them with `find.descendant(of: find.byType(AlertDialog), ...)`.
+- Hidden-field drop on recipe save: switch method away and back to prove values survive in the form, then save on the other method and assert the DB column is null.
+
+## 2026-11-30 (M3 review fixes)
+- `BrewValues.waterTempC` is an `int`, so a 92.5 temperature cannot be built; decimal checks only apply to grams fields.
+- A deleted row vanishes from list streams, so "menu action on a just-deleted row" is tested as repository NotFoundException plus an `EntityListPage` action that throws it (error SnackBar hit-testable).
+- `setArchived` on a missing id silently writes nothing (no NotFoundException); only update/reset/delete use `_get`.
+- Derive always-on expectations from `BrewField.alwaysOnFields` instead of hard-coding Dose.
+- Unknown `?methodId=` fallback is asserted via `sortMethods(...)` first active, not a hard-coded method name.

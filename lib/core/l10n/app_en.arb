@@ -522,5 +522,302 @@
   "settingsAutoArchive": "Archive finished bags",
   "@settingsAutoArchive": {
     "description": "Setting title: archive a bag automatically when it runs out."
+  },
+  "settingsSectionEquipment": "Equipment",
+  "@settingsSectionEquipment": {
+    "description": "Settings section header: brew methods, grinders, recipes."
+  },
+  "settingsSectionCatalog": "Coffee lists",
+  "@settingsSectionCatalog": {
+    "description": "Settings section header: editable lists of origins, processes, etc."
+  },
+  "equipmentMethods": "Brew methods",
+  "@equipmentMethods": {
+    "description": "Settings row title: list of brew methods."
+  },
+  "equipmentGrinders": "Grinders",
+  "@equipmentGrinders": {
+    "description": "Settings row title: list of grinders."
+  },
+  "equipmentRecipes": "Recipes",
+  "@equipmentRecipes": {
+    "description": "Settings row title: list of recipes."
+  },
+  "catalogKindPlural": "{key, select, origin{Origins} process{Processes} roastLevel{Roast levels} variety{Varieties} flavor{Flavor notes} other{}}",
+  "@catalogKindPlural": {
+    "description": "Plural title of a catalog list (settings row and screen title), by kind name.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogUsage": "{count, plural, =0{Not used} =1{Used by 1 coffee} other{Used by {count} coffees}}",
+  "@catalogUsage": {
+    "description": "Subtitle of a catalog value: how many coffees use it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddValue": "Add value",
+  "@catalogAddValue": {
+    "description": "Label of the add button on a catalog list."
+  },
+  "catalogNewValue": "New value",
+  "@catalogNewValue": {
+    "description": "Title of the new catalog value screen."
+  },
+  "catalogEditValue": "Edit value",
+  "@catalogEditValue": {
+    "description": "Title of the rename catalog value screen."
+  },
+  "catalogCustomEmptyTitle": "No custom values yet",
+  "@catalogCustomEmptyTitle": {
+    "description": "Title of an empty catalog list (custom values only)."
+  },
+  "catalogCustomEmptyMessage": "Values you add while editing a coffee appear here.",
+  "@catalogCustomEmptyMessage": {
+    "description": "Hint under the empty catalog list title."
+  },
+  "catalogDeleteTitle": "Delete this value?",
+  "@catalogDeleteTitle": {
+    "description": "Title of the delete-value confirmation (value not used)."
+  },
+  "catalogReplaceTitle": "Replace “{label}” in {count, plural, =1{1 coffee} other{{count} coffees}} with…",
+  "@catalogReplaceTitle": {
+    "description": "Sheet title when deleting a value that coffees use: pick the replacement.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogRemoveEverywhere": "Remove from those coffees",
+  "@catalogRemoveEverywhere": {
+    "description": "Option in the replace sheet: delete the value and clear it from every coffee."
+  },
+  "brewMethodName": "{key, select, v60{V60} chemex{Chemex} espresso{Espresso} aeropress{AeroPress} frenchPress{French press} moka{Moka pot} siphon{Siphon} hoop{Hoop} coldBrew{Cold brew} other{}}",
+  "@brewMethodName": {
+    "description": "Name of a built-in brew method, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "methodIconName": "{key, select, cup{Cup} pourOver{Pour-over} machine{Machine} press{Press} siphon{Siphon} kettle{Kettle} drop{Drop} cold{Cold} other{}}",
+  "@methodIconName": {
+    "description": "Accessible name of a method icon, by MethodIcon name.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Bloom} pours{Pours} other{}}",
+  "@brewField": {
+    "description": "Name of a value or timer phase of a brew method, by BrewField name.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "methodAdd": "Add method",
+  "@methodAdd": {
+    "description": "Label of the add button on the brew methods list."
+  },
+  "methodNew": "New method",
+  "@methodNew": {
+    "description": "Title of the new method screen."
+  },
+  "methodsHidden": "Hidden",
+  "@methodsHidden": {
+    "description": "Section header: hidden brew methods."
+  },
+  "methodHide": "Hide",
+  "@methodHide": {
+    "description": "Menu item: hide a brew method from pickers."
+  },
+  "methodShow": "Show",
+  "@methodShow": {
+    "description": "Menu item: show a hidden brew method again."
+  },
+  "methodRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
+  "@methodRecipeCount": {
+    "description": "Subtitle of a brew method: how many recipes it has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "methodReset": "Reset to defaults",
+  "@methodReset": {
+    "description": "Menu item and confirm button: restore a built-in method to its defaults."
+  },
+  "methodResetTitle": "Reset this method?",
+  "@methodResetTitle": {
+    "description": "Title of the reset-method confirmation."
+  },
+  "methodDeleteTitle": "Delete this method?",
+  "@methodDeleteTitle": {
+    "description": "Title of the delete-method confirmation."
+  },
+  "methodDeleteMessage": "{count, plural, =0{This method will be deleted.} =1{This method and its recipe will be deleted.} other{This method and its {count} recipes will be deleted.}}",
+  "@methodDeleteMessage": {
+    "description": "Body of the delete-method confirmation, by recipe count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "methodInUse": "Brews in your diary use it. Hide it instead.",
+  "@methodInUse": {
+    "description": "Snackbar when deleting a method that brews use."
+  },
+  "methodIcon": "Icon",
+  "@methodIcon": {
+    "description": "Label of the icon chips in the method form."
+  },
+  "methodFields": "Values to log",
+  "@methodFields": {
+    "description": "Label of the value chips in the method form."
+  },
+  "methodTimer": "Timer phases",
+  "@methodTimer": {
+    "description": "Label of the timer phase chips in the method form."
+  },
+  "methodRatioBasis": "Ratio based on",
+  "@methodRatioBasis": {
+    "description": "Label of the ratio basis chips in the method form."
+  },
+  "methodDoseAlwaysOn": "Dose is always recorded.",
+  "@methodDoseAlwaysOn": {
+    "description": "Helper under the value chips: the dose chip is locked on."
+  },
+  "grinderAdd": "Add grinder",
+  "@grinderAdd": {
+    "description": "Label of the add button on the grinders list."
+  },
+  "grinderNew": "New grinder",
+  "@grinderNew": {
+    "description": "Title of the new grinder screen."
+  },
+  "grinderEditTitle": "Edit grinder",
+  "@grinderEditTitle": {
+    "description": "Title of the edit grinder screen."
+  },
+  "grindersEmptyTitle": "No grinders yet",
+  "@grindersEmptyTitle": {
+    "description": "Title of the empty grinders list."
+  },
+  "grindersEmptyMessage": "Add your grinder to note its setting in every brew.",
+  "@grindersEmptyMessage": {
+    "description": "Hint under the empty grinders title."
+  },
+  "grindersArchived": "Archived",
+  "@grindersArchived": {
+    "description": "Section header: archived grinders."
+  },
+  "grinderDeleteTitle": "Delete this grinder?",
+  "@grinderDeleteTitle": {
+    "description": "Title of the delete-grinder confirmation."
+  },
+  "grinderInUse": "Recipes or brews use it. Archive it instead.",
+  "@grinderInUse": {
+    "description": "Snackbar when deleting a grinder that is in use."
+  },
+  "recipeAdd": "Add recipe",
+  "@recipeAdd": {
+    "description": "Label of the add button on the recipes list."
+  },
+  "recipeNew": "New recipe",
+  "@recipeNew": {
+    "description": "Title of the new recipe screen."
+  },
+  "recipeEditTitle": "Edit recipe",
+  "@recipeEditTitle": {
+    "description": "Title of the edit recipe screen."
+  },
+  "recipesEmptyTitle": "No recipes yet",
+  "@recipesEmptyTitle": {
+    "description": "Title of the empty recipes list."
+  },
+  "recipesEmptyMessage": "Save the dose, water and grind you love for a method.",
+  "@recipesEmptyMessage": {
+    "description": "Hint under the empty recipes title."
+  },
+  "recipeDeleteTitle": "Delete this recipe?",
+  "@recipeDeleteTitle": {
+    "description": "Title of the delete-recipe confirmation."
+  },
+  "fieldMethod": "Method",
+  "@fieldMethod": {
+    "description": "Field label: brew method."
+  },
+  "unitGramsDecimal": "{grams} g",
+  "@unitGramsDecimal": {
+    "description": "A weight in grams with up to one decimal.",
+    "placeholders": {
+      "grams": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unitCelsius": "{value} °C",
+  "@unitCelsius": {
+    "description": "A temperature in whole degrees Celsius.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "unitCelsiusSuffix": "°C",
+  "@unitCelsiusSuffix": {
+    "description": "Unit suffix of a temperature field."
+  },
+  "brewRatioValue": "1:{ratio}",
+  "@brewRatioValue": {
+    "description": "A brew ratio, e.g. 1:16.7.",
+    "placeholders": {
+      "ratio": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "brewRatioLabel": "Ratio {ratio}",
+  "@brewRatioLabel": {
+    "description": "Line under the brew fields showing the formatted ratio.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "commonArchive": "Archive",
+  "@commonArchive": {
+    "description": "Menu item: archive an item."
+  },
+  "commonUnarchive": "Unarchive",
+  "@commonUnarchive": {
+    "description": "Menu item: bring an archived item back."
+  },
+  "commonLoadError": "Couldn’t load this. Try again.",
+  "@commonLoadError": {
+    "description": "Shown in place of a list that failed to load."
+  },
+  "validationDuplicate": "Already exists",
+  "@validationDuplicate": {
+    "description": "Form validation: the name is already used."
   }
 }

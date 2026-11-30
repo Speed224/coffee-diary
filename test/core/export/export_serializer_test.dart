@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/export/export_serializer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -159,5 +161,145 @@ void main() {
       Brew.fromJson(wire(orphanJson), serializer: exportSerializer),
       orphan,
     );
+  });
+
+  test('Grinder', () {
+    final row = Grinder(
+      id: 'g1',
+      name: 'Niche',
+      archived: false,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'name', 'notes', 'archived', 'createdAt', 'updatedAt', //
+    });
+    expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
+  });
+
+  test('BrewMethod exports fields as a JSON list', () {
+    final row = BrewMethod(
+      id: 'method:v60',
+      builtInKey: 'v60',
+      icon: 'pourOver',
+      fields: {BrewField.pours, BrewField.dose, BrewField.water},
+      ratioBasis: RatioBasis.water,
+      archived: false,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'builtInKey', 'name', 'icon', 'fields', 'ratioBasis', //
+      'archived', 'createdAt', 'updatedAt',
+    });
+    expect(json['fields'], ['dose', 'water', 'pours']);
+    final back = BrewMethod.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.fields, {BrewField.dose, BrewField.water, BrewField.pours});
+    expect(back.id, row.id);
+  });
+
+  test('Recipe', () {
+    final row = Recipe(
+      id: 'r1',
+      methodId: 'method:espresso',
+      name: 'Morning',
+      doseGrams: 18,
+      beverageGrams: 36,
+      waterTempC: 93,
+      grinderId: 'g1',
+      grindSetting: '15',
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'methodId', 'name', 'doseGrams', 'waterGrams', 'beverageGrams', //
+      'waterTempC', 'grinderId', 'grindSetting', 'notes', 'createdAt',
+      'updatedAt',
+    });
+    expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
+  });
+
+  test('Grinder with notes and archived flag', () {
+    final row = Grinder(
+      id: 'g2',
+      name: 'Comandante',
+      notes: 'C40',
+      archived: true,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json['notes'], 'C40');
+    expect(json['archived'], isTrue);
+    expectIso(json['updatedAt']);
+    expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
+  });
+
+  test('BrewMethod custom with every field and unknown names on import', () {
+    final row = BrewMethod(
+      id: 'm1',
+      name: 'Kalita',
+      icon: 'cup',
+      fields: BrewField.values.toSet(),
+      ratioBasis: RatioBasis.beverage,
+      archived: true,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json['fields'], [for (final f in BrewField.values) f.name]);
+    expect(json['ratioBasis'], 'beverage');
+    expectIso(json['createdAt']);
+    final back = BrewMethod.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.fields, row.fields);
+    expect(back.ratioBasis, RatioBasis.beverage);
+    expect(back.name, 'Kalita');
+    expect(back.archived, isTrue);
+    expect(back.createdAt, t1);
+    // A future/unknown field name in an imported file is dropped, not fatal.
+    final future = wire(json)..['fields'] = ['dose', 'steepTime'];
+    expect(BrewMethod.fromJson(future, serializer: exportSerializer).fields, {
+      BrewField.dose,
+    });
+  });
+
+  test('every seeded method re-exports identically after a round-trip', () {
+    for (final m in BuiltInMethod.values) {
+      final row = BrewMethod(
+        id: 'method:${m.name}',
+        builtInKey: m.name,
+        icon: m.icon.name,
+        fields: m.fields,
+        ratioBasis: m.ratioBasis,
+        archived: false,
+        createdAt: t1,
+        updatedAt: t2,
+      );
+      final first = jsonEncode(row.toJson(serializer: exportSerializer));
+      final back = BrewMethod.fromJson(
+        jsonDecode(first) as Map<String, dynamic>,
+        serializer: exportSerializer,
+      );
+      expect(jsonEncode(back.toJson(serializer: exportSerializer)), first);
+      expect(back.fields, m.fields);
+    }
+  });
+
+  test('Recipe with only the dose', () {
+    final row = Recipe(
+      id: 'r2',
+      methodId: 'method:v60',
+      name: 'Plain',
+      doseGrams: 15,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json['waterGrams'], isNull);
+    expect(json['grinderId'], isNull);
+    expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
   });
 }

@@ -1,17 +1,15 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'stock_math.dart';
 
 /// Thrown when deleting a coffee or lot that brews still reference.
-class StockInUseException implements Exception {
+class StockInUseException extends InUseException {
   /// Creates the exception.
   const StockInUseException();
-
-  @override
-  String toString() => 'StockInUseException: referenced by brews';
 }
 
 /// Form values of a lot (immutable); validated by the repository.

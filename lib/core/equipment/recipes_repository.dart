@@ -1,0 +1,109 @@
+import 'package:drift/drift.dart';
+
+import '../db/app_database.dart';
+import '../db/repository_exceptions.dart';
+import '../utils/ids.dart';
+import '../utils/text.dart';
+import 'brew_values.dart';
+
+/// Form values of a recipe (immutable); validated by the repository.
+class RecipeDraft {
+  /// Creates a draft.
+  const RecipeDraft({
+    required this.methodId,
+    required this.name,
+    required this.values,
+    this.notes,
+  });
+
+  /// The method the recipe belongs to.
+  final String methodId;
+
+  /// Display name (required).
+  final String name;
+
+  /// The brew values; those the method does not show are dropped.
+  final BrewValues values;
+
+  /// Free notes; blank is stored as null.
+  final String? notes;
+}
+
+/// Reads and writes recipes.
+class RecipesRepository {
+  /// Creates a repository; [now] is injectable for tests.
+  RecipesRepository(this._db, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final AppDatabase _db;
+  final DateTime Function() _now;
+
+  /// Streams every recipe (unsorted).
+  Stream<List<Recipe>> watchAll() => _db.select(_db.recipes).watch();
+
+  /// Streams one recipe, or null when it does not exist.
+  Stream<Recipe?> watch(String id) => (_db.select(
+    _db.recipes,
+  )..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// Validates [draft] against its method; returns name and checked values.
+  Future<(String, BrewValues)> _checked(RecipeDraft draft) async {
+    final name = blankToNull(draft.name);
+    if (name == null) throw ArgumentError.value(draft.name, 'name', 'is blank');
+    final method = await (_db.select(
+      _db.brewMethods,
+    )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
+    if (method == null) throw const NotFoundException();
+    return (name, checkBrewValues(draft.values.only(method.fields)));
+  }
+
+  /// Adds a recipe and returns its id.
+  Future<String> create(RecipeDraft draft) => _db.transaction(() async {
+    final (name, v) = await _checked(draft);
+    final now = _now().toUtc();
+    final id = newId();
+    await _db
+        .into(_db.recipes)
+        .insert(
+          RecipesCompanion.insert(
+            id: id,
+            methodId: draft.methodId,
+            name: name,
+            doseGrams: v.doseGrams!,
+            waterGrams: Value(v.waterGrams),
+            beverageGrams: Value(v.beverageGrams),
+            waterTempC: Value(v.waterTempC),
+            grinderId: Value(v.grinderId),
+            grindSetting: Value(v.grindSetting),
+            notes: Value(blankToNull(draft.notes)),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
+  });
+
+  /// Replaces every value of recipe [id].
+  Future<void> update(String id, RecipeDraft draft) =>
+      _db.transaction(() async {
+        final (name, v) = await _checked(draft);
+        await (_db.update(_db.recipes)..where((t) => t.id.equals(id))).write(
+          RecipesCompanion(
+            methodId: Value(draft.methodId),
+            name: Value(name),
+            doseGrams: Value(v.doseGrams!),
+            waterGrams: Value(v.waterGrams),
+            beverageGrams: Value(v.beverageGrams),
+            waterTempC: Value(v.waterTempC),
+            grinderId: Value(v.grinderId),
+            grindSetting: Value(v.grindSetting),
+            notes: Value(blankToNull(draft.notes)),
+            updatedAt: Value(_now().toUtc()),
+          ),
+        );
+      });
+
+  /// Deletes a recipe.
+  Future<void> delete(String id) =>
+      (_db.delete(_db.recipes)..where((t) => t.id.equals(id))).go();
+}

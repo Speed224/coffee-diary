@@ -1,7 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show BuildContext;
 
+import '../core/catalog/catalog_kind.dart';
 import '../features/brew/ui/diary_screen.dart';
+import '../features/equipment/ui/grinder_form_screen.dart';
+import '../features/equipment/ui/grinders_screen.dart';
+import '../features/equipment/ui/method_form_screen.dart';
+import '../features/equipment/ui/methods_screen.dart';
+import '../features/equipment/ui/recipe_form_screen.dart';
+import '../features/equipment/ui/recipes_screen.dart';
+import '../features/settings/ui/catalog_value_form_screen.dart';
+import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
@@ -27,7 +37,54 @@ abstract final class AppRoutes {
 
   /// Edit form of bag [id].
   static String lotEdit(String id) => '/lots/$id/edit';
+
+  /// List of brew methods.
+  static const String methods = '/equipment/methods';
+
+  /// New custom method form.
+  static const String methodNew = '/equipment/methods/new';
+
+  /// Edit form of method [id].
+  static String methodEdit(String id) => '/equipment/methods/$id/edit';
+
+  /// List of grinders.
+  static const String grinders = '/equipment/grinders';
+
+  /// New grinder form.
+  static const String grinderNew = '/equipment/grinders/new';
+
+  /// Edit form of grinder [id].
+  static String grinderEdit(String id) => '/equipment/grinders/$id/edit';
+
+  /// List of recipes.
+  static const String recipes = '/equipment/recipes';
+
+  /// New recipe form, optionally starting on [methodId].
+  static String recipeNew({String? methodId}) => methodId == null
+      ? '/equipment/recipes/new'
+      : '/equipment/recipes/new?methodId=$methodId';
+
+  /// Edit form of recipe [id].
+  static String recipeEdit(String id) => '/equipment/recipes/$id/edit';
+
+  /// Custom values of a catalog [kind].
+  static String catalogValues(CatalogKind kind) => '/catalog/${kind.name}';
+
+  /// New custom value form of [kind].
+  static String catalogValueNew(CatalogKind kind) =>
+      '/catalog/${kind.name}/new';
+
+  /// Rename form of custom value [id] of [kind].
+  static String catalogValueEdit(CatalogKind kind, String id) =>
+      '/catalog/${kind.name}/$id/edit';
 }
+
+CatalogKind? _kindOf(GoRouterState state) =>
+    CatalogKind.values.asNameMap()[state.pathParameters['kind']];
+
+/// Sends an unknown `:kind` back to the settings tab.
+String? _knownKind(BuildContext context, GoRouterState state) =>
+    _kindOf(state) == null ? AppRoutes.settings : null;
 
 /// The app router: three tabs kept alive in an indexed stack.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -88,6 +145,65 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/lots/:lotId/edit',
         builder: (context, state) =>
             LotFormScreen(lotId: state.pathParameters['lotId']),
+      ),
+      // Equipment and catalog screens. `new` stays before the `:id` routes.
+      GoRoute(
+        path: AppRoutes.methods,
+        builder: (context, state) => const MethodsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.methodNew,
+        builder: (context, state) => const MethodFormScreen(),
+      ),
+      GoRoute(
+        path: '/equipment/methods/:methodId/edit',
+        builder: (context, state) =>
+            MethodFormScreen(methodId: state.pathParameters['methodId']),
+      ),
+      GoRoute(
+        path: AppRoutes.grinders,
+        builder: (context, state) => const GrindersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.grinderNew,
+        builder: (context, state) => const GrinderFormScreen(),
+      ),
+      GoRoute(
+        path: '/equipment/grinders/:grinderId/edit',
+        builder: (context, state) =>
+            GrinderFormScreen(grinderId: state.pathParameters['grinderId']),
+      ),
+      GoRoute(
+        path: AppRoutes.recipes,
+        builder: (context, state) => const RecipesScreen(),
+      ),
+      GoRoute(
+        path: '/equipment/recipes/new',
+        builder: (context, state) =>
+            RecipeFormScreen(methodId: state.uri.queryParameters['methodId']),
+      ),
+      GoRoute(
+        path: '/equipment/recipes/:recipeId/edit',
+        builder: (context, state) =>
+            RecipeFormScreen(recipeId: state.pathParameters['recipeId']),
+      ),
+      GoRoute(
+        path: '/catalog/:kind',
+        redirect: _knownKind,
+        builder: (context, state) => CatalogValuesScreen(_kindOf(state)!),
+      ),
+      GoRoute(
+        path: '/catalog/:kind/new',
+        redirect: _knownKind,
+        builder: (context, state) => CatalogValueFormScreen(_kindOf(state)!),
+      ),
+      GoRoute(
+        path: '/catalog/:kind/:itemId/edit',
+        redirect: _knownKind,
+        builder: (context, state) => CatalogValueFormScreen(
+          _kindOf(state)!,
+          itemId: state.pathParameters['itemId'],
+        ),
       ),
     ],
   );

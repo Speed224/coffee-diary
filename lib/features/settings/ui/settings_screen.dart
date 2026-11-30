@@ -1,11 +1,52 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
+import '../../../core/catalog/catalog_kind.dart';
+import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
+
+typedef _NavRow = ({
+  IconData icon,
+  String Function(AppLocalizations) title,
+  String route,
+});
+
+/// The rows of the Equipment section.
+final List<_NavRow> _equipmentRows = [
+  (
+    icon: Icons.local_cafe_outlined,
+    title: (l10n) => l10n.equipmentMethods,
+    route: AppRoutes.methods,
+  ),
+  (
+    icon: grinderIcon,
+    title: (l10n) => l10n.equipmentGrinders,
+    route: AppRoutes.grinders,
+  ),
+  (
+    icon: Icons.menu_book_outlined,
+    title: (l10n) => l10n.equipmentRecipes,
+    route: AppRoutes.recipes,
+  ),
+];
+
+Widget _navTile(
+  BuildContext context,
+  IconData icon,
+  String title,
+  String route,
+) => ListTile(
+  leading: Icon(icon),
+  title: Text(title),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () => context.push(route),
+);
 
 /// All user settings, one [SettingTile] per setting.
 class SettingsScreen extends ConsumerWidget {
@@ -82,6 +123,14 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (v) =>
                 change((x) => x.copyWith(autoArchiveFinishedLots: v)),
           ),
+          SectionHeader(l10n.settingsSectionCatalog),
+          for (final kind in CatalogKind.values)
+            _navTile(
+              context,
+              Icons.list_alt_outlined,
+              l10n.catalogKindPlural(kind.name),
+              AppRoutes.catalogValues(kind),
+            ),
           SectionHeader(l10n.settingsSectionBrewing),
           SettingTile<int>(
             title: l10n.settingsRatingReminder,
@@ -110,16 +159,16 @@ class SettingsScreen extends ConsumerWidget {
             value: s.timerKeepAwake,
             onChanged: (v) => change((x) => x.copyWith(timerKeepAwake: v)),
           ),
+          SectionHeader(l10n.settingsSectionEquipment),
+          for (final row in _equipmentRows)
+            _navTile(context, row.icon, row.title(l10n), row.route),
         ],
       ),
     );
   }
 }
 
-String _nativeName(Locale locale) {
-  try {
-    return lookupAppLocalizations(locale).languageNativeName;
-  } on Object {
-    return locale.toLanguageTag();
-  }
-}
+String _nativeName(Locale locale) =>
+    AppLocalizations.delegate.isSupported(locale)
+    ? lookupAppLocalizations(locale).languageNativeName
+    : locale.toLanguageTag();

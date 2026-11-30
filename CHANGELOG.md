@@ -29,3 +29,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - "Auto-archive finished bags" setting; otherwise the app offers to archive a bag when it runs out.
 - Forms validate every field and keep Save within thumb reach.
 - Search in pickers sits at the bottom of the screen, within thumb reach.
+- Settings › Equipment: 9 built-in brew methods (V60, Chemex, Espresso, AeroPress, French Press, Moka, Siphon, Hoop, Cold Brew), each with its own icon and fields.
+- Brew methods can change icon, choose which fields are shown, take the ratio from water or yield, be hidden or shown, and be reset to defaults.
+- Custom brew methods with your own name.
+- Grinders: add, edit and archive; a grinder used by recipes cannot be deleted.
+- Recipes per brew method: dose, water or yield, temperature, grinder, grind setting and notes; the fields follow the method.
+- Settings › Coffee lists: rename or delete your own origins, processes, roast levels, varieties and flavor notes.
+- Deleting a value used by coffees lets you pick a replacement or remove it from those coffees.
+- Duplicate names are refused, including names matching built-in values in your language.
+
+### Changed
+- Local database upgraded to version 3; existing data is migrated automatically.

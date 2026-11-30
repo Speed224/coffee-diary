@@ -15,3 +15,9 @@ final catalogItemsProvider =
     StreamProvider.family<List<CatalogItem>, CatalogKind>(
       (ref, kind) => ref.watch(catalogRepositoryProvider).watch(kind),
     );
+
+/// Coffees per custom/built-in value id of one kind.
+final catalogUsageProvider =
+    StreamProvider.family<Map<String, int>, CatalogKind>(
+      (ref, kind) => ref.watch(catalogRepositoryProvider).watchUsage(kind),
+    );

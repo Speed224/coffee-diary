@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/utils/ids.dart';
 import 'package:drift/drift.dart';
 
@@ -90,6 +91,105 @@ class Fixtures {
           itemId: CatalogRepository.builtInId(kind, key),
         ),
       );
+
+  /// Inserts a grinder; returns its id.
+  Future<String> grinder({
+    String name = 'Grinder',
+    String? notes,
+    bool archived = false,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.grinders)
+        .insert(
+          GrindersCompanion.insert(
+            id: id,
+            name: name,
+            notes: Value(notes),
+            archived: Value(archived),
+            createdAt: fixtureTime,
+            updatedAt: fixtureTime,
+          ),
+        );
+    return id;
+  }
+
+  /// Inserts a custom brew method; returns its id.
+  Future<String> method({
+    String name = 'Method',
+    String icon = 'cup',
+    Set<BrewField> fields = const {BrewField.dose, BrewField.water},
+    RatioBasis ratioBasis = RatioBasis.water,
+    bool archived = false,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.brewMethods)
+        .insert(
+          BrewMethodsCompanion.insert(
+            id: id,
+            name: Value(name),
+            icon: icon,
+            fields: fields,
+            ratioBasis: ratioBasis,
+            archived: Value(archived),
+            createdAt: fixtureTime,
+            updatedAt: fixtureTime,
+          ),
+        );
+    return id;
+  }
+
+  /// Inserts a recipe of [methodId]; returns its id.
+  Future<String> recipe(
+    String methodId, {
+    String name = 'Recipe',
+    double dose = 18,
+    double? water,
+    double? beverage,
+    int? tempC,
+    String? grinderId,
+    String? grindSetting,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.recipes)
+        .insert(
+          RecipesCompanion.insert(
+            id: id,
+            methodId: methodId,
+            name: name,
+            doseGrams: dose,
+            waterGrams: Value(water),
+            beverageGrams: Value(beverage),
+            waterTempC: Value(tempC),
+            grinderId: Value(grinderId),
+            grindSetting: Value(grindSetting),
+            createdAt: fixtureTime,
+            updatedAt: fixtureTime,
+          ),
+        );
+    return id;
+  }
+
+  /// Links [coffeeId] to catalog item [itemId] (any id).
+  Future<void> link(String coffeeId, String itemId) => db
+      .into(db.coffeeCatalogItems)
+      .insert(
+        CoffeeCatalogItemsCompanion.insert(coffeeId: coffeeId, itemId: itemId),
+      );
+
+  /// Reads coffee [id].
+  Future<Coffee> readCoffee(String id) =>
+      (db.select(db.coffees)..where((t) => t.id.equals(id))).getSingle();
+
+  /// The item ids linked to coffee [id].
+  Future<Set<String>> linksOf(String id) async => {
+    for (final l in await (db.select(
+      db.coffeeCatalogItems,
+    )..where((t) => t.coffeeId.equals(id))).get())
+      l.itemId,
+  };
 
   /// Reads lot [id].
   Future<Lot> readLot(String id) =>

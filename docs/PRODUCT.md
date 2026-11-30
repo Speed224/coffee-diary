@@ -55,6 +55,31 @@ stock of coffee bags that decreases as brews are logged.
   Siphon, Hoop, Cold Brew. Users can add custom methods (name, icon, has bloom, fields shown).
 - Grinders: user-configurable list (name, notes).
 - Recipes: saved templates per method (dose, water, temperature, grinder, grind setting).
+- Decisions below are **Coordinator decision — validate at final test** (the owner delegated product
+  decisions until the first final version, 2026-11-30). Details: [specs/m3-equipment.md](specs/m3-equipment.md).
+  - P1: Equipment lives in Settings: section "Equipment" (Brew methods, Grinders, Recipes) and section
+    "Coffee lists" (one row per catalog kind). No new tab.
+  - P2: Built-in methods: icon, fields and ratio editable; hide/show; reset to defaults. Not renamed, not deleted.
+  - P3: No manual reordering: built-ins in fixed order, then custom A–Z; the brew picker (M4) shows
+    recently used methods first.
+  - P4: Dose is always recorded for every method (stock depends on it).
+  - P5: Bloom and pours are timer phases toggled per method; "has bloom" = bloom on.
+  - P6: Ratio from water or from yield, chosen per method; the choice is shown only when both are on.
+  - P7: New custom method: cup icon, dose + water + temperature + grinder + grind setting, no timer
+    phases, ratio from water.
+  - P8: Built-in defaults: V60/Chemex water + temperature + grinder + setting + bloom + pours;
+    Espresso yield + temperature + grinder + setting (ratio from yield); AeroPress as V60 without pours;
+    French Press, Siphon, Hoop water + temperature + grinder + setting; Moka and Cold Brew water +
+    grinder + setting.
+  - P9: Recipes store dose, water, yield, temperature, grinder, grind setting, notes (no bloom/pour
+    targets yet); values for fields the method doesn't show are dropped on save.
+  - P10: Deleting a custom method deletes its recipes (confirm with count). A grinder used by a recipe
+    can't be deleted (archive it). From M4, a method or grinder used by brews can't be deleted (hide/archive).
+  - P11: Recipes have no archive; delete is always allowed.
+  - P12: Grinders can be created on the spot from the grinder picker; names may repeat.
+  - P13: Coffee lists edit custom values only (add, rename, delete); labels unique per kind; deleting a
+    value used by coffees asks for a replacement or "Remove from those coffees".
+  - P14: Grams with up to 1 decimal; temperature in whole °C, 0–100.
 
 ### F4 — Brew logging and timer
 - Choose method, lot (optional), optionally a recipe to prefill.
