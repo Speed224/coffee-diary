@@ -1,0 +1,100 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/router.dart';
+import '../../../../core/catalog/catalog_kind.dart';
+import '../../../../core/catalog/catalog_providers.dart';
+import '../../../../core/equipment/equipment_providers.dart';
+import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/chips_field.dart';
+import '../../data/stats_models.dart';
+import '../../data/stats_period.dart';
+import '../../data/stats_repository.dart';
+import '../stats_format.dart';
+import '../stats_providers.dart';
+import 'ranking_row.dart';
+import 'stats_card.dart';
+
+/// Best rated: average score per coffee, method, origin or roaster, best
+/// first; top five, then "Show all" (ST6).
+class AverageCard extends ConsumerStatefulWidget {
+  /// Creates the card for [range].
+  const AverageCard({required this.range, super.key});
+
+  /// The chosen period's buckets.
+  final StatsRange range;
+
+  @override
+  ConsumerState<AverageCard> createState() => _AverageCardState();
+}
+
+class _AverageCardState extends ConsumerState<AverageCard> {
+  static const _topCount = 5;
+
+  StatsGroup _group = StatsGroup.coffee;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final methods = ref.watch(brewMethodsProvider).value ?? const [];
+    final origins =
+        ref.watch(catalogItemsProvider(CatalogKind.origin)).value ?? const [];
+    final rows = ref
+        .watch(
+          groupStatsProvider((
+            group: _group,
+            range: widget.range,
+            originId: null,
+          )),
+        )
+        .value;
+    String nameOf(GroupStat s) =>
+        groupLabel(l10n, _group, s, methods: methods, origins: origins);
+    final ranked = rankByAverage(rows ?? const [], nameOf);
+    final shown = _expanded ? ranked : ranked.take(_topCount).toList();
+    return StatsCard(
+      title: l10n.statsAverageTitle,
+      emptyHint: rows != null && ranked.isEmpty ? l10n.statsNoRatings : null,
+      header: ChipsField<StatsGroup>(
+        label: l10n.statsGroupBy,
+        options: StatsGroup.values,
+        selected: {_group},
+        labelOf: (g) => l10n.statsGroup(g.name),
+        onChanged: (s) => setState(() {
+          _group = s.first;
+          _expanded = false;
+        }),
+      ),
+      child: Column(
+        children: [
+          for (final s in shown)
+            RankingRow(
+              label: nameOf(s),
+              detail: s.detail,
+              fraction: s.averageOverall! / 10,
+              value: formatScore(locale, s.averageOverall!),
+              caption: l10n.statsRatedCount(s.rated),
+              onTap: _group == StatsGroup.coffee && s.key != null
+                  ? () => context.push(AppRoutes.coffee(s.key!))
+                  : null,
+            ),
+          if (ranked.length > _topCount)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: () => setState(() => _expanded = !_expanded),
+                child: Text(
+                  _expanded
+                      ? l10n.statsShowLess
+                      : l10n.statsShowAll(ranked.length),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

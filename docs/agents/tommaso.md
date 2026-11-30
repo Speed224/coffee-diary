@@ -149,3 +149,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `integration_test/photo_privacy_test.dart` skips native tests via `skip: Platform.isAndroid||isIOS ? null : reason`; the export test runs under `flutter test integration_test -d flutter-tester`.
 - Native normalize/OCR tests were NOT run on a device here; first run on an emulator may need threshold tweaks (red pixel check, OCR words).
 - `FakeTextRecognizer.error` is now `Exception?` to simulate non-OCR failures.
+## 2026-11-30 (M8 T1 stats data tests)
+- `test/helpers/stats_fixture.dart`: `statsFixture(fx)` (Jan-Nov 2026, 4 brews/month, 3 coffees, KE/CO/custom origin, priced and unpriced bags, partial ratings and times) returns `StatsData` with a `SeedBrew` list so expectations are computed in Dart, never by the SQL under test; `statsNow`, `statsFixtureRange()`, `originId(key)`.
+- DST checks (`stats_period_edges_test.dart`) assert hour lengths (167/169 h weeks) only when the machine zone has the Rome 2026 changes (`_hasDst`, otherwise skipped); edge/bucket membership asserts hold in any zone.
+- Label helpers need no widget tree: `lookupAppLocalizations(Locale)` + `initializeDateFormatting('en'/'it')` in `setUpAll`.
+- Hand-written migration tests go in their own file (`migration_v6_v7_test.dart`), `import 'package:drift/drift.dart' hide isNotNull, isNull`; `schema.rawDatabase.execute` seeds the old schema.
+- Importing `flutter_localizations` next to `material_ui` clashes on `GlobalMaterialLocalizations`; use the `material_ui` one only.

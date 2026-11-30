@@ -66,7 +66,7 @@ void main() {
       NavigationBar bar() => tester.widget(find.byType(NavigationBar));
       expect(bar().selectedIndex, 0);
       await _tapNav(tester, 'Settings');
-      expect(bar().selectedIndex, 2);
+      expect(bar().selectedIndex, 3);
       await _tapNav(tester, 'Stock');
       expect(bar().selectedIndex, 1);
     });
