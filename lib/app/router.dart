@@ -24,6 +24,7 @@ import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
+import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
 import '../features/stock/ui/lot_form_screen.dart';
@@ -34,6 +35,7 @@ import 'app_shell.dart';
 abstract final class AppRoutes {
   static const String diary = '/diary';
   static const String stock = '/stock';
+  static const String stats = '/stats';
   static const String settings = '/settings';
 
   /// Backup and export page.
@@ -122,7 +124,7 @@ CatalogKind? _kindOf(GoRouterState state) =>
 String? _knownKind(BuildContext context, GoRouterState state) =>
     _kindOf(state) == null ? AppRoutes.settings : null;
 
-/// The app router: three tabs kept alive in an indexed stack.
+/// The app router: four tabs kept alive in an indexed stack.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.diary,
@@ -143,6 +145,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.stock,
                 builder: (context, state) => const StockScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.stats,
+                builder: (context, state) => const StatsScreen(),
               ),
             ],
           ),

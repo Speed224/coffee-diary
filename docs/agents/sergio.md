@@ -105,3 +105,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Parser tuning is data: `needsContext` (process, flavor, roast level) and `outranks` (origin over variety) in `label_keywords.dart`; the two bare-word penalties do not stack, or ambiguous words vanish and become names.
 - A bare `data.json` has no photos: merge keeps the device photoPath of winning rows (`ImportPlan.photosIncluded`); replace drops them.
 - Routes that need `extra` use a `redirect`, never `state.extra!`.
+- 2026-11-30 (M8 S1): Dates are ISO-8601 text in SQLite (ADR-0007): raw test inserts must write `toIso8601String()` of UTC, not unix seconds; bound `Variable<DateTime>` compares lexicographically and works with the `brews_brewed_at` index.
+- 2026-11-30 (M8 S1): sqlite3 requires the variable count to equal the highest `?N` used: add optional variables (e.g. `originId`) only when the SQL mentions them; inline constant enum names instead of binding them.
+- 2026-11-30 (M8 S1): Schema bump checklist: `from6To7` + make-migrations, `exportSteps[6]` + v6 fixture, test version constants and migration_test aliases (BSD sed has no `\b`; use perl). A killed/loaded full run makes data_flow tests "did not complete": rerun with `-j 4`.
+- 2026-11-30 (M8 S2): `BrewMethod` row has no `methodIcon`; use `MethodIcon.parse(method.icon)` then `methodIconData`. Lazy `ListView` children are not built until scrolled: widget tests `scrollUntilVisible` before tapping chips of lower cards.
+- 2026-11-30 (M8 S2): A failing widget test can leave the runner hanging ("Cannot close sink"); run with `timeout` and fix the failing test rather than waiting. Never kill by name: only own PIDs.
+- 2026-11-30 (M8 S2): Keep shell changes to one `_Destination` entry + one router branch (M7 adds a Stock FAB in the same file); adding a tab shifts `selectedIndex` of Settings in `app_shell_test`.

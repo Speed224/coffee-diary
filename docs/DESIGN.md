@@ -47,8 +47,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Setting `handedness: left | center | right` controls horizontal placement of **all**
   primary actions (FAB, timer button, save, add). Implemented once in `core/ui`
   (a `HandedAlignment` helper + a custom `FloatingActionButtonLocation`) and reused everywhere.
-- Bottom navigation: Diary · Stock · (Brew) · Settings. The shell FAB depends on the tab:
-  Diary "New brew", Stock "Add coffee", Settings none. Detail and form screens are full screen
+- Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
+  Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
@@ -99,6 +99,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     coffee has a photo. Brew screens and pickers show no photo.
   - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
     problems are SnackBars.
+- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is the full-width period bar
+  (12 weeks · 12 months · All) pinned at the bottom of the tab, just above the navigation bar (thumb zone;
+  full width, so handedness does not apply); the origins map page (M10) puts the same bar at its bottom.
+  Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
+  Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
+  `EmptyState` and no period bar.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -266,3 +272,37 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`importErrorUnreadable/NotBackup/Newer/TooLarge/Invalid/BrokenLink/Failed` map 1:1 to `ImportProblem`;
   `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key.
 
+
+## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
+- **Navigation:** bottom bar is Diary · Stock · Stats · Settings (`navStats`, `Icons.insights_outlined`); the Stats tab has no FAB
+  (nothing to add). The period bar is full width, so handedness does not apply.
+- `charts/chart_style.dart` (`ChartStyle.of(context)`) is the only place charts read colors and text: `bar` =
+  `secondary`, `barSelected` = `tertiary`, `track` = `surfaceContainerHighest`, `grid` = `outlineVariant`, `tick` =
+  `onSurface`, `label` = `labelSmall` in `onSurfaceVariant` with tabular figures, plus the user's `textScaler`
+  (`measure(text)` gives a `TextPainter`). No hex values; light and dark follow the theme.
+- `charts/bar_chart.dart` (`BarChart(values, axisLabels, semanticLabels, selected, onSelect, formatValue, height = 160)`):
+  three gridlines (0, half, `niceCeil(max)`) with value labels on the left, bars 60 % of a slot with a rounded top,
+  axis labels thinned by `labelStride` (the latest bar is always labelled), tap anywhere selects the nearest bar.
+  Never mirrored (oldest on the left, like `ScoreBar`). **Semantics: one button node per bar** (label =
+  `semanticLabels[i]`, `selected`, `onTap`). Pure helpers `niceCeil`, `labelStride`, `barRects` are unit tested.
+  No table fallback (the selected bar's value is also shown as text by the card).
+- `charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
+  (`bar`), 2 dp median tick; its own scale (one bar never compares with another); decorative (`ExcludeSemantics`).
+- `widgets/period_bar.dart` (`PeriodBar<T>(values, selected, labelOf, onChanged)`): pure widget, full-width
+  `SegmentedButton` (48 dp, no check icon) on `surfaceContainer` with a top hairline. S2 wraps it with
+  `statsPeriodProvider` as `StatsPeriodBar`; the origins map reuses it.
+- `widgets/stats_card.dart` (`StatsCard(title, child, subtitle, header, emptyHint)`): 16 dp card; title is a
+  semantics header; `emptyHint` replaces header and child with one muted line.
+- `widgets/summary_tiles.dart` (`SummaryTiles(tiles: [SummaryTile(label, value, detail?)])`): two columns, equal
+  height per row, value `headlineSmall` tabular (scales down instead of wrapping); each tile is one merged node
+  via `statsTileSemantics` ("Brews: 42", "Average score: 8.4, 12 rated").
+- `widgets/ranking_row.dart` (`RankingRow(label, detail?, fraction, value, caption?, onTap?)`): the average-score
+  row: name (+ detail) over an 8 dp bar (`bar` on `track`, filled to `fraction`), value and caption at the end,
+  at least 48 dp tall, tappable only with `onTap`.
+- `stats_format.dart`: `formatMass` (under 1,000 g as `850 g` / `18.5 g`, from 1,000 g as `1.2 kg`, rounded to one
+  decimal first), `formatScore`, `formatAmount` (2 decimals, no currency symbol), `formatCount`; always through
+  `intl` with the current locale. The bucket/group labels (`bucketLabel`, `groupLabel`) belong to S2 because they
+  need the S1 enums.
+- Tests (no goldens): `test/features/stats/ui/` at 360x640 in EN and IT, light and dark, text scale 1.3; bars are
+  checked through semantics nodes (`find.bySemanticsLabel` does not see painter nodes: walk the `SemanticsNode`
+  tree) and `test/helpers/pump_kit.dart`.

@@ -449,6 +449,10 @@
   "@commonNotNow": {
     "description": "Button that dismisses a suggestion."
   },
+  "statsUnknownMethod": "Unknown method",
+  "@statsUnknownMethod": {
+    "description": "Stats row of a brew method that no longer exists."
+  },
   "commonNotSet": "Not set",
   "@commonNotSet": {
     "description": "Label of an empty optional value."
@@ -1539,5 +1543,266 @@
   "scanNewValue": "New value",
   "@scanNewValue": {
     "description": "Semantic label of a chip that would create a new custom value."
+  },
+  "navStats": "Stats",
+  "@navStats": {
+    "description": "Bottom navigation label for the statistics tab."
+  },
+  "statsTitle": "Statistics",
+  "@statsTitle": {
+    "description": "Title of the statistics screen."
+  },
+  "statsPeriod": "{period, select, weeks12{12 weeks} months12{12 months} all{All} other{}}",
+  "@statsPeriod": {
+    "description": "Period bar segment label: the last 12 weeks, the last 12 months or all time.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEmptyTitle": "No statistics yet",
+  "@statsEmptyTitle": {
+    "description": "Title of the statistics empty state (no brews at all)."
+  },
+  "statsEmptyMessage": "Log a brew to see your statistics.",
+  "@statsEmptyMessage": {
+    "description": "Message of the statistics empty state."
+  },
+  "statsPeriodEmpty": "No brews in this period",
+  "@statsPeriodEmpty": {
+    "description": "Shown when the chosen period has no brews."
+  },
+  "statsTileBrews": "Brews",
+  "@statsTileBrews": {
+    "description": "Summary tile caption: number of brews."
+  },
+  "statsTileCoffeeUsed": "Coffee used",
+  "@statsTileCoffeeUsed": {
+    "description": "Summary tile caption: grams of coffee used."
+  },
+  "statsTileAverage": "Average score",
+  "@statsTileAverage": {
+    "description": "Summary tile caption: average overall score."
+  },
+  "statsRatedCount": "{count, plural, =1{1 rated} other{{count} rated}}",
+  "@statsRatedCount": {
+    "description": "How many brews were rated.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTileCost": "Cost",
+  "@statsTileCost": {
+    "description": "Summary tile caption: cost of the coffee brewed."
+  },
+  "statsTileSemantics": "{label}: {value}",
+  "@statsTileSemantics": {
+    "description": "Screen reader text of a summary tile: caption and value.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsConsumption": "Consumption",
+  "@statsConsumption": {
+    "description": "Title of the consumption card."
+  },
+  "statsShow": "Show",
+  "@statsShow": {
+    "description": "Label above the Grams/Brews switch of the consumption card."
+  },
+  "statsMetric": "{metric, select, grams{Grams} brews{Brews} other{}}",
+  "@statsMetric": {
+    "description": "Consumption chart value: grams or number of brews.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWeekOf": "Week of {date}",
+  "@statsWeekOf": {
+    "description": "Name of a week bucket; date is the first day, already formatted.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBarValue": "{period}: {grams} · {brews}",
+  "@statsBarValue": {
+    "description": "Selected bar summary: period name, grams used and number of brews, all already formatted.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      },
+      "brews": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBrewCount": "{count, plural, =1{1 brew} other{{count} brews}}",
+  "@statsBrewCount": {
+    "description": "A number of brews.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsAverageTitle": "Average score",
+  "@statsAverageTitle": {
+    "description": "Title of the average score card."
+  },
+  "statsGroupBy": "By",
+  "@statsGroupBy": {
+    "description": "Label above the grouping chips of the average score card."
+  },
+  "statsGroup": "{group, select, coffee{Coffee} method{Method} origin{Origin} roaster{Roaster} other{}}",
+  "@statsGroup": {
+    "description": "Grouping of the average score card.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "statsShowAll": "Show all ({count})",
+  "@statsShowAll": {
+    "description": "Button that expands the ranking to all rows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsShowLess": "Show less",
+  "@statsShowLess": {
+    "description": "Button that collapses the ranking to the top rows."
+  },
+  "statsNoRatings": "No rated brews in this period.",
+  "@statsNoRatings": {
+    "description": "Hint of the average score card when nothing was rated."
+  },
+  "statsBrewTimeTitle": "Brew time",
+  "@statsBrewTimeTitle": {
+    "description": "Title of the brew time card."
+  },
+  "statsMedian": "median",
+  "@statsMedian": {
+    "description": "Caption under the median brew time."
+  },
+  "statsMiddleHalf": "middle half {from}–{to}",
+  "@statsMiddleHalf": {
+    "description": "Range holding the middle half of the brew times; from and to are formatted times.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTimeRowSemantics": "{method}: median {median}, middle half {from} to {to}, {count, plural, =1{1 brew} other{{count} brews}}",
+  "@statsTimeRowSemantics": {
+    "description": "Screen reader text of a brew time row.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "median": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsNoTimes": "No timed brews in this period.",
+  "@statsNoTimes": {
+    "description": "Hint of the brew time card when no brew has a time."
+  },
+  "statsSpendingTitle": "Spending",
+  "@statsSpendingTitle": {
+    "description": "Title of the spending card."
+  },
+  "statsCostBrewed": "Coffee brewed",
+  "@statsCostBrewed": {
+    "description": "Caption of the cost of the coffee brewed."
+  },
+  "statsCostPerBrew": "{amount} per brew",
+  "@statsCostPerBrew": {
+    "description": "Average cost of one brew; amount is a formatted number.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPricedShare": "{priced} of {total} brews have a priced bag",
+  "@statsPricedShare": {
+    "description": "Shown when not every brew used a bag with a price.",
+    "placeholders": {
+      "priced": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsBagsBought": "Bags bought",
+  "@statsBagsBought": {
+    "description": "Caption of the bags bought in the period."
+  },
+  "statsBagCount": "{count, plural, =1{1 bag} other{{count} bags}}",
+  "@statsBagCount": {
+    "description": "A number of bags.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsNoPrices": "Add a price to your bags to see costs.",
+  "@statsNoPrices": {
+    "description": "Hint of the spending card when no bag has a price."
+  },
+  "unitKilogramsDecimal": "{kg} kg",
+  "@unitKilogramsDecimal": {
+    "description": "A weight in kilograms with one decimal.",
+    "placeholders": {
+      "kg": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
   }
 }

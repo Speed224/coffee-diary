@@ -33,6 +33,9 @@ Owner: **Rita**. This is the checklist used in every review.
 ## Data
 
 - Every new persisted field: drift column + migration + export/import + round-trip test, same PR.
+- Time ranges in SQL: compute local edges in Dart, bind UTC `Variable<DateTime>`; never `localtime` in SQL.
+- Custom SQL only in repositories, tested on the in-memory DB; range queries get an index and a
+  query-plan test that EXPLAINs the repository's real statements (captured via a QueryInterceptor).
 - A new table = one `exportTables` entry (`core/export/export_tables.dart`); per-table import rules go in
   its `check`/`columnNormalizers` hooks, never in a per-table `if`/`switch` elsewhere (ADR-0020).
 - Every `schemaVersion` bump: an `exportSteps` entry (identity allowed) + a fixture

@@ -55,7 +55,7 @@ lib/
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout
-    utils/              # ids, calendar dates, decimal parsing
+    utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
     stock/              # coffees, lots          (F2)
     equipment/          # methods, grinders, recipes (F3)
@@ -63,7 +63,8 @@ lib/
     rating/             # rating screen, reminder host (F5)
     scan/               # label reading: word lists, lexicon (+ buildLabelLexicon), parser, service
                         # (data/); review screen (ui/) (F7, ADR-0024)
-    stats/              # statistics + map       (F8, F10)
+    stats/              # statistics: period/range + SQL aggregates (data/), tab, cards, charts (ui/charts/)
+                        # (F8, ADR-0025, ADR-0026); origins map (F10)
     share/              # share card             (F9)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
@@ -79,7 +80,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **6** (M7).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8).
 
 | Table | Key fields |
 |---|---|
@@ -90,7 +91,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **6** (M7)
 | `grinders` | name, notes, archived |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). ADR-0009, ADR-0013 |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -164,6 +165,14 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **6** (M7)
   roasters) + word lists as data (`features/scan/data/label_keywords.dart`, `label_aliases*.dart`, tested) +
   a scored review of chips. The parser is pure Dart (no Flutter/l10n/drift import) and runs in an isolate;
   it has no `switch` over catalog keys or languages. Nothing is saved without the coffee form's Save.
+- **Statistics are derived, never stored** (ADR-0025): SQL aggregates only in `StatsRepository`
+  (`features/stats/data/`) over bucket edges computed in Dart on the local calendar (`statsRange`, local
+  `DateTime(y, m, d)` constructors, never `add(Duration)`) and bound as UTC `Variable<DateTime>`; no
+  `strftime`/`localtime` in SQL. Range queries on `brews.brewedAt` use `brews_brewed_at` (query-plan test).
+  "Now" comes from `nowProvider` (`core/utils/clock.dart`), overridden in tests. The stats period is in memory
+  only (not persisted, not exported).
+- **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
+  label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
@@ -181,7 +190,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":6,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":7,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -218,6 +227,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   the transaction and moved into place after the commit (an existing same-name file is kept). M7 fields:
   `coffees.photoPath` ([m7 §2.4](specs/m7-photo-ocr.md));
   `exportSteps[5]` is identity. CSV has no photo column.
+- M8 adds no field and no array (index `brews_brewed_at` only; `exportSteps[6]` is identity, fixture
+  `v6.json`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
