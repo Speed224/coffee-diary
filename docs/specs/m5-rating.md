@@ -75,27 +75,31 @@ class RatingDraft {
 /// The only score rule: overall and every score in 1..10 (RangeError.value), notes trimmed/blank→null,
 /// flavorIds de-duplicated (order kept). Returns the normalized draft.
 RatingDraft checkRating(RatingDraft d);
-class RatingEntry { // a rating with its tags (detail, rating screen, M9 share)
-  const RatingEntry({required this.rating, required this.flavors});
-  final Rating rating; final List<CatalogItem> flavors;
-  Map<RatingAttribute, int> get scores;
-  RatingDraft toDraft();
-}
 ```
 
 ### 2.3 Repository — `lib/core/rating/ratings_repository.dart`
 ```dart
+class RatingEntry { // a rating with its tags (detail, rating screen, M9 share)
+  const RatingEntry({required this.rating, required this.flavors});
+  final Rating rating; final List<CatalogItem> flavors; // flavors unsorted: sort with sortCatalog
+  Map<RatingAttribute, int> get scores;
+  RatingDraft toDraft();
+}
 class RatingsRepository {
   RatingsRepository(AppDatabase db, {DateTime Function()? now});
   Stream<RatingEntry?> watch(String brewId); // one query: ratings LEFT JOIN tags JOIN catalog_items
   Future<void> save(String brewId, RatingDraft d);
-  Future<void> delete(String brewId);        // tags cascade
+  Future<void> delete(String brewId);        // tags cascade; unrated brew → NotFoundException
 }
 ```
-- `save`, in one transaction, **before** writing: brew exists (else `ArgumentError`);
-  `d = checkRating(d)`; every flavor id exists and has `kind == flavor` (else `ArgumentError`). Then upsert
+- `RatingEntry` lives here, not in `rating.dart` (S1): `scores`/`toDraft` read the score columns, and the
+  attribute ↔ column mapping exists only in this file. `rating.dart` stays free of the database.
+- `save`, in one transaction, **before** writing: brew exists (else `NotFoundException`);
+  `d = checkRating(d)` (`RangeError`); every flavor id exists (else `NotFoundException`) and has
+  `kind == flavor` (else `ArgumentError`). Nothing is written on failure. Then upsert
   (insert with `createdAt = updatedAt = now`, or update keeping `createdAt`, bumping `updatedAt`), delete
   the brew's tag links and insert the new ones.
+- `delete` on a brew with no rating throws `NotFoundException` (same as other repositories' missing rows).
 - The `RatingAttribute` ↔ column mapping (read and write) exists only in this file.
 - Only this repository writes `ratings` and `rating_flavor_tags`.
 - Providers `lib/core/rating/rating_providers.dart`: `ratingsRepositoryProvider`,
@@ -161,7 +165,7 @@ floral
 - Reuse M4's `lib/core/brew/brew_labels.dart` (`brewTitle`, `brewSubtitle`) for the rating screen header
   and the reminder texts — the diary wording in one place; no new label function.
 - `lib/core/settings/app_settings.dart`: `const int maxRatingReminderMinutes = 240;` used by `fromJson`
-  (replaces the literal) and by the reminder service.
+  (replaces the literal) and by the reminder service (`start()` looks back this far). Confirmed in S1.
 
 ### 2.7 Database, migration, CI — `lib/core/db/app_database.dart`
 - `@DriftDatabase` adds `Ratings`, `RatingFlavorTags`. `schemaVersion => 5`.
@@ -406,9 +410,10 @@ tables, `BrewEntry.rating`, `watchUnratedSince`, migration, export). AC:
 and `FakeTimers` (manual `startTimer` + `advance`) in `test/helpers/`.
 - **Unit:**
   - `rating_test`: `checkRating` boundaries (0, 1, 10, 11; missing attribute ok), notes trim, flavor dedupe.
-  - `ratings_repository_test`: create/update keeps `createdAt`, bumps `updatedAt`; tags replaced; non-flavor
-    item or missing brew → `ArgumentError`; brew delete cascades rating and tags; `delete` removes tags;
-    `watch` emits.
+  - `ratings_repository_test`: create/update keeps `createdAt`, bumps `updatedAt`; tags replaced; missing brew or
+    missing flavor → `NotFoundException`, non-flavor item → `ArgumentError`, out-of-range score →
+    `RangeError` (nothing written); brew delete cascades rating and tags; `delete` removes tags; `delete`
+    on an unrated brew → `NotFoundException`; `watch` emits.
   - `catalog_repository_test` (extend): usage counts coffees + ratings; `deleteCustom` blocked by a rating
     link; `replace` moves rating links and bumps rating `updatedAt`.
   - `flavor_wheel_test`: every parent is a key, no cycles, depth ≤ 3, all 43 M2 keys still present,
@@ -466,6 +471,9 @@ and `FakeTimers` (manual `startTimer` + `advance`) in `test/helpers/`.
 - Round-trip test includes ratings and tags.
 
 ## 10. Doc updates to apply (on the M5 branch)
+Applied 2026-11-30 on `feat/m5` by Arturo: ARCHITECTURE, DESIGN (non-kit notes: rating screen, detail/diary,
+reminder SnackBar and icon, l10n flavor line), TESTING, PRODUCT (R1–R16 as coordinator decisions, pending
+owner validation). Still open: DESIGN kit entries (Dario, D1), ROADMAP/CHANGELOG (Carlo).
 - **ARCHITECTURE.md** (Arturo/Sergio)
   - Stack/planned list: remove `flutter_local_notifications`; add "Rating reminder: own local-notification
     channel `coffee_diary/reminders` (ADR-0017)". Navigation row: "deep-link ready (notification → rating

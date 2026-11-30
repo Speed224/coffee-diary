@@ -31,7 +31,8 @@ stock of coffee bags that decreases as brews are logged.
 - Theme mode (light / dark / system), language, handedness (left / center / right).
 - Handedness applies to **all** primary action buttons (FAB, timer, save, add).
 - Low-stock threshold (default value, overridable per lot).
-- "How was the coffee?" reminder delay in minutes (configurable, can be disabled).
+- "How was the coffee?" reminder delay in minutes (configurable, can be disabled): local notification
+  (inexact on Android), in-app prompt while the app is open.
 - Timer: haptics on/off, sound on/off (sound = the system click, ADR-0014), keep screen awake on/off.
 
 ### F2 — Coffees and stock (magazzino)
@@ -88,7 +89,8 @@ stock of coffee bags that decreases as brews are logged.
 - Timer with one big button: tap 1 start → tap 2 end of bloom (methods with bloom) →
   further taps mark pours → long-press / final control stops. Marks are editable afterwards.
 - Haptics, sound and keep-awake per settings.
-- After N minutes (configurable) a local notification asks "How was the coffee?" and opens the rating.
+- After N minutes (configurable) a local notification (inexact on Android) asks "How was the coffee?" and
+  opens the rating; while the app is open an in-app prompt is shown instead.
 - Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
   They refine the bullets above (B5 replaces the long-press stop). Details: [specs/m4-brew.md](specs/m4-brew.md).
   - B1: One screen, no wizard: Method → Coffee (bag) → Recipe → the method's values → Notes; the timer bar
@@ -129,6 +131,37 @@ stock of coffee bags that decreases as brews are logged.
 - Overall score 1–10.
 - Per-attribute scores 1–10: aroma, acidity, body, sweetness, aftertaste.
 - Flavor tags from the SCA flavor wheel (+ custom tags). Free notes.
+- Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
+  Details: [specs/m5-rating.md](specs/m5-rating.md).
+  - R1: Rating has its own screen, opened from the brew detail FAB, the diary row star, the notification and
+    the in-app prompt. It is not part of the brew form.
+  - R2: Overall 1–10 is required to save a rating; whole numbers only. Attributes, tags and notes are optional.
+  - R3: Score input = a 10-segment bar with the numbers visible: tap a segment or slide across, with a
+    selection haptic per change. 1 is always on the left (not mirrored by handedness).
+  - R4: Attributes (aroma, acidity, body, sweetness, aftertaste) sit in a collapsed "Taste details" section,
+    open when the rating already has any. Tapping the selected segment again clears an attribute.
+  - R5: Flavor tags use the same list as coffee flavor notes, grouped by wheel category in the picker,
+    searchable; custom tags are created on the spot and appear under "Added by you".
+  - R6: Built-in flavors = the SCA wheel vocabulary (3 tiers; inner terms like "Fruity", "Berry" are
+    selectable), keeping all M2 terms; laboratory terms left out. Flavor lists follow wheel order, not A–Z.
+  - R7: Rating notes are separate from brew notes (taste vs. process).
+  - R8: Diary: a rated row shows its overall score as a chip (`8/10`); an unrated row shows a star "Rate" button.
+  - R9: Brew detail: handed FAB "Rate" / "Edit rating". Menu: Edit brew, Remove rating (rated only, confirm),
+    Delete. A "Rating" section shows score, attributes, tags and notes, or "Not rated yet".
+  - R10: Reminder time = brew saved + delay (setting, default 15 min, 0 = off, at most 240 min). Only brews
+    created with the reminder on, and only before they are rated. Editing a brew does not move the time.
+  - R11: App in the foreground at that time → in-app prompt ("How was Ethiopia Guji?" + Rate), no system
+    banner. In the background → system notification "How was the coffee?" / "Ethiopia Guji · V60"; tap
+    opens the rating screen (back returns to where the app was, or the Diary).
+  - R12: Notification permission is requested (system prompt, no pre-prompt) when a new brew is saved with
+    the reminder on, and when the delay goes from Off to a value. If notifications are off, Settings shows a
+    "Notifications are off" row that asks again or opens system settings; the in-app prompt still works.
+  - R13: Changing the delay applies to brews still waiting; Off cancels pending reminders.
+  - R14: Rating, opening the rating screen, or deleting the brew cancels its reminder. A missed reminder is
+    never re-sent after its time.
+  - R15: Android timing is inexact (may arrive a few minutes late in battery saving); reminders pending
+    during a reboot come back when the app is next opened.
+  - R16: No half points, no per-method attributes, no reminder for imported brews.
 
 ### F6 — Export / import / backup
 - Export: ZIP containing `data.json` (versioned schema) + `photos/`. CSV export of brews.
