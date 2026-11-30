@@ -12,6 +12,7 @@ import '../stock/lots_repository.dart';
 import 'brews_csv.dart';
 import 'export_names.dart';
 import 'export_writer.dart';
+import 'import_exception.dart';
 import 'import_reader.dart';
 import 'importer.dart';
 import 'zip.dart';
@@ -174,14 +175,13 @@ class DataTransfer {
     return file.existsSync() ? file.lastModifiedSync() : null;
   }
 
-  /// Replaces the data with the safety copy, then deletes it.
+  /// Swaps the data with the safety copy: the current data becomes the new
+  /// safety copy, so the undo can itself be undone. Throws
+  /// [ImportException] (`failed`) when there is nothing to undo.
   Future<void> undoLastImport() async {
     final file = await _snapshotFile();
-    if (!file.existsSync()) throw StateError('No import to undo');
-    final plan = await readImport(file);
-    await _importer.apply(plan, ImportMode.replace);
-    await _publishSettings(plan.settings);
-    await file.delete();
+    if (!file.existsSync()) throw const ImportException(ImportProblem.failed);
+    await applyImport(await readImport(file), ImportMode.replace);
   }
 }
 

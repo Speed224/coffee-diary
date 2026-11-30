@@ -149,7 +149,7 @@ void main() {
       await _tapBusy(t, 'Undo');
       expect(find.text('Import undone'), findsOneWidget);
       expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
-      expect(rig.container.read(importSnapshotDateProvider).value, isNull);
+      expect(rig.container.read(importSnapshotDateProvider).value, isNotNull);
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
     });
@@ -168,7 +168,12 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(find.text('Backup merged'), findsOneWidget);
-      await _tapBusy(t, 'Undo');
+      // No page is left to show progress: wait for the result message.
+      await t.tap(find.text('Undo'));
+      await untilTrue(
+        t,
+        () => find.text('Import undone').evaluate().isNotEmpty,
+      );
       expect(t.takeException(), isNull);
       expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
       // No page watches the snapshot date any more: read it afresh.
@@ -176,7 +181,7 @@ void main() {
         await t.runAsync(
           () => rig.container.read(importSnapshotDateProvider.future),
         ),
-        isNull,
+        isNotNull,
       );
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
@@ -226,7 +231,9 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    testWidgets('the undo row on the page undoes an import', (t) async {
+    testWidgets('the undo row asks first; undo swaps and can be undone', (
+      t,
+    ) async {
       final db = createTestDb();
       await _fillCoffee(db, 'Mine');
       final rig = await pumpData(t, db: db);
@@ -235,10 +242,63 @@ void main() {
       await _tapBusy(t, 'Merge');
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
+      expect(await t.runAsync(() => _coffeeNames(db)), hasLength(2));
       await seeText(t, 'Undo the last import');
-      await _tapBusy(t, 'Undo the last import');
+
+      // Cancel: nothing changes.
+      await _tapText(t, 'Undo the last import');
+      expect(find.textContaining('Go back to your data of'), findsOneWidget);
+      expect(
+        find.text('Changes made since then will be lost.'),
+        findsOneWidget,
+      );
+      await _tapText(t, 'Cancel');
+      expect(find.textContaining('Go back to your data of'), findsNothing);
+      expect(await t.runAsync(() => _coffeeNames(db)), hasLength(2));
+
+      // Confirm: back to "Mine"; the merged state is now the safety copy.
+      await _tapText(t, 'Undo the last import');
+      await t.tap(find.widgetWithText(FilledButton, 'Undo'));
+      await untilIdle(t);
       expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
-      expect(find.text('Undo the last import'), findsNothing);
+      await t.pump(const Duration(seconds: 6));
+      await t.pumpAndSettle();
+      await seeText(t, 'Undo the last import');
+
+      // The undo itself can be undone.
+      await _tapText(t, 'Undo the last import');
+      await t.tap(find.widgetWithText(FilledButton, 'Undo'));
+      await untilIdle(t);
+      expect(await t.runAsync(() => _coffeeNames(db)), hasLength(2));
+      await t.pump(const Duration(seconds: 6));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('a failing SnackBar Undo after leaving the page is shown', (
+      t,
+    ) async {
+      final db = createTestDb();
+      await _fillCoffee(db, 'Mine');
+      final rig = await pumpData(t, db: db);
+      final file = await backupOf(t, (o) => _fillCoffee(o, 'Theirs'));
+      await _import(t, rig, file);
+      await _tapBusy(t, 'Merge');
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      // The safety copy vanishes: there is nothing to undo.
+      await t.runAsync(
+        () async => File('${rig.root.path}/safety/before-import.zip').delete(),
+      );
+      await t.tap(find.text('Undo'));
+      await untilTrue(
+        t,
+        () => find
+            .text('The import failed. Nothing was changed.')
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(t.takeException(), isNull);
+      expect(await t.runAsync(() => _coffeeNames(db)), hasLength(2));
       await t.pump(const Duration(seconds: 6));
       await t.pumpAndSettle();
     });
@@ -443,7 +503,7 @@ void main() {
         t,
         state: const BackupState(location: _place, auto: true),
       );
-      rig.files.writeError = StateError('boom');
+      rig.files.writeError = Exception('boom');
       await seeText(t, 'Back up now');
       await t.tap(find.text('Back up now'));
       await untilIdle(t);

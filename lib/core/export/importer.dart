@@ -93,10 +93,10 @@ class Importer {
     }
   }
 
-  /// Whether the file row was edited strictly after the device row, at
-  /// millisecond precision (what the export writes). The database may hold
-  /// more digits; they are floored, so a tie keeps the device and merging
-  /// the same file twice is a no-op.
+  /// Whether the file row was edited strictly after the device row. Both
+  /// sides are floored and compared at millisecond precision; sub-millisecond
+  /// differences (the export may write microseconds) are ties. A tie keeps
+  /// the device, so merging the same file twice is a no-op.
   bool _isNewer(ExportTable table, DataClass row, DateTime onDevice) {
     final updated = DateTime.parse('${table.rowJson(row)['updatedAt']}');
     return updated.millisecondsSinceEpoch > onDevice.millisecondsSinceEpoch;

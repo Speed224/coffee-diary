@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../brew/brew_rules.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_rules.dart';
 import '../db/app_database.dart';
@@ -38,6 +39,32 @@ void checkPlanRows(AppDatabase db, Map<String, List<DataClass>> rows) {
   }
   _checkReferences(db, rows, keys);
   _checkLinks(db, rows);
+  _checkRecipeMethods(db, rows);
+}
+
+/// A brew that names a recipe uses the recipe's own method.
+void _checkRecipeMethods(AppDatabase db, Map<String, List<DataClass>> rows) {
+  final methodOf = {
+    for (final r in (rows['recipes'] ?? const <DataClass>[]).cast<Recipe>())
+      r.id: r.methodId,
+  };
+  for (final brew in (rows['brews'] ?? const <DataClass>[]).cast<Brew>()) {
+    final recipeId = brew.recipeId;
+    if (recipeId == null) continue;
+    try {
+      checkRecipeMethod(
+        recipeId: recipeId,
+        recipeMethodId: methodOf[recipeId]!,
+        brewMethodId: brew.methodId,
+      );
+    } on ArgumentError {
+      throw ImportException(
+        ImportProblem.invalidData,
+        table: 'brews',
+        row: brew.id,
+      );
+    }
+  }
 }
 
 /// Every non-null foreign key resolves to a row in the file.

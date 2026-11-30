@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../platform/file_transfer.dart';
 import 'backup_state.dart';
 
@@ -167,7 +169,7 @@ class BackupService {
     int? task;
     try {
       task = await _files.beginBackgroundWork();
-    } on Object {
+    } on Exception {
       // Best effort: run anyway.
     }
     try {
@@ -189,16 +191,18 @@ class BackupService {
   }
 
   Future<void> _loop() async {
+    int generation;
     do {
       _runAgain = false;
-      await _runOnce();
-    } while (_runAgain && !_disposed);
+      generation = _generation;
+      await _runOnce(generation);
+      // Again only when data changed since this run started.
+    } while (_runAgain && _generation != generation && !_disposed);
   }
 
-  Future<void> _runOnce() async {
+  Future<void> _runOnce(int generation) async {
     final location = _state.location;
     if (location == null || _disposed) return;
-    final generation = _generation;
     await _commit(_state.copyWith(running: true));
     var error = BackupError.failed;
     var ok = false;
@@ -215,32 +219,43 @@ class BackupService {
         case BackupWriteStatus.failed:
           error = BackupError.failed;
       }
-    } on Object {
+    } on Exception {
       error = BackupError.failed;
+    } finally {
+      // Also when an Error propagates: never leave `running` set.
+      final now = _now();
+      final base = _state.copyWith(running: false, lastAttemptAt: now);
+      // The user may have changed the location while writing: keep their
+      // choice.
+      if (_state.location?.ref != location.ref) {
+        await _commit(base);
+      } else {
+        await _commit(
+          ok
+              ? base.copyWith(
+                  lastSuccessAt: now,
+                  lastError: null,
+                  location: refreshed ?? location,
+                  pending: _generation == generation ? false : base.pending,
+                )
+              : base.copyWith(lastError: error),
+        );
+      }
     }
-    final now = _now();
-    final base = _state.copyWith(running: false, lastAttemptAt: now);
-    // The user may have changed the location while writing: keep their choice.
-    if (_state.location?.ref != location.ref) {
-      await _commit(base);
-      return;
-    }
-    await _commit(
-      ok
-          ? base.copyWith(
-              lastSuccessAt: now,
-              lastError: null,
-              location: refreshed ?? location,
-              pending: _generation == generation ? false : base.pending,
-            )
-          : base.copyWith(lastError: error),
-    );
   }
 
   Future<void> _commit(BackupState next) {
     _state = next;
     _emit();
-    return _saves = _saves.then((_) => _store.save(next)).catchError((_) {});
+    return _saves = _saves.then((_) => _persist(next));
+  }
+
+  Future<void> _persist(BackupState state) async {
+    try {
+      await _store.save(state);
+    } on Exception catch (e) {
+      debugPrint('Backup state not saved: $e');
+    }
   }
 
   void _emit() {
@@ -250,7 +265,7 @@ class BackupService {
   Future<void> _safe(Future<void> action) async {
     try {
       await action;
-    } on Object {
+    } on Exception {
       // Best effort.
     }
   }

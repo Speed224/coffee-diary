@@ -142,7 +142,9 @@ class FileBackupStateStore implements BackupStateStore {
       final json = jsonDecode(await file.readAsString());
       if (json is! Map) return const BackupState();
       return BackupState.fromJson(json.cast<String, Object?>());
-    } on Object {
+    } on FormatException {
+      return const BackupState();
+    } on FileSystemException {
       return const BackupState();
     }
   }

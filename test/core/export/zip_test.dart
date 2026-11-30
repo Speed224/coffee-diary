@@ -130,6 +130,35 @@ void main() {
     expect(result.stdout, contains('No errors detected'));
   });
 
+  test('a non-ASCII name without the UTF-8 flag keeps its raw length', () async {
+    final file = await build({'caffè.txt': text});
+    final bytes = file.readAsBytesSync();
+    final data = ByteData.sublistView(bytes);
+    // Clear bit 11 in the local (0x04034b50) and central (0x02014b50) headers.
+    for (var i = 0; i + 4 <= bytes.length; i++) {
+      final sig = data.getUint32(i, Endian.little);
+      if (sig == 0x04034b50) {
+        data.setUint16(
+          i + 6,
+          data.getUint16(i + 6, Endian.little) & ~0x800,
+          Endian.little,
+        );
+      } else if (sig == 0x02014b50) {
+        data.setUint16(
+          i + 8,
+          data.getUint16(i + 8, Endian.little) & ~0x800,
+          Endian.little,
+        );
+      }
+    }
+    file.writeAsBytesSync(bytes);
+    final zip = await ZipReader.open(file);
+    expect(zip.entries.single.name, 'caff\u00c3\u00a8.txt');
+    final content = await zip.read(zip.entries.single, maxBytes: 1 << 20);
+    expect(content, text);
+    await zip.close();
+  });
+
   group('refuses', () {
     test('a truncated file', () async {
       final file = await build({'a.txt': text});

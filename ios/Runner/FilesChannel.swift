@@ -135,6 +135,7 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: url, to: staged)
         source = staged
+        stagedDirectory = dir
       } catch {
         return result(FlutterError(code: "io", message: error.localizedDescription, details: nil))
       }
@@ -142,7 +143,14 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     present(UIDocumentPickerViewController(forExporting: [source], asCopy: true), kind: .save, result)
   }
 
+  /// The "save as" staging copy, removed when the picker closes.
+  private var stagedDirectory: URL?
+
   private func finish(_ value: Any?) {
+    if let staged = stagedDirectory {
+      try? FileManager.default.removeItem(at: staged)
+      stagedDirectory = nil
+    }
     let result = pendingResult
     pendingResult = nil
     pendingKind = nil
@@ -157,6 +165,8 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     case .save:
       finish(true)
     case .open:
+      // The picker's own copy (tmp/…-Inbox) is not needed once ours is made.
+      defer { try? FileManager.default.removeItem(at: url) }
       do {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("imports")
         let target = dir.appendingPathComponent("import.bin")

@@ -20,6 +20,7 @@ void main() {
   late BackupService service;
   late int builds;
   Future<void>? buildGate;
+  Object? buildThrows;
   late Directory dir;
   var clock = DateTime.utc(2026, 3, 1, 12);
 
@@ -29,6 +30,7 @@ void main() {
     buildBackup: () async {
       builds++;
       await buildGate;
+      if (buildThrows case final error?) throw error;
       return File('${dir.path}/coffee-diary-backup.zip')
         ..writeAsStringSync('zip$builds');
     },
@@ -46,6 +48,7 @@ void main() {
     changes = StreamController<void>.broadcast(sync: true);
     builds = 0;
     buildGate = null;
+    buildThrows = null;
     dir = createTestDir();
     clock = DateTime.utc(2026, 3, 1, 12);
     service = make();
@@ -100,6 +103,42 @@ void main() {
     await settle();
     expect(service.state.running, isFalse);
     expect(service.state.pending, isTrue);
+  });
+
+  test(
+    'a second trigger during a run does not re-run without a change',
+    () async {
+      await setUpAuto();
+      final gate = Completer<void>();
+      buildGate = gate.future;
+      final first = service.backUpNow();
+      await settle();
+      final second = service.backUpNow();
+      gate.complete();
+      await Future.wait([first, second]);
+      expect(builds, 1);
+    },
+  );
+
+  test('a programming Error propagates but never leaves running set', () async {
+    await setUpAuto();
+    buildThrows = StateError('bug');
+    await expectLater(service.backUpNow(), throwsStateError);
+    expect(service.state.running, isFalse);
+    expect(store.state.running, isFalse);
+    expect(service.state.lastAttemptAt, clock);
+    // The service still works afterwards.
+    buildThrows = null;
+    await service.backUpNow();
+    expect(service.state.lastError, isNull);
+  });
+
+  test('an Exception while building is a retried failure', () async {
+    await setUpAuto();
+    buildThrows = const FileSystemException('disk');
+    await service.backUpNow();
+    expect(service.state.lastError, BackupError.failed);
+    expect(service.state.running, isFalse);
   });
 
   test('hiding the app writes now inside background work', () async {
@@ -172,7 +211,7 @@ void main() {
     await settle();
     expect(service.state.lastError, BackupError.failed);
     expect(service.state.pending, isTrue);
-    fake().writeError = StateError('boom');
+    fake().writeError = Exception('boom');
     changes.add(null);
     timers.advance(BackupService.debounce);
     await settle();

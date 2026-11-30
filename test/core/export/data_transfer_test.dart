@@ -163,7 +163,16 @@ void main() {
 
     test('nothing to undo at first', () async {
       expect(await t.transfer.snapshotDate(), isNull);
-      await expectLater(t.transfer.undoLastImport(), throwsStateError);
+      await expectLater(
+        t.transfer.undoLastImport(),
+        throwsA(
+          isA<ImportException>().having(
+            (e) => e.problem,
+            'problem',
+            ImportProblem.failed,
+          ),
+        ),
+      );
     });
 
     test(
@@ -194,13 +203,36 @@ void main() {
         expect(await exportText(db, settings: nonDefaultSettings), before);
         expect(t.settings, nonDefaultSettings);
         expect(await t.stored(), nonDefaultSettings);
-        expect(await t.transfer.snapshotDate(), isNull);
-        expect(
-          File('${t.support.path}/safety/before-import.zip').existsSync(),
-          isFalse,
-        );
+        // The undo swapped: the imported data is the new safety copy.
+        expect(await t.transfer.snapshotDate(), isNotNull);
+        expect(Directory('${t.support.path}/safety').listSync(), hasLength(1));
+        await t.transfer.undoLastImport();
+        expect((await db.select(db.coffees).get()).map((c) => c.name), [
+          'Imported',
+        ]);
+        expect(t.settings.handedness, Handedness.center);
       },
     );
+
+    test('a failed undo keeps the safety copy', () async {
+      await Fixtures(db).coffee(name: 'Mine');
+      final other = createTestDb();
+      await Fixtures(other).coffee(name: 'Theirs');
+      final plan = await t.transfer.readImport(
+        await incoming(null, await exportText(other)),
+      );
+      await t.transfer.applyImport(plan, ImportMode.merge);
+      final snapshot = File('${t.support.path}/safety/before-import.zip');
+      final bytes = snapshot.readAsBytesSync();
+      snapshot.writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
+      await expectLater(
+        t.transfer.undoLastImport(),
+        throwsA(isA<ImportException>()),
+      );
+      expect(snapshot.existsSync(), isTrue);
+      expect(Directory('${t.support.path}/safety').listSync(), hasLength(1));
+      expect((await db.select(db.coffees).get()), hasLength(2));
+    });
 
     test('a merge snapshots too and does not publish settings', () async {
       await Fixtures(db).coffee(name: 'Mine');

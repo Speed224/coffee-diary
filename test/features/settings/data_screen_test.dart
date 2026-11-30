@@ -157,7 +157,8 @@ void main() {
     await t.tap(find.text('Undo'));
     await untilIdle(t);
     expect(find.text('Import undone'), findsOneWidget);
-    expect(container.read(importSnapshotDateProvider).value, isNull);
+    // The undo swapped: the merged data is the new safety copy.
+    expect(container.read(importSnapshotDateProvider).value, isNotNull);
     // Let the SnackBar leave before the page is torn down.
     await t.pump(const Duration(seconds: 6));
     await t.pumpAndSettle();

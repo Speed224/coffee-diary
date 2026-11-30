@@ -327,6 +327,45 @@ void main() {
       );
     });
 
+    test('a brew whose recipe belongs to another method', () async {
+      Json recipe(String method) => {
+        'id': 'recipe-1',
+        'methodId': method,
+        'name': 'Basic',
+        'doseGrams': 15.0,
+        'waterGrams': null,
+        'beverageGrams': null,
+        'waterTempC': null,
+        'grinderId': null,
+        'grindSetting': null,
+        'notes': null,
+        'createdAt': '2026-03-01T08:30:00.000Z',
+        'updatedAt': '2026-03-01T08:30:00.000Z',
+      };
+      void twoMethods(Json j) {
+        final other = Json.of(rowsOf(j, 'brewMethods').first)
+          ..['id'] = 'method:other'
+          ..['builtInKey'] = null
+          ..['name'] = 'Other';
+        j['brewMethods'] = [...rowsOf(j, 'brewMethods'), other];
+      }
+
+      final ok = base();
+      twoMethods(ok);
+      ok['recipes'] = [recipe('method:v60')];
+      rowsOf(ok, 'brews').first['recipeId'] = 'recipe-1';
+      expect((await read(ok)).count('brews'), 1);
+      await expectInvalid(
+        (j) {
+          twoMethods(j);
+          j['recipes'] = [recipe('method:other')];
+          rowsOf(j, 'brews').first['recipeId'] = 'recipe-1';
+        },
+        table: 'brews',
+        row: 'brew-1',
+      );
+    });
+
     test('an unknown strict enum value', () async {
       await expectInvalid(
         (j) => rowsOf(j, 'brewMethods').first['ratioBasis'] = 'volume',

@@ -20,6 +20,9 @@ private const val REQUEST_SAVE = 4721
 private const val REQUEST_OPEN = 4722
 private const val REQUEST_CHOOSE = 4723
 
+/** Mirrors `maxDataJsonBytes` (32 MiB) of the Dart import reader, plus room for photos. */
+private const val MAX_OPEN_BYTES = (32L + 512L) shl 20
+
 /** Platform side of `coffee_diary/files` (ADR-0019): share, save, open and backup location. */
 class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "coffee_diary/files")
@@ -141,15 +144,20 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
         }
         when (request.code) {
             REQUEST_SAVE -> background(request.result) {
-                copyTo(request.file!!, uri, "wt")
+                writeTo(request.file!!, uri)
                 true
             }
             REQUEST_OPEN -> background(request.result) {
                 val dir = File(activity.cacheDir, "imports").apply { mkdirs() }
                 val target = File(dir, "import.bin")
                 target.delete()
-                activity.contentResolver.openInputStream(uri)!!.use { input ->
-                    target.outputStream().use { input.copyTo(it) }
+                try {
+                    activity.contentResolver.openInputStream(uri)!!.use { input ->
+                        target.outputStream().use { copyLimited(input, it) }
+                    }
+                } catch (e: IOException) {
+                    target.delete()
+                    throw e
                 }
                 target.path
             }
@@ -160,9 +168,10 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
 
     private fun chosen(uri: Uri, data: Intent, result: MethodChannel.Result) {
         try {
-            val flags = data.flags and
-                (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            activity.contentResolver.takePersistableUriPermission(uri, flags)
+            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            // Backups need to read the file's presence and write it: both grants or none.
+            if (data.flags and both != both) throw SecurityException("read and write access are required")
+            activity.contentResolver.takePersistableUriPermission(uri, both)
         } catch (e: SecurityException) {
             return result.error("notPersistable", e.message, null)
         }
@@ -186,13 +195,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 .any { it.uri == uri && it.isReadPermission && it.isWritePermission }
             if (!granted || !exists(uri)) return@background status("unavailable")
             try {
-                try {
-                    copyTo(file, uri, "wt")
-                } catch (e: IllegalArgumentException) {
-                    copyTo(file, uri, "rwt")
-                } catch (e: UnsupportedOperationException) {
-                    copyTo(file, uri, "rwt")
-                }
+                writeTo(file, uri)
                 status("ok")
             } catch (e: FileNotFoundException) {
                 status("unavailable")
@@ -233,6 +236,30 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             )
         } catch (e: Exception) {
             // Already gone: nothing to release.
+        }
+    }
+
+    /** Replaces the document with [file]; some providers refuse mode "wt", so retry with "rwt". */
+    private fun writeTo(file: File, uri: Uri) {
+        try {
+            copyTo(file, uri, "wt")
+        } catch (e: IllegalArgumentException) {
+            copyTo(file, uri, "rwt")
+        } catch (e: UnsupportedOperationException) {
+            copyTo(file, uri, "rwt")
+        }
+    }
+
+    /** Copies at most [MAX_OPEN_BYTES]; a bigger file is refused (never a backup of ours). */
+    private fun copyLimited(input: java.io.InputStream, output: java.io.OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return
+            total += read
+            if (total > MAX_OPEN_BYTES) throw IOException("file too large")
+            output.write(buffer, 0, read)
         }
     }
 

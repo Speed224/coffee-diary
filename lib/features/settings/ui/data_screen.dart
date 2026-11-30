@@ -69,11 +69,9 @@ class DataScreen extends ConsumerWidget {
                 DateFormat.yMMMd(locale).add_Hm().format(snapshot),
               ),
               onTap: () => unawaited(
-                _undo(
+                _confirmUndo(
                   context,
-                  l10n: l10n,
-                  messenger: ScaffoldMessenger.of(context),
-                  container: ProviderScope.containerOf(context),
+                  date: DateFormat.yMMMd(locale).add_Hm().format(snapshot),
                 ),
               ),
             ),
@@ -258,7 +256,25 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   );
 }
 
-/// Restores the data from before the last import. Everything it needs is
+/// The persistent row replaces all the data with one tap, so it asks first
+/// (the SnackBar Undo right after an import does not).
+Future<void> _confirmUndo(BuildContext context, {required String date}) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context);
+  final ok = await showConfirmDialog(
+    context: context,
+    title: l10n.importUndoConfirmTitle(date),
+    message: l10n.importUndoConfirmMessage,
+    confirmLabel: l10n.commonUndo,
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  await _undo(context, l10n: l10n, messenger: messenger, container: container);
+}
+
+/// Swaps the data with the copy from before the last import (the current data
+/// becomes the new copy, so this can be undone too). Everything it needs is
 /// passed in: [context] is only used (if still mounted) to show progress, so
 /// Undo still works from a SnackBar after leaving the page.
 Future<void> _undo(
@@ -279,7 +295,14 @@ Future<void> _undo(
       await transfer.undoLastImport();
     }
   } on Exception catch (e) {
-    if (context.mounted) await _importProblem(context, e);
+    final problem = e is ImportException
+        ? e
+        : const ImportException(ImportProblem.failed);
+    if (context.mounted) {
+      await showImportError(context, problem);
+    } else {
+      _snackOn(messenger, importErrorMessage(l10n, problem));
+    }
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
@@ -306,7 +329,7 @@ Future<void> _chooseLocation(BuildContext context, WidgetRef ref) async {
   } on BackupLocationRejected {
     if (context.mounted) _snack(context, l10n.backupLocationRejected);
   } on Exception {
-    if (context.mounted) _snack(context, l10n.backupErrorFailed);
+    if (context.mounted) _snack(context, l10n.commonSaveError);
   }
 }
 
@@ -323,7 +346,8 @@ Future<void> _backUpNow(BuildContext context, WidgetRef ref) async {
       _snack(context, l10n.backupDone);
     }
   } on Exception {
-    if (context.mounted) _snack(context, l10n.backupErrorFailed);
+    // The service records its own failures; this is a picker or busy error.
+    if (context.mounted) _snack(context, l10n.commonSaveError);
   }
 }
 
@@ -337,9 +361,5 @@ Future<void> _forget(BuildContext context, WidgetRef ref) async {
     confirmLabel: l10n.backupForget,
   );
   if (!ok || !context.mounted) return;
-  await _guard(
-    context,
-    service.forgetLocation,
-    message: l10n.backupErrorFailed,
-  );
+  await _guard(context, service.forgetLocation, message: l10n.commonSaveError);
 }

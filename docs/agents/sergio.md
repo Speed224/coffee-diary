@@ -77,3 +77,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Merge compares `updatedAt` at millisecond precision (the export's); the DB stores full precision, so floor the device value.
 - After a replace import that changes language, build the SnackBar from `lookupAppLocalizations(newLocale)`.
 - A provider nobody watches keeps a stale `.value` after `invalidate`; tests read `.future`.
+
+## 2026-11-30 (M6 review fixes, Rita)
+- Destructive one-tap rows need a confirm; make "undo" a swap (snapshot current data first) so it can be undone. Undo through a SnackBar with no page has no progress dialog: tests wait on the result message (`untilTrue`), not `untilIdle`.
+- Service code: catch `Exception` only; clear `running` in `finally`; re-run only when the change generation moved. Tests that throw use `Exception`, not `StateError`.
+- ZIP reader: keep raw central-directory name lengths; never re-encode a decoded name.
+- Shared rules (e.g. recipe/method) are pure functions used by both repository and import checks.
+- Native: require both READ+WRITE persistable grants; cap Open copy size; delete temp copies (iOS Inbox, save-as staging).

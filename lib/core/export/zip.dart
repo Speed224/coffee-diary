@@ -370,6 +370,7 @@ class ZipReader {
     await raf.setPosition(cdOffset);
     final directory = ByteData.sublistView(await _readExactly(raf, cdSize));
     final entries = <ZipEntry>[];
+    final nameLengths = <int>[];
     final names = <String>{};
     var pos = 0;
     for (var n = 0; n < count; n++) {
@@ -422,6 +423,7 @@ class ZipReader {
         throw const ZipFormatException('stored entry with different sizes');
       }
       if (!names.add(name)) throw const ZipFormatException('duplicate name');
+      nameLengths.add(nameLength);
       entries.add(
         ZipEntry(
           name: name,
@@ -433,22 +435,28 @@ class ZipReader {
         ),
       );
     }
-    _checkRanges(entries, cdOffset);
+    _checkRanges(entries, nameLengths, cdOffset);
     return ZipReader._(raf, List.unmodifiable(entries), cdOffset);
   }
 
   /// A lower bound of each entry's bytes (header + stored data) must lie
   /// before the central directory and not overlap another entry's.
-  static void _checkRanges(List<ZipEntry> entries, int directoryOffset) {
+  /// [nameLengths] are the raw name lengths from the directory (the decoded
+  /// name may not re-encode to the same bytes).
+  static void _checkRanges(
+    List<ZipEntry> entries,
+    List<int> nameLengths,
+    int directoryOffset,
+  ) {
     final ranges = [
-      for (final e in entries)
+      for (var i = 0; i < entries.length; i++)
         (
-          start: e.localOffset,
+          start: entries[i].localOffset,
           end:
-              e.localOffset +
+              entries[i].localOffset +
               30 +
-              utf8.encode(e.name).length +
-              e.compressedSize,
+              nameLengths[i] +
+              entries[i].compressedSize,
         ),
     ]..sort((a, b) => a.start.compareTo(b.start));
     var previousEnd = 0;
