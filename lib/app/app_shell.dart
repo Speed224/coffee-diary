@@ -20,10 +20,6 @@ class _ShellAction {
   final void Function(BuildContext) onPressed;
 }
 
-void _comingSoon(BuildContext context) =>
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.l10n.commonComingSoon)));
-
 class _Destination {
   const _Destination({
     required this.icon,
@@ -47,7 +43,7 @@ final List<_Destination> _destinations = [
     action: _ShellAction(
       icon: Icons.add,
       label: (l) => l.brewNew,
-      onPressed: _comingSoon,
+      onPressed: (context) => context.push(AppRoutes.brewNew),
     ),
   ),
   _Destination(

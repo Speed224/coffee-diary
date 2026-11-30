@@ -103,11 +103,11 @@ void main() {
       });
     }
 
-    testWidgets('tapping it shows the coming-soon snackbar', (tester) async {
+    testWidgets('tapping it opens the brew form', (tester) async {
       await pumpCoffeeDiary(tester);
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump();
-      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Method'), findsOneWidget);
     });
   });
 

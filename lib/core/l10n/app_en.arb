@@ -24,10 +24,6 @@
   "@brewNew": {
     "description": "Label of the main action that starts a brew."
   },
-  "commonComingSoon": "Coming soon",
-  "@commonComingSoon": {
-    "description": "Message for features not built yet."
-  },
   "diaryEmptyTitle": "No brews yet",
   "@diaryEmptyTitle": {
     "description": "Title of the empty diary."

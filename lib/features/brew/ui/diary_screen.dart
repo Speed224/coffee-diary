@@ -1,22 +1,78 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
+import '../../../core/brew/brew_labels.dart';
+import '../../../core/brew/brew_providers.dart';
+import '../../../core/brew/brews_repository.dart';
+import '../../../core/equipment/brew_method_config.dart';
+import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/entity_list_page.dart';
 
-/// Brew diary tab (empty state until brews exist).
-class DiaryScreen extends StatelessWidget {
+/// Brew diary tab: every brew, newest first, grouped by local day.
+class DiaryScreen extends ConsumerWidget {
   const DiaryScreen({super.key});
 
-  @override
-  Widget build(BuildContext context) {
+  EntityRow _row(BuildContext context, WidgetRef ref, BrewEntry e) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navDiary)),
-      body: EmptyState(
-        icon: Icons.menu_book_outlined,
-        title: l10n.diaryEmptyTitle,
-        message: l10n.diaryEmptyMessage,
-      ),
+    final locale = Localizations.localeOf(context).toString();
+    final id = e.brew.id;
+    return EntityRow(
+      id: id,
+      icon: methodIconData(e.method.methodIcon),
+      title: brewTitle(l10n, e),
+      subtitle: brewSubtitle(l10n, locale, e),
+      onTap: () => context.push(AppRoutes.brew(id)),
+      actions: [
+        EntityAction(
+          label: l10n.commonDelete,
+          confirm: EntityConfirm(
+            title: l10n.brewDeleteTitle,
+            message: l10n.brewDeleteMessage,
+            confirmLabel: l10n.commonDelete,
+            destructive: true,
+          ),
+          onSelected: (_) => ref.read(brewsRepositoryProvider).delete(id),
+        ),
+      ],
+    );
+  }
+
+  /// One section per local day; [entries] arrive newest first.
+  List<EntitySection> _sections(
+    BuildContext context,
+    WidgetRef ref,
+    List<BrewEntry> entries,
+  ) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final days = <DateTime, List<EntityRow>>{};
+    for (final e in entries) {
+      final at = e.brew.brewedAt.toLocal();
+      final day = DateTime(at.year, at.month, at.day);
+      (days[day] ??= []).add(_row(context, ref, e));
+    }
+    return [
+      for (final MapEntry(:key, :value) in days.entries)
+        EntitySection(title: diaryDayLabel(l10n, locale, key), rows: value),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final diary = ref.watch(diaryProvider);
+    return EntityListPage(
+      title: l10n.navDiary,
+      sections: diary.value == null
+          ? null
+          : _sections(context, ref, diary.value!),
+      failed: diary.hasError && !diary.hasValue,
+      emptyIcon: Icons.menu_book_outlined,
+      emptyTitle: l10n.diaryEmptyTitle,
+      emptyMessage: l10n.diaryEmptyMessage,
     );
   }
 }

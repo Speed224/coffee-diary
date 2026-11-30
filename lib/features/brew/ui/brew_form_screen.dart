@@ -1,0 +1,346 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/brew/brew_providers.dart';
+import '../../../core/brew/brew_timing.dart';
+import '../../../core/brew/brews_repository.dart';
+import '../../../core/db/app_database.dart';
+import '../../../core/equipment/brew_values.dart';
+import '../../../core/equipment/brew_values_fields.dart';
+import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/method_field.dart';
+import '../../../core/equipment/method_labels.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/platform/keep_awake.dart';
+import '../../../core/settings/settings_providers.dart';
+import '../../../core/stock/depletion.dart';
+import '../../../core/stock/depletion_prompt.dart';
+import '../../../core/stock/lot_field.dart';
+import '../../../core/stock/stock_math.dart';
+import '../../../core/stock/stock_providers.dart';
+import '../../../core/ui/choice_sheet.dart';
+import '../../../core/ui/form_page.dart';
+import '../../../core/ui/picker_field.dart';
+import 'brew_times_page.dart';
+import 'timer/brew_clock.dart';
+import 'timer/brew_timer.dart';
+import 'timer/timer_feedback.dart';
+import 'widgets/brew_timer_bar.dart';
+
+/// Logs a new brew, or edits brew [brewId] (spec m4 §3.3).
+///
+/// This wrapper waits for everything the form starts from and picks the
+/// defaults (B2); the form itself reads them once.
+class BrewFormScreen extends ConsumerWidget {
+  const BrewFormScreen({this.brewId, super.key});
+
+  final String? brewId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final id = brewId;
+    if (id != null) {
+      ref.listen(brewEntryProvider(id), (_, next) {
+        if (next.hasValue && next.value == null) leaveMissing(context);
+      });
+    }
+    final methods = ref.watch(brewMethodsProvider).value;
+    final lastUsed = ref.watch(methodLastUsedProvider).value;
+    final choices = ref.watch(lotChoicesProvider).value;
+    final entry = id == null ? null : ref.watch(brewEntryProvider(id)).value;
+    final diary = id == null
+        ? ref.watch(diaryProvider).value
+        : const <BrewEntry>[];
+    if (methods == null ||
+        methods.isEmpty ||
+        lastUsed == null ||
+        choices == null ||
+        diary == null ||
+        (id != null && entry == null)) {
+      return Scaffold(appBar: AppBar());
+    }
+    final sorted = sortMethods(methods, l10n, lastUsed: lastUsed);
+    final lastLot = diary.firstOrNull?.brew.lotId;
+    final lotUsable = choices.any(
+      (c) => c.stock.lot.id == lastLot && !c.stock.lot.archived,
+    );
+    return _BrewForm(
+      entry: entry,
+      initialMethodId:
+          entry?.brew.methodId ??
+          (sorted.where((m) => !m.archived).firstOrNull ?? sorted.first).id,
+      initialLotId: entry == null
+          ? (lotUsable ? lastLot : null)
+          : entry.brew.lotId,
+    );
+  }
+}
+
+class _BrewForm extends ConsumerStatefulWidget {
+  const _BrewForm({
+    required this.initialMethodId,
+    required this.initialLotId,
+    this.entry,
+  });
+
+  /// The brew being edited, or null for a new one.
+  final BrewEntry? entry;
+
+  final String initialMethodId;
+  final String? initialLotId;
+
+  @override
+  ConsumerState<_BrewForm> createState() => _BrewFormState();
+}
+
+class _BrewFormState extends ConsumerState<_BrewForm> {
+  final _page = FormPageController();
+  late final _notes = TextEditingController(text: widget.entry?.brew.notes);
+  late final _stored = widget.entry?.brew;
+  late final TimerFeedback _feedback;
+  // Created once in didChangeDependencies, where the locale is available.
+  BrewValuesController? _valuesOrNull;
+  BrewValuesController get _values => _valuesOrNull!;
+  BrewTimer? _timerOrNull;
+  BrewTimer get _timer => _timerOrNull!;
+  late String _methodId = widget.initialMethodId;
+  late String? _lotId = widget.initialLotId;
+  late String? _recipeId = _stored?.recipeId;
+  late String? _grinderId = _stored?.grinderId;
+  DateTime? _startedAt;
+
+  /// Phases the stored brew has marks for (B11); they stay editable.
+  TimerPhases get _storedPhases =>
+      _stored?.timing.present ?? const TimerPhases();
+
+  @override
+  void initState() {
+    super.initState();
+    _feedback = TimerFeedback(
+      () => ref.read(settingsProvider),
+      ref.read(keepAwakeProvider),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_valuesOrNull != null) return;
+    _valuesOrNull = BrewValuesController(
+      locale: Localizations.localeOf(context).toString(),
+      initial: _stored?.values ?? const BrewValues(),
+    )..addListener(_grinderChanged);
+    final method = ref
+        .read(brewMethodsProvider)
+        .requireValue
+        .firstWhere((m) => m.id == _methodId);
+    _timerOrNull = BrewTimer(
+      clock: ref.read(brewClockProvider),
+      phases: TimerPhases.of(method) | _storedPhases,
+      initial: _stored?.timing ?? const BrewTiming(),
+    )..addListener(_timerChanged);
+  }
+
+  @override
+  void dispose() {
+    // Never leave the screen locked awake, whatever the setting says.
+    unawaited(_feedback.release());
+    _notes.dispose();
+    _valuesOrNull?.dispose();
+    _timerOrNull?.dispose();
+    super.dispose();
+  }
+
+  void _timerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The grinder picker is not a form field, so flag its edits here.
+  void _grinderChanged() {
+    if (_values.grinderId == _grinderId) return;
+    _grinderId = _values.grinderId;
+    _page.markDirty();
+  }
+
+  void _setMethod(BrewMethod method) {
+    if (method.id == _methodId) return;
+    setState(() {
+      _methodId = method.id;
+      _recipeId = null;
+    });
+    _timer.phases = TimerPhases.of(method) | _storedPhases;
+    _page.markDirty();
+  }
+
+  Future<void> _pickRecipe(List<Recipe> recipes) async {
+    final picked = await showPickSheet<Recipe>(
+      context: context,
+      title: context.l10n.fieldRecipe,
+      options: recipes,
+      labelOf: (r) => r.name,
+      searchable: true,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _recipeId = picked.value.id);
+    _values.load(picked.value.values);
+    _page.markDirty();
+  }
+
+  void _onEvent(TimerEvent event) {
+    if (event == TimerEvent.started) _startedAt = _timer.startedAt;
+    _page.markDirty();
+    unawaited(_giveFeedback(event));
+  }
+
+  /// Feedback is best effort: a failing haptic must not break the timer.
+  Future<void> _giveFeedback(TimerEvent event) async {
+    try {
+      await _feedback.on(event);
+    } on Exception catch (e) {
+      debugPrint('Timer feedback failed: $e');
+    }
+  }
+
+  Future<void> _editTimes() async {
+    if (_timer.status == TimerStatus.running) return;
+    final result = await Navigator.of(context).push<BrewTiming>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) =>
+            BrewTimesPage(initial: _timer.toTiming(), phases: _timer.phases),
+      ),
+    );
+    if (result == null || !mounted) return;
+    _timer.load(result);
+    if (result.isEmpty) {
+      _startedAt = null;
+      unawaited(_feedback.release());
+    }
+    _page.markDirty();
+  }
+
+  Future<void> _save() async {
+    if (_timer.status == TimerStatus.running) return;
+    final repo = ref.read(brewsRepositoryProvider);
+    final draft = BrewDraft(
+      methodId: _methodId,
+      lotId: _lotId,
+      recipeId: _recipeId,
+      values: _values.toValues(),
+      timing: _timer.toTiming(),
+      notes: _notes.text,
+    );
+    final stored = _stored;
+    final DepletionResult depletion;
+    if (stored == null) {
+      depletion = (await repo.create(
+        draft,
+        brewedAt: _startedAt ?? _timer.startedAt,
+      )).depletion;
+    } else {
+      depletion = await repo.update(stored.id, draft);
+    }
+    if (!mounted) return;
+    await resolveDepletion(context, ref, depletion);
+    if (mounted) context.pop();
+  }
+
+  /// Grams left in the chosen bag after this brew, or a warning (B3).
+  String? _lotHelper(AppLocalizations l10n, List<LotChoice> choices) {
+    final choice = choices.where((c) => c.stock.lot.id == _lotId).firstOrNull;
+    final dose = _values.toValues().doseGrams;
+    if (choice == null || dose == null) return null;
+    final stored = _stored;
+    final left = remainingAfterBrew(
+      choice.stock,
+      dose: dose,
+      counted: stored?.lotId == _lotId ? stored!.doseGrams : 0,
+    );
+    return left < 0
+        ? l10n.brewLotOverdrawn(-left)
+        : l10n.brewLotLeftAfter(left);
+  }
+
+  Widget _recipeField(AppLocalizations l10n, List<Recipe> all) {
+    final recipes = [
+      for (final r in all)
+        if (r.methodId == _methodId) r,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final linked = all.where((r) => r.id == _recipeId).firstOrNull;
+    return PickerField(
+      label: l10n.fieldRecipe,
+      value: linked?.name,
+      onTap: () => _pickRecipe(recipes),
+      onClear: linked == null
+          ? null
+          : () {
+              setState(() => _recipeId = null);
+              _page.markDirty();
+            },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final methods = ref.watch(brewMethodsProvider).value ?? const [];
+    final method = methods.where((m) => m.id == _methodId).firstOrNull;
+    final lastUsed = ref.watch(methodLastUsedProvider).value ?? const {};
+    final choices = ref.watch(lotChoicesProvider).value ?? const [];
+    final recipes = ref.watch(recipesProvider).value ?? const [];
+    final hasRecipes = recipes.any((r) => r.methodId == _methodId);
+    return FormPage(
+      title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
+      guardDiscard: true,
+      controller: _page,
+      onSave: _save,
+      actions: (context, save) => BrewTimerBar(
+        timer: _timer,
+        save: save,
+        onEvent: _onEvent,
+        onEditTimes: _editTimes,
+      ),
+      children: [
+        MethodField(
+          selectedId: _methodId,
+          lastUsed: lastUsed,
+          enabled: _timer.status != TimerStatus.running,
+          onChanged: (id) {
+            final next = methods.where((m) => m.id == id).firstOrNull;
+            if (next != null) _setMethod(next);
+          },
+        ),
+        ListenableBuilder(
+          listenable: _values,
+          builder: (context, _) => LotField(
+            selectedId: _lotId,
+            helperText: _lotHelper(l10n, choices),
+            onChanged: (id) {
+              setState(() => _lotId = id);
+              _page.markDirty();
+            },
+          ),
+        ),
+        if (hasRecipes || _recipeId != null) _recipeField(l10n, recipes),
+        if (method != null)
+          BrewValuesFields(
+            method: method,
+            controller: _values,
+            extraFields: _stored?.values.present ?? const {},
+          ),
+        TextFormField(
+          controller: _notes,
+          textCapitalization: TextCapitalization.sentences,
+          minLines: 1,
+          maxLines: 4,
+          decoration: InputDecoration(labelText: l10n.fieldNotes),
+        ),
+      ],
+    );
+  }
+}

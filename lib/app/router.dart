@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' show BuildContext;
 
 import '../core/catalog/catalog_kind.dart';
+import '../features/brew/ui/brew_detail_screen.dart';
+import '../features/brew/ui/brew_form_screen.dart';
 import '../features/brew/ui/diary_screen.dart';
 import '../features/equipment/ui/grinder_form_screen.dart';
 import '../features/equipment/ui/grinders_screen.dart';
@@ -25,6 +27,15 @@ abstract final class AppRoutes {
   static const String stock = '/stock';
   static const String settings = '/settings';
   static const String coffeeNew = '/coffees/new';
+
+  /// New brew form.
+  static const String brewNew = '/brews/new';
+
+  /// Detail of brew [id].
+  static String brew(String id) => '/brews/$id';
+
+  /// Edit form of brew [id].
+  static String brewEdit(String id) => '/brews/$id/edit';
 
   /// Detail of coffee [id].
   static String coffee(String id) => '/coffees/$id';
@@ -78,6 +89,10 @@ abstract final class AppRoutes {
   static String catalogValueEdit(CatalogKind kind, String id) =>
       '/catalog/${kind.name}/$id/edit';
 }
+
+/// Leaves a screen whose row is gone: back when possible, else the diary.
+void leaveMissing(BuildContext context) =>
+    context.canPop() ? context.pop() : context.go(AppRoutes.diary);
 
 CatalogKind? _kindOf(GoRouterState state) =>
     CatalogKind.values.asNameMap()[state.pathParameters['kind']];
@@ -145,6 +160,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/lots/:lotId/edit',
         builder: (context, state) =>
             LotFormScreen(lotId: state.pathParameters['lotId']),
+      ),
+      // Brew screens. `new` stays before `:brewId`.
+      GoRoute(
+        path: AppRoutes.brewNew,
+        builder: (context, state) => const BrewFormScreen(),
+      ),
+      GoRoute(
+        path: '/brews/:brewId',
+        builder: (context, state) =>
+            BrewDetailScreen(brewId: state.pathParameters['brewId']!),
+      ),
+      GoRoute(
+        path: '/brews/:brewId/edit',
+        builder: (context, state) =>
+            BrewFormScreen(brewId: state.pathParameters['brewId']),
       ),
       // Equipment and catalog screens. `new` stays before the `:id` routes.
       GoRoute(
