@@ -42,3 +42,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M5): A kit `Column` that mixes full-width tiles with intrinsic-width widgets (`SectionHeader`) centers the latter by default. Ask for `crossAxisAlignment` in the kit plus a test on the header's left edge, not only `find.byType`.
 - 2026-11-30 (M5): Docs rules like "only X writes table T" go stale when another repository (catalog replace) also touches T. Check every "only" rule against the writers in the diff.
 - 2026-11-30 (M5): `Future.catchError((Object _) {})` is an `on Object` in disguise; grep for `catchError` along with `on Object`.
+- 2026-11-30 (M5 re-review): When a "memory-only" limit is offered as a known limit, check if a cheaper rule removes it (e.g. settle every item whose due already passed on the current sync, not only the ones scheduled in this process). Also check new `core/` tokens for a doc comment; the analyzer does not enforce it.

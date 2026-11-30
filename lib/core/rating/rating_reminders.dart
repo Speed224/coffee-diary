@@ -145,11 +145,13 @@ class RatingReminders {
       present.add(id);
       final due = e.brew.createdAt.add(delay);
       if (!due.isAfter(now)) {
-        // The delay changed and the new time has passed: drop the old one.
-        // An unchanged time that came due is settled below.
+        // Due under the current delay: settled, so raising the delay later
+        // never re-sends it (also after a restart). If the delay changed and
+        // the new time has passed, drop the old one; an unchanged time that
+        // came due is handled below.
+        _settled.add(id);
         if (_scheduled[id] case final old? when old.due != due) {
           _scheduled.remove(id);
-          _settled.add(id);
           _cancel(id);
         }
         continue;

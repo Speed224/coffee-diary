@@ -296,8 +296,10 @@ State: `_scheduled: Map<String, ({DateTime due, String title, String body})>` an
   within a session; after a restart the only guard is time (step 2 never schedules `due ≤ now`), so a
   brew whose rating screen was opened but left unrated is rescheduled if its `dueAt` is still ahead.
   Persisting reminder state is out of scope (ADR-0017: derived, never stored).
-- **Delivered reminders are remembered in memory only** (`_settled`): within a session raising the
-  delay never re-sends a delivered reminder; after an app restart the delivery state is unknown.
+- **Delivered reminders are remembered in memory only** (`_settled`): a brew that is due under the
+  current delay is settled at once (also on the first sync after a restart), so raising the delay never
+  re-sends it. Only a brew that was not yet due at restart and was delivered by the OS while the app was
+  dead could be re-sent if the delay is raised later.
 - **In-app prompt and modals.** The host sits above the Navigator, so the in-app SnackBar (10 s) can
   appear behind an open modal sheet's barrier until the sheet closes. Accepted for M5 (coordinator
   decision); a navigator-observer deferral is a possible later improvement.

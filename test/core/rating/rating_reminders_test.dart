@@ -459,6 +459,20 @@ void main() {
       expect(prompts, isEmpty);
     });
 
+    test('a brew already due at restart is settled: a longer delay sends '
+        'nothing', () async {
+      final coffee = await fx.coffee(name: 'Guji');
+      final lot = await fx.lot(coffee);
+      now = created.add(const Duration(minutes: 20));
+      await fx.brew(lot, 15, createdAt: created);
+      await startWith();
+      expect(scheduler.scheduled, isEmpty);
+      reminders.setMinutes(30);
+      await settle();
+      expect(scheduler.scheduled, isEmpty);
+      expect(timers.pending, isEmpty);
+    });
+
     test('brews older than the maximum delay are not even watched', () async {
       await newBrew();
       now = created.add(const Duration(days: 2));

@@ -48,10 +48,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Brew detail screen with edit (stored values are never dropped) and delete; deleting returns the grams to the bag.
 - When a bag runs out, one message appears with an Undo action.
 - Compact timer bar when the keyboard is open.
+- Rate each brew from 1 to 10 with a one-hand bar: tap or slide, with light vibration.
+- Optional taste details: aroma, acidity, body, sweetness and aftertaste.
+- Flavor notes from the SCA coffee flavor wheel, grouped by category (111 notes), plus your own.
+- Notes on each rating.
+- Diary shows the score (for example 8/10), or a star to rate the brew.
+- Brew detail shows the rating, with edit and remove.
+- "How was the coffee?" reminder after the number of minutes set in Settings: a notification if the app is in the background, a message with a "Rate" button if it is open.
+- Tapping the reminder notification opens the rating.
+- Notification permission is requested after your first brew.
+- Settings shows "Notifications are off" with a shortcut to fix it.
 
 ### Changed
-- Local database upgraded to version 4 with a tested migration; existing data is migrated automatically.
+- Local database upgraded to version 5 with a tested migration; existing data is migrated automatically.
 
 ### Fixed
 - Forms keep Save above the keyboard.
 - The keyboard can be dismissed by tapping outside a field or by scrolling, in all forms.
+- Section headers are aligned consistently across all screens.

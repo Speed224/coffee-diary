@@ -41,6 +41,8 @@ abstract final class Sizes {
 
   /// Height of the large score bar (overall rating).
   static const double scoreBarLarge = 56;
+
+  /// Height of the compact score bar (diary rows and chips).
   static const double scoreBarCompact = 24;
 
   /// Bottom list padding so the FAB never covers the last row (56 + 16 + 16).
