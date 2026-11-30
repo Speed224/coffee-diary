@@ -40,7 +40,7 @@ final class ReminderNotifications: NSObject, UNUserNotificationCenterDelegate {
       let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
       // Same identifier replaces the pending request.
       center.add(UNNotificationRequest(identifier: identifier(id), content: content, trigger: trigger)) {
-        _ in result(nil)
+        _ in DispatchQueue.main.async { result(nil) }
       }
     case "cancel":
       if let id = args?["id"] as? String {

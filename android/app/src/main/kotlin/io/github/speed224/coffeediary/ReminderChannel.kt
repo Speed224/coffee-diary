@@ -16,9 +16,9 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-private const val CHANNEL_ID = "rating_reminders"
-private const val NOTIFICATION_ID = 1
-private const val EXTRA_BREW_ID = "coffee_diary.reminderBrewId"
+internal const val CHANNEL_ID = "rating_reminders"
+internal const val NOTIFICATION_ID = 1
+internal const val EXTRA_BREW_ID = "coffee_diary.reminderBrewId"
 private const val PERMISSION_REQUEST = 4711
 
 /** Creates the notification channel (idempotent; updates its name). */

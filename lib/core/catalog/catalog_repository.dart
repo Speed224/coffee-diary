@@ -143,8 +143,9 @@ class CatalogRepository {
     ].join(' UNION ALL ');
     final query = _db.customSelect(
       'SELECT l.item_id AS item_id, COUNT(*) AS uses FROM ($links) AS l '
-      'JOIN catalog_items AS c ON c.id = l.item_id '
-      'WHERE c.kind = ? GROUP BY l.item_id',
+      // The kind column is a textEnum: it stores `CatalogKind.name`.
+      'JOIN ${_db.catalogItems.actualTableName} AS c ON c.id = l.item_id '
+      'WHERE c.${_db.catalogItems.kind.name} = ? GROUP BY l.item_id',
       variables: [Variable<String>(kind.name)],
       readsFrom: {_db.catalogItems, for (final l in _links) l.table},
     );

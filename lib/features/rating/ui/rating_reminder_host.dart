@@ -75,6 +75,9 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
     unawaited(ref.read(routerProvider).push(AppRoutes.brewRate(id)));
   }
 
+  /// Known limit: the snack bar shows even while a modal sheet or dialog is
+  /// open, so it sits behind the barrier until that closes (it lasts
+  /// [_promptDuration]; the system notification is not affected).
   void _showPrompt(BrewEntry entry) {
     if (!mounted) return;
     final l10n = context.l10n;

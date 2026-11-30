@@ -290,6 +290,18 @@ State: `_scheduled: Map<String, ({DateTime due, String title, String body})>` an
   form schedules nothing: the reactive service does (M4 §9).
   Settings: changing the delay from 0 to > 0 also calls `request()`.
 
+### 3.5 Known limits
+- **Reminder state is memory-only.** `_scheduled` and `_handled` are lost on an app restart, so the
+  service cannot know a reminder was already delivered or that the rating screen was opened. R14 holds
+  within a session; after a restart the only guard is time (step 2 never schedules `due ≤ now`), so a
+  brew whose rating screen was opened but left unrated is rescheduled if its `dueAt` is still ahead.
+  Persisting reminder state is out of scope (ADR-0017: derived, never stored).
+- **Delivered reminders are remembered in memory only** (`_settled`): within a session raising the
+  delay never re-sends a delivered reminder; after an app restart the delivery state is unknown.
+- **In-app prompt and modals.** The host sits above the Navigator, so the in-app SnackBar (10 s) can
+  appear behind an open modal sheet's barrier until the sheet closes. Accepted for M5 (coordinator
+  decision); a navigator-observer deferral is a possible later improvement.
+
 ## 4. UI
 
 ### 4.1 Kit — `lib/core/ui/` (Dario)

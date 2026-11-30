@@ -29,21 +29,27 @@ class BrewDetailScreen extends ConsumerWidget {
 
   final String brewId;
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  /// Asks for confirmation, then runs [action]; a failure shows the save
+  /// error.
+  Future<void> _confirmAndRun(
+    BuildContext context, {
+    required String title,
+    String? message,
+    required String confirmLabel,
+    required Future<void> Function() action,
+  }) async {
     final l10n = context.l10n;
-    final repo = ref.read(brewsRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showConfirmDialog(
       context: context,
-      title: l10n.brewDeleteTitle,
-      message: l10n.brewDeleteMessage,
-      confirmLabel: l10n.commonDelete,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
       destructive: true,
     );
     if (!confirmed) return;
     try {
-      // The screen leaves when the row disappears (see build).
-      await repo.delete(brewId);
+      await action();
     } on Exception {
       messenger
         ..hideCurrentSnackBar()
@@ -51,24 +57,28 @@ class BrewDetailScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _removeRating(BuildContext context, WidgetRef ref) async {
+  Future<void> _delete(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final repo = ref.read(brewsRepositoryProvider);
+    // The screen leaves when the row disappears (see build).
+    return _confirmAndRun(
+      context,
+      title: l10n.brewDeleteTitle,
+      message: l10n.brewDeleteMessage,
+      confirmLabel: l10n.commonDelete,
+      action: () => repo.delete(brewId),
+    );
+  }
+
+  Future<void> _removeRating(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final repo = ref.read(ratingsRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
+    return _confirmAndRun(
+      context,
       title: l10n.ratingRemoveTitle,
       confirmLabel: l10n.ratingRemove,
-      destructive: true,
+      action: () => repo.delete(brewId),
     );
-    if (!confirmed) return;
-    try {
-      await repo.delete(brewId);
-    } on Exception {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.commonSaveError)));
-    }
   }
 
   void _onAction(BuildContext context, WidgetRef ref, _BrewAction action) {

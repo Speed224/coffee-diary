@@ -7,10 +7,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-private const val CHANNEL_ID = "rating_reminders"
-private const val NOTIFICATION_ID = 1
-private const val EXTRA_BREW_ID = "coffee_diary.reminderBrewId"
-
 /** Posts the "How was the coffee?" notification when the alarm fires (ADR-0017). */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

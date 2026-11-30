@@ -44,6 +44,12 @@ class RatingReminders {
 
   final Map<String, _Scheduled> _scheduled = {};
   final Set<String> _handled = {};
+
+  /// Brews whose reminder came due (delivered or shown in-app) in this
+  /// process: never scheduled again, e.g. when the delay is raised later.
+  /// Memory-only: after a restart the delivery state is unknown, so a raised
+  /// delay may re-send a reminder that was already delivered.
+  final Set<String> _settled = {};
   final StreamController<BrewEntry> _prompts =
       StreamController<BrewEntry>.broadcast();
 
@@ -135,7 +141,7 @@ class RatingReminders {
     final present = <String>{};
     for (final e in _entries) {
       final id = e.brew.id;
-      if (_handled.contains(id)) continue;
+      if (_handled.contains(id) || _settled.contains(id)) continue;
       present.add(id);
       final due = e.brew.createdAt.add(delay);
       if (!due.isAfter(now)) {
@@ -143,6 +149,7 @@ class RatingReminders {
         // An unchanged time that came due is settled below.
         if (_scheduled[id] case final old? when old.due != due) {
           _scheduled.remove(id);
+          _settled.add(id);
           _cancel(id);
         }
         continue;
@@ -187,6 +194,7 @@ class RatingReminders {
       final item = _scheduled[id]!;
       if (item.due.isAfter(now)) continue;
       _scheduled.remove(id);
+      _settled.add(id);
       if (_isForeground() && now.difference(item.due) <= promptGrace) {
         _cancel(id);
         _prompts.add(item.entry);
@@ -208,7 +216,8 @@ class RatingReminders {
 
   void _cancel(String id) => _safe(_scheduler.cancel(id));
 
-  Future<void> _safe(Future<void> call) => call.catchError((Object _) {});
+  Future<void> _safe(Future<void> call) =>
+      call.catchError((Object _) {}, test: (e) => e is Exception);
 }
 
 class _Scheduled {
