@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
+import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
 import '../charts/bar_chart.dart';
+import '../keep_last.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
 import 'stats_card.dart';
@@ -25,6 +27,7 @@ class ConsumptionCard extends ConsumerStatefulWidget {
 class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
   StatsMetric _metric = StatsMetric.grams;
   int? _selected;
+  final _buckets = KeepLast<List<BucketStat>>();
 
   @override
   void didUpdateWidget(ConsumptionCard old) {
@@ -37,7 +40,7 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final range = widget.range;
-    final buckets = ref.watch(consumptionProvider(range)).value;
+    final buckets = _buckets(ref.watch(consumptionProvider(range)));
     final title = l10n.statsConsumption;
     final switcher = ChipsField<StatsMetric>(
       label: l10n.statsShow,

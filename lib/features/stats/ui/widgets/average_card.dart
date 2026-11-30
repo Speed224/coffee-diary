@@ -11,6 +11,7 @@ import '../../../../core/ui/chips_field.dart';
 import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
 import '../../data/stats_repository.dart';
+import '../keep_last.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
 import 'ranking_row.dart';
@@ -34,6 +35,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
 
   StatsGroup _group = StatsGroup.coffee;
   bool _expanded = false;
+  final _rows = KeepLast<List<GroupStat>>();
 
   @override
   Widget build(BuildContext context) {
@@ -42,15 +44,15 @@ class _AverageCardState extends ConsumerState<AverageCard> {
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final origins =
         ref.watch(catalogItemsProvider(CatalogKind.origin)).value ?? const [];
-    final rows = ref
-        .watch(
-          groupStatsProvider((
-            group: _group,
-            range: widget.range,
-            originId: null,
-          )),
-        )
-        .value;
+    final rows = _rows(
+      ref.watch(
+        groupStatsProvider((
+          group: _group,
+          range: widget.range,
+          originId: null,
+        )),
+      ),
+    );
     String nameOf(GroupStat s) =>
         groupLabel(l10n, _group, s, methods: methods, origins: origins);
     final ranked = rankByAverage(rows ?? const [], nameOf);

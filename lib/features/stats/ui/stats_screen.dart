@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/stats_models.dart';
+import 'keep_last.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
 import 'widgets/average_card.dart';
@@ -78,7 +79,7 @@ class _StatsBody extends ConsumerStatefulWidget {
 class _StatsBodyState extends ConsumerState<_StatsBody> {
   // Totals of the previous period, shown while the new one loads so the list
   // (scroll, chips, "Show all") is not remounted.
-  GroupStat? _last;
+  final _last = KeepLast<GroupStat>();
 
   @override
   Widget build(BuildContext context) {
@@ -93,9 +94,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     if (async.hasError) {
       return Center(child: Text(context.l10n.commonLoadError));
     }
-    final totals = async.value ?? _last;
+    final totals = _last(async);
     if (totals == null) return const Center(child: CircularProgressIndicator());
-    _last = totals;
     if (totals.brews == 0) {
       return Center(
         child: Padding(

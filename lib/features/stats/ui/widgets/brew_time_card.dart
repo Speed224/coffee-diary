@@ -12,6 +12,7 @@ import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
 import '../charts/chart_style.dart';
 import '../charts/range_bar.dart';
+import '../keep_last.dart';
 import '../stats_providers.dart';
 import 'stats_card.dart';
 
@@ -19,7 +20,7 @@ String _time(int ms) => formatBrewDuration(Duration(milliseconds: ms));
 
 /// Brew time per method: median, middle half and a min-max range bar, most
 /// timed brews first (ST7). Each row has its own scale.
-class BrewTimeCard extends ConsumerWidget {
+class BrewTimeCard extends ConsumerStatefulWidget {
   /// Creates the card for [range].
   const BrewTimeCard({required this.range, super.key});
 
@@ -27,7 +28,15 @@ class BrewTimeCard extends ConsumerWidget {
   final StatsRange range;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BrewTimeCard> createState() => _BrewTimeCardState();
+}
+
+class _BrewTimeCardState extends ConsumerState<BrewTimeCard> {
+  final _stats = KeepLast<List<TimeStat>>();
+
+  @override
+  Widget build(BuildContext context) {
+    final range = widget.range;
     final l10n = context.l10n;
     final methods = ref.watch(brewMethodsProvider).value;
     final times = ref.watch(brewTimesProvider(range));
@@ -38,7 +47,7 @@ class BrewTimeCard extends ConsumerWidget {
         child: const SizedBox(),
       );
     }
-    final stats = times.value;
+    final stats = _stats(times);
     if (methods == null || stats == null) {
       return StatsCard(title: l10n.statsBrewTimeTitle, child: const SizedBox());
     }

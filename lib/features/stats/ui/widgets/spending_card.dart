@@ -3,14 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
+import '../keep_last.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
 import 'stats_card.dart';
 
 /// Spending: cost of the coffee brewed and bags bought; plain numbers, no
 /// currency symbol (ST8).
-class SpendingCard extends ConsumerWidget {
+class SpendingCard extends ConsumerStatefulWidget {
   /// Creates the card for [range].
   const SpendingCard({required this.range, super.key});
 
@@ -18,7 +20,16 @@ class SpendingCard extends ConsumerWidget {
   final StatsRange range;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SpendingCard> createState() => _SpendingCardState();
+}
+
+class _SpendingCardState extends ConsumerState<SpendingCard> {
+  final _totals = KeepLast<GroupStat>();
+  final _bags = KeepLast<BagsBought>();
+
+  @override
+  Widget build(BuildContext context) {
+    final range = widget.range;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final totalsAsync = ref.watch(statsTotalsProvider(range));
@@ -30,8 +41,8 @@ class SpendingCard extends ConsumerWidget {
         child: const SizedBox(),
       );
     }
-    final totals = totalsAsync.value;
-    final bags = bagsAsync.value;
+    final totals = _totals(totalsAsync);
+    final bags = _bags(bagsAsync);
     if (totals == null || bags == null) {
       return StatsCard(title: l10n.statsSpendingTitle, child: const SizedBox());
     }

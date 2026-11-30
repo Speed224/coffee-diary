@@ -321,8 +321,8 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
 - Round trip byte-identical (v7); `exportSteps` keys `1..6`.
 - The doc updates in §9 are applied on the branch; CHANGELOG has the M8 entry; ROADMAP shows M8 done.
 - **Device check by the coordinator** before merge (results in the PR; ST1–ST12 listed for validation by the
-  owner at the final test, M11 §9 G, K): with an imported 2,000+-brew test backup made by `fixtures.dart`'s
-  generator, the tab opens in < 1 s and switching period feels instant (profile build on the Android
+  owner at the final test, M11 §9 G, K): with an imported 2,000+-brew test backup made by `test/helpers/stats_bulk.dart`
+  (`seedBulkBrews`) and `test/tool/stats_backup_test.dart` (`STATS_BACKUP_OUT=... STATS_BACKUP_BREWS=2500`), the tab opens in < 1 s and switching period feels instant (profile build on the Android
   emulator; a real mid-range phone at the final test); TalkBack/VoiceOver read tiles, bars and rows; dark
   mode; Italian (weeks start Monday, `1,2 kg`); text size large; one hand reaches the period bar.
 
