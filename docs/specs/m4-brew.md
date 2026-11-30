@@ -196,6 +196,17 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
   start pair and marks. Every accepted action (pill, Stop, Resume) records the monotonic time for the
   guard; guarded calls return null and change nothing.
 - Clearing times = `load(const BrewTiming())` → idle.
+- **Timer rules** (ADR-0013, clarified 2026-11-30 before release):
+  1. **`elapsed()` never decreases.** On each reading while running, if wall elapsed > monotonic elapsed,
+     move the monotonic start back by the gap (`mono0 -= wallElapsed − monoElapsed`); later readings then
+     never drop below an earlier one, even if the wall clock is set back afterwards. Clamp to `maxBrewTime`.
+  2. **No marks at the clamp.** Once `elapsed() ≥ maxBrewTime`, `nextAction` is `stop` (total =
+     `maxBrewTime`); `primary()` never records a bloom end or pour at or after the clamp.
+  3. **Bloom is done once any pour exists.** The "bloom on and no bloom end yet" row applies only when
+     `pours` is empty; after a method change while stopped (B10) Resume continues with pour or stop.
+  4. **Invariant:** any `toTiming()` result (any sequence of accepted actions, `phases` changes while
+     stopped, Resume, wall/monotonic jumps on the fake clock) passes `checkBrewTiming`. Tommaso: cover
+     wall set back after a sleep, run past 48 h, and bloom added after pours then Resume.
 
 ### 3.2 Feedback and keep-awake
 - `lib/core/platform/keep_awake.dart` (ADR-0014): `KeepAwake` (`Future<void> set(bool on)`), channel

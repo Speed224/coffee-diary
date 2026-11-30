@@ -55,3 +55,19 @@ keep-awake is off, the device can suspend. What we store must be exportable and 
 - Timer tests drive a fake `BrewClock` (advance wall and monotonic separately) — no real waiting.
 - The converter refactor touches M3's `BrewFieldSetConverter`; its SQL and JSON forms must not change
   (the M3 tests guard them).
+
+## Clarified 2026-11-30 before release
+Pre-ship clarification from the M4 review (spec m4 §3.1); it tightens the Decision, it does not change it.
+- **`elapsed()` is monotonic non-decreasing.** When a reading has wall elapsed > monotonic elapsed (sleep),
+  the stored monotonic start is moved back by the gap (`mono0 -= wallElapsed − monoElapsed`). From then on
+  the monotonic clock alone carries that reading forward, so no later reading drops below an earlier one,
+  even if the wall clock is set back afterwards. The result is then clamped to `maxBrewTime` (48 h).
+- **The clamp ends marking.** Once `elapsed() ≥ maxBrewTime`, the only next action is Stop
+  (total = `maxBrewTime`); no bloom end or pour is recorded at or after the clamp.
+- **Bloom is done once any pour exists.** After a method change while stopped (B10) adds `bloom` to a run
+  that already has pours, Resume never offers End bloom: the next action is Pour (or Stop). Marks for phases
+  the method lacks stay in memory and are dropped on save (`BrewTiming.only`).
+- **Invariant:** every `BrewTimer` output (`toTiming()`, from any sequence of accepted actions, method
+  changes and clock jumps) satisfies `checkBrewTiming`. It follows from the rules above plus the 500 ms tap
+  guard measured on the monotonic clock (consecutive marks and the total are ≥ 500 ms apart, so they stay
+  distinct and ascending after truncation to ms, and the bloom end is > 0).
