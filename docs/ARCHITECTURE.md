@@ -29,9 +29,12 @@ lib/
   main.dart
   app/                  # App widget, router, theme wiring
   core/
-    db/                 # drift database, tables (tables/), migrations (app_database.steps.dart)
+    db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
+                        # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008)
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
+    equipment/          # brew fields, built-in methods, methods/grinders/recipes repos, pickers,
+                        # brew value fields — shared by equipment and brew (ADR-0011)
     export/             # export/import (JSON + ZIP + CSV); exportSerializer (ADR-0010)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
@@ -45,7 +48,7 @@ lib/
     scan/               # OCR                    (F7)
     stats/              # statistics + map       (F8, F10)
     share/              # share card             (F9)
-    settings/           # settings screen        (F1)
+    settings/           # settings screen (F1), custom catalog value screens (ADR-0012)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
 ```
 
@@ -57,7 +60,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings` and link tables (`coffee_catalog_items`, `brew_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **2** (M2).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **3** (M3).
 
 | Table | Key fields |
 |---|---|
@@ -66,9 +69,9 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **2** (M2)
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived |
-| `brew_methods` | builtInKey (nullable), name, icon, hasBloom, fields (set of `BrewField`), sortOrder, archived |
-| `recipes` | methodId, name, doseGrams, waterGrams, yieldGrams, waterTempC, grinderId, grindSetting, notes |
-| `brews` | lotId (nullable, → lots restrict), doseGrams, brewedAt *(M2 skeleton, ADR-0009)*; M4 adds methodId, recipeId (nullable), waterGrams, yieldGrams, grinderId, grindSetting, waterTempC, totalTimeMs, bloomEndMs, notes, photoPath |
+| `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
+| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, notes |
+| `brews` | lotId (nullable, → lots restrict), doseGrams, brewedAt *(M2 skeleton, ADR-0009)*; M4 adds methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, notes, photoPath |
 | `brew_marks` | brewId, atMs, kind (`bloomEnd` \| `pour`) |
 | `ratings` | brewId (1:1), overall, aroma, acidity, body, sweetness, aftertaste (1–10, nullable except overall), notes |
 | `brew_flavor_tags` | brewId, itemId → catalog_items (kind `flavor`) (M5) |
@@ -85,11 +88,20 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **2** (M2)
 - **Date-only fields** (roastDate, purchaseDate) store `DateTime.utc(y, m, d)`; never `toLocal()`.
 - **Optional text** is trimmed; blank is stored as `null`. `price` is a plain number (no currency).
 - A lot or coffee referenced by brews cannot be deleted (`StockInUseException`); archive instead.
-- **Method behaviour is data.** `BrewField` enum (`dose, water, yield, temperature, grinder,
-  grindSetting, bloom, pours`) drives which fields the brew form and timer show. Built-in methods
-  are seeded rows with a `builtInKey`; their display name comes from l10n via that key.
-  There are **no** `if (method == espresso)` branches in UI code.
-- Ratio is computed (`water / dose`, or `yield / dose` for espresso-like methods) — not stored.
+- **Method behaviour is data** (ADR-0011). `BrewField` enum (`dose, water, beverage, temperature,
+  grinder, grindSetting, bloom, pours`; `beverage` = UI "Yield") drives which fields the brew form and
+  recipe form show and which timer phases exist. `dose` is always on (stock needs it); `bloom` and
+  `pours` are timer phases — there is no `hasBloom` column. Ranges live on the enum and are checked by
+  `checkBrewValues`. There are **no** `if (method == espresso)` branches anywhere.
+- **Built-in methods** are seeded rows `method:<key>` (fixed timestamps, `name` null, label from l10n
+  `brewMethodName`). Users may edit icon/fields/ratio basis, hide and reset them; never rename or delete.
+  A later default change migrates only rows whose `updatedAt` is still `builtInTimestamp`.
+- Ratio is computed — `water / dose` or `beverage / dose` per the method's `ratioBasis` — not stored.
+- **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
+  the UI suggests archive/hide. Recipes cascade with their method. Pickers show active items plus the
+  current selection, even if archived or hidden.
+- **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
+  (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
 ## Export format
 
@@ -105,7 +117,7 @@ photos/<uuid>.jpg
 ```json
 {
   "format": "coffee-diary",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "exportedAt": "2026-11-29T20:00:00Z",
   "appVersion": "0.1.0",
   "settings": {},
@@ -119,6 +131,8 @@ photos/<uuid>.jpg
   camelCase column getters, dates ISO-8601 UTC, enums by name. Durations in ms.
 - Arrays per table (M2): `catalogItems` (built-ins included), `coffees`, `coffeeCatalogItems`, `lots`,
   `brews`; field lists in [specs/m2-stock.md](specs/m2-stock.md#27-export-implications-adr-0010).
+  M3 adds `grinders`, `brewMethods` (built-ins included; `fields` is a JSON array of `BrewField` names in
+  enum order) and `recipes`; field lists in [specs/m3-equipment.md](specs/m3-equipment.md#26-export-adr-0010).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
 - `photoPath` in export is relative (`photos/<uuid>.jpg`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010); the importer migrates older

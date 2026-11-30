@@ -9,8 +9,9 @@ Owner: **Rita**. This is the checklist used in every review.
 - Behaviour that differs per brew method, per entity or per screen goes in **configuration/data**
   (e.g. `BrewField` sets), not in duplicated code or `switch` chains spread through the UI.
 - Shared UI lives in `lib/core/ui/` and is owned by Dario. Screens compose these widgets.
-- CRUD screens for simple entities (grinders, methods, flavor tags) share one generic
-  list/edit scaffold rather than one hand-written screen each.
+- CRUD screens for simple entities (grinders, methods, recipes, custom catalog values, flavor tags)
+  share one generic list/edit scaffold rather than one hand-written screen each: lists are
+  `EntityListPage` (rows in sections), edits are `FormPage` or `NameFormPage` (ADR-0012).
 - Don't abstract prematurely either: extract on the **second** real use, not the first.
 
 ## Dart / Flutter

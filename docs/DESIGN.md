@@ -58,7 +58,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
-- Built-in methods and SCA flavor tags are localized through their stable keys.
+- Built-in methods and SCA flavor tags are localized through their stable keys: methods via the
+  `brewMethodName` select, brew fields via `brewField`, method icons via `methodIconName` (M3).
+- M3 kit additions (`EntityListPage`, `NameFormPage`, `ChipsField`, `showPickSheet`, `iconOf` on the
+  choice sheets, equipment pickers) are specified in [specs/m3-equipment.md](specs/m3-equipment.md#31-shared-kit--libcoreui-dario);
+  Dario documents them in the component kit below when D1 lands.
 
 ## Component kit (`lib/core/ui/`)
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
