@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import 'handed.dart';
+import 'section_header.dart';
 import 'tokens.dart';
 
 /// Shows a modal radio list; returns `(value: picked)`, or null if dismissed.
@@ -9,6 +10,9 @@ import 'tokens.dart';
 /// The record wrapper lets callers tell a dismissal from picking a null option.
 /// With [searchable] a search field filters the options; with [onCreate] a
 /// tile offers to create a value from the typed text and returns it.
+/// [groupOf] files options under section headers: a header is inserted whenever
+/// the group of consecutive options changes (null = no header), so callers keep
+/// the order and headers follow the search filter.
 Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -18,6 +22,7 @@ Future<({T value})?> showChoiceSheet<T>({
   IconData Function(T)? iconOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
+  String? Function(T)? groupOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -30,6 +35,7 @@ Future<({T value})?> showChoiceSheet<T>({
       iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
+      groupOf: groupOf,
     ),
   );
   return result is _Single<T> ? (value: result.value) : null;
@@ -46,6 +52,7 @@ Future<({T value})?> showPickSheet<T>({
   IconData Function(T)? iconOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
+  String? Function(T)? groupOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -58,6 +65,7 @@ Future<({T value})?> showPickSheet<T>({
       iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
+      groupOf: groupOf,
     ),
   );
   return result is _Single<T> ? (value: result.value) : null;
@@ -76,6 +84,7 @@ Future<List<T>?> showMultiChoiceSheet<T>({
   IconData Function(T)? iconOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
+  String? Function(T)? groupOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -88,6 +97,7 @@ Future<List<T>?> showMultiChoiceSheet<T>({
       iconOf: iconOf,
       searchable: searchable,
       onCreate: onCreate,
+      groupOf: groupOf,
     ),
   );
   return result is _Many<T> ? result.values : null;
@@ -121,6 +131,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.iconOf,
     required this.searchable,
     required this.onCreate,
+    required this.groupOf,
   });
 
   final String title;
@@ -131,6 +142,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final IconData Function(T)? iconOf;
   final bool searchable;
   final Future<T> Function(String)? onCreate;
+  final String? Function(T)? groupOf;
 
   @override
   State<_ChoiceSheet<T>> createState() => _ChoiceSheetState<T>();
@@ -207,6 +219,20 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
     });
   }
 
+  /// [shown] as tiles, with a header whenever the group changes (null = none).
+  List<Widget> _withHeaders(List<T> shown, Widget Function(T) tile) {
+    final groupOf = widget.groupOf;
+    final children = <Widget>[];
+    String? current;
+    for (final o in shown) {
+      final group = groupOf?.call(o);
+      if (group != null && group != current) children.add(SectionHeader(group));
+      current = group;
+      children.add(tile(o));
+    }
+    return children;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -222,48 +248,36 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         ? ListTileControlAffinity.platform
         : ListTileControlAffinity.trailing;
     Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
-    final Widget list = widget.multi
-        ? Column(
-            children: [
-              for (final o in shown)
-                CheckboxListTile(
-                  value: _chosen.contains(o),
-                  title: Text(widget.labelOf(o)),
-                  secondary: leading(o),
-                  controlAffinity: affinity,
-                  onChanged: (on) => setState(
-                    () => on == true ? _chosen.add(o) : _chosen.remove(o),
-                  ),
-                ),
-            ],
+    final Widget Function(T) tile = widget.multi
+        ? (o) => CheckboxListTile(
+            value: _chosen.contains(o),
+            title: Text(widget.labelOf(o)),
+            secondary: leading(o),
+            controlAffinity: affinity,
+            onChanged: (on) =>
+                setState(() => on == true ? _chosen.add(o) : _chosen.remove(o)),
           )
         : widget.initial.isEmpty
         // Pick mode: nothing is current, so no radios (a null option would
         // otherwise look checked next to a null group value).
-        ? Column(
-            children: [
-              for (final o in shown)
-                ListTile(
-                  leading: leading(o),
-                  title: Text(widget.labelOf(o)),
-                  onTap: () => Navigator.of(context).pop(_Single<T>(o)),
-                ),
-            ],
+        ? (o) => ListTile(
+            leading: leading(o),
+            title: Text(widget.labelOf(o)),
+            onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
+        : (o) => RadioListTile<T>(
+            value: o,
+            title: Text(widget.labelOf(o)),
+            secondary: leading(o),
+            controlAffinity: affinity,
+          );
+    final rows = Column(children: _withHeaders(shown, tile));
+    final Widget list = widget.multi || widget.initial.isEmpty
+        ? rows
         : RadioGroup<T>(
             groupValue: widget.initial.first,
             onChanged: (v) => Navigator.of(context).pop(_Single<T>(v as T)),
-            child: Column(
-              children: [
-                for (final o in shown)
-                  RadioListTile<T>(
-                    value: o,
-                    title: Text(widget.labelOf(o)),
-                    secondary: leading(o),
-                    controlAffinity: affinity,
-                  ),
-              ],
-            ),
+            child: rows,
           );
 
     return Padding(

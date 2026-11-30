@@ -47,3 +47,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M4 fixes): Keyboard-only layouts need a test with `view.viewInsets` plus the same bottom Padding FormPage uses; Scaffold alone does not lift `bottomNavigationBar`. Mutation-test it (remove the Flexible) to prove it fails.
 - 2026-11-30 (M4 fixes): FormPage `_save` restores `_dirty`/`_saving` in `finally` unless the save completed, so an Error (not just Exception) keeps the discard guard.
 - 2026-11-30 (M4 fixes): Unit formatting lives in `brewFieldValueText`; `brewValuesSummary` and detail screens go through it.
+
+## 2026-11-30 (M5 D1)
+- A `FormField` that must follow an outside value needs a `FormField` subclass whose State calls `setValue` in `didUpdateWidget` (`setValue` is protected; `didChange` would mark the Form dirty).
+- `Semantics` with `onIncrease`/`onDecrease` asserts that `value`, `increasedValue` and `decreasedValue` are all empty or all set: omit all three while the value is null.
+- Never reassign a widget local that a builder closure captures (`bar = LayoutBuilder(child: bar)` recursed forever, test hung at 100% CPU): use a second variable.
+- Grouped sheets: `groupOf` on the sheet plus one `catalogGroupLabel` keeps the wheel logic out of the kit; null group = no header.
+- The Italian UI calls a brew "estrazione" (not "preparazione"); the IT ARB has no `@` metadata, only the EN template does.

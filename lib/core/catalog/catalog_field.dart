@@ -47,6 +47,7 @@ class CatalogField extends ConsumerWidget {
     Future<void> open() async {
       final repo = ref.read(catalogRepositoryProvider);
       Future<CatalogItem> create(String text) => repo.createCustom(kind, text);
+      final grouped = kind.builtInParents.isNotEmpty;
       if (kind.multiple) {
         final picked = await showMultiChoiceSheet<CatalogItem>(
           context: context,
@@ -56,6 +57,7 @@ class CatalogField extends ConsumerWidget {
           labelOf: (i) => catalogLabel(l10n, i),
           searchable: true,
           onCreate: create,
+          groupOf: grouped ? (i) => catalogGroupLabel(l10n, i) : null,
         );
         if (picked != null) onChanged([for (final i in picked) i.id]);
       } else {
@@ -67,6 +69,9 @@ class CatalogField extends ConsumerWidget {
           labelOf: (i) => i == null ? l10n.commonNotSet : catalogLabel(l10n, i),
           searchable: true,
           onCreate: create,
+          groupOf: grouped
+              ? (i) => i == null ? null : catalogGroupLabel(l10n, i)
+              : null,
         );
         if (picked != null) {
           onChanged([if (picked.value != null) picked.value!.id]);
