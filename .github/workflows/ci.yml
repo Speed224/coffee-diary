@@ -26,5 +26,10 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter gen-l10n
       - run: dart run build_runner build
+      - run: dart run drift_dev make-migrations
+      - name: Drift schema snapshots match the code
+        run: |
+          git diff --exit-code -- drift_schemas lib/core/db test/drift
+          test -z "$(git status --porcelain -- drift_schemas lib/core/db test/drift)"
       - run: flutter analyze
       - run: flutter test

@@ -35,7 +35,7 @@ class LotDraft {
   /// Date-only purchase date (`DateTime.utc(y, m, d)`).
   final DateTime? purchaseDate;
 
-  /// Plain-number price (>= 0).
+  /// Plain-number price (finite, 0..1,000,000).
   final double? price;
 
   /// Threshold in grams (0-5000); `null` uses the settings default.
@@ -167,8 +167,13 @@ class LotsRepository {
   }
 
   double? _checkedPrice(double? price) {
-    if (price != null && !(price >= 0)) {
-      throw ArgumentError.value(price, 'price', 'must be >= 0');
+    if (price != null) {
+      if (!price.isFinite) {
+        throw ArgumentError.value(price, 'price', 'must be finite');
+      }
+      if (price < 0 || price > 1000000) {
+        throw RangeError.value(price, 'price', 'must be 0..1000000');
+      }
     }
     return price;
   }

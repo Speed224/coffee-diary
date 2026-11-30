@@ -6,8 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
-import '../../../core/ui/handed.dart';
-import '../../../core/ui/tokens.dart';
+import '../../../core/ui/form_page.dart';
 import 'widgets/lot_fields.dart';
 
 /// Adds a bag to [coffeeId], or edits bag [lotId].
@@ -43,43 +42,44 @@ class _LotForm extends ConsumerStatefulWidget {
 }
 
 class _LotFormState extends ConsumerState<_LotForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _fields = LotFieldsController(lot: widget.stock?.lot);
-  bool _saving = false;
+  final _page = FormPageController();
+  late final LotFieldsController _fields;
+  bool _ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Needs the locale for the price text, so it cannot be built in initState.
+    if (_ready) return;
+    _ready = true;
+    _fields = LotFieldsController(
+      lot: widget.stock?.lot,
+      locale: Localizations.localeOf(context).toString(),
+    )..addListener(_page.markDirty);
+  }
 
   @override
   void dispose() {
-    _fields.dispose();
+    if (_ready) _fields.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final draft = _fields.toDraft();
-    if (_saving || !_formKey.currentState!.validate() || draft == null) return;
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
+    if (draft == null) return;
     final repo = ref.read(lotsRepositoryProvider);
     final depletion = ref.read(depletionServiceProvider);
     final lotId = widget.stock?.lot.id;
-    setState(() => _saving = true);
-    try {
-      if (lotId == null) {
-        await repo.insert(widget.coffeeId, draft);
-      } else {
-        final result = await depletion.track({
-          lotId,
-        }, () => repo.update(lotId, draft));
-        if (!mounted) return;
-        await resolveDepletion(context, ref, result);
-      }
-      if (mounted) context.pop();
-    } on Exception {
+    if (lotId == null) {
+      await repo.insert(widget.coffeeId, draft);
+    } else {
+      final result = await depletion.track({
+        lotId,
+      }, () => repo.update(lotId, draft));
       if (!mounted) return;
-      setState(() => _saving = false);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.commonSaveError)));
+      await resolveDepletion(context, ref, result);
     }
+    if (mounted) context.pop();
   }
 
   /// Warns, without blocking, when the weight is below what brews used.
@@ -94,32 +94,21 @@ class _LotFormState extends ConsumerState<_LotForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.stock == null ? l10n.lotNew : l10n.lotEditTitle),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(Spacing.m),
-          children: [
-            ListenableBuilder(
-              listenable: _fields.weight,
-              builder: (context, _) => LotFields(
-                controller: _fields,
-                weightRequired: true,
-                weightHelperText: _weightHelper(l10n),
-              ),
-            ),
-          ],
+    return FormPage(
+      title: widget.stock == null ? l10n.lotNew : l10n.lotEditTitle,
+      guardDiscard: true,
+      controller: _page,
+      onSave: _save,
+      children: [
+        ListenableBuilder(
+          listenable: _fields.weight,
+          builder: (context, _) => LotFields(
+            controller: _fields,
+            weightRequired: true,
+            weightHelperText: _weightHelper(l10n),
+          ),
         ),
-      ),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(l10n.commonSave),
-        ),
-      ),
+      ],
     );
   }
 }

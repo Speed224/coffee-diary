@@ -24,3 +24,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M2 S2): `Text.rich` spans are not matched by `find.text`; use `findRichText: true`. Pushed routes keep the shell mounted underneath, so `find.byType(NavigationBar)` still finds it.
 - 2026-11-30 (M2 S2): In `resolveDepletion` read repo, messenger and l10n before the first await; the Undo SnackBar outlives the form screen and `ref`/`context` die with it.
 - 2026-11-30 (M2 S2): Kit gaps to report, not patch locally: `showConfirmDialog` needs an optional message and cancel label (discard dialog); `EmptyState.message` should be optional.
+- 2026-11-30 (Rita, M2 review 3/5): verify every claim in a hand-off against the actual files (`git diff`, `git diff --stat`) before reporting; I said CI had the drift check and it did not.
+- 2026-11-30 (Rita): numeric fields need an upper bound and non-finite rejection in `parseDecimal` and the repository; use `FormPage` (no lazy ListView, no per-screen saving/discard/try-catch); hints that must stay visible are `helperText`, not `hintText`.
+- 2026-11-30 (M2 fixes): prefill numeric controllers with `NumberFormat('0.00', locale)` so they round-trip through `parseDecimal`; `RangeError.checkValueInInterval` is int-only, use `RangeError.value` for doubles.

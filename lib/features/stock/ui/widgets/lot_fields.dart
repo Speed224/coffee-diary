@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/db/app_database.dart';
@@ -16,9 +17,11 @@ import '../../../../core/utils/numbers.dart';
 /// Shared by the coffee form (first bag) and the bag form.
 class LotFieldsController extends ChangeNotifier {
   /// Starts from [lot] when editing, else empty with today as purchase date.
-  LotFieldsController({Lot? lot, DateTime? today})
+  ///
+  /// [locale] formats the price text (e.g. `12,50` for Italian).
+  LotFieldsController({Lot? lot, DateTime? today, String? locale})
     : weight = TextEditingController(text: lot?.weightGrams.toString()),
-      price = TextEditingController(text: _priceText(lot?.price)),
+      price = TextEditingController(text: _priceText(lot?.price, locale)),
       threshold = TextEditingController(
         text: lot?.lowStockThresholdGrams?.toString(),
       ),
@@ -91,7 +94,10 @@ class LotFieldsController extends ChangeNotifier {
   }
 }
 
-String? _priceText(double? price) => price?.toStringAsFixed(2);
+/// Formats [price] with [locale]'s decimal separator (no grouping), so
+/// `parseDecimal` reads it back.
+String? _priceText(double? price, String? locale) =>
+    price == null ? null : NumberFormat('0.00', locale).format(price);
 
 /// The bag form fields, used by the coffee and the bag forms.
 class LotFields extends ConsumerWidget {
@@ -148,6 +154,7 @@ class LotFields extends ConsumerWidget {
             controller: controller.price,
             decimals: 2,
             min: 0,
+            max: 1000000,
           ),
           NumberField(
             label: l10n.fieldLowStock,
@@ -155,7 +162,7 @@ class LotFields extends ConsumerWidget {
             min: 0,
             max: 5000,
             suffixText: l10n.unitGramsSuffix,
-            hintText: l10n.fieldLowStockHint(defaultThreshold),
+            helperText: l10n.fieldLowStockHint(defaultThreshold),
           ),
           TextFormField(
             controller: controller.notes,
