@@ -112,4 +112,42 @@ void main() {
       expect(brewRatioText(it, 15.5), '1:15,5');
     });
   });
+
+  group('grindValueText', () {
+    test('joins clicks, rpm and the setting; null when empty', () {
+      const v = BrewValues(
+        doseGrams: 15,
+        grindClicks: 24,
+        grindRpm: 1200,
+        grindSetting: 'fine',
+      );
+      expect(grindValueText(en, v, 'en'), '24 clicks · 1200 rpm · fine');
+      expect(
+        grindValueText(en, const BrewValues(grindClicks: 1), 'en'),
+        '1 click',
+      );
+      expect(
+        grindValueText(en, const BrewValues(grindClicks: 24.5), 'en'),
+        '24.5 clicks',
+      );
+      expect(
+        grindValueText(it, const BrewValues(grindClicks: 24.5), 'it'),
+        '24,5 scatti',
+      );
+      expect(
+        grindValueText(it, const BrewValues(grindRpm: 900), 'it'),
+        '900 giri/min',
+      );
+      expect(grindValueText(en, const BrewValues(doseGrams: 15), 'en'), isNull);
+    });
+
+    test('feeds the field text and the summary', () {
+      const v = BrewValues(doseGrams: 15, grindClicks: 24);
+      expect(brewFieldValueText(en, v, BrewField.grindSetting), '24 clicks');
+      expect(
+        brewValuesSummary(en, v, grinderLabel: 'Comandante'),
+        '15 g · Comandante 24 clicks',
+      );
+    });
+  });
 }

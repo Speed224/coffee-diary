@@ -314,4 +314,52 @@ void main() {
       expect(brewRatio(v, RatioBasis.water), closeTo(16.67, 0.01));
     });
   });
+
+  group('grind clicks and RPM', () {
+    test('are stored, updated and dropped with the grind setting', () async {
+      final id = await repo.create(
+        draft(
+          'method:v60',
+          const BrewValues(doseGrams: 15, grindClicks: 24.5, grindRpm: 1200),
+        ),
+      );
+      var r = await get(id);
+      expect((r.grindClicks, r.grindRpm), (24.5, 1200));
+      await repo.update(
+        id,
+        draft('method:v60', const BrewValues(doseGrams: 15, grindClicks: 20)),
+      );
+      r = await get(id);
+      expect((r.grindClicks, r.grindRpm), (20, null));
+      final hidden = await fx.method(fields: {BrewField.dose});
+      final other = await repo.create(
+        draft(
+          hidden,
+          const BrewValues(doseGrams: 15, grindClicks: 5, grindRpm: 100),
+        ),
+      );
+      expect(
+        ((await get(other)).grindClicks, (await get(other)).grindRpm),
+        (null, null),
+      );
+    });
+
+    test('out-of-limit values are rejected', () async {
+      await expectLater(
+        repo.create(
+          draft(
+            'method:v60',
+            const BrewValues(doseGrams: 15, grindClicks: 1000),
+          ),
+        ),
+        throwsRangeError,
+      );
+      await expectLater(
+        repo.create(
+          draft('method:v60', const BrewValues(doseGrams: 15, grindRpm: 5)),
+        ),
+        throwsRangeError,
+      );
+    });
+  });
 }

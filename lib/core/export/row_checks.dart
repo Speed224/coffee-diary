@@ -3,6 +3,7 @@ import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
 import '../equipment/brew_values.dart';
+import '../equipment/grind_scale.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/lot_rules.dart';
@@ -34,8 +35,17 @@ void checkLot(Lot row) => checkLotNumbers(
   price: row.price,
 );
 
-/// A grinder needs a name.
-void checkGrinder(Grinder row) => requireName(row.name);
+/// A grinder needs a name and valid click and RPM scales.
+void checkGrinder(Grinder row) {
+  requireName(row.name);
+  checkGrinderScales(
+    clickMin: row.clickMin,
+    clickMax: row.clickMax,
+    clickStep: row.clickStep,
+    rpmMin: row.rpmMin,
+    rpmMax: row.rpmMax,
+  );
+}
 
 /// A built-in method has the deterministic id and no name; a custom one has a
 /// name.

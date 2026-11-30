@@ -20,7 +20,7 @@ String brewValuesSummary(
   final ratio = basis == null ? null : brewRatio(v, basis);
   final grind = [
     grinderLabel,
-    v.grindSetting,
+    grindValueText(l10n, v, l10n.localeName),
   ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
   final parts = <String?>[
     for (final f in [BrewField.dose, BrewField.water, BrewField.beverage])
@@ -30,6 +30,20 @@ String brewValuesSummary(
     grind.isEmpty ? null : grind,
   ];
   return parts.whereType<String>().join(' · ');
+}
+
+/// The grind setting of [v] as one text: clicks, RPM and the free-text
+/// setting, joined by ` · ` (`24 clicks · 1200 rpm · fine`); null when none is
+/// set. [locale] is the app language (numbers are formatted by [l10n]).
+String? grindValueText(AppLocalizations l10n, BrewValues v, String locale) {
+  final clicks = v.grindClicks;
+  final rpm = v.grindRpm;
+  final parts = <String>[
+    if (clicks != null) l10n.unitClicks(clicks),
+    if (rpm != null) l10n.unitRpm(rpm),
+    ?v.grindSetting,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 /// Display text of [field] in [v] (`18 g`, `93 °C`, a grind setting), or null
@@ -51,6 +65,6 @@ String? brewFieldValueText(
     null => null,
   },
   BrewInput.grinder => v.grinderId == null ? null : grinderLabel,
-  BrewInput.text => v.grindSetting,
+  BrewInput.text => grindValueText(l10n, v, l10n.localeName),
   BrewInput.timer => null,
 };

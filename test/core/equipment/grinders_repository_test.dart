@@ -130,4 +130,64 @@ void main() {
       expect(await db.select(db.grinders).get(), hasLength(1));
     });
   });
+
+  group('scales (ADR-0035)', () {
+    test('create and update store and clear the scales', () async {
+      final g = await repo.create(
+        const GrinderDraft(
+          name: 'Comandante',
+          clickMin: 0,
+          clickMax: 40,
+          clickStep: 0.5,
+          rpmMin: 400,
+          rpmMax: 1200,
+        ),
+      );
+      expect(
+        (g.clickMin, g.clickMax, g.clickStep, g.rpmMin, g.rpmMax),
+        (0, 40, 0.5, 400, 1200),
+      );
+      await repo.update(
+        g.id,
+        const GrinderDraft(
+          name: 'Comandante',
+          clickMin: 1,
+          clickMax: 3,
+          clickStep: 1,
+        ),
+      );
+      final u = await get(g.id);
+      expect((u.clickMin, u.clickMax, u.clickStep), (1, 3, 1));
+      expect((u.rpmMin, u.rpmMax), (null, null));
+      await repo.update(g.id, const GrinderDraft(name: 'Comandante'));
+      final c = await get(g.id);
+      expect((c.clickMin, c.clickMax, c.clickStep), (null, null, null));
+    });
+
+    test('invalid scales are rejected and nothing is written', () async {
+      await expectLater(
+        repo.create(const GrinderDraft(name: 'A', clickMin: 0, clickMax: 10)),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repo.create(const GrinderDraft(name: 'A', rpmMin: 500, rpmMax: 100)),
+        throwsRangeError,
+      );
+      expect(await repo.watchAll().first, isEmpty);
+      final g = await repo.create(const GrinderDraft(name: 'B'));
+      await expectLater(
+        repo.update(
+          g.id,
+          const GrinderDraft(
+            name: 'B',
+            clickMin: 0,
+            clickMax: 10,
+            clickStep: 0.3,
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect((await get(g.id)).clickStep, isNull);
+    });
+  });
 }

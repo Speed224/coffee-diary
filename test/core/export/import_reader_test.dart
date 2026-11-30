@@ -437,6 +437,49 @@ void main() {
       );
     });
 
+    test('grinder scales and grind clicks/RPM (ADR-0035)', () async {
+      Json grinder() => {
+        'id': 'g',
+        'name': 'Comandante',
+        'notes': null,
+        'archived': false,
+        'clickMin': 0.0,
+        'clickMax': 40.0,
+        'clickStep': 0.5,
+        'rpmMin': 400,
+        'rpmMax': 1200,
+        'createdAt': '2026-03-01T08:00:00.000Z',
+        'updatedAt': '2026-03-01T08:00:00.000Z',
+      };
+      final ok = base()..['grinders'] = [grinder()];
+      final g = (await read(ok)).rows['grinders']!.single as Grinder;
+      expect((g.clickStep, g.rpmMax), (0.5, 1200));
+      for (final change in <void Function(Json)>[
+        (r) => r.remove('clickMax'),
+        (r) => r['clickStep'] = 0.3,
+        (r) => r['clickMax'] = 1000.0,
+        (r) => r['rpmMin'] = 405,
+        (r) => r['rpmMax'] = 100,
+      ]) {
+        final row = grinder();
+        change(row);
+        await expectInvalid((j) => j['grinders'] = [row], table: 'grinders');
+      }
+      await expectInvalid(
+        (j) => rowsOf(j, 'brews').first['grindClicks'] = 1000.0,
+        table: 'brews',
+      );
+      await expectInvalid(
+        (j) => rowsOf(j, 'brews').first['grindRpm'] = 5,
+        table: 'brews',
+      );
+      final good = base();
+      rowsOf(good, 'brews').first['grindClicks'] = 24.5;
+      rowsOf(good, 'brews').first['grindRpm'] = 1200;
+      final brew = (await read(good)).rows['brews']!.single as Brew;
+      expect((brew.grindClicks, brew.grindRpm), (24.5, 1200));
+    });
+
     test('two origins on one coffee', () async {
       await expectInvalid(
         (j) {
