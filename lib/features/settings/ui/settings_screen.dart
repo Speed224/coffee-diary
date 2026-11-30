@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/catalog/catalog_kind.dart';
+import '../../../core/equipment/grinder_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
@@ -24,7 +25,7 @@ final List<_NavRow> _equipmentRows = [
     route: AppRoutes.methods,
   ),
   (
-    icon: Icons.settings_outlined,
+    icon: grinderIcon,
     title: (l10n) => l10n.equipmentGrinders,
     route: AppRoutes.grinders,
   ),
@@ -167,10 +168,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-String _nativeName(Locale locale) {
-  try {
-    return lookupAppLocalizations(locale).languageNativeName;
-  } on Object {
-    return locale.toLanguageTag();
-  }
-}
+String _nativeName(Locale locale) =>
+    AppLocalizations.delegate.isSupported(locale)
+    ? lookupAppLocalizations(locale).languageNativeName
+    : locale.toLanguageTag();

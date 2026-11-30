@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../db/app_database.dart';
 import '../utils/text.dart';
 import 'brew_field.dart';
@@ -59,7 +61,8 @@ class BrewValues {
 /// Normalizes [v] (trims the grind setting) and validates it against the
 /// [BrewField] ranges.
 ///
-/// Throws [ArgumentError] when the dose is missing or a value is non-finite,
+/// Throws [ArgumentError] when the dose is missing, a value is non-finite or
+/// has more decimals than its field allows,
 /// and [RangeError] when a value is out of its field's range.
 BrewValues checkBrewValues(BrewValues v) {
   if (v.doseGrams == null) throw ArgumentError.notNull('doseGrams');
@@ -69,6 +72,15 @@ BrewValues checkBrewValues(BrewValues v) {
     if (!value.isFinite) throw ArgumentError.value(value, f.name, 'not finite');
     if (value < f.min! || value > f.max!) {
       throw RangeError.value(value, f.name, 'out of ${f.min}-${f.max}');
+    }
+    final scale = pow(10, f.decimals);
+    final scaled = value * scale;
+    if ((scaled - scaled.round()).abs() > 1e-6) {
+      throw ArgumentError.value(
+        value,
+        f.name,
+        'more than ${f.decimals} decimals',
+      );
     }
   }
   return BrewValues(

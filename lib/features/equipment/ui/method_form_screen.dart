@@ -47,7 +47,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
       ? MethodDraft.initial
       : MethodDraft.of(widget.method!);
   late MethodIcon _icon = _start.icon;
-  late Set<BrewField> _fields = {..._start.fields, BrewField.dose};
+  late Set<BrewField> _fields = {..._start.fields, ...BrewField.alwaysOnFields};
   late RatioBasis _basis = _start.ratioBasis;
 
   @override
@@ -119,7 +119,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
           ],
           selected: _fields,
           multiple: true,
-          locked: const {BrewField.dose},
+          locked: BrewField.alwaysOnFields,
           helperText: l10n.methodDoseAlwaysOn,
           labelOf: field,
           onChanged: (s) => _edit(() => _fields = s),

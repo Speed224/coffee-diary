@@ -30,10 +30,13 @@ class RecipeFormScreen extends ConsumerWidget {
     }
     final sorted = sortMethods(methods, l10n);
     final firstActive = sorted.where((m) => !m.archived).firstOrNull;
+    final requested = methodId;
+    final known = requested != null && methods.any((m) => m.id == requested);
     return _RecipeForm(
       recipe: recipe,
       initialMethodId:
-          recipe?.methodId ?? methodId ?? (firstActive ?? sorted.first).id,
+          recipe?.methodId ??
+          (known ? requested : (firstActive ?? sorted.first).id),
     );
   }
 }
@@ -54,19 +57,26 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
   final _page = FormPageController();
   late final _name = TextEditingController(text: widget.recipe?.name);
   late final _notes = TextEditingController(text: widget.recipe?.notes);
-  // First read happens in build, where the locale is available.
-  late final _values = BrewValuesController(
-    locale: Localizations.localeOf(context).toString(),
-    initial: widget.recipe?.values ?? const BrewValues(),
-  )..addListener(_grinderChanged);
+  // Created once in didChangeDependencies, where the locale is available.
+  BrewValuesController? _valuesOrNull;
+  BrewValuesController get _values => _valuesOrNull!;
   late String _methodId = widget.initialMethodId;
   late String? _grinderId = widget.recipe?.grinderId;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _valuesOrNull ??= BrewValuesController(
+      locale: Localizations.localeOf(context).toString(),
+      initial: widget.recipe?.values ?? const BrewValues(),
+    )..addListener(_grinderChanged);
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _notes.dispose();
-    _values.dispose();
+    _valuesOrNull?.dispose();
     super.dispose();
   }
 

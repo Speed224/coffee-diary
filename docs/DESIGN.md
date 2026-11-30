@@ -59,9 +59,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor tags are localized through their stable keys: methods via the
-  `brewMethodName` select, brew fields via `brewField`, method icons via `methodIconName` (M3).
-- Built-in methods are localized through `brewMethodName`, brew fields through `brewField` ("Yield" is the
-  UI name of `beverage`), method icons through `methodIconName`. Italian keeps V60, Chemex, AeroPress and
+  `brewMethodName` select, brew fields via `brewField` ("Yield" is the UI name of `beverage`), method
+  icons via `methodIconName` (M3). Italian keeps V60, Chemex, AeroPress and
   Hoop; bloom is "Pre-infusione", yield is "Resa".
 
 ## Component kit (`lib/core/ui/`)

@@ -33,10 +33,10 @@ class GrinderField extends ConsumerWidget {
     final l10n = context.l10n;
     final all = ref.watch(grindersProvider).value ?? const <Grinder>[];
     final current = all.where((g) => g.id == selectedId).firstOrNull;
-    final active = [
+    final active = sortGrinders([
       for (final g in all)
         if (!g.archived || g.id == selectedId) g,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ]);
 
     Future<void> open() async {
       final repo = ref.read(grindersRepositoryProvider);
@@ -60,3 +60,11 @@ class GrinderField extends ConsumerWidget {
     );
   }
 }
+
+/// The icon used for grinders everywhere.
+const IconData grinderIcon = Icons.grain_outlined;
+
+/// Sorts [grinders] by lower-cased name.
+List<Grinder> sortGrinders(List<Grinder> grinders) =>
+    [...grinders]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

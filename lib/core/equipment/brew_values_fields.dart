@@ -10,6 +10,7 @@ import '../utils/text.dart';
 import 'brew_field.dart';
 import 'brew_method_config.dart';
 import 'brew_values.dart';
+import 'brew_values_format.dart';
 import 'grinder_field.dart';
 import 'method_labels.dart';
 
@@ -149,9 +150,7 @@ class BrewValuesFields extends StatelessWidget {
             for (final f in method.valueFields) _field(context, f),
             if (ratio != null)
               Text(
-                l10n.brewRatioLabel(
-                  l10n.brewRatioValue((ratio * 10).round() / 10),
-                ),
+                l10n.brewRatioLabel(brewRatioText(l10n, ratio)),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
           ],

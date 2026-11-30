@@ -92,7 +92,10 @@ class MethodsRepository {
     _db.brewMethods,
   )..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  Set<BrewField> _fields(MethodDraft d) => {...d.fields, BrewField.dose};
+  Set<BrewField> _fields(MethodDraft d) => {
+    ...d.fields,
+    ...BrewField.alwaysOnFields,
+  };
 
   /// Adds a custom method and returns its id. The name is required.
   Future<String> create(MethodDraft draft) async {
@@ -117,8 +120,12 @@ class MethodsRepository {
     return id;
   }
 
-  Future<BrewMethod> _get(String id) =>
-      (_db.select(_db.brewMethods)..where((t) => t.id.equals(id))).getSingle();
+  /// The method [id]; throws [NotFoundException] when it does not exist.
+  Future<BrewMethod> _get(String id) async =>
+      await (_db.select(
+        _db.brewMethods,
+      )..where((t) => t.id.equals(id))).getSingleOrNull() ??
+      (throw const NotFoundException());
 
   /// Updates a method. For a built-in the name is ignored and stays null.
   Future<void> update(String id, MethodDraft draft) => _db.transaction(

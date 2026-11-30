@@ -51,7 +51,10 @@ class RecipesRepository {
     if (name == null) throw ArgumentError.value(draft.name, 'name', 'is blank');
     final method = await (_db.select(
       _db.brewMethods,
-    )..where((t) => t.id.equals(draft.methodId))).getSingle();
+    )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
+    if (method == null) {
+      throw ArgumentError.value(draft.methodId, 'methodId', 'unknown method');
+    }
     return (name, checkBrewValues(draft.values.only(method.fields)));
   }
 

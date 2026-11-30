@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/grinder_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
 
@@ -25,7 +26,7 @@ class GrindersScreen extends ConsumerWidget {
         id: g.id,
         title: g.name,
         subtitle: g.notes?.split('\n').first,
-        icon: Icons.settings_outlined,
+        icon: grinderIcon,
         onTap: () => context.push(AppRoutes.grinderEdit(g.id)),
         actions: [
           EntityAction(
@@ -43,8 +44,7 @@ class GrindersScreen extends ConsumerWidget {
           ),
         ],
       );
-      final sorted = [...all]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      final sorted = sortGrinders(all);
       sections = [
         EntitySection(
           rows: [
@@ -66,7 +66,7 @@ class GrindersScreen extends ConsumerWidget {
       title: l10n.equipmentGrinders,
       sections: sections,
       failed: grinders.hasError,
-      emptyIcon: Icons.settings_outlined,
+      emptyIcon: grinderIcon,
       emptyTitle: l10n.grindersEmptyTitle,
       emptyMessage: l10n.grindersEmptyMessage,
       addLabel: l10n.grinderAdd,

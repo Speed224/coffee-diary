@@ -69,6 +69,12 @@ enum BrewField {
   /// True when every method has the field and it cannot be turned off.
   final bool alwaysOn;
 
+  /// The fields every method has and cannot turn off.
+  static final Set<BrewField> alwaysOnFields = Set.unmodifiable({
+    for (final f in values)
+      if (f.alwaysOn) f,
+  });
+
   /// Whether the field is a timer phase.
   bool get isTimer => input == BrewInput.timer;
 
