@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart' show BuildContext;
+import 'package:material_ui/material_ui.dart' show BuildContext, MaterialPage;
 
 import '../core/catalog/catalog_kind.dart';
+import '../core/l10n/l10n.dart';
+import '../core/platform/photo_capture.dart';
+import '../core/ui/photo_viewer_page.dart';
 import '../features/brew/ui/brew_detail_screen.dart';
 import '../features/brew/ui/brew_form_screen.dart';
 import '../features/brew/ui/diary_screen.dart';
@@ -13,6 +18,8 @@ import '../features/equipment/ui/methods_screen.dart';
 import '../features/equipment/ui/recipe_form_screen.dart';
 import '../features/equipment/ui/recipes_screen.dart';
 import '../features/rating/ui/rating_screen.dart';
+import '../features/scan/data/scan_models.dart';
+import '../features/scan/ui/scan_review_screen.dart';
 import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
@@ -32,6 +39,12 @@ abstract final class AppRoutes {
   /// Backup and export page.
   static const String data = '/settings/data';
   static const String coffeeNew = '/coffees/new';
+
+  /// Label review (`extra`: a `ScanRequest`); pops a `CoffeePrefill?`.
+  static const String scan = '/scan';
+
+  /// Full-screen photo viewer (`extra`: the absolute file path).
+  static const String photo = '/photo';
 
   /// New brew form.
   static const String brewNew = '/brews/new';
@@ -147,7 +160,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       // `/coffees/new` must stay before `/coffees/:coffeeId`.
       GoRoute(
         path: AppRoutes.coffeeNew,
-        builder: (context, state) => const CoffeeFormScreen(),
+        builder: (context, state) =>
+            CoffeeFormScreen(startWith: state.extra as PhotoSource?),
+      ),
+      GoRoute(
+        path: AppRoutes.scan,
+        pageBuilder: (context, state) => MaterialPage<CoffeePrefill>(
+          fullscreenDialog: true,
+          key: state.pageKey,
+          child: ScanReviewScreen(request: state.extra! as ScanRequest),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.photo,
+        builder: (context, state) => PhotoViewerPage(
+          file: File(state.extra! as String),
+          semanticLabel: context.l10n.photoSemantic,
+        ),
       ),
       GoRoute(
         path: '/coffees/:coffeeId',

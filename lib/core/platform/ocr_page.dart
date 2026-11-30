@@ -63,7 +63,7 @@ class OcrPage {
   factory OcrPage.fromJson(List<Object?> json) {
     final lines = [
       for (final item in json)
-        OcrLine.fromJson((item! as Map<Object?, Object?>).cast()),
+        if (item is Map<Object?, Object?>) OcrLine.fromJson(item.cast()),
     ].where((l) => l.text.trim().isNotEmpty).toList();
     lines.sort((a, b) {
       final byTop = a.top.compareTo(b.top);

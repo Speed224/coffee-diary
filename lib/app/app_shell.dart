@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/l10n/l10n.dart';
+import '../core/photos/photo_flow.dart';
+import '../core/settings/app_settings.dart';
 import '../core/settings/settings_providers.dart';
 import '../core/ui/handed.dart';
+import '../core/ui/tokens.dart';
 import 'router.dart';
 
 /// The primary action of a tab, shown as the shell FAB.
@@ -13,7 +18,11 @@ class _ShellAction {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.secondary,
   });
+
+  /// A small button stacked above this one, on the same handed side.
+  final _ShellAction? secondary;
 
   final IconData icon;
   final String Function(AppLocalizations) label;
@@ -54,6 +63,11 @@ final List<_Destination> _destinations = [
       icon: Icons.add,
       label: (l) => l.stockAddCoffee,
       onPressed: (context) => context.push(AppRoutes.coffeeNew),
+      secondary: _ShellAction(
+        icon: Icons.photo_camera_outlined,
+        label: (l) => l.stockAddFromPhoto,
+        onPressed: _addCoffeeFromPhoto,
+      ),
     ),
   ),
   _Destination(
@@ -63,26 +77,68 @@ final List<_Destination> _destinations = [
   ),
 ];
 
+/// Asks camera or gallery, then opens the new-coffee form on that source.
+Future<void> _addCoffeeFromPhoto(BuildContext context) async {
+  final source = await pickPhotoSource(context);
+  if (source != null && context.mounted) {
+    unawaited(context.push(AppRoutes.coffeeNew, extra: source));
+  }
+}
+
 /// Bottom-navigation scaffold around the tab branches.
 class AppShell extends ConsumerWidget {
   const AppShell(this.shell, {super.key});
 
   final StatefulNavigationShell shell;
 
+  Widget _fabs(
+    BuildContext context,
+    _ShellAction action,
+    AppLocalizations l10n,
+    Handedness handedness,
+  ) {
+    final main = FloatingActionButton.extended(
+      onPressed: () => action.onPressed(context),
+      icon: Icon(action.icon),
+      label: Text(action.label(l10n)),
+    );
+    final secondary = action.secondary;
+    if (secondary == null) return main;
+    // Physical alignment: a hand does not mirror in RTL.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: switch (handedness) {
+          Handedness.left => CrossAxisAlignment.start,
+          Handedness.center => CrossAxisAlignment.center,
+          Handedness.right => CrossAxisAlignment.end,
+        },
+        spacing: Spacing.m,
+        children: [
+          FloatingActionButton.small(
+            heroTag: null,
+            tooltip: secondary.label(l10n),
+            onPressed: () => secondary.onPressed(context),
+            child: Icon(secondary.icon),
+          ),
+          main,
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final action = _destinations[shell.currentIndex].action;
+    final handedness = ref.watch(handednessProvider);
     return Scaffold(
       body: shell,
       floatingActionButton: action == null
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => action.onPressed(context),
-              icon: Icon(action.icon),
-              label: Text(action.label(l10n)),
-            ),
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
+          : _fabs(context, action, l10n, handedness),
+      floatingActionButtonLocation: handedness.fabLocation,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) =>

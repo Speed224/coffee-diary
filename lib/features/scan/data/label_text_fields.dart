@@ -237,8 +237,11 @@ bool _adjacent(ScanLine a, ScanLine b) {
       right - left > 0.5 * narrow;
 }
 
+final _wordOfThree = RegExp(r'\p{L}{3}', unicode: true);
+
 bool _nameShape(String text) =>
     text.length >= 3 &&
+    _wordOfThree.hasMatch(text) &&
     text.length <= 40 &&
     text.split(RegExp(r'\s+')).length <= 6;
 

@@ -65,6 +65,8 @@ class ChannelTextRecognizer implements TextRecognizer {
       await channel.invokeMethod<void>('release');
     } on PlatformException {
       // Nothing to free.
+    } on MissingPluginException {
+      // Best effort: no engine, nothing to free.
     }
   }
 }

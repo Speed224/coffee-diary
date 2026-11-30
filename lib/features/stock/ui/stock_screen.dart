@@ -63,7 +63,9 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 : shown.isEmpty
                 ? _noMatches(l10n)
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
+                    padding: const EdgeInsets.only(
+                      bottom: Sizes.fabStackClearance,
+                    ),
                     itemCount: shown.length,
                     itemBuilder: (context, i) => CoffeeStockCard(
                       stock: shown[i],
