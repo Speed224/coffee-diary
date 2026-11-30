@@ -1210,7 +1210,7 @@
   "@importUndoConfirmMessage": {
     "description": "Body of the confirm dialog before undoing the last import."
   },
-  "importMadeOn": "Made on {date} · version {version}",
+  "importMadeOn": "Made on {date} · app {version}",
   "@importMadeOn": {
     "description": "Import sheet line: when and by which version the backup was made.",
     "placeholders": {
