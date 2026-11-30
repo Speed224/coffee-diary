@@ -17,3 +17,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: Kept the CHANGELOG user-facing; the user-supplied summary was used as the source, no code or spec was read.
 - 2026-11-30: M7 ☑ in ROADMAP; CHANGELOG Unreleased gained 9 photo/label Added lines, and the Changed line now says database v6 (v5 line replaced) plus the ~13 MB app size note.
 - 2026-11-30: Android no-internet permission is a technical fact; it was left out of CHANGELOG and belongs in ARCHITECTURE if not already there (Carlo does not edit it).
+- 2026-11-30: M8 ☑ in ROADMAP; CHANGELOG Unreleased gained 10 Stats Added lines and a new Changed line for database v7 (v6 line kept, per owner instruction to leave M7 entries intact; the "replace earlier version line" rule was not applied here).
+- 2026-11-30: Stats summary was taken from the user-supplied text; no code or spec was read. Changed now stacks v6 and v7 lines; consider collapsing at M11 if nothing shipped.
