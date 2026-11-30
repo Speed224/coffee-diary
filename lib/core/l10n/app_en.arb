@@ -1807,26 +1807,189 @@
   },
   "backupLocationChoose": "Where should backups go?",
   "@backupLocationChoose": {
-    "description": "Title of the backup location choice sheet."
+    "description": "Title of the sheet that picks the backup location type."
   },
   "backupTargetDrive": "Google Drive",
   "@backupTargetDrive": {
-    "description": "Backup location option: one file in Google Drive (Android)."
+    "description": "Backup location option (brand, not translated)."
   },
   "backupTargetFolder": "Folder on this phone or another app",
   "@backupTargetFolder": {
-    "description": "Backup location option: a folder in shared storage or another storage app."
+    "description": "Backup location option: a folder picked with the system file picker."
   },
   "backupTargetDriveHint": "One backup file. To keep it in a folder, tap New folder, name it Coffee Diary and save inside.",
   "@backupTargetDriveHint": {
-    "description": "Subtitle of the Google Drive option."
+    "description": "Hint under the Google Drive option."
   },
   "backupTargetFolderHint": "Creates a Coffee Diary folder in the folder you pick, e.g. Documents.",
   "@backupTargetFolderHint": {
-    "description": "Subtitle of the folder option."
+    "description": "Hint under the folder option."
   },
   "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive. A Coffee Diary folder is created inside.",
   "@backupLocationHintIos": {
-    "description": "Backup location row subtitle on iOS before a choice."
+    "description": "Subtitle of the backup location row on iOS before a choice."
+  },
+  "grinderClicksTitle": "Clicks",
+  "@grinderClicksTitle": {
+    "description": "Form section: the grinder's numbered dial."
+  },
+  "grinderClickMin": "Min clicks",
+  "@grinderClickMin": {
+    "description": "Grinder form field: lowest dial position."
+  },
+  "grinderClickMax": "Max clicks",
+  "@grinderClickMax": {
+    "description": "Grinder form field: highest dial position."
+  },
+  "grinderClickStep": "Step",
+  "@grinderClickStep": {
+    "description": "Grinder form: size of one adjustment, chips like 1, 0.5."
+  },
+  "grinderRpmTitle": "Speed (RPM)",
+  "@grinderRpmTitle": {
+    "description": "Form section: motor speed of an electric grinder."
+  },
+  "grinderRpmMin": "Min RPM",
+  "@grinderRpmMin": {
+    "description": "Grinder form field: lowest speed."
+  },
+  "grinderRpmMax": "Max RPM",
+  "@grinderRpmMax": {
+    "description": "Grinder form field: highest speed."
+  },
+  "grinderRpmHint": "For electric grinders with variable speed",
+  "@grinderRpmHint": {
+    "description": "Helper under the speed section."
+  },
+  "grinderRangeBoth": "Fill in both min and max",
+  "@grinderRangeBoth": {
+    "description": "Grinder form error: only one end of a range given."
+  },
+  "grinderRangeOrder": "Max must be higher than min",
+  "@grinderRangeOrder": {
+    "description": "Grinder form error: range upside down or empty."
+  },
+  "grinderRangeSteps": "The range must fit whole steps of {step}",
+  "@grinderRangeSteps": {
+    "description": "Grinder form error: max minus min is not a multiple of the step.",
+    "placeholders": {
+      "step": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grinderRangeTooMany": "Use at most 2,000 steps",
+  "@grinderRangeTooMany": {
+    "description": "Grinder form error: the dial has too many positions."
+  },
+  "grinderRpmMultiple": "Use a multiple of 10",
+  "@grinderRpmMultiple": {
+    "description": "Grinder form error: speed must be a multiple of 10."
+  },
+  "grinderClickRange": "{min}–{max} clicks",
+  "@grinderClickRange": {
+    "description": "Grinder list subtitle: dial range.",
+    "placeholders": {
+      "min": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "max": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grinderRpmRange": "{min}–{max} rpm",
+  "@grinderRpmRange": {
+    "description": "Grinder list subtitle: speed range.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "unitClicks": "{count, plural, =1{1 click} other{{count} clicks}}",
+  "@unitClicks": {
+    "description": "A grinder dial position, e.g. 24 clicks or 24.5 clicks.",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unitRpm": "{value} rpm",
+  "@unitRpm": {
+    "description": "A grinder speed, e.g. 1200 rpm.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldPricePerKg": "Price per kg",
+  "@fieldPricePerKg": {
+    "description": "Bag form field: price per kilogram, kept in step with the bag price."
+  },
+  "brewSplit": "+{time}",
+  "@brewSplit": {
+    "description": "Time since the previous mark, e.g. +0:35.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitAfterLast": "+{time} after the last mark",
+  "@brewSplitAfterLast": {
+    "description": "Helper under Total: time since the last mark.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitEnd": "End +{time}",
+  "@brewSplitEnd": {
+    "description": "Timeline: time from the last mark to the end of the brew.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitNow": "+{time}",
+  "@brewSplitNow": {
+    "description": "Timeline: time since the last mark while the timer runs.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDecrease": "Decrease",
+  "@commonDecrease": {
+    "description": "Tooltip of a minus button."
+  },
+  "commonIncrease": "Increase",
+  "@commonIncrease": {
+    "description": "Tooltip of a plus button."
+  },
+  "commonClear": "Clear",
+  "@commonClear": {
+    "description": "Tooltip of a button that empties a value."
+  },
+  "settingsTimerHapticsHint": "Works even with touch feedback off",
+  "@settingsTimerHapticsHint": {
+    "description": "Subtitle of the timer vibration setting."
+  },
+  "settingsTimerSoundHint": "Silent in silent or vibrate mode; uses the notification volume",
+  "@settingsTimerSoundHint": {
+    "description": "Subtitle of the timer sound setting."
   }
 }
