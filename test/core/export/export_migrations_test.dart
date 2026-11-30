@@ -129,7 +129,34 @@ void main() {
     expect(plan.settings.timerSound, isFalse);
   });
 
-  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5']) {
+  test(
+    'v6: the coffee keeps its relative photo path (bare JSON: no files)',
+    () async {
+      final (_, plan) = await readFixture('v6.json');
+      expect(plan.sourceSchemaVersion, 6);
+      // A bare data.json carries no photos: the path is dropped (spec §2.4).
+      final coffee = plan.rows['coffees']!.single as Coffee;
+      expect(coffee.photoPath, isNull);
+      expect(plan.photos, isEmpty);
+      expect(plan.count('ratings'), 1);
+    },
+  );
+
+  test('v6 ZIP with a photo imports the file and the path', () async {
+    final t = TestTransfer(createTestDb());
+    final plan = await t.transfer.readImport(fixture('v6.zip'));
+    expect(plan.sourceSchemaVersion, 6);
+    const name = 'photos/0a1b2c3d-0000-4000-8000-000000000001.jpg';
+    expect(plan.photos, {name});
+    expect((plan.rows['coffees']!.single as Coffee).photoPath, name);
+    await t.transfer.applyImport(plan, ImportMode.replace);
+    expect(t.photos.fileOf(name).existsSync(), isTrue);
+    expect(t.photos.fileOf(name).readAsBytesSync().take(2), [0xFF, 0xD8]);
+    final text = await exportText(t.db, photos: t.photos);
+    expect(text, contains('"photoPath":"$name"'));
+  });
+
+  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6']) {
     test(
       '$name can be replace-imported and re-exports as the current version',
       () async {
