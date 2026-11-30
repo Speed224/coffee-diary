@@ -1,7 +1,13 @@
+import 'package:coffee_diary/core/brew/brew_providers.dart';
+import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/db/database_provider.dart';
+import 'package:coffee_diary/core/rating/rating_providers.dart';
+import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/stock/stock_providers.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
@@ -15,6 +21,20 @@ import '../../helpers/fake_reminder_scheduler.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/rating_ui.dart';
+
+class _FailingBrews extends BrewsRepository {
+  _FailingBrews(super.db, super.depletion);
+
+  @override
+  Future<void> delete(String id) async => throw Exception('disk full');
+}
+
+class _FailingRatings extends RatingsRepository {
+  _FailingRatings(super.db);
+
+  @override
+  Future<void> delete(String brewId) async => throw Exception('disk full');
+}
 
 DateTime _day(int daysAgo) {
   final n = DateTime.now();
@@ -396,6 +416,72 @@ void main() {
       expect(find.byType(BrewDetailScreen), findsNothing);
       expect(await _ratings(rig.db), isEmpty);
       expect(await rig.db.select(rig.db.ratingFlavorTags).get(), isEmpty);
+    });
+
+    group('shared confirm path', () {
+      final failBrews = brewsRepositoryProvider.overrideWith(
+        (ref) => _FailingBrews(
+          ref.watch(appDatabaseProvider),
+          ref.watch(depletionServiceProvider),
+        ),
+      );
+      final failRatings = ratingsRepositoryProvider.overrideWith(
+        (ref) => _FailingRatings(ref.watch(appDatabaseProvider)),
+      );
+
+      testWidgets('Delete: cancel changes nothing', (tester) async {
+        final rig = await BrewRig.pump(tester, seed: (fx) => _kenya(fx));
+        await tapText(tester, 'Kenya');
+        await appBarAction(tester, 'Delete');
+        await tapAndSettle(tester, _inDialog('Cancel'));
+        expect(find.byType(BrewDetailScreen), findsOneWidget);
+        expect(await rig.brews(), hasLength(1));
+        expect(find.byType(SnackBar), findsNothing);
+      });
+
+      testWidgets('Delete: an Exception shows the save error', (tester) async {
+        final rig = await BrewRig.pump(
+          tester,
+          overrides: [failBrews],
+          seed: (fx) => _kenya(fx),
+        );
+        await tapText(tester, 'Kenya');
+        await appBarAction(tester, 'Delete');
+        await tapAndSettle(tester, _inDialog('Delete'));
+        expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+        expect(find.byType(BrewDetailScreen), findsOneWidget);
+        expect(await rig.brews(), hasLength(1));
+      });
+
+      testWidgets('Remove rating: an Exception shows the save error', (
+        tester,
+      ) async {
+        final rig = await BrewRig.pump(
+          tester,
+          overrides: [failRatings],
+          seed: (fx) => _kenya(fx, overall: 8),
+        );
+        await tapText(tester, 'Kenya');
+        await appBarAction(tester, 'Remove rating');
+        await tapAndSettle(tester, _inDialog('Remove rating'));
+        expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+        expect(await _ratings(rig.db), hasLength(1));
+        expect(find.text('8/10'), findsOneWidget);
+      });
+
+      testWidgets('Remove rating: confirm removes, no snack bar', (
+        tester,
+      ) async {
+        final rig = await BrewRig.pump(
+          tester,
+          seed: (fx) => _kenya(fx, overall: 8),
+        );
+        await tapText(tester, 'Kenya');
+        await appBarAction(tester, 'Remove rating');
+        await tapAndSettle(tester, _inDialog('Remove rating'));
+        expect(await _ratings(rig.db), isEmpty);
+        expect(find.byType(SnackBar), findsNothing);
+      });
     });
   });
 

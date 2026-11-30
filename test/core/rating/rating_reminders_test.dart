@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
@@ -466,6 +468,95 @@ void main() {
     });
   });
 
+  group('settled reminders', () {
+    Future<String> start15() async {
+      final id = await newBrew();
+      reminders
+        ..setL10n(l10n)
+        ..start();
+      await settle();
+      return id;
+    }
+
+    test(
+      'raising the delay after a background delivery never reschedules',
+      () async {
+        final id = await start15();
+        expect(scheduler.scheduled, hasLength(1));
+        now = created.add(const Duration(minutes: 15));
+        timers.fireNext();
+        await settle();
+        reminders.setMinutes(30);
+        reminders.onResume();
+        await settle();
+        expect(scheduler.scheduled, hasLength(1), reason: 'only the first one');
+        expect(scheduler.cancelled, isNot(contains(id)));
+        expect(timers.pending, isEmpty);
+      },
+    );
+
+    test(
+      'raising the delay after an in-app prompt never reschedules',
+      () async {
+        await start15();
+        foreground = true;
+        now = created.add(const Duration(minutes: 15));
+        timers.fireNext();
+        await settle();
+        expect(prompts, hasLength(1));
+        reminders.setMinutes(60);
+        expect(scheduler.scheduled, hasLength(1));
+        expect(prompts, hasLength(1));
+      },
+    );
+
+    test('a new delay that already passed settles and cancels', () async {
+      final id = await start15();
+      now = created.add(const Duration(minutes: 10));
+      reminders.setMinutes(5);
+      expect(scheduler.cancelled, [id]);
+      expect(scheduler.scheduled, hasLength(1));
+      expect(timers.pending, isEmpty);
+      // Settled: raising the delay again does not bring it back.
+      reminders.setMinutes(30);
+      expect(scheduler.scheduled, hasLength(1));
+    });
+
+    test('settled ids are not rescheduled by later emissions', () async {
+      await start15();
+      now = created.add(const Duration(minutes: 15));
+      timers.fireNext();
+      await settle();
+      reminders.setMinutes(30);
+      // A new brew makes the stream emit again with the settled one inside.
+      await fx.brew(
+        null,
+        10,
+        createdAt: created.add(const Duration(minutes: 16)),
+      );
+      await settle();
+      expect(scheduler.scheduled.map((s) => s.at), [
+        created.add(const Duration(minutes: 15)),
+        created.add(const Duration(minutes: 46)),
+      ]);
+    });
+
+    test('a later brew still schedules normally', () async {
+      await start15();
+      now = created.add(const Duration(minutes: 15));
+      timers.fireNext();
+      await settle();
+      reminders.setMinutes(30);
+      now = created.add(const Duration(minutes: 20));
+      final later = await fx.brew(null, 10, createdAt: now);
+      await settle();
+      expect(scheduler.scheduled, hasLength(2));
+      expect(scheduler.scheduled.last.id, later);
+      expect(scheduler.scheduled.last.at, now.add(const Duration(minutes: 30)));
+      expect(timers.active, isNotNull);
+    });
+  });
+
   group('scheduler failures', () {
     test('a throwing scheduler never breaks the service', () async {
       final failing = _FailingScheduler();
@@ -495,10 +586,55 @@ void main() {
       r.markHandled(id);
       await r.cancelAll();
     });
+
+    test('an Error is not swallowed, an Exception is', () async {
+      final uncaught = <Object>[];
+      await runZonedGuarded(() async {
+        final bad = _FailingScheduler(error: StateError('bug'));
+        final r = RatingReminders(
+          scheduler: bad,
+          unratedSince: repo.watchUnratedSince,
+          isForeground: () => false,
+          minutes: 15,
+          now: () => now,
+          startTimer: timers.startTimer,
+        );
+        addTearDown(r.dispose);
+        await newBrew();
+        r
+          ..setL10n(l10n)
+          ..start();
+        await settle();
+        await settle();
+      }, (e, _) => uncaught.add(e));
+      expect(uncaught.single, isA<StateError>());
+
+      uncaught.clear();
+      await runZonedGuarded(() async {
+        final r = RatingReminders(
+          scheduler: _FailingScheduler(),
+          unratedSince: repo.watchUnratedSince,
+          isForeground: () => false,
+          minutes: 15,
+          now: () => now,
+          startTimer: timers.startTimer,
+        );
+        addTearDown(r.dispose);
+        r
+          ..setL10n(l10n)
+          ..start();
+        await settle();
+        await settle();
+      }, (e, _) => uncaught.add(e));
+      expect(uncaught, isEmpty);
+    });
   });
 }
 
 class _FailingScheduler extends FakeReminderScheduler {
+  _FailingScheduler({this.error});
+
+  final Object? error;
   int calls = 0;
 
   @override
@@ -510,12 +646,12 @@ class _FailingScheduler extends FakeReminderScheduler {
     required String channelName,
   }) async {
     calls++;
-    throw PlatformException(code: 'x');
+    throw error ?? PlatformException(code: 'x');
   }
 
   @override
   Future<void> cancel(String id) async {
     calls++;
-    throw PlatformException(code: 'x');
+    throw error ?? PlatformException(code: 'x');
   }
 }

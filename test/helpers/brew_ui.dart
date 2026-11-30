@@ -4,6 +4,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_clock.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,6 +93,7 @@ class BrewRig {
     FakeBrewClock? clock,
     FakeReminderScheduler? scheduler,
     bool phone = false,
+    List<Override> overrides = const [],
     Future<void> Function(Fixtures fx)? seed,
   }) async {
     if (phone) {
@@ -113,6 +115,7 @@ class BrewRig {
       overrides: [
         brewClockProvider.overrideWithValue(fakeClock),
         keepAwakeProvider.overrideWithValue(awake),
+        ...overrides,
       ],
     );
     return BrewRig._(tester, db, fakeClock, awake, platform, reminders);

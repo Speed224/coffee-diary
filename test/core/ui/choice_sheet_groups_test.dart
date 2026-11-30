@@ -5,6 +5,8 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/ui/choice_sheet.dart';
 import 'package:coffee_diary/core/ui/section_header.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
+import 'package:coffee_diary/features/settings/ui/settings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,6 +57,7 @@ Future<Object?> _open(
   Set<CatalogItem> selected = const {},
   List<Object?>? result,
   bool searchable = true,
+  TextDirection? textDirection,
 }) async {
   final db = await pumpApp(
     tester,
@@ -102,6 +105,7 @@ Future<Object?> _open(
       ),
     ),
     locale: locale,
+    textDirection: textDirection,
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
@@ -401,6 +405,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Jasmine').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('section header alignment', () {
+    Finder headerText(String title) => find.descendant(
+      of: find.byType(SectionHeader),
+      matching: find.text(title),
+    );
+
+    testWidgets('start-aligned in the sheet at 360 dp (LTR)', (tester) async {
+      usePhoneView(tester);
+      await _open(tester, _Mode.multi, _options(en));
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      final title = _headers(tester).first;
+      expect(
+        tester.getTopLeft(headerText(title)).dx,
+        closeTo(sheet.left + Spacing.m, 1e-6),
+      );
+    });
+
+    testWidgets('start-aligned in the sheet at 360 dp (RTL)', (tester) async {
+      usePhoneView(tester);
+      await _open(
+        tester,
+        _Mode.multi,
+        _options(en),
+        textDirection: TextDirection.rtl,
+      );
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      final title = _headers(tester).first;
+      expect(
+        tester.getTopRight(headerText(title)).dx,
+        closeTo(sheet.right - Spacing.m, 1e-6),
+      );
+    });
+
+    testWidgets('Settings sections are start-aligned too', (tester) async {
+      usePhoneView(tester);
+      await pumpApp(tester, const SettingsScreen());
+      final first = find.byType(SectionHeader).first;
+      final title = tester.widget<SectionHeader>(first).title;
+      expect(tester.getTopLeft(headerText(title)).dx, Spacing.m);
+      for (final h in tester.widgetList<SectionHeader>(
+        find.byType(SectionHeader),
+      )) {
+        expect(tester.getTopLeft(headerText(h.title)).dx, Spacing.m);
+      }
+    });
+
+    testWidgets('Settings sections in RTL hug the right edge', (tester) async {
+      usePhoneView(tester);
+      await pumpApp(
+        tester,
+        const SettingsScreen(),
+        textDirection: TextDirection.rtl,
+      );
+      for (final h in tester.widgetList<SectionHeader>(
+        find.byType(SectionHeader),
+      )) {
+        expect(tester.getTopRight(headerText(h.title)).dx, 360 - Spacing.m);
+      }
+    });
+  });
+
+  group('Italian flavor labels in the grouped sheet', () {
+    testWidgets('brownRoast and skunky are translated', (tester) async {
+      useTallView(tester);
+      await _open(
+        tester,
+        _Mode.multi,
+        sortCatalog([_flavor('brownRoast'), _flavor('skunky')], it),
+        locale: const Locale('it'),
+      );
+      expect(_inSheet(find.text('Tostato bruno')), findsOneWidget);
+      expect(_inSheet(find.text('Odore di puzzola')), findsOneWidget);
+      expect(_inSheet(find.text('brownRoast')), findsNothing);
+      expect(_inSheet(find.text('skunky')), findsNothing);
     });
   });
 }
