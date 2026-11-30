@@ -18,6 +18,20 @@ enum StockStatus {
 /// Rounds [grams] to 0.1 g (hides floating-point sums).
 double roundGrams(double grams) => (grams * 10).roundToDouble() / 10;
 
+/// Price per kilogram of a bag, rounded to cents; null without price or
+/// weight.
+double? pricePerKg(double? price, int? weightGrams) {
+  if (price == null || weightGrams == null || weightGrams <= 0) return null;
+  return (price * 1000 / weightGrams * 100).round() / 100;
+}
+
+/// Bag price for [perKg] and [weightGrams], rounded to cents; null without
+/// either.
+double? priceFromPerKg(double? perKg, int? weightGrams) {
+  if (perKg == null || weightGrams == null || weightGrams <= 0) return null;
+  return (perKg * weightGrams / 1000 * 100).round() / 100;
+}
+
 /// Status of a bag: below 0 overdrawn, 0 finished, below [threshold] low.
 ///
 /// "Below" is strict; a threshold of 0 means never low.
