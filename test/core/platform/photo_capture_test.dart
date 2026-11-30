@@ -82,4 +82,55 @@ void main() {
       ),
     );
   });
+
+  test('cameraDenied and noCamera map to their problems', () async {
+    for (final code in ['cameraDenied', 'noCamera']) {
+      reply = (_) => PlatformException(code: code);
+      await expectLater(
+        photos.capture(PhotoSource.camera, dir: Directory('/x')),
+        throwsA(
+          isA<PhotoException>().having((e) => e.problem.name, 'problem', code),
+        ),
+      );
+    }
+  });
+
+  test('a cancel from the gallery is null too', () async {
+    reply = (_) => null;
+    expect(
+      await photos.capture(PhotoSource.gallery, dir: Directory('/x')),
+      isNull,
+    );
+    expect(calls.single.arguments, containsPair('source', 'gallery'));
+  });
+
+  test('a missing plugin is not swallowed', () async {
+    messenger.setMockMethodCallHandler(channel, null);
+    await expectLater(
+      photos.capture(PhotoSource.camera, dir: Directory('/x')),
+      throwsA(isA<MissingPluginException>()),
+    );
+    await expectLater(
+      photos.normalize(File('/a'), File('/b')),
+      throwsA(isA<MissingPluginException>()),
+    );
+    await expectLater(
+      photos.openAppSettings(),
+      throwsA(isA<MissingPluginException>()),
+    );
+  });
+
+  test('normalize errors map: unreadable stays unreadable', () async {
+    reply = (_) => PlatformException(code: 'unreadable');
+    await expectLater(
+      photos.normalize(File('/a'), File('/b')),
+      throwsA(
+        isA<PhotoException>().having(
+          (e) => e.problem,
+          'problem',
+          PhotoProblem.unreadable,
+        ),
+      ),
+    );
+  });
 }

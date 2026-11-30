@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -56,3 +57,8 @@ Set<String> photoFileNames(PhotoStore store) => store.dir.existsSync()
           if (e is File) e.uri.pathSegments.last,
       }
     : {};
+
+/// A valid 1x1 PNG (decodable by the Flutter image codec).
+List<int> tinyPng() => base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
