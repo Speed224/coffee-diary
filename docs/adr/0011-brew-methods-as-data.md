@@ -3,6 +3,9 @@
 - Status: Accepted · 2026-11-30 (to be implemented in M3)
 - Builds on ADR-0008 (seeded built-ins with deterministic ids) and ADR-0009 (brews and stock).
 - Changes the planned `brew_methods` / `recipes` rows in ARCHITECTURE (see "Consequences").
+- Corrected 2026-11-30 before any default change shipped (M3 review): "untouched" built-in rows are
+  defined by **content**, not by `updatedAt`. Hide/show and reset bump `updatedAt` (merge needs it, ADR-0010),
+  so the old `updatedAt == builtInTimestamp` test would exclude a reset row from every future default.
 
 ## Context
 F3/F4 say the brew form and timer depend on the method: which values are asked (dose, water, yield,
@@ -48,7 +51,9 @@ M6 exports and merges it across devices.
   - Users can edit the icon, fields and ratio basis, hide or show the method, and reset it to its
     defaults. They cannot rename or delete it.
   - A future change to a built-in default ships as a migration step that updates only rows whose
-    `updatedAt` is still `builtInTimestamp`, i.e. rows the user never touched.
+    `icon`, `fields` and `ratioBasis` still equal the **previous release's** defaults for that key
+    (`archived` and `updatedAt` are ignored), i.e. rows the user never customized or has reset. The step
+    bumps `updatedAt` of the rows it changes. Every hide/show, edit and reset bumps `updatedAt` (M6 merge).
 - No manual ordering (no `sortOrder`): lists show built-ins in enum order, then custom methods A–Z.
   M4 puts recently used methods first, derived from brews.
 - References:

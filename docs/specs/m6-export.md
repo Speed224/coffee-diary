@@ -204,7 +204,8 @@ by drift column metadata so new columns are covered automatically:
     `checkBrewValues` on recipe values; `checkRating(entry.toDraft())`;
   - `checkSingleValued(Map<CatalogKind, Iterable<String>>)` in `core/catalog/` (from
     `CoffeesRepository._checked`) over each coffee's links; rating tags must point to `kind == flavor`.
-  Any `ArgumentError`/`RangeError` → `invalidData`.
+  Any `ArgumentError`/`RangeError` → `invalidData`. This includes a brew/recipe value with more decimals
+  than its `BrewField.decimals` (`checkBrewValues` rejects, never rounds; spec m3 §2).
 - **References** (one rule for both modes): every non-null foreign key and every link resolves to a row
   **in the file** (exports are always complete) → else `brokenReference`. The FK list is a const
   `exportReferences` (table key → column → parent table key) in `export_tables.dart`; a test compares it

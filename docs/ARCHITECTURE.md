@@ -91,11 +91,12 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **3** (M3)
 - **Method behaviour is data** (ADR-0011). `BrewField` enum (`dose, water, beverage, temperature,
   grinder, grindSetting, bloom, pours`; `beverage` = UI "Yield") drives which fields the brew form and
   recipe form show and which timer phases exist. `dose` is always on (stock needs it); `bloom` and
-  `pours` are timer phases — there is no `hasBloom` column. Ranges live on the enum and are checked by
-  `checkBrewValues`. There are **no** `if (method == espresso)` branches anywhere.
+  `pours` are timer phases — there is no `hasBloom` column. Ranges and decimals live on the enum and are checked
+  by `checkBrewValues` (too many decimals is rejected, never rounded). There are **no** `if (method == espresso)` branches anywhere.
 - **Built-in methods** are seeded rows `method:<key>` (fixed timestamps, `name` null, label from l10n
   `brewMethodName`). Users may edit icon/fields/ratio basis, hide and reset them; never rename or delete.
-  A later default change migrates only rows whose `updatedAt` is still `builtInTimestamp`.
+  A later default change migrates only rows whose icon, fields and ratio basis still equal the previous
+  release's defaults (content check; `archived` and `updatedAt` ignored, since hide/show and reset bump it).
 - Ratio is computed — `water / dose` or `beverage / dose` per the method's `ratioBasis` — not stored.
 - **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
   the UI suggests archive/hide. Recipes cascade with their method. Pickers show active items plus the

@@ -118,7 +118,9 @@ Code that M4's brew feature also needs lives here, as `core/stock` and `core/cat
       **only** switch over `BrewField` values.
   - `BrewValues checkBrewValues(BrewValues v)`: trims `grindSetting` (blank → null) and returns the
     normalized values. It throws `ArgumentError` when `doseGrams` is null or a value is non-finite, and
-    `RangeError.value` when a value is outside its field's `min`–`max`.
+    `RangeError.value` when a value is outside its field's `min`–`max`. It **rejects** (`ArgumentError`,
+    no rounding) a value with more decimals than its field's `decimals` (coordinator decision on review
+    #8): forms already enforce them, an app-made export never has more, and M6 import refuses the file.
   - `double? brewRatio(BrewValues v, RatioBasis basis)`: `amountOf(basis.field) / doseGrams`, or null
     when either is missing.
   - `extension RecipeValues on Recipe { BrewValues get values; }`
@@ -466,8 +468,8 @@ builders), `pumpCoffeeDiary`, `useTallView`, and the M2 phone-size setup (promot
     set. Espresso = {dose, beverage, temperature, grinder, grindSetting}/beverage. V60 has bloom + pours.
   - `core/equipment/brew_values_test`:
     - `only` keeps dose.
-    - `checkBrewValues`: boundaries (min, max, min−0.1, max+0.1), dose null, NaN and infinity, and
-      grind setting trim.
+    - `checkBrewValues`: boundaries (min, max, min−0.1, max+0.1), dose null, NaN and infinity, too many
+      decimals (15.25 g, 92.5 °C → `ArgumentError`), and grind setting trim.
     - `brewRatio` null cases and 250/15 → 16.67.
   - `core/equipment/methods_repository_test`:
     - Seeding is idempotent (9 rows, `method:<key>` ids, `builtInTimestamp`).

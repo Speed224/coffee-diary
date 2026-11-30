@@ -47,6 +47,9 @@ deleted: `coffee_catalog_items.itemId` is RESTRICT.
   - Built-in values are never renamed or deleted (ADR-0008); the repository throws `ArgumentError`.
 - Validation runs in the form first (duplicates, ranges). Repository checks are a backstop and should
   never be what the user sees.
+- Duplicate checks against **built-in** catalog labels happen in the UI only: those labels are
+  locale-dependent ARB strings and repositories have no locale. The repository's duplicate check is a
+  backstop over custom labels only.
 
 ## Consequences
 - New simple entities (M5 custom flavor tags, M8 filters) reuse `EntityListPage` and `NameFormPage`.
