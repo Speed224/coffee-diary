@@ -276,4 +276,88 @@ void main() {
       expect(fake().writes.length, builds);
     },
   );
+
+  test(
+    'a change at 1:59 re-arms: the write moves 2 minutes after it',
+    () async {
+      await setUpAuto();
+      changes.add(null);
+      timers.advance(const Duration(minutes: 1, seconds: 59));
+      changes.add(null);
+      expect(timers.pending, hasLength(1));
+      timers.advance(const Duration(minutes: 1, seconds: 59));
+      await settle();
+      expect(fake().writes, isEmpty);
+      timers.advance(const Duration(seconds: 1));
+      await settle();
+      expect(fake().writes, hasLength(1));
+    },
+  );
+
+  test(
+    'killed with a pending edit: a new service writes after start',
+    () async {
+      await setUpAuto();
+      changes.add(null);
+      await settle();
+      expect(store.state.pending, isTrue);
+      // The process dies: the timer never fires; a second service starts on the
+      // same store.
+      service.dispose();
+      final second = make();
+      addTearDown(second.dispose);
+      await second.start();
+      expect(second.state.pending, isTrue);
+      expect(timers.active!.duration, BackupService.debounce);
+      timers.advance(BackupService.debounce);
+      await settle();
+      expect(fake().writes, hasLength(1));
+      expect(store.state.pending, isFalse);
+    },
+  );
+
+  test(
+    'resume re-arms when hiding cancelled the timer and the write failed',
+    () async {
+      await setUpAuto(pending: true);
+      fake().writeResults.add((
+        status: BackupWriteStatus.failed,
+        refreshed: null,
+      ));
+      service.appHidden();
+      await settle();
+      await settle();
+      expect(service.state.lastError, BackupError.failed);
+      expect(service.state.pending, isTrue);
+      expect(timers.pending, isEmpty);
+      service.appResumed();
+      expect(timers.pending, hasLength(1));
+      service.appResumed();
+      expect(timers.pending, hasLength(1));
+    },
+  );
+
+  test('a location that is gone pauses automatic writes for good', () async {
+    await setUpAuto(pending: true);
+    fake().writeResults.add((
+      status: BackupWriteStatus.unavailable,
+      refreshed: null,
+    ));
+    timers.advance(BackupService.debounce);
+    await settle();
+    expect(service.state.lastError, BackupError.unavailable);
+    service.appResumed();
+    service.appHidden();
+    await service.setAuto(false);
+    await service.setAuto(true);
+    changes.add(null);
+    expect(timers.pending, isEmpty);
+    expect(fake().writes, hasLength(1));
+    // Choosing the location again resumes.
+    fake().chosen = _loc;
+    await service.chooseLocation();
+    expect(service.state.lastError, isNull);
+    changes.add(null);
+    expect(timers.pending, hasLength(1));
+  });
 }

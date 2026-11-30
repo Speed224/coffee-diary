@@ -1,0 +1,190 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coffee_diary/core/backup/backup_state.dart';
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/export/export_providers.dart';
+import 'package:coffee_diary/core/export/zip.dart';
+import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_file_transfer.dart';
+import 'pump_app.dart';
+import 'temp_dir.dart';
+import 'test_db.dart';
+import 'transfer.dart';
+
+/// Lets real I/O and isolates finish while the progress dialog is up (its
+/// spinner never settles), then settles the page.
+///
+/// The database lives in the fake-async zone and the isolate in the real one:
+/// alternate short real waits and pumps until the dialog is gone.
+Future<void> untilIdle(WidgetTester t) async {
+  var spun = false;
+  for (var i = 0; i < 3000; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await t.pump(const Duration(milliseconds: 20));
+    final up = find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+    if (up) spun = true;
+    if (!up && (spun || i > 20)) break;
+  }
+  await t.pumpAndSettle();
+}
+
+/// Waits (real time, bounded) until [done] is true, pumping between checks;
+/// for work that has no progress dialog (the automatic backup).
+Future<void> untilTrue(WidgetTester t, bool Function() done) async {
+  for (var i = 0; i < 1000 && !done(); i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await t.pump(const Duration(milliseconds: 20));
+  }
+  expect(done(), isTrue, reason: 'condition not reached in time');
+}
+
+/// Scrolls the page until [text] is on screen.
+Future<void> seeText(WidgetTester t, String text) async {
+  await t.scrollUntilVisible(
+    find.text(text),
+    100,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await t.pumpAndSettle();
+}
+
+/// The app opened on Settings or on the data page, with fakes.
+class DataRig {
+  /// Creates the rig.
+  DataRig({
+    required this.db,
+    required this.files,
+    required this.store,
+    required this.root,
+    required this.container,
+  });
+
+  /// The app's database.
+  final AppDatabase db;
+
+  /// The fake platform.
+  final FakeFileTransfer files;
+
+  /// The backup state store.
+  final MemoryBackupStateStore store;
+
+  /// Temp and support directory of the app.
+  final Directory root;
+
+  /// The app's provider container.
+  final ProviderContainer container;
+}
+
+/// Pumps the real app at phone size, goes to Settings and, with [openPage],
+/// into Settings > Backup & export. Reuses [files] / [store] when given.
+Future<DataRig> pumpData(
+  WidgetTester tester, {
+  BackupState state = const BackupState(),
+  AppSettings settings = const AppSettings(),
+  AppDatabase? db,
+  FakeFileTransfer? files,
+  bool openPage = true,
+  Size? size,
+}) async {
+  if (size == null) {
+    usePhoneView(tester);
+  } else {
+    useTallView(tester, size: size);
+  }
+  final fake = files ?? FakeFileTransfer();
+  final store = MemoryBackupStateStore(state);
+  final root = createTestDir();
+  final database = await pumpCoffeeDiary(
+    tester,
+    settings: settings,
+    db: db,
+    backupStore: store,
+    overrides: [
+      fileTransferProvider.overrideWithValue(fake),
+      tempDirProvider.overrideWithValue(() async => root),
+      supportDirProvider.overrideWithValue(() async => root),
+    ],
+  );
+  final it = settings.locale?.languageCode == 'it';
+  await tester.tap(find.text(it ? 'Impostazioni' : 'Settings'));
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(Scaffold).first),
+  );
+  if (openPage) {
+    final row = find.text(it ? 'Backup ed esportazione' : 'Backup & export');
+    await tester.scrollUntilVisible(row, 200);
+    await tester.drag(find.byType(ListView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+  return DataRig(
+    db: database,
+    files: fake,
+    store: store,
+    root: root,
+    container: container,
+  );
+}
+
+/// Writes [content] (String, bytes or JSON-encodable) to a new file.
+File fileWith(Object content, {String name = 'in.zip'}) {
+  final file = File('${createTestDir().path}/$name');
+  if (content is List<int>) {
+    file.writeAsBytesSync(content);
+  } else if (content is String) {
+    file.writeAsStringSync(content);
+  } else {
+    file.writeAsStringSync(jsonEncode(content));
+  }
+  return file;
+}
+
+/// The valid minimal v5 fixture as a JSON map.
+Map<String, dynamic> v5Json() =>
+    jsonDecode(File('test/fixtures/export/v5.json').readAsStringSync())
+        as Map<String, dynamic>;
+
+/// A real backup ZIP of a database filled by [fill], made on a database of its
+/// own in the real-async zone.
+Future<File> backupOf(
+  WidgetTester t,
+  Future<void> Function(AppDatabase db) fill, {
+  AppSettings settings = const AppSettings(),
+}) async {
+  late File file;
+  await t.runAsync(() async {
+    final other = createTestDb();
+    await fill(other);
+    final tt = TestTransfer(other)..settings = settings;
+    file = await tt.transfer.buildBackup(dir: createTestDir());
+  });
+  return file;
+}
+
+/// The `data.json` text inside the ZIP [zip].
+Future<String> dataJsonOf(WidgetTester t, File zip) async {
+  late String text;
+  await t.runAsync(() async {
+    final reader = await ZipReader.open(zip);
+    final entry = reader.entries.firstWhere((e) => e.name == 'data.json');
+    text = utf8.decode(await reader.read(entry, maxBytes: 50 << 20));
+    await reader.close();
+  });
+  return text;
+}
+
+/// The rows of [table] in a decoded `data.json`, typed.
+List<Map<String, dynamic>> rowsOf(Map<String, dynamic> json, String table) =>
+    (json[table] as List).cast<Map<String, dynamic>>();

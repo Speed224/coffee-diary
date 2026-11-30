@@ -16,9 +16,15 @@ class FakeFileTransfer implements FileTransfer {
   /// What [openFile] returns.
   File? pick;
 
+  /// Set to make [share], [saveAs] and [openFile] throw.
+  Exception? deliverError;
+
   @override
-  Future<void> share(File file, {required String mimeType}) async =>
-      shared.add(file);
+  Future<void> share(File file, {required String mimeType}) async {
+    final error = deliverError;
+    if (error != null) throw error;
+    shared.add(file);
+  }
 
   @override
   Future<bool> saveAs(
@@ -26,12 +32,18 @@ class FakeFileTransfer implements FileTransfer {
     required String fileName,
     required String mimeType,
   }) async {
+    final error = deliverError;
+    if (error != null) throw error;
     saved.add(fileName);
     return saveResult;
   }
 
   @override
-  Future<File?> openFile() async => pick;
+  Future<File?> openFile() async {
+    final error = deliverError;
+    if (error != null) throw error;
+    return pick;
+  }
 
   /// What [chooseBackupLocation] returns (null = cancelled).
   BackupLocation? chosen;
@@ -45,6 +57,9 @@ class FakeFileTransfer implements FileTransfer {
 
   /// Set to make [writeBackup] throw.
   Object? writeError;
+
+  /// When set, [writeBackup] waits for it (a backup that is still running).
+  Future<void>? writeGate;
 
   /// Locations passed to [writeBackup], in order.
   final List<BackupLocation> writes = [];
@@ -73,6 +88,7 @@ class FakeFileTransfer implements FileTransfer {
   ) async {
     writes.add(at);
     writtenBytes.add(file.lengthSync());
+    await writeGate;
     final error = writeError;
     if (error != null) throw error;
     return writeResults.isEmpty
