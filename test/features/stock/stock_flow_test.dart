@@ -2,9 +2,10 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +40,11 @@ Future<void> _back(WidgetTester tester) =>
 
 Future<void> _tapText(WidgetTester tester, String text) =>
     _tap(tester, find.text(text));
+
+/// Taps the [PickerField] labelled [label] (its label text sits under the
+/// field decoration, so tapping the text would not hit it).
+Future<void> _tapPicker(WidgetTester tester, String label) =>
+    _tap(tester, find.widgetWithText(PickerField, label));
 
 /// Opens the first coffee card of the stock list.
 Future<void> _openFirstCoffee(WidgetTester tester) =>
@@ -83,7 +89,7 @@ void main() {
       expect(find.text('New coffee'), findsOneWidget);
 
       await tester.enterText(_field('Name'), 'Yirgacheffe');
-      await _tapText(tester, 'Origin');
+      await _tapPicker(tester, 'Origin');
       await _tap(
         tester,
         find.widgetWithText(RadioListTile<CatalogItem?>, 'Ethiopia'),
@@ -109,7 +115,7 @@ void main() {
       final db = await _openStock(tester);
       await _tapText(tester, 'Add coffee');
       await tester.enterText(_field('Name'), 'Mystery');
-      await _tapText(tester, 'Origin');
+      await _tapPicker(tester, 'Origin');
       await tester.enterText(_sheetSearch(), 'Narnia');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Add “Narnia”');
@@ -170,7 +176,7 @@ void main() {
       await _openStock(tester);
       await _tapText(tester, 'Add coffee');
       await tester.enterText(_field('Name'), 'Blend');
-      await _tapText(tester, 'Varieties');
+      await _tapPicker(tester, 'Varieties');
       await _tapText(tester, 'Bourbon');
       await _tapText(tester, 'Gesha');
       await _tapText(tester, 'Done');
@@ -603,6 +609,29 @@ void main() {
   });
 
   group('Italian and dark', () {
+    testWidgets('price is prefilled as 12,50 and round-trips through save', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final (_, lot) = await _seed(fx);
+      await (db.update(db.lots)..where((t) => t.id.equals(lot))).write(
+        const LotsCompanion(price: Value(12.5)),
+      );
+      await _openStock(tester, db: db, settings: _it);
+      await _openFirstCoffee(tester);
+      await _tap(tester, find.byType(LotTile));
+      expect(find.text('Modifica sacchetto'), findsOneWidget);
+      expect(
+        tester.widget<TextFormField>(_field('Prezzo')).controller?.text,
+        '12,50',
+      );
+      await _tapText(tester, 'Salva');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Modifica sacchetto'), findsNothing);
+      expect((await db.select(db.lots).getSingle()).price, 12.5);
+    });
+
     testWidgets('stock list and forms render Italian labels', (tester) async {
       final db = createTestDb();
       final fx = Fixtures(db);
@@ -661,7 +690,7 @@ void main() {
       await _back(tester);
       await _back(tester);
       await _tapText(tester, 'Add coffee');
-      await _tapText(tester, 'Origin');
+      await _tapPicker(tester, 'Origin');
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

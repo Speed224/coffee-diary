@@ -187,4 +187,31 @@ void main() {
     final s = (await repo.watchAll().first).single;
     expect(s.statusWith(50), StockStatus.finished);
   });
+
+  test('price must be finite and at most 1,000,000', () async {
+    init();
+    final c = await fx.coffee();
+    for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
+      expect(
+        () => repo.insert(c, LotDraft(weightGrams: 1, price: bad)),
+        throwsArgumentError,
+      );
+    }
+    expect(
+      () => repo.insert(c, const LotDraft(weightGrams: 1, price: 1000000.01)),
+      throwsArgumentError,
+    );
+    final lot = await repo.insert(
+      c,
+      const LotDraft(weightGrams: 1, price: 1000000),
+    );
+    expect(
+      () => repo.update(lot, const LotDraft(weightGrams: 1, price: 1e300)),
+      throwsArgumentError,
+    );
+    expect(
+      () => repo.update(lot, const LotDraft(weightGrams: 1, price: double.nan)),
+      throwsArgumentError,
+    );
+  });
 }

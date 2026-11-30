@@ -241,4 +241,80 @@ void main() {
       expect(out.value, ['Beta', 'Delta']);
     });
   });
+
+  group('choice sheet layout and errors', () {
+    testWidgets('single: search and add tile sit below the list', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), 'Gam');
+      await tester.pumpAndSettle();
+      final lastOption = tester.getBottomLeft(find.text('Gamma')).dy;
+      final addTile = tester.getTopLeft(find.text('Add “Gam”')).dy;
+      final search = tester.getTopLeft(find.byType(TextField)).dy;
+      expect(addTile, greaterThan(lastOption));
+      expect(search, greaterThan(addTile));
+    });
+
+    testWidgets('multi: search, add tile, then Done at the very bottom', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), 'Gam');
+      await tester.pumpAndSettle();
+      final lastOption = tester.getBottomLeft(find.text('Gamma')).dy;
+      final addTile = tester.getTopLeft(find.text('Add “Gam”')).dy;
+      final search = tester.getTopLeft(find.byType(TextField)).dy;
+      final done = tester.getTopLeft(find.text('Done')).dy;
+      expect(addTile, greaterThan(lastOption));
+      expect(search, greaterThan(addTile));
+      expect(done, greaterThan(search));
+    });
+
+    testWidgets('onCreate throwing shows feedback and keeps the sheet open', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(
+        tester,
+        out,
+        onCreate: (_) async => throw Exception('db down'),
+      );
+      await tester.enterText(find.byType(TextField), 'Delta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+      expect(find.text('Pick one'), findsOneWidget);
+      expect(out.done, isFalse);
+      expect(tester.takeException(), isNull);
+      // The tile is usable again.
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, 'Add “Delta”'))
+            .enabled,
+        isTrue,
+      );
+    });
+
+    testWidgets('multi: onCreate throwing keeps the sheet and selection', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(
+        tester,
+        out,
+        onCreate: (_) async => throw Exception('db down'),
+      );
+      await tester.enterText(find.byType(TextField), 'Delta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
+      expect(find.text('Pick many'), findsOneWidget);
+      expect(out.done, isFalse);
+    });
+  });
 }

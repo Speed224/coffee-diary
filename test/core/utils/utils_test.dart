@@ -21,6 +21,13 @@ void main() {
   });
 
   group('parseDecimal', () {
+    test('overflowing or non-finite text is null', () {
+      expect(parseDecimal('9' * 400), isNull);
+      expect(parseDecimal('${'9' * 400},5'), isNull);
+      expect(parseDecimal('Infinity'), isNull);
+      expect(parseDecimal('NaN'), isNull);
+    });
+
     test('accepts comma and dot', () {
       expect(parseDecimal('12,5'), 12.5);
       expect(parseDecimal('12.5'), 12.5);

@@ -109,6 +109,11 @@ void useTallView(
   addTearDown(tester.view.reset);
 }
 
+/// Makes the test surface a real phone (360x640 logical px, the default for
+/// "does it work on a small screen" tests); restored when the test ends.
+void usePhoneView(WidgetTester tester) =>
+    useTallView(tester, size: const Size(360, 640));
+
 /// Taps destination [label] of the bottom navigation bar and settles.
 Future<void> tapNavDestination(WidgetTester tester, String label) async {
   await tester.tap(

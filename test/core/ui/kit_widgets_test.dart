@@ -33,6 +33,36 @@ Widget _numberForm(
 
 void main() {
   group('NumberField', () {
+    testWidgets('min and max show the localized range message', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pumpApp(tester, _numberForm(c, decimals: 2, min: 0, max: 1000000));
+      await tester.enterText(find.byType(TextField), '1000000,01');
+      await tester.pump();
+      expect(find.text('Enter a value from 0 to 1,000,000'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '1000000');
+      await tester.pump();
+      expect(find.textContaining('Enter a value'), findsNothing);
+    });
+
+    testWidgets('only a max shows the localized max message', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pumpApp(tester, _numberForm(c, max: 100));
+      await tester.enterText(find.byType(TextField), '101');
+      await tester.pump();
+      expect(find.text('Enter 100 or less'), findsOneWidget);
+    });
+
+    testWidgets('a number too large for a double is invalid', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pumpApp(tester, _numberForm(c, max: 100));
+      await tester.enterText(find.byType(TextField), '9' * 400);
+      await tester.pump();
+      expect(find.text('Enter a valid number'), findsOneWidget);
+    });
+
     testWidgets('accepts , and . as decimal separators', (tester) async {
       final c = TextEditingController();
       addTearDown(c.dispose);

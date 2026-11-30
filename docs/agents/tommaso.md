@@ -30,3 +30,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: Routes pushed above the shell leave `NavigationBar` offstage; use `skipOffstage: false` to find it. Search inside a sheet with `find.descendant(of: find.byType(BottomSheet), ...)`.
 - 2026-11-30: `useTallView` and `tapNavDestination` live in `test/helpers/pump_app.dart`; `Fixtures.linkBuiltIn` links a coffee to a built-in catalog value. IT nav label for Stock is "Scorte".
 - 2026-11-30: Never run `dart fix --apply` here (auto-mode blocked it); fix import order by hand (flutter_test before material_ui).
+- 2026-11-30: Always include at least one phone-size (`usePhoneView`, 360x640) test per form/flow; the 800x2400 `useTallView` hid a real RangeError (B2). Use tall view only for convenience, never as the only coverage.
+- 2026-11-30: Tapping a label `find.text('Origin')` on a PickerField/field can miss (label sits under the decoration, "would not hit test" warning); tap `find.widgetWithText(PickerField, label)` (`_tapPicker`). Grep test output for "would not hit" after UI changes.
+- 2026-11-30: On a 640px screen long choice-sheet lists put options off-screen; narrow them via the sheet search field before tapping. Off-screen form fields: `tester.dragUntilVisible(field, find.byType(Scrollable).first, Offset(0,-200))`.
+- 2026-11-30: macOS `sed -i` needs `-i ''`; a failed `sed` plus a pipe to `flutter test` can hang the shell, run them separately with `timeout`.
+- 2026-11-30: `FormPage` tests host the page behind a push button (`_host`) so back/discard works; `pumpApp` already provides the ProviderScope it needs.
