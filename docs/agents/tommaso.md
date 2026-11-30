@@ -142,3 +142,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - File deletions after a commit are real IO: poll with `untilTrue(t, () => rig.files()...)`, don't assert right after Save.
 - Review chips are lazy: use a tall view for logic tests, phone view only for layout. New values start off; the form shows several varieties as one `Text` ("SL28, SL34") and the detail uses `Text.rich` (`textContaining(..., findRichText: true)`). "Colombia" is a built-in variety, not a new value.
 - `pumpAndSettle` never settles while the review reads (spinner): use `untilRead`/`untilReviewRead`, and wait for the route to exist before waiting for the spinner to go.
+
+## 2026-11-30 (M7 Rita findings: device test, v6 fixtures)
+- Images for device tests come from `tool/make_photo_fixtures.swift` (macOS ImageIO writes real EXIF orientation/GPS/Make/Model); it also emits `test/fixtures/photos/photo_fixture_bytes.dart` (base64) because a device test cannot read repo files. No PIL/exiftool needed.
+- `test/helpers/jpeg_exif.dart` is a package-free EXIF tag reader (IFD0 + Exif + GPS pointer); `photo_fixtures_test.dart` guards the fixture so CI notices a broken generator.
+- `integration_test/photo_privacy_test.dart` skips native tests via `skip: Platform.isAndroid||isIOS ? null : reason`; the export test runs under `flutter test integration_test -d flutter-tester`.
+- Native normalize/OCR tests were NOT run on a device here; first run on an emulator may need threshold tweaks (red pixel check, OCR words).
+- `FakeTextRecognizer.error` is now `Exception?` to simulate non-OCR failures.

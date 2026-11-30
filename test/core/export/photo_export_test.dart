@@ -176,6 +176,58 @@ void main() {
       expect((plan.rows['coffees']!.single as Coffee).photoPath, isNull);
     });
 
+    test('bare-file merge keeps the device photo of a row it wins', () async {
+      final older = DateTime.utc(2026, 3, 1);
+      final newer = DateTime.utc(2026, 4, 1);
+      final (source, text) = await withPhoto(
+        'win',
+        'photos/theirs.jpg',
+        updatedAt: newer,
+      );
+      await insertCoffee(source.db, 'fresh', updatedAt: newer);
+      final bare = await exportText(source.db, photos: source.photos);
+
+      final target = TestTransfer(createTestDb());
+      writePhoto(target.photos, 'photos/mine.jpg', jpegBytes(5));
+      await insertCoffee(
+        target.db,
+        'win',
+        photoPath: 'photos/mine.jpg',
+        updatedAt: older,
+      );
+      final plan = await planOf(target.db, bare);
+      await Importer(
+        target.db,
+        cancelReminders: () async {},
+        janitor: target.janitor,
+      ).apply(plan, ImportMode.merge);
+
+      final rows = {
+        for (final c in await target.db.select(target.db.coffees).get())
+          c.id: c.photoPath,
+      };
+      expect(rows, {'win': 'photos/mine.jpg', 'fresh': null});
+      expect(photoFileNames(target.photos), {'mine.jpg'});
+      expect(text, contains('theirs.jpg'));
+    });
+
+    test('bare-file replace sets the photo columns to null', () async {
+      final (source, _) = await withPhoto('c1', 'photos/a.jpg');
+      final bare = await exportText(source.db, photos: source.photos);
+      final target = TestTransfer(createTestDb());
+      writePhoto(target.photos, 'photos/mine.jpg');
+      await insertCoffee(target.db, 'c1', photoPath: 'photos/mine.jpg');
+      final plan = await planOf(target.db, bare);
+      await Importer(
+        target.db,
+        cancelReminders: () async {},
+        janitor: target.janitor,
+      ).apply(plan, ImportMode.replace);
+      final rows = await target.db.select(target.db.coffees).get();
+      expect(rows.single.photoPath, isNull);
+      expect(photoFileNames(target.photos), isEmpty);
+    });
+
     test('a v5 file has no photo path', () async {
       final text = File('test/fixtures/export/v5.json').readAsStringSync();
       final plan = await planOf(createTestDb(), text);

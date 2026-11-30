@@ -81,6 +81,22 @@ void main() {
       expect(rig.result, isNull);
     });
 
+    testWidgets(
+      'an unexpected failure (not OcrException) is the failed state',
+      (tester) async {
+        final rig = ReviewRig(tester)
+          ..ocr.error = const FormatException('boom');
+        await rig.open(rig.sides('en_specialty'));
+        await rig.untilRead();
+
+        expect(find.text('Can’t read this photo'), findsOneWidget);
+        expect(find.text('Fill the form'), findsNothing);
+        await tapText(tester, 'Continue');
+        expect(rig.closed, isTrue);
+        expect(rig.result, isNull);
+      },
+    );
+
     testWidgets('nothing found: message, Continue closes with null', (
       tester,
     ) async {

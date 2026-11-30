@@ -6,8 +6,8 @@ class FakeTextRecognizer implements TextRecognizer {
   /// Pages by path; an unknown path reads as an empty page.
   final Map<String, OcrPage> pages = {};
 
-  /// Set to make [recognize] throw.
-  OcrException? error;
+  /// Set to make [recognize] throw (an [OcrException] or any other failure).
+  Exception? error;
 
   /// Paths read, in order.
   final List<String> recognized = [];
