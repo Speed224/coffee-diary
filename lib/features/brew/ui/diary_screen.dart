@@ -10,6 +10,7 @@ import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/status_chip.dart';
 
 /// Brew diary tab: every brew, newest first, grouped by local day.
 class DiaryScreen extends ConsumerWidget {
@@ -25,6 +26,17 @@ class DiaryScreen extends ConsumerWidget {
       title: brewTitle(l10n, e),
       subtitle: brewSubtitle(l10n, locale, e),
       onTap: () => context.push(AppRoutes.brew(id)),
+      trailing: switch (e.rating) {
+        final rating? => StatusChip(
+          label: l10n.ratingScoreOutOf(rating.overall),
+          tone: StatusTone.neutral,
+        ),
+        null => IconButton(
+          icon: const Icon(Icons.star_outline),
+          tooltip: l10n.ratingRate,
+          onPressed: () => context.push(AppRoutes.brewRate(id)),
+        ),
+      },
       actions: [
         EntityAction(
           label: l10n.commonDelete,

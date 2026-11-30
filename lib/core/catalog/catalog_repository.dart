@@ -110,22 +110,49 @@ class CatalogRepository {
     });
   }
 
-  /// Streams how many coffees use each value of [kind], keyed by item id.
+  /// The tables that link a row to catalog values (ADR-0012, ADR-0015).
+  ///
+  /// Usage, delete and replace iterate this list; a new link table is one
+  /// more entry.
+  late final List<_LinkTable> _links = [
+    _LinkTable(
+      table: _db.coffeeCatalogItems,
+      owner: _db.coffeeCatalogItems.coffeeId,
+      item: _db.coffeeCatalogItems.itemId,
+      parent: _db.coffees,
+      parentKey: _db.coffees.id,
+      parentUpdatedAt: _db.coffees.updatedAt,
+    ),
+    _LinkTable(
+      table: _db.ratingFlavorTags,
+      owner: _db.ratingFlavorTags.brewId,
+      item: _db.ratingFlavorTags.itemId,
+      parent: _db.ratings,
+      parentKey: _db.ratings.brewId,
+      parentUpdatedAt: _db.ratings.updatedAt,
+    ),
+  ];
+
+  /// Streams how many times each value of [kind] is used, by coffees and
+  /// ratings together, keyed by item id.
   Stream<Map<String, int>> watchUsage(CatalogKind kind) {
-    final links = _db.coffeeCatalogItems;
-    final count = links.coffeeId.count();
-    final query =
-        _db.selectOnly(links).join([
-            innerJoin(
-              _db.catalogItems,
-              _db.catalogItems.id.equalsExp(links.itemId),
-            ),
-          ])
-          ..addColumns([links.itemId, count])
-          ..where(_db.catalogItems.kind.equalsValue(kind))
-          ..groupBy([links.itemId]);
+    final links = [
+      for (final l in _links)
+        'SELECT ${l.item.name} AS item_id FROM '
+            '${l.table.actualTableName}',
+    ].join(' UNION ALL ');
+    final query = _db.customSelect(
+      'SELECT l.item_id AS item_id, COUNT(*) AS uses FROM ($links) AS l '
+      // The kind column is a textEnum: it stores `CatalogKind.name`.
+      'JOIN ${_db.catalogItems.actualTableName} AS c ON c.id = l.item_id '
+      'WHERE c.${_db.catalogItems.kind.name} = ? GROUP BY l.item_id',
+      variables: [Variable<String>(kind.name)],
+      readsFrom: {_db.catalogItems, for (final l in _links) l.table},
+    );
     return query.watch().map(
-      (rows) => {for (final r in rows) r.read(links.itemId)!: r.read(count)!},
+      (rows) => {
+        for (final r in rows) r.read<String>('item_id'): r.read<int>('uses'),
+      },
     );
   }
 
@@ -134,15 +161,15 @@ class CatalogRepository {
   /// Throws [ArgumentError] for a built-in and [InUseException] when used.
   Future<void> deleteCustom(String id) => _db.transaction(() async {
     await _customItem(id);
-    final used = await (_db.select(
-      _db.coffeeCatalogItems,
-    )..where((t) => t.itemId.equals(id))).get();
-    if (used.isNotEmpty) throw const InUseException();
+    for (final l in _links) {
+      if ((await l.ownersOf(_db, id)).isNotEmpty) throw const InUseException();
+    }
     await (_db.delete(_db.catalogItems)..where((t) => t.id.equals(id))).go();
   });
 
-  /// Deletes custom value [id], moving its coffees to [withId] (another value
-  /// of the same kind) or, when null, removing it from those coffees.
+  /// Deletes custom value [id], moving its links (coffees, ratings) to
+  /// [withId] (another value of the same kind) or, when null, dropping them.
+  /// Bumps `updatedAt` of every affected coffee and rating.
   Future<void> replace(String id, String? withId) => _db.transaction(() async {
     final item = await _customItem(id);
     if (withId != null) {
@@ -157,24 +184,84 @@ class CatalogRepository {
         );
       }
     }
-    final links = await (_db.select(
-      _db.coffeeCatalogItems,
-    )..where((t) => t.itemId.equals(id))).get();
-    final coffeeIds = [for (final l in links) l.coffeeId];
-    if (withId != null) {
-      await _db.batch(
-        (b) => b.insertAll(_db.coffeeCatalogItems, [
-          for (final c in coffeeIds)
-            CoffeeCatalogItemsCompanion.insert(coffeeId: c, itemId: withId),
-        ], mode: InsertMode.insertOrIgnore),
+    final now = _now().toUtc();
+    for (final l in _links) {
+      final owners = await l.ownersOf(_db, id);
+      if (withId != null) await l.link(_db, owners, withId);
+      await l.unlink(_db, id);
+      await l.touch(_db, owners, now);
+    }
+    await (_db.delete(_db.catalogItems)..where((t) => t.id.equals(id))).go();
+  });
+}
+
+/// One table linking an owner row (coffee, rating) to catalog items.
+class _LinkTable {
+  const _LinkTable({
+    required this.table,
+    required this.owner,
+    required this.item,
+    required this.parent,
+    required this.parentKey,
+    required this.parentUpdatedAt,
+  });
+
+  /// The link table.
+  final TableInfo<Table, dynamic> table;
+
+  /// Its column pointing at the owner row.
+  final GeneratedColumn<String> owner;
+
+  /// Its column pointing at the catalog item.
+  final GeneratedColumn<String> item;
+
+  /// The owner table.
+  final TableInfo<Table, dynamic> parent;
+
+  /// The owner column that [owner] references.
+  final GeneratedColumn<String> parentKey;
+
+  /// The owner's `updatedAt` column.
+  final GeneratedColumn<DateTime> parentUpdatedAt;
+
+  /// Keys of the owners linked to [itemId].
+  Future<List<String>> ownersOf(AppDatabase db, String itemId) async {
+    final rows =
+        await (db.selectOnly(table)
+              ..addColumns([owner])
+              ..where(item.equals(itemId)))
+            .get();
+    return [for (final r in rows) r.read(owner)!];
+  }
+
+  /// Links [owners] to [itemId], ignoring existing links.
+  Future<void> link(AppDatabase db, List<String> owners, String itemId) async {
+    for (final o in owners) {
+      await db.customUpdate(
+        'INSERT OR IGNORE INTO ${table.actualTableName} '
+        '(${owner.name}, ${item.name}) VALUES (?, ?)',
+        variables: [Variable<String>(o), Variable<String>(itemId)],
+        updates: {table},
       );
     }
-    await (_db.delete(
-      _db.coffeeCatalogItems,
-    )..where((t) => t.itemId.equals(id))).go();
-    await (_db.delete(_db.catalogItems)..where((t) => t.id.equals(id))).go();
-    await (_db.update(_db.coffees)..where((t) => t.id.isIn(coffeeIds))).write(
-      CoffeesCompanion(updatedAt: Value(_now().toUtc())),
+  }
+
+  /// Removes every link to [itemId].
+  Future<void> unlink(AppDatabase db, String itemId) =>
+      (db.delete(table)..where((_) => item.equals(itemId))).go();
+
+  /// Sets `updatedAt` of [owners] to [at].
+  Future<void> touch(AppDatabase db, List<String> owners, DateTime at) async {
+    if (owners.isEmpty) return;
+    final marks = List.filled(owners.length, '?').join(', ');
+    await db.customUpdate(
+      'UPDATE ${parent.actualTableName} SET ${parentUpdatedAt.name} = ? '
+      'WHERE ${parentKey.name} IN ($marks)',
+      variables: [
+        Variable<DateTime>(at),
+        for (final o in owners) Variable<String>(o),
+      ],
+      updates: {parent},
     );
-  });
+  }
 }

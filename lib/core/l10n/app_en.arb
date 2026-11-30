@@ -170,7 +170,7 @@
       }
     }
   },
-  "catalogFlavor": "{key, select, blackberry{Blackberry} blueberry{Blueberry} raspberry{Raspberry} strawberry{Strawberry} cherry{Cherry} blackcurrant{Blackcurrant} grape{Grape} apple{Apple} pear{Pear} peach{Peach} apricot{Apricot} plum{Plum} lemon{Lemon} lime{Lime} orange{Orange} grapefruit{Grapefruit} bergamot{Bergamot} pineapple{Pineapple} mango{Mango} passionFruit{Passion fruit} raisin{Raisin} jasmine{Jasmine} rose{Rose} hibiscus{Hibiscus} blackTea{Black tea} honey{Honey} caramel{Caramel} brownSugar{Brown sugar} molasses{Molasses} vanilla{Vanilla} chocolate{Chocolate} darkChocolate{Dark chocolate} milkChocolate{Milk chocolate} cocoa{Cocoa} hazelnut{Hazelnut} almond{Almond} peanut{Peanut} cinnamon{Cinnamon} clove{Clove} blackPepper{Black pepper} tobacco{Tobacco} cedar{Cedar} winey{Winey} other{}}",
+  "catalogFlavor": "{key, select, blackberry{Blackberry} blueberry{Blueberry} raspberry{Raspberry} strawberry{Strawberry} cherry{Cherry} blackcurrant{Blackcurrant} grape{Grape} apple{Apple} pear{Pear} peach{Peach} apricot{Apricot} plum{Plum} lemon{Lemon} lime{Lime} orange{Orange} grapefruit{Grapefruit} bergamot{Bergamot} pineapple{Pineapple} mango{Mango} passionFruit{Passion fruit} raisin{Raisin} jasmine{Jasmine} rose{Rose} hibiscus{Hibiscus} blackTea{Black tea} honey{Honey} caramel{Caramel} brownSugar{Brown sugar} molasses{Molasses} vanilla{Vanilla} chocolate{Chocolate} darkChocolate{Dark chocolate} milkChocolate{Milk chocolate} cocoa{Cocoa} hazelnut{Hazelnut} almond{Almond} peanut{Peanut} cinnamon{Cinnamon} clove{Clove} blackPepper{Black pepper} tobacco{Tobacco} cedar{Cedar} winey{Winey} fruity{Fruity} berry{Berry} driedFruit{Dried fruit} prune{Prune} otherFruit{Other fruit} coconut{Coconut} pomegranate{Pomegranate} citrusFruit{Citrus fruit} sourFermented{Sour/Fermented} sour{Sour} alcoholFermented{Alcohol/Fermented} whiskey{Whiskey} fermented{Fermented} overripe{Overripe} greenVegetative{Green/Vegetative} oliveOil{Olive oil} raw{Raw} underRipe{Under-ripe} peapod{Pea pod} fresh{Fresh} darkGreen{Dark green} vegetative{Vegetative} hayLike{Hay-like} herbLike{Herb-like} beany{Beany} paperyMusty{Papery/Musty} stale{Stale} cardboard{Cardboard} papery{Papery} woody{Woody} moldyDamp{Moldy/Damp} mustyDusty{Musty/Dusty} mustyEarthy{Musty/Earthy} animalic{Animalic} meatyBrothy{Meaty/Brothy} phenolic{Phenolic} chemical{Chemical} bitter{Bitter} salty{Salty} medicinal{Medicinal} petroleum{Petroleum} skunky{Skunky} rubber{Rubber} roasted{Roasted} pipeTobacco{Pipe tobacco} burnt{Burnt} acrid{Acrid} ashy{Ashy} smoky{Smoky} brownRoast{Brown roast} cereal{Cereal} grain{Grain} malt{Malt} spices{Spices} pungent{Pungent} pepper{Pepper} brownSpice{Brown spice} anise{Anise} nutmeg{Nutmeg} nuttyCocoa{Nutty/Cocoa} nutty{Nutty} sweet{Sweet} mapleSyrup{Maple syrup} vanillin{Vanillin} overallSweet{Overall sweet} sweetAromatics{Sweet aromatics} floral{Floral} chamomile{Chamomile} other{}}",
   "@catalogFlavor": {
     "description": "Flavor note, by stable key.",
     "placeholders": {
@@ -544,9 +544,9 @@
       }
     }
   },
-  "catalogUsage": "{count, plural, =0{Not used} =1{Used by 1 coffee} other{Used by {count} coffees}}",
+  "catalogUsage": "{count, plural, =0{Not used} =1{Used once} other{Used {count} times}}",
   "@catalogUsage": {
-    "description": "Subtitle of a catalog value: how many coffees use it.",
+    "description": "Subtitle of a catalog value: how many times coffees and ratings use it.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -577,9 +577,9 @@
   "@catalogDeleteTitle": {
     "description": "Title of the delete-value confirmation (value not used)."
   },
-  "catalogReplaceTitle": "Replace “{label}” in {count, plural, =1{1 coffee} other{{count} coffees}} with…",
+  "catalogReplaceTitle": "Replace “{label}” ({count, plural, =1{1 use} other{{count} uses}}) with…",
   "@catalogReplaceTitle": {
-    "description": "Sheet title when deleting a value that coffees use: pick the replacement.",
+    "description": "Sheet title when deleting a value that is in use (coffees or ratings): pick the replacement.",
     "placeholders": {
       "label": {
         "type": "String"
@@ -589,9 +589,9 @@
       }
     }
   },
-  "catalogRemoveEverywhere": "Remove from those coffees",
+  "catalogRemoveEverywhere": "Remove it everywhere",
   "@catalogRemoveEverywhere": {
-    "description": "Option in the replace sheet: delete the value and clear it from every coffee."
+    "description": "Option in the replace sheet: delete the value and clear it from every coffee and rating."
   },
   "brewMethodName": "{key, select, v60{V60} chemex{Chemex} espresso{Espresso} aeropress{AeroPress} frenchPress{French press} moka{Moka pot} siphon{Siphon} hoop{Hoop} coldBrew{Cold brew} other{}}",
   "@brewMethodName": {
@@ -999,5 +999,104 @@
         "type": "int"
       }
     }
+  },
+  "ratingTitle": "How was it?",
+  "@ratingTitle": {
+    "description": "Title of the rating screen for a brew not yet rated."
+  },
+  "ratingEditTitle": "Edit rating",
+  "@ratingEditTitle": {
+    "description": "Title of the rating screen when the brew is already rated."
+  },
+  "ratingSection": "Rating",
+  "@ratingSection": {
+    "description": "Section header of the rating on the brew detail."
+  },
+  "ratingOverall": "Overall",
+  "@ratingOverall": {
+    "description": "Label of the overall 1-10 score."
+  },
+  "ratingAttribute": "{key, select, aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} other{}}",
+  "@ratingAttribute": {
+    "description": "Label of a taste attribute score, by RatingAttribute name.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingDetails": "Taste details",
+  "@ratingDetails": {
+    "description": "Title of the collapsible section with the optional taste attribute scores."
+  },
+  "ratingScoreOutOf": "{score}/10",
+  "@ratingScoreOutOf": {
+    "description": "A score out of ten, e.g. 8/10.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingOverallRequired": "Choose an overall score",
+  "@ratingOverallRequired": {
+    "description": "Validation error when saving a rating without the overall score."
+  },
+  "ratingTapToClear": "Tap the selected score again to clear it",
+  "@ratingTapToClear": {
+    "description": "Accessibility hint of an optional score bar."
+  },
+  "ratingRate": "Rate",
+  "@ratingRate": {
+    "description": "Button/tooltip that opens the rating screen of an unrated brew."
+  },
+  "ratingEdit": "Edit rating",
+  "@ratingEdit": {
+    "description": "Button that opens the rating screen of a rated brew."
+  },
+  "ratingRemove": "Remove rating",
+  "@ratingRemove": {
+    "description": "Menu item and confirm button that deletes a brew's rating."
+  },
+  "ratingRemoveTitle": "Remove this rating?",
+  "@ratingRemoveTitle": {
+    "description": "Title of the confirmation before removing a rating."
+  },
+  "ratingNotRated": "Not rated yet",
+  "@ratingNotRated": {
+    "description": "Shown in the rating section of an unrated brew."
+  },
+  "brewMissing": "This brew was deleted",
+  "@brewMissing": {
+    "description": "SnackBar shown when a brew opened from a link or notification no longer exists."
+  },
+  "reminderTitle": "How was the coffee?",
+  "@reminderTitle": {
+    "description": "Title of the rating reminder notification."
+  },
+  "reminderChannelName": "Rating reminders",
+  "@reminderChannelName": {
+    "description": "Name of the Android notification channel for rating reminders."
+  },
+  "ratingPromptMessage": "How was {name}?",
+  "@ratingPromptMessage": {
+    "description": "In-app prompt (SnackBar) asking to rate the brew just made; name is the brew title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationsOff": "Notifications are off",
+  "@settingsNotificationsOff": {
+    "description": "Settings row shown when the rating reminder cannot show system notifications."
+  },
+  "settingsNotificationsOffHint": "Reminders show only while the app is open. Tap to allow notifications.",
+  "@settingsNotificationsOffHint": {
+    "description": "Subtitle of the notifications-off row in Settings."
+  },
+  "catalogCustomGroup": "Added by you",
+  "@catalogCustomGroup": {
+    "description": "Section header in the flavor picker above the user's own flavor notes."
   }
 }

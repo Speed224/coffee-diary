@@ -49,6 +49,7 @@ class BrewEntry {
     this.coffee,
     this.grinder,
     this.recipe,
+    this.rating,
   });
 
   /// The brew.
@@ -68,6 +69,9 @@ class BrewEntry {
 
   /// The recipe it followed, if it still exists.
   final Recipe? recipe;
+
+  /// Its rating, or null when it is not rated yet.
+  final Rating? rating;
 }
 
 /// Reads and writes brews; the only code that writes the `brews` table.
@@ -95,6 +99,7 @@ class BrewsRepository {
         _db.grinders.id.equalsExp(_db.brews.grinderId),
       ),
       leftOuterJoin(_db.recipes, _db.recipes.id.equalsExp(_db.brews.recipeId)),
+      leftOuterJoin(_db.ratings, _db.ratings.brewId.equalsExp(_db.brews.id)),
     ]);
   }
 
@@ -105,6 +110,7 @@ class BrewsRepository {
     coffee: row.readTableOrNull(_db.coffees),
     grinder: row.readTableOrNull(_db.grinders),
     recipe: row.readTableOrNull(_db.recipes),
+    rating: row.readTableOrNull(_db.ratings),
   );
 
   /// Streams every brew, newest first (`brewedAt`, then `createdAt`).
@@ -113,6 +119,18 @@ class BrewsRepository {
             OrderingTerm.desc(_db.brews.brewedAt),
             OrderingTerm.desc(_db.brews.createdAt),
           ]))
+          .watch()
+          .map((rows) => [for (final r in rows) _entry(r)]);
+
+  /// Streams the unrated brews saved at or after [since], oldest first
+  /// (`createdAt`); the rating reminders are derived from it (ADR-0017).
+  Stream<List<BrewEntry>> watchUnratedSince(DateTime since) =>
+      (_joined()
+            ..where(
+              _db.ratings.brewId.isNull() &
+                  _db.brews.createdAt.isBiggerOrEqualValue(since.toUtc()),
+            )
+            ..orderBy([OrderingTerm.asc(_db.brews.createdAt)]))
           .watch()
           .map((rows) => [for (final r in rows) _entry(r)]);
 

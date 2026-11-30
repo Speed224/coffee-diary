@@ -305,6 +305,52 @@ void main() {
     expect(entries[2].method.id, v60);
   });
 
+  test('entries join the rating; unrated brews have none', () async {
+    final rated = await fx.brew(null, 15, brewedAt: DateTime.utc(2026, 2, 1));
+    final bare = await fx.brew(null, 15, brewedAt: DateTime.utc(2026, 1, 1));
+    await fx.rating(rated, 8);
+    final entries = await repo.watchDiary().first;
+    expect(entries.map((e) => e.brew.id), [rated, bare]);
+    expect(entries[0].rating?.overall, 8);
+    expect(entries[1].rating, isNull);
+    expect((await repo.watch(rated).first)!.rating?.overall, 8);
+  });
+
+  test('watchUnratedSince skips rated and older brews, oldest first', () async {
+    final since = DateTime.utc(2026, 3, 1, 12);
+    final old = await fx.brew(
+      null,
+      15,
+      createdAt: DateTime.utc(2026, 3, 1, 11),
+    );
+    final rated = await fx.brew(
+      null,
+      15,
+      createdAt: DateTime.utc(2026, 3, 1, 12, 5),
+    );
+    final b2 = await fx.brew(null, 15, createdAt: DateTime.utc(2026, 3, 1, 13));
+    final edge = await fx.brew(null, 15, createdAt: since);
+    await fx.rating(rated, 6);
+    final ids = (await repo.watchUnratedSince(since).first).map(
+      (e) => e.brew.id,
+    );
+    expect(ids, [edge, b2]);
+    expect(ids, isNot(contains(old)));
+  });
+
+  test('watchUnratedSince emits when a brew gets rated', () async {
+    final id = await fx.brew(null, 15);
+    final seen = <int>[];
+    final sub = repo
+        .watchUnratedSince(DateTime.utc(2026))
+        .listen((l) => seen.add(l.length));
+    await pumpEventQueue();
+    await fx.rating(id, 7);
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(seen, [1, 0]);
+  });
+
   test('watchMethodLastUsed gives the latest brew per method', () async {
     final m = await fx.method();
     await fx.brew(null, 10, brewedAt: DateTime.utc(2026, 1, 1));

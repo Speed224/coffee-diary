@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/catalog/catalog_chips.dart';
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
-import '../../../../core/ui/status_chip.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/coffees_repository.dart';
 
@@ -59,17 +59,7 @@ class CoffeeHeader extends StatelessWidget {
                 ],
               ),
             ),
-          if (flavors.isNotEmpty)
-            Wrap(
-              spacing: Spacing.s,
-              children: [
-                for (final f in flavors)
-                  StatusChip(
-                    label: catalogLabel(l10n, f),
-                    tone: StatusTone.positive,
-                  ),
-              ],
-            ),
+          if (flavors.isNotEmpty) CatalogChips(items: flavors),
           if (coffee.notes != null) Text(coffee.notes!),
         ],
       ),

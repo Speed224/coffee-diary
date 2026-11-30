@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,10 +8,13 @@ import '../../../app/router.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/platform/reminder_scheduler.dart';
+import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
+import '../../../core/ui/theme.dart';
 
 typedef _NavRow = ({
   IconData icon,
@@ -47,6 +52,19 @@ Widget _navTile(
   trailing: const Icon(Icons.chevron_right),
   onTap: () => context.push(route),
 );
+
+/// Asks the OS for notification permission, then refreshes the state.
+Future<bool> _askNotifications(WidgetRef ref) async {
+  final enabled = await ref.read(reminderSchedulerProvider).request();
+  ref.invalidate(notificationsEnabledProvider);
+  return enabled;
+}
+
+/// Asks again; when the OS no longer shows the prompt, opens system settings.
+Future<void> _fixNotifications(WidgetRef ref) async {
+  if (await _askNotifications(ref)) return;
+  await ref.read(reminderSchedulerProvider).openSettings();
+}
 
 /// All user settings, one [SettingTile] per setting.
 class SettingsScreen extends ConsumerWidget {
@@ -138,9 +156,24 @@ class SettingsScreen extends ConsumerWidget {
             value: s.ratingReminderMinutes,
             options: reminderMinutesPresets,
             labelOf: l10n.durationMinutesOrOff,
-            onChanged: (v) =>
-                change((x) => x.copyWith(ratingReminderMinutes: v)),
+            onChanged: (v) async {
+              final wasOff = s.ratingReminderMinutes == 0;
+              await change((x) => x.copyWith(ratingReminderMinutes: v));
+              // Switching the reminder on asks for the permission (R12).
+              if (wasOff && v > 0) unawaited(_askNotifications(ref));
+            },
           ),
+          if (s.ratingReminderMinutes > 0 &&
+              ref.watch(notificationsEnabledProvider).value == false)
+            ListTile(
+              leading: Icon(
+                Icons.notifications_off_outlined,
+                color: AppTheme.colorsOf(context).warning,
+              ),
+              title: Text(l10n.settingsNotificationsOff),
+              subtitle: Text(l10n.settingsNotificationsOffHint),
+              onTap: () => _fixNotifications(ref),
+            ),
           SettingTile<bool>(
             title: l10n.settingsTimerHaptics,
             icon: Icons.vibration,

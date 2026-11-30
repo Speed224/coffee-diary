@@ -357,4 +357,177 @@ void main() {
     await tester.pumpAndSettle();
     expect(ran, 1);
   });
+
+  group('trailing', () {
+    EntityRow trailingRow(
+      String id, {
+      required Widget trailing,
+      VoidCallback? onTap,
+      List<EntityAction> actions = const [],
+    }) => EntityRow(
+      id: id,
+      title: 'Row $id',
+      onTap: onTap ?? () {},
+      trailing: trailing,
+      actions: actions,
+    );
+
+    testWidgets('a trailing widget alone is the ListTile trailing', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [trailingRow('a', trailing: const Text('8/10'))],
+            ),
+          ],
+        ),
+      );
+      expect(find.text('8/10'), findsOneWidget);
+      expect(find.byType(PopupMenuButton<EntityAction>), findsNothing);
+    });
+
+    testWidgets('trailing sits before the menu button, both hit-testable', (
+      tester,
+    ) async {
+      var starTaps = 0;
+      var rowTaps = 0;
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [
+                trailingRow(
+                  'a',
+                  onTap: () => rowTaps++,
+                  trailing: IconButton(
+                    tooltip: 'Rate',
+                    icon: const Icon(Icons.star_border),
+                    onPressed: () => starTaps++,
+                  ),
+                  actions: [_action((_) async {})],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      final star = find.byTooltip('Rate');
+      final menu = find.byType(PopupMenuButton<EntityAction>);
+      expect(star.hitTestable(), findsOneWidget);
+      expect(menu.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(star).dx, lessThan(tester.getCenter(menu).dx));
+      await tester.tap(star);
+      expect(starTaps, 1);
+      expect(rowTaps, 0, reason: 'the trailing tap must not open the row');
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsOneWidget);
+    });
+
+    testWidgets('the row still opens from its title with both present', (
+      tester,
+    ) async {
+      var rowTaps = 0;
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [
+                trailingRow(
+                  'a',
+                  onTap: () => rowTaps++,
+                  trailing: const Text('8/10'),
+                  actions: [_action((_) async {})],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Row a'));
+      expect(rowTaps, 1);
+    });
+
+    testWidgets('trailing + menu fit a phone row without overflow', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [
+                EntityRow(
+                  id: 'a',
+                  title: 'A rather long title that has to ellipsize nicely',
+                  subtitle: 'V60 · 18 g · 1:16 · 2:45',
+                  onTap: () {},
+                  trailing: const Chip(label: Text('8/10')),
+                  actions: [_action((_) async {})],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byType(PopupMenuButton<EntityAction>).hitTestable(),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('menu action still runs next to a trailing widget', (
+      tester,
+    ) async {
+      var ran = 0;
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [
+                trailingRow(
+                  'a',
+                  trailing: const Text('8/10'),
+                  actions: [
+                    _action((_) async {
+                      ran++;
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      await _runAction(tester, 'a');
+      expect(ran, 1);
+    });
+
+    testWidgets('rows without trailing keep the plain menu', (tester) async {
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(
+              rows: [
+                _row('a', actions: [_action((_) async {})]),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(
+        find.byType(PopupMenuButton<EntityAction>).hitTestable(),
+        findsOneWidget,
+      );
+    });
+  });
 }

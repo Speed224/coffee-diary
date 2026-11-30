@@ -1,14 +1,26 @@
 package io.github.speed224.coffeediary
 
+import android.content.Intent
+import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var reminders: ReminderChannel? = null
+
+    private var recreated = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        recreated = savedInstanceState != null
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coffee_diary/screen")
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "coffee_diary/screen")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "keepAwake" -> {
@@ -23,5 +35,34 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        val channel = ReminderChannel(this, messenger)
+        reminders = channel
+        // Cold start: the notification that launched the activity.
+        // Not when the activity is recreated or relaunched from Recents: the
+        // same intent would deliver an already handled tap again.
+        val stale = recreated ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (stale) intent.removeExtra(EXTRA_BREW_ID) else channel.readTap(intent)
+        setIntent(intent)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        reminders = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Warm start: singleTop delivers the tap here.
+        reminders?.readTap(intent)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        reminders?.onPermissionResult(requestCode)
     }
 }

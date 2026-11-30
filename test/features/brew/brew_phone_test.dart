@@ -21,13 +21,14 @@ class _L {
     required this.resume,
     required this.save,
     required this.edit,
+    required this.rate,
     required this.addPour,
     required this.tapToEdit,
     required this.notes,
   });
 
   final AppSettings settings;
-  final String start, bloom, stop, resume, save, edit, addPour, tapToEdit;
+  final String start, bloom, stop, resume, save, edit, rate, addPour, tapToEdit;
   final String Function(int) pour;
   final String notes;
 }
@@ -41,6 +42,7 @@ const _en = _L(
   resume: 'Resume',
   save: 'Save',
   edit: 'Edit',
+  rate: 'Rate',
   addPour: 'Add pour',
   tapToEdit: 'Tap to enter times',
   notes: 'Notes',
@@ -54,6 +56,7 @@ const _it = _L(
   resume: 'Riprendi',
   save: 'Salva',
   edit: 'Modifica',
+  rate: 'Valuta',
   addPour: 'Aggiungi versata',
   tapToEdit: 'Tocca per inserire i tempi',
   notes: 'Note',
@@ -230,7 +233,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tapText(tester, 'Kenya');
         expect(tester.takeException(), isNull);
-        expect(find.text(l.edit), findsOneWidget);
+        expect(find.text(l.rate), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text('Sweet and clean'),
           100,
@@ -259,7 +262,7 @@ void main() {
           },
         );
         await tapText(tester, 'Kenya');
-        await tapText(tester, l.edit);
+        await appBarAction(tester, l.edit);
         expect(tester.takeException(), isNull);
         _barFits(tester);
         expect(find.text('2:05'), findsOneWidget);

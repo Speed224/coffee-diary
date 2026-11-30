@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -7,6 +8,8 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Before returning, so a tap that launched the app is delivered.
+    UNUserNotificationCenter.current().delegate = ReminderNotifications.shared
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -26,5 +29,8 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+
+    ReminderNotifications.shared.register(
+      messenger: engineBridge.applicationRegistrar.messenger())
   }
 }

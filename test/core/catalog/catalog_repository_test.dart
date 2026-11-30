@@ -397,4 +397,105 @@ void main() {
       expect((await fx.readCoffee(c)).updatedAt, fixtureTime);
     });
   });
+
+  group('rating links', () {
+    late AppDatabase db;
+    late CatalogRepository repo;
+    late Fixtures fx;
+    late String brew;
+    final later = DateTime.utc(2026, 5, 1);
+
+    setUp(() async {
+      db = createTestDb();
+      repo = CatalogRepository(db, now: () => later);
+      fx = Fixtures(db);
+      brew = await fx.brew(null, 15);
+    });
+
+    Future<void> tag(String brewId, String itemId) => db
+        .into(db.ratingFlavorTags)
+        .insert(
+          RatingFlavorTagsCompanion.insert(brewId: brewId, itemId: itemId),
+        );
+
+    Future<Set<String>> tagsOf(String brewId) async => {
+      for (final t in await (db.select(
+        db.ratingFlavorTags,
+      )..where((r) => r.brewId.equals(brewId))).get())
+        t.itemId,
+    };
+
+    test('usage counts coffees and ratings together', () async {
+      final c = await fx.coffee();
+      await fx.linkBuiltIn(c, CatalogKind.flavor, 'honey');
+      await fx.rating(brew, 7, flavors: ['honey', 'berry']);
+      final other = await fx.brew(null, 15);
+      await fx.rating(other, 5, flavors: ['honey']);
+      expect(await repo.watchUsage(CatalogKind.flavor).first, {
+        'flavor:honey': 3,
+        'flavor:berry': 1,
+      });
+      expect(await repo.watchUsage(CatalogKind.origin).first, isEmpty);
+    });
+
+    test('usage updates when a rating is added', () async {
+      final seen = <Map<String, int>>[];
+      final sub = repo.watchUsage(CatalogKind.flavor).listen(seen.add);
+      await pumpEventQueue();
+      expect(seen.last, isEmpty);
+      await fx.rating(brew, 7, flavors: ['berry']);
+      await pumpEventQueue();
+      expect(seen.last, {'flavor:berry': 1});
+      await sub.cancel();
+    });
+
+    test('deleteCustom is blocked by a rating link', () async {
+      final custom = await repo.createCustom(CatalogKind.flavor, 'Jammy');
+      await fx.rating(brew, 7);
+      await tag(brew, custom.id);
+      await expectLater(
+        repo.deleteCustom(custom.id),
+        throwsA(isA<InUseException>()),
+      );
+      expect(await tagsOf(brew), {custom.id});
+    });
+
+    test('replace moves rating links and bumps the rating updatedAt', () async {
+      final a = await repo.createCustom(CatalogKind.flavor, 'A');
+      final c = await fx.coffee();
+      await fx.link(c, a.id);
+      await fx.rating(brew, 7);
+      await tag(brew, a.id);
+      final untouched = await fx.brew(null, 10);
+      await fx.rating(untouched, 4, flavors: ['berry']);
+      await repo.replace(a.id, 'flavor:berry');
+      expect(await tagsOf(brew), {'flavor:berry'});
+      expect(await fx.linksOf(c), {'flavor:berry'});
+      final ratings = await db.select(db.ratings).get();
+      final byBrew = {for (final r in ratings) r.brewId: r.updatedAt};
+      expect(byBrew[brew], later);
+      expect(byBrew[untouched], fixtureTime);
+      expect((await fx.readCoffee(c)).updatedAt, later);
+    });
+
+    test('replace without a target drops rating links', () async {
+      final a = await repo.createCustom(CatalogKind.flavor, 'A');
+      await fx.rating(brew, 7, flavors: ['berry']);
+      await tag(brew, a.id);
+      await repo.replace(a.id, null);
+      expect(await tagsOf(brew), {'flavor:berry'});
+      expect((await db.select(db.ratings).getSingle()).updatedAt, later);
+    });
+
+    test(
+      'replace onto a value the rating already has keeps one link',
+      () async {
+        final a = await repo.createCustom(CatalogKind.flavor, 'A');
+        await fx.rating(brew, 7, flavors: ['berry']);
+        await tag(brew, a.id);
+        await repo.replace(a.id, 'flavor:berry');
+        expect(await tagsOf(brew), {'flavor:berry'});
+      },
+    );
+  });
 }

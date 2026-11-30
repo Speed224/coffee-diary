@@ -56,6 +56,18 @@ Future<void> rowAction(WidgetTester tester, String title, String action) async {
   await tapText(tester, action);
 }
 
+/// Opens the app bar menu (the three dots) and taps [action].
+Future<void> appBarAction(WidgetTester tester, String action) async {
+  await tapAndSettle(
+    tester,
+    find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.more_vert),
+    ),
+  );
+  await tapText(tester, action);
+}
+
 /// Pushes [route] on the real app's router and settles.
 Future<void> goTo(WidgetTester tester, String route) async {
   final context = tester.element(
