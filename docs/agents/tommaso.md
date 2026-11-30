@@ -67,3 +67,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `setArchived` on a missing id silently writes nothing (no NotFoundException); only update/reset/delete use `_get`.
 - Derive always-on expectations from `BrewField.alwaysOnFields` instead of hard-coding Dose.
 - Unknown `?methodId=` fallback is asserted via `sortMethods(...)` first active, not a hard-coded method name.
+
+## 2026-11-30 (M4 T1 data/unit part)
+- `test/helpers/fake_keep_awake.dart` (`FakeKeepAwake extends KeepAwake`, `calls`, `isOn`); `Fixtures.brew` now takes water/beverage/tempC/grindSetting/notes.
+- BrewTimer guard: every test step needs >= 500 ms between accepted taps, and with pours the pill never becomes Stop, so end runs with `stop()` (not `primary()`); elapsed after Resume includes the stopped gap.
+- B11 tests need a method with every field (`fx.method(fields: BrewField.values.toSet())`); the seeded V60 drops beverage etc. on create, so it cannot hold "stored extras".
+- Records holding Lists compare by identity: assert `pourMs` apart from the tuple.
+- `schemaAt(n).rawDatabase.execute(sql, [params])` seeds raw v3 rows, then `migrateAndValidate` and use the real repositories on the result.

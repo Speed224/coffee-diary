@@ -57,4 +57,66 @@ void main() {
       expect(remainingAfterBrew(s, dose: 0.1), 81.9);
     },
   );
+
+  test('remainingAfterBrew: empty lot, exact fit and rounding', () async {
+    final c = await fx.coffee();
+    final empty = await fx.lot(c, weight: 0);
+    final exact = await fx.lot(c, weight: 18);
+    final stocks = await lots.watchAll().first;
+    final e = stocks.firstWhere((s) => s.lot.id == empty);
+    final x = stocks.firstWhere((s) => s.lot.id == exact);
+    expect(remainingAfterBrew(e, dose: 15), -15);
+    expect(remainingAfterBrew(x, dose: 18), 0);
+    expect(remainingAfterBrew(x, dose: 17.95), 0.1);
+    expect(remainingAfterBrew(x, dose: 0), 18);
+  });
+
+  test('remainingAfterBrew with a negative stock stays negative', () async {
+    final c = await fx.coffee();
+    final lot = await fx.lot(c, weight: 10);
+    await fx.brew(lot, 25);
+    final s = (await lots.watchAll().first).single;
+    expect(s.remainingGrams, -15);
+    expect(remainingAfterBrew(s, dose: 5), -20);
+    expect(remainingAfterBrew(s, dose: 25, counted: 25), -15);
+  });
+
+  test(
+    'lastBrewedAt uses brewedAt, not createdAt, and ignores other bags',
+    () async {
+      final c = await fx.coffee();
+      final a = await fx.lot(c);
+      final b = await fx.lot(c);
+      await fx.brew(
+        a,
+        10,
+        brewedAt: DateTime.utc(2026, 1, 1),
+        createdAt: DateTime.utc(2026, 12, 1),
+      );
+      await fx.brew(b, 10, brewedAt: DateTime.utc(2026, 3, 1));
+      final stocks = await lots.watchAll().first;
+      expect(
+        stocks.firstWhere((s) => s.lot.id == a).lastBrewedAt,
+        DateTime.utc(2026, 1, 1),
+      );
+      expect(
+        stocks.firstWhere((s) => s.lot.id == b).lastBrewedAt,
+        DateTime.utc(2026, 3, 1),
+      );
+    },
+  );
+
+  test(
+    'watchChoices: used grams sum several brews; empty list when no bags',
+    () async {
+      expect(await lots.watchChoices().first, isEmpty);
+      final c = await fx.coffee();
+      final lot = await fx.lot(c, weight: 100);
+      await fx.brew(lot, 18.5);
+      await fx.brew(lot, 20);
+      final choice = (await lots.watchChoices().first).single;
+      expect(choice.stock.usedGrams, 38.5);
+      expect(choice.stock.remainingGrams, 61.5);
+    },
+  );
 }

@@ -3,10 +3,14 @@
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift_dev/api/migrations_native.dart';
+import 'package:coffee_diary/core/brew/brew_timing.dart';
+import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
+import 'package:coffee_diary/core/stock/depletion.dart';
+import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
@@ -321,6 +325,136 @@ void main() {
           expect(b.totalTimeMs, isNull);
         },
       );
+    },
+  );
+
+  test('v3 to v4 keeps several brews, grinders and recipes intact', () async {
+    const t = '2026-03-01T12:00:00.000Z';
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.coffees,
+          const v3.CoffeesData(
+            id: 'c1',
+            createdAt: t,
+            updatedAt: t,
+            name: 'Kenya',
+            roaster: 'R',
+          ),
+        );
+        batch.insert(
+          oldDb.lots,
+          const v3.LotsData(
+            id: 'l1',
+            createdAt: t,
+            updatedAt: t,
+            coffeeId: 'c1',
+            weightGrams: 250,
+            archived: 0,
+          ),
+        );
+        batch.insert(
+          oldDb.grinders,
+          const v3.GrindersData(
+            id: 'g1',
+            createdAt: t,
+            updatedAt: t,
+            name: 'Niche',
+            archived: 0,
+          ),
+        );
+        batch.insert(
+          oldDb.recipes,
+          const v3.RecipesData(
+            id: 'r1',
+            createdAt: t,
+            updatedAt: t,
+            methodId: 'method:v60',
+            name: 'Daily',
+            doseGrams: 15,
+            grinderId: 'g1',
+          ),
+        );
+        for (final (id, lot, dose) in [
+          ('b1', 'l1', 15.0),
+          ('b2', 'l1', 18.5),
+          ('b3', null, 20.0),
+        ]) {
+          batch.insert(
+            oldDb.brews,
+            v3.BrewsData(
+              id: id,
+              createdAt: t,
+              updatedAt: t,
+              lotId: lot,
+              doseGrams: dose,
+              brewedAt: t,
+            ),
+          );
+        }
+      },
+      validateItems: (newDb) async {
+        final brews = await newDb.select(newDb.brews).get();
+        expect(brews.map((b) => b.id), unorderedEquals(['b1', 'b2', 'b3']));
+        expect(brews.map((b) => b.methodId).toSet(), {'method:v60'});
+        expect(brews.map((b) => b.pourMarksMs).toSet(), {''});
+        expect(
+          {for (final b in brews) b.id: (b.lotId, b.doseGrams)},
+          {'b1': ('l1', 15.0), 'b2': ('l1', 18.5), 'b3': (null, 20.0)},
+        );
+        final recipe = await newDb.select(newDb.recipes).getSingle();
+        expect((recipe.name, recipe.grinderId), ('Daily', 'g1'));
+        final grinder = await newDb.select(newDb.grinders).getSingle();
+        expect(grinder.name, 'Niche');
+        await newDb.customStatement('PRAGMA foreign_keys = ON');
+        final fk = await newDb.customSelect('PRAGMA foreign_key_check').get();
+        expect(fk, isEmpty);
+      },
+    );
+  });
+
+  test(
+    'a migrated v3 brew can be edited with marks through the repository',
+    () async {
+      final schema = await verifier.schemaAt(3);
+      final raw = schema.rawDatabase;
+      const t = '2026-03-01T12:00:00.000Z';
+      raw.execute(
+        'INSERT INTO brews (id, created_at, updated_at, lot_id, dose_grams, '
+        'brewed_at) VALUES (?, ?, ?, NULL, 15.0, ?)',
+        ['b1', t, t, t],
+      );
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 4);
+      final lots = LotsRepository(db);
+      final repo = BrewsRepository(
+        db,
+        DepletionService(lots, db, autoArchive: () => true),
+      );
+      final entry = (await repo.watch('b1').first)!;
+      expect(entry.method.id, 'method:v60');
+      expect(entry.brew.pourMarksMs, isEmpty);
+      await repo.update(
+        'b1',
+        BrewDraft(
+          methodId: 'method:v60',
+          values: entry.brew.values,
+          timing: const BrewTiming(
+            totalMs: 120000,
+            bloomEndMs: 30000,
+            pourMs: [60000, 90000],
+          ),
+        ),
+      );
+      final b = (await repo.watch('b1').first)!.brew;
+      expect(b.pourMarksMs, [60000, 90000]);
+      expect(b.timing.totalMs, 120000);
     },
   );
 }

@@ -187,6 +187,55 @@ void main() {
     expect(bareBack.lotId, isNull);
   });
 
+  test(
+    'Brew pourMarksMs: JSON list of ints, round-trips through a text file',
+    () {
+      for (final marks in [
+        const <int>[],
+        const [1],
+        [for (var i = 1; i <= 30; i++) i * 1000],
+      ]) {
+        final row = Brew(
+          id: 'b',
+          methodId: 'method:v60',
+          doseGrams: 15,
+          pourMarksMs: marks,
+          brewedAt: t1,
+          createdAt: t1,
+          updatedAt: t2,
+        );
+        final json = row.toJson(serializer: exportSerializer);
+        expect(json['pourMarksMs'], isA<List<Object?>>());
+        expect(json['pourMarksMs'], marks);
+        final text = jsonEncode(json);
+        final back = Brew.fromJson(
+          jsonDecode(text) as Map<String, Object?>,
+          serializer: exportSerializer,
+        );
+        expect(back.pourMarksMs, marks);
+        expect(jsonEncode(back.toJson(serializer: exportSerializer)), text);
+      }
+    },
+  );
+
+  test('Brew import drops junk pour marks and sorts the rest', () {
+    final row = Brew(
+      id: 'b',
+      methodId: 'method:v60',
+      doseGrams: 15,
+      pourMarksMs: const [1],
+      brewedAt: t1,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = {
+      ...row.toJson(serializer: exportSerializer),
+      'pourMarksMs': [90, 'x', null, 30],
+    };
+    final back = Brew.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.pourMarksMs, [30, 90]);
+  });
+
   test('Grinder', () {
     final row = Grinder(
       id: 'g1',
