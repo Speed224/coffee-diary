@@ -60,9 +60,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor tags are localized through their stable keys: methods via the
   `brewMethodName` select, brew fields via `brewField`, method icons via `methodIconName` (M3).
-- M3 kit additions (`EntityListPage`, `NameFormPage`, `ChipsField`, `showPickSheet`, `iconOf` on the
-  choice sheets, equipment pickers) are specified in [specs/m3-equipment.md](specs/m3-equipment.md#31-shared-kit--libcoreui-dario);
-  Dario documents them in the component kit below when D1 lands.
+- Built-in methods are localized through `brewMethodName`, brew fields through `brewField` ("Yield" is the
+  UI name of `beverage`), method icons through `methodIconName`. Italian keeps V60, Chemex, AeroPress and
+  Hoop; bloom is "Pre-infusione", yield is "Resa".
 
 ## Component kit (`lib/core/ui/`)
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
@@ -101,3 +101,27 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   brown tint, SearchBar is a stadium on `surfaceContainer`. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
   use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.
+- `choice_sheet.dart` also has `iconOf` (both sheets: a leading icon, the radio or checkbox moves to the
+  trailing side) and `showPickSheet<T>` (same sheet, no current value: plain tiles with no radios, nothing inserted;
+  radios would show a `null` option as checked next to a null group value). Used for the catalog
+  replace flow and, in M4, to pick a recipe.
+- `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
+  emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
+  `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
+  `commonLoadError`, no rows = empty state, add = handed `FloatingActionButton.extended`. A row menu appears
+  only with actions. Every action runs the same way: optional confirm, then `on InUseException` shows
+  `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
+  inside a sheet). Actions need no try/catch of their own.
+- `name_form_page.dart` (`NameFormPage`): a `FormPage` (`guardDiscard`) with a required name, an optional
+  `nameError(trimmed)` check, and optional notes; `onSave(name, notes)` gets the trimmed name and null for
+  blank notes.
+- `chips_field.dart` (`ChipsField<T>`): label above a `Wrap` of `FilterChip`s (`multiple`) or `ChoiceChip`s;
+  `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
+  label; a chip with an icon shows no checkmark. Colors come from the chip theme (scheme roles), so light and
+  dark follow the theme; not visually verified on device.
+- Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
+  (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
+  `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
+  `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
+  plus the current one; `BrewValuesFields` holds the only `switch (field.input)` and `BrewValuesController`
+  owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).

@@ -22,3 +22,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `FormPage` clears dirty before `onSave` (so the caller can pop without the discard prompt) and restores it on Exception.
 - Searchable sheet: list on top, Add tile + search field at the bottom (thumb zone), `mainAxisSize.min`, viewInsets padding keeps the field above the keyboard.
 - Async create in a sheet: catch `on Exception`, show snackbar with `commonSaveError`, keep the sheet open.
+- 2026-11-30 (M3 D1): `showPickSheet` renders plain ListTiles: a `RadioGroup<T>` with a null group value shows a `null` option as checked. Choice mode keeps `RadioListTile<T>` (tests find that type).
+- `EntityListPage` runs actions with one handler (confirm, `on InUseException`, `on Exception`) and shows the SnackBar on the page; custom flows that open sheets must finish the sheet before throwing.
+- `BrewValuesController` keeps a `Map<BrewField, TextEditingController>` built from `isNumeric`/`input`, so no per-field switch is needed; `amountOf` drives `load`.
+- With `iconOf`, tiles use `controlAffinity: trailing` so the icon leads and the radio/checkbox sits at the end.
+- Auto-mode blocked writing a probe test under test/ (Tommaso's area); widget behaviour of the new kit is untested by me, flagged to the coordinator.
