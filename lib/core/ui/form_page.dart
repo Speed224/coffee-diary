@@ -133,26 +133,39 @@ class _FormPageState extends ConsumerState<FormPage> {
     },
     child: Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: Form(
-        key: _formKey,
-        onChanged: _markDirty,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Spacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Spacing.m,
-            children: widget.children,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: Form(
+          key: _formKey,
+          onChanged: _markDirty,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(Spacing.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Spacing.m,
+              children: widget.children,
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: widget.actions != null
-          ? widget.actions!(context, _saving ? null : _save)
-          : HandedActionArea(
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(context.l10n.commonSave),
+      // Scaffold never lifts the bottom bar above the keyboard, so pad it by
+      // the inset. The body is sized by max(bar height, inset): no double
+      // resize, and snackbars still float above the bar.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: widget.actions != null
+            ? widget.actions!(context, _saving ? null : _save)
+            : HandedActionArea(
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(context.l10n.commonSave),
+                ),
               ),
-            ),
+      ),
     ),
   );
 }

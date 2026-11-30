@@ -89,7 +89,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
-  `onSave` navigates on success. `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  `onSave` navigates on success.
+  The Save area (or custom `actions`) stays in `bottomNavigationBar` (so snackbars float above it) but is
+  padded by `viewInsets.bottom`: Scaffold never lifts the bottom bar above the keyboard (it hid the running
+  timer on iOS), and the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
+  (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
+  `TextInputAction.next`. Covered by `form_page_keyboard_test.dart` (300 dp keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates

@@ -38,3 +38,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Bars pinned above the keyboard must read `MediaQuery.viewInsetsOf` and shrink to one row (BrewTimerBar compact, 72 dp); never hide a running timer.
 - `HandedActionArea(dense: true)` halves vertical padding for compact bars.
 - Two `switch (field.input)` exist by design: controls (BrewValuesFields) and text (brewFieldValueText); documented in DESIGN.md.
+
+## 2026-11-30
+- Scaffold shrinks `body` above the keyboard but never lifts `bottomNavigationBar`: keep primary action areas in the body Column.
+- iOS number/decimal pads have no Done key: always dismiss on outside tap and scroll drag in the kit.
+- Widget tests must fake `tester.view.viewInsets` (with a 360x640 view) to catch keyboard-occlusion bugs.

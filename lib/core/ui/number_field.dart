@@ -73,6 +73,7 @@ class NumberField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.numberWithOptions(decimal: decimals > 0),
+      textInputAction: TextInputAction.next,
       inputFormatters: [
         FilteringTextInputFormatter.allow(
           RegExp(decimals > 0 ? r'[0-9.,]' : '[0-9]'),

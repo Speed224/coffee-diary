@@ -69,6 +69,7 @@ class DurationField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.datetime,
+      textInputAction: TextInputAction.next,
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (_) => _validate(l10n),
       decoration: InputDecoration(
