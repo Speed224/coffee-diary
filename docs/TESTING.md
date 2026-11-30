@@ -33,3 +33,11 @@ Timer and platform (M4):
   wall clock).
 - Widget tests that mount the brew form stub the `coffee_diary/screen` channel
   (`TestDefaultBinaryMessengerBinding` mock handler) and can assert the keep-awake calls.
+
+Ratings and reminders (M5):
+- The reminder service (`RatingReminders`) is tested with `FakeReminderScheduler` (records
+  schedule/cancel, `enabled`/`requestResult` flags, `simulateTap(id)`) and an injected clock and
+  `FakeTimers` (manual `startTimer` + `advance`), never real waiting.
+- `pumpCoffeeDiary` overrides `reminderSchedulerProvider` with the fake by default: widget tests never
+  hit the `coffee_diary/reminders` channel. Only `reminder_scheduler_test` talks to a mocked channel
+  (method names and arguments, missing plugin swallowed).

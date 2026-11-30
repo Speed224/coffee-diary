@@ -2,6 +2,7 @@ import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_reminder_scheduler.dart';
 import 'test_db.dart';
 
 /// Provider overrides every test needs: in-memory [db] and initial [settings].
@@ -81,17 +83,25 @@ Future<AppDatabase> pumpApp(
 /// Pumps the real [CoffeeDiaryApp] (router, shell, tabs) on an in-memory DB.
 ///
 /// Returns the DB so tests can reload persisted settings from it. [overrides]
-/// are added after the standard ones (fake clock, fake keep-awake, ...).
+/// are added after the standard ones (fake clock, fake keep-awake, ...);
+/// [scheduler] replaces the default fake reminder scheduler.
 Future<AppDatabase> pumpCoffeeDiary(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(),
   AppDatabase? db,
+  FakeReminderScheduler? scheduler,
   List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [...testOverrides(database, settings), ...overrides],
+      overrides: [
+        ...testOverrides(database, settings),
+        reminderSchedulerProvider.overrideWithValue(
+          scheduler ?? FakeReminderScheduler(),
+        ),
+        ...overrides,
+      ],
       child: const CoffeeDiaryApp(),
     ),
   );

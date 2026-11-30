@@ -58,6 +58,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 200 dp tall.
+- **Brew detail and diary** (M5): the detail's handed FAB is Rate / Edit rating; Edit brew, Remove rating
+  and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
+  trailing side; an unrated row shows a star button ("Rate") there.
+- **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
+  "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
+  "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
+  Apache-2.0) on Android. Settings shows a warning row "Notifications are off" (amber icon) when reminders
+  are on but notifications are disabled.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -65,9 +73,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
-- Built-in methods and SCA flavor tags are localized through their stable keys: methods via the
+- Built-in methods and SCA flavor wheel terms (111 keys, grouped by wheel category in pickers; own tags under "Added by you") are localized through their stable keys: methods via the
   `brewMethodName` select, brew fields via `brewField` ("Yield" is the UI name of `beverage`), method
-  icons via `methodIconName` (M3). Italian keeps V60, Chemex, AeroPress and
+  icons via `methodIconName` (M3). Flavors are the SCA wheel keys in the `catalogFlavor` select (all three
+  tiers, wheel order); pickers group them under the label of their root key (`catalogGroupLabel`), custom
+  values under "Added by you" (`catalogCustomGroup`) (M5, ADR-0016). Italian keeps V60, Chemex, AeroPress and
   Hoop; bloom is "Pre-infusione", yield is "Resa".
 
 ## Component kit (`lib/core/ui/`)
@@ -159,3 +169,27 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
   (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.
+- `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
+  (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
+  rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;
+  1 is always on the left (not mirrored). `clearable`: tapping the selected segment gives null. Null `onChanged`
+  = read-only (no gestures, no slider semantics). Semantics: slider with value `ratingScoreOutOf`, increase and
+  decrease actions (with their values), hint `ratingTapToClear`. Segments are ~33 dp wide at 360 dp and the bar is
+  48 dp tall (56 dp `Sizes.scoreBarLarge`): the whole bar is one hit area, so a tap lands on the nearest segment.
+  `ScoreField(label, value, onChanged, clearable, validator, large)` is a `FormField<int>` (label left, value
+  `7/10` or `–` right, error below; `large` = `headlineMedium` tabular value and 56 dp bar). It follows an outside
+  `value` change without marking the Form dirty.
+- `choice_sheet.dart` `groupOf`: optional on all three sheets; a `SectionHeader` is inserted whenever the group of
+  consecutive options changes (null = none), order is the caller's, headers follow the search filter.
+  `catalogGroupLabel` (in `catalog_labels.dart`) gives built-ins the label of their wheel root and customs
+  `catalogCustomGroup`; `CatalogField` passes it for kinds with `builtInParents`.
+- `EntityRow.trailing`: a widget before the row menu (diary: `StatusChip` score `8/10` or a star "Rate" button).
+- `catalog_chips.dart` (`CatalogChips(items)`): positive `StatusChip`s in catalog order; the coffee header and the
+  rating section use it.
+- Rating screen (M5, `features/rating/ui/rating_screen.dart`, `FormPage`, handed Save, discard guard): brew title
+  (`titleMedium`) + subtitle (`onSurfaceVariant`), large overall `ScoreField` (56 dp, `Sizes.scoreBarLarge`; 1 always
+  on the left, never mirrored), flavor `CatalogField` grouped by wheel category, collapsible "Taste details" (open
+  when the rating has any) with five clearable `ScoreField`s, notes. Opened from the detail FAB, the diary star, the
+  notification and the in-app prompt. `Sizes.scoreBarCompact` (24 dp) is the read-only bar in the detail.
+  Reminder: in M5 an in-app prompt is a 10 s `SnackBar`
+  with a "Rate" action; the Android notification small icon is `ic_stat_reminder` (monochrome coffee cup).

@@ -1032,16 +1032,13 @@ void main() {
     ) async {
       final (db, _, _, _) = await usedValue();
       await openProcesses(tester, db: db);
-      expect(find.text('Used by 2 coffees'), findsOneWidget);
+      expect(find.text('Used 2 times'), findsOneWidget);
 
       await rowAction(tester, 'Lactic', 'Delete');
-      expect(find.text('Replace “Lactic” in 2 coffees with…'), findsOneWidget);
+      expect(find.text('Replace “Lactic” (2 uses) with…'), findsOneWidget);
       final sheet = find.byType(BottomSheet);
       expect(
-        find.descendant(
-          of: sheet,
-          matching: find.text('Remove from those coffees'),
-        ),
+        find.descendant(of: sheet, matching: find.text('Remove it everywhere')),
         findsOneWidget,
       );
       expect(
@@ -1101,7 +1098,7 @@ void main() {
       expect(find.textContaining('Lactic', findRichText: true), findsNothing);
     });
 
-    testWidgets('"Remove from those coffees" unlinks them', (tester) async {
+    testWidgets('"Remove it everywhere" unlinks them', (tester) async {
       final (db, _, a, b) = await usedValue();
       await openProcesses(tester, db: db);
       await rowAction(tester, 'Lactic', 'Delete');
@@ -1109,7 +1106,7 @@ void main() {
         tester,
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text('Remove from those coffees'),
+          matching: find.text('Remove it everywhere'),
         ),
       );
       expect(find.text('Lactic'), findsNothing);
@@ -1132,16 +1129,16 @@ void main() {
         ),
       );
       expect(await Fixtures(db).linksOf(a), {other.id});
-      expect(find.text('Used by 2 coffees'), findsOneWidget);
+      expect(find.text('Used 2 times'), findsOneWidget);
     });
 
     testWidgets('Italian replace sheet and usage text', (tester) async {
       final (db, _, _, _) = await usedValue();
       await openProcesses(tester, db: db, settings: _it);
-      expect(find.text('Usato da 2 caffè'), findsOneWidget);
+      expect(find.text('Usato 2 volte'), findsOneWidget);
       await rowAction(tester, 'Lactic', 'Elimina');
-      expect(find.text('Sostituisci “Lactic” in 2 caffè con…'), findsOneWidget);
-      expect(find.text('Rimuovi da quei caffè'), findsOneWidget);
+      expect(find.text('Sostituisci “Lactic” (2 usi) con…'), findsOneWidget);
+      expect(find.text('Rimuovi ovunque'), findsOneWidget);
       expect(find.text('Lavato'), findsOneWidget);
     });
 

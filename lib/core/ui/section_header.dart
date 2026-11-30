@@ -15,17 +15,20 @@ class SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       header: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.m,
-          Spacing.l,
-          Spacing.m,
-          Spacing.xs,
-        ),
-        child: Text(
-          title,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.secondary,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.m,
+            Spacing.l,
+            Spacing.m,
+            Spacing.xs,
+          ),
+          child: Text(
+            title,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.secondary,
+            ),
           ),
         ),
       ),

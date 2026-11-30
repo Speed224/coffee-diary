@@ -162,7 +162,7 @@ void main() {
         );
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Rate'), findsOneWidget);
     });
 
     testWidgets('lists values the method no longer shows (B14)', (
@@ -232,7 +232,7 @@ void main() {
         },
       );
       await tapText(tester, 'Kenya');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       expect(find.text('Edit brew'), findsOneWidget);
       expect(find.byType(BrewFormScreen), findsOneWidget);
       expect(double.parse(rig.fieldText('Dose')), 18);
@@ -274,7 +274,7 @@ void main() {
         },
       );
       await tapText(tester, 'Kenya');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       await rig.pick('Method', 'Espresso');
       // Espresso lacks water and temperature, yet they stay editable.
       expect(find.widgetWithText(TextFormField, 'Water'), findsOneWidget);
@@ -308,7 +308,7 @@ void main() {
         },
       );
       await tapText(tester, 'Slim');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       expect(rig.fieldText('Water'), isNotEmpty);
       await rig.type('Water', '250');
       await rig.save();
@@ -327,7 +327,7 @@ void main() {
       );
       final lots = LotsRepository(rig.db);
       await tapText(tester, 'Kenya');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       await rig.pick('Coffee', 'Ethiopia');
       await rig.save();
       expect(await lots.remainingGrams(a), 250);
@@ -345,7 +345,7 @@ void main() {
         },
       );
       await tapText(tester, 'Kenya');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       await rig.openTimes(time: '2:05');
       // Untouched fields keep their stored values.
       expect(rig.fieldText('Total time'), '2:05');
@@ -383,7 +383,7 @@ void main() {
         },
       );
       await tapText(tester, 'V60');
-      await tapText(tester, 'Edit');
+      await appBarAction(tester, 'Edit');
       await rig.tapTimer('Start');
       await rig.tapTimer('Stop', after: const Duration(seconds: 30));
       await tester.pumpAndSettle();

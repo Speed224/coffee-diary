@@ -100,3 +100,24 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Set text scale with `tester.platformDispatcher.textScaleFactorTestValue` after `BrewRig.pump` (reset via addTearDown).
 - Rendered sizes can be 47.999999999999986: compare 48 dp minimums with a 1e-6 tolerance.
 - Past 1 h: `clock.advance` + `tester.pump(duration)` in one jump is enough to reach the h:mm:ss display.
+
+## 2026-11-30 (M5 T1 kit/service tests)
+- `test/helpers/fake_timers.dart` (`FakeTimers.startTimer` + `advance`/`fireNext`/`pending`) replaces ad-hoc timer fakes; `RatingReminders` tests set `now` first, then `timers.fireNext()`.
+- Host tests (`reminder_tap_test.dart`) override `routerProvider` with a tiny GoRouter and `ratingRemindersProvider` with a fake-clock service; read the pushed route via `router.routerDelegate.currentConfiguration.last.matchedLocation` (`.uri` ignores pushes).
+- Lifecycle in tests: `handleAppLifecycleStateChanged(inactive)` then `resumed` (paused -> resumed asserts); semantics actions via `tester.semantics.increase(find.semantics.byLabel(...))`.
+- Gesture tests on a parent-owned value need `tester.pump()` after each tap, or the widget still sees the old value (re-tap/clear logic reads `widget.value`).
+- Group header tests: flavor root labels are not the obvious ones (chocolate is under "Nutty/Cocoa"); assert headers from the wheel data, not guesses.
+
+## 2026-11-30 (M5 T1 flow/phone tests)
+- `pumpCoffeeDiary`/`BrewRig.pump` take `scheduler:` (a `FakeReminderScheduler`, exposed as `rig.scheduler`); never add a second `reminderSchedulerProvider` override in `overrides` (Riverpod asserts on a double override).
+- `test/helpers/rating_ui.dart`: `scoreBar(label)`, `tapScore(tester, label, n)` (ensureVisible + tapAt segment), `filledSegments`; `appBarAction(tester, text)` in `equipment_ui.dart` opens the app bar menu. `Fixtures.rating` takes all five attributes.
+- Discard dialog's cancel is "Keep editing" (not "Cancel"); a wrong dialog finder in a flow test makes `flutter test` hang after the failure, so always run with `timeout` and `pkill -f flutter_tester`.
+- A new brew needs `rig.type('Dose', ...)` before `rig.save()`, else the form silently does not save (and the reminder permission is never asked).
+- Read-only `ScoreBar` taps miss hit-testing on purpose: assert `onChanged == null` and use `tap(..., warnIfMissed: false)`.
+
+## 2026-11-30 (M5 Rita-fix tests)
+- `_safe` only swallows Exceptions: an Error from the scheduler surfaces as an uncaught zone error; observe it with `runZonedGuarded` around `start()` + `settle()` (create the service inside the zone).
+- Settled-reminder tests: fire the timer with `now` advanced, then `setMinutes(bigger)`; assert `scheduled` length unchanged. A raised delay that already passed goes through the `old.due != due` branch (cancel, no schedule).
+- Geometry for headers: `getTopLeft`/`getTopRight` of the `Text` inside `SectionHeader` vs `getRect(find.byType(BottomSheet))`; `pumpApp(textDirection: rtl)`; `_open` in the sheet tests now forwards `textDirection`.
+- `BrewRig.pump(overrides: [...])` takes extra provider overrides (e.g. a repository subclass whose `delete` throws `Exception`) to reach the SnackBar error path.
+- Sort imports alphabetically (`directives_ordering` is flagged by analyze after hand-adding imports).

@@ -16,6 +16,8 @@ import 'tables/coffee_catalog_items_table.dart';
 import 'tables/coffees_table.dart';
 import 'tables/grinders_table.dart';
 import 'tables/lots_table.dart';
+import 'tables/rating_flavor_tags_table.dart';
+import 'tables/ratings_table.dart';
 import 'tables/recipes_table.dart';
 import 'tables/settings_table.dart';
 
@@ -33,6 +35,8 @@ part 'app_database.g.dart';
     Grinders,
     BrewMethods,
     Recipes,
+    Ratings,
+    RatingFlavorTags,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -52,7 +56,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -103,6 +107,11 @@ class AppDatabase extends _$AppDatabase {
         await m.create(schema.brewsMethod);
         await m.create(schema.brewsRecipe);
         await m.create(schema.brewsGrinder);
+      },
+      from4To5: (m, schema) async {
+        await m.create(schema.ratings);
+        await m.create(schema.ratingFlavorTags);
+        await m.create(schema.ratingFlavorTagsItem);
       },
     ),
     beforeOpen: (details) async {

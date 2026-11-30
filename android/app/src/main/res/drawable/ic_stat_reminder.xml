@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols "coffee" (Apache-2.0), monochrome. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M200,840v-80h560v80L200,840ZM400,720q-83,0 -141.5,-58.5T200,520v-320h560q33,0 56.5,23.5T840,280v80q0,33 -23.5,56.5T760,440h-40q0,83 -58.5,141.5T520,640h-120ZM280,520q0,50 35,85t85,35h120q50,0 85,-35t35,-85v-240L280,280v240ZM720,360h40v-80h-40v80ZM280,280v240,-240Z" />
+</vector>

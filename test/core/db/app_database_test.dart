@@ -5,9 +5,9 @@ import '../../helpers/fixtures.dart';
 import '../../helpers/test_db.dart';
 
 void main() {
-  test('schema version is 4 and the settings table exists', () async {
+  test('schema version is 5 and the settings table exists', () async {
     final db = createTestDb();
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='settings'",
@@ -22,7 +22,7 @@ void main() {
     expect(r.read<int>('foreign_keys'), 1);
   });
 
-  test('all nine tables exist', () async {
+  test('all eleven tables exist', () async {
     final db = createTestDb();
     final rows = await db
         .customSelect(
@@ -42,6 +42,8 @@ void main() {
         'grinders',
         'brew_methods',
         'recipes',
+        'ratings',
+        'rating_flavor_tags',
       ]),
     );
   });

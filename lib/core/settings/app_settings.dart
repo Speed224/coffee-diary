@@ -11,6 +11,9 @@ const List<int> lowStockGramsPresets = [25, 50, 100, 150, 200, 250];
 /// Allowed rating reminder delays offered in the UI (minutes, 0 = off).
 const List<int> reminderMinutesPresets = [0, 5, 10, 15, 20, 30, 45, 60];
 
+/// Longest rating reminder delay in minutes (the setting is 0 to this).
+const int maxRatingReminderMinutes = 240;
+
 const Object _unset = Object();
 final RegExp _languageCode = RegExp(r'^[a-z]{2,3}$');
 
@@ -50,7 +53,7 @@ class AppSettings {
       ratingReminderMinutes: _intOf(
         json['ratingReminderMinutes'],
         0,
-        240,
+        maxRatingReminderMinutes,
         d.ratingReminderMinutes,
       ),
       timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),

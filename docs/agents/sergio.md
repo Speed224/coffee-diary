@@ -41,3 +41,19 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M4 S2): `PopupMenuButton` never calls `onSelected` for a `null` value; use a one-value enum even for a single Delete item. With a bar in `bottomNavigationBar`, `find` of pill labels must use icons/text, `FilledButton.first` is the secondary on right-handed layouts.
 - 2026-11-30 (M4 S2): A screen that must leave when its row vanishes uses `ref.listen` on the entry stream (one pop path, also covers delete-from-detail); do not also pop after the delete.
 - 2026-11-30 (M4 S2): TimerFeedback awaits platform channels; in widget tests set a mock handler on `SystemChannels.platform` or the feedback future never completes.
+- 2026-11-30 (M5 S1): `dart format` crashes on `while (map[x] case final p?)`; use a `for` loop. Typed drift `write`/`insertAll` reject `RawValuesInsertable`; for generic link-table work use `customUpdate` with `updates:` (streams still invalidate).
+- 2026-11-30 (M5 S1): A `catalogFlavor` ICU select needs every new built-in key in EN and IT or the label test fails; usage across several link tables is one `UNION ALL` customSelect built from the link list.
+- 2026-11-30 (M5 S1): "mapping only in file X" ACs: keep the entry class (RatingEntry) in the same file as the mapping, even when the spec lists it elsewhere; flag the deviation.
+- 2026-11-30 (M5 S1): After a schema bump, every `migrateAndValidate`/`testWithDataIntegrity` target in migration_test moves to the new latest version (beforeOpen seeds all tables); add a vOld to vNew test with a raw-SQL row.
+- 2026-11-30 (M5 S2): Native files must be added to `ios/Runner.xcodeproj/project.pbxproj` by hand (PBXBuildFile, PBXFileReference, group, Sources phase); Android needs only the manifest `<receiver>`/permission. macOS `sed -i` needs a backup arg: use python for edits.
+- 2026-11-30 (M5 S2): Service classes with injected callbacks trip `prefer_initializing_formals` when stored privately; use `late final` fields assigned in the constructor body. Fire-and-forget scheduler calls go through one `_safe` that swallows errors.
+- 2026-11-30 (M5 S2): Keep MainActivity as the single dispatcher (keep-awake channel inline, `ReminderChannel` class for the reminders, `onNewIntent`/`onRequestPermissionsResult` forwarded). Concurrent WIP by other agents can make unrelated tests fail transiently; rerun that folder before blaming your change.
+- 2026-11-30 (M5 S3): `flutter test` with `| tail` shows nothing until the end and parallel agents' runs make it slow; use `--reporter failures-only` per folder, never pkill other agents' runs. Moving Edit from the detail FAB to the menu breaks tests that `tapText('Edit')` (brew_diary_test, brew_phone_test): Tommaso must open the menu first.
+- 2026-11-30 (M5 S3): In `RatingReminders._sync`, a rescheduled brew whose new due already passed must be cancelled only when `old.due != due`; an unchanged due that came due naturally must stay for the foreground-prompt step.
+- 2026-11-30 (M5 S3): Spec said `AppColors.warning`; the real API is `AppTheme.colorsOf(context).warning`. `RatingEntry.flavors ?? const []` infers dynamic: use `...?x?.flavors.map(...)`.
+
+## 2026-11-30 (M5 review fixes)
+- Rita M5: a reminder that came due must be remembered (`_settled`) or raising the delay re-sends it; never reschedule from derived state without a "delivered" memory.
+- Android: ignore the launch intent extra on recreate (`savedInstanceState != null`) and `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`; always `setIntent` with the cleaned intent.
+- Declare shared platform constants once (`internal const`); reply to Flutter channel results on the main thread (iOS).
+- Extract one `_confirmAndRun` instead of two near-identical confirm flows; use drift `actualTableName`/column `.name` in raw SQL.

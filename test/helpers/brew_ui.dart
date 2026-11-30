@@ -4,12 +4,14 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_clock.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'equipment_ui.dart';
 import 'fake_brew_clock.dart';
 import 'fake_keep_awake.dart';
+import 'fake_reminder_scheduler.dart';
 import 'fixtures.dart';
 import 'pump_app.dart';
 import 'test_db.dart';
@@ -54,8 +56,14 @@ PlatformLog mockPlatformChannel() {
 
 /// The real app on an in-memory DB with a fake timer clock and keep-awake.
 class BrewRig {
-  BrewRig._(this.tester, this.db, this.clock, this.awake, this.platform)
-    : fx = Fixtures(db);
+  BrewRig._(
+    this.tester,
+    this.db,
+    this.clock,
+    this.awake,
+    this.platform,
+    this.scheduler,
+  ) : fx = Fixtures(db);
 
   /// The tester driving the app.
   final WidgetTester tester;
@@ -72,6 +80,9 @@ class BrewRig {
   /// Haptics and sounds.
   final PlatformLog platform;
 
+  /// Records the reminder calls (no native channel in widget tests).
+  final FakeReminderScheduler scheduler;
+
   /// Raw row builders on [db].
   final Fixtures fx;
 
@@ -80,7 +91,9 @@ class BrewRig {
     WidgetTester tester, {
     AppSettings settings = const AppSettings(),
     FakeBrewClock? clock,
+    FakeReminderScheduler? scheduler,
     bool phone = false,
+    List<Override> overrides = const [],
     Future<void> Function(Fixtures fx)? seed,
   }) async {
     if (phone) {
@@ -93,16 +106,19 @@ class BrewRig {
     await seed?.call(Fixtures(db));
     final fakeClock = clock ?? FakeBrewClock();
     final awake = FakeKeepAwake();
+    final reminders = scheduler ?? FakeReminderScheduler();
     await pumpCoffeeDiary(
       tester,
       db: db,
       settings: settings,
+      scheduler: reminders,
       overrides: [
         brewClockProvider.overrideWithValue(fakeClock),
         keepAwakeProvider.overrideWithValue(awake),
+        ...overrides,
       ],
     );
-    return BrewRig._(tester, db, fakeClock, awake, platform);
+    return BrewRig._(tester, db, fakeClock, awake, platform, reminders);
   }
 
   /// Every stored brew, oldest first.

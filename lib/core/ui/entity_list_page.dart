@@ -62,6 +62,7 @@ class EntityRow {
     required this.onTap,
     this.subtitle,
     this.icon,
+    this.trailing,
     this.actions = const [],
   });
 
@@ -76,6 +77,10 @@ class EntityRow {
 
   /// Leading icon.
   final IconData? icon;
+
+  /// Widget shown at the end of the row, before the menu button (a score chip,
+  /// a quick action).
+  final Widget? trailing;
 
   /// Opens the row (usually its edit form).
   final VoidCallback onTap;
@@ -177,7 +182,11 @@ class EntityListPage extends ConsumerWidget {
     title: Text(row.title),
     subtitle: row.subtitle == null ? null : Text(row.subtitle!),
     onTap: row.onTap,
-    trailing: row.actions.isEmpty
+    trailing: _trailing(context, row),
+  );
+
+  Widget? _trailing(BuildContext context, EntityRow row) {
+    final menu = row.actions.isEmpty
         ? null
         : PopupMenuButton<EntityAction>(
             onSelected: (action) => _run(context, action),
@@ -185,8 +194,11 @@ class EntityListPage extends ConsumerWidget {
               for (final a in row.actions)
                 PopupMenuItem(value: a, child: Text(a.label)),
             ],
-          ),
-  );
+          );
+    final extra = row.trailing;
+    if (extra == null || menu == null) return extra ?? menu;
+    return Row(mainAxisSize: MainAxisSize.min, children: [extra, menu]);
+  }
 
   Widget _body(BuildContext context) {
     final l10n = context.l10n;

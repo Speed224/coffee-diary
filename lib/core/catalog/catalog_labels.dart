@@ -32,6 +32,17 @@ String catalogLabel(AppLocalizations l10n, CatalogItem item) {
       : catalogBuiltInLabel(l10n, item.kind, key);
 }
 
+/// Section header of [item] in a grouped picker: the label of its tree root for
+/// built-ins, "Added by you" for customs; null when the kind has no tree.
+String? catalogGroupLabel(AppLocalizations l10n, CatalogItem item) {
+  final kind = item.kind;
+  if (kind.builtInParents.isEmpty) return null;
+  final key = item.builtInKey;
+  return key == null
+      ? l10n.catalogCustomGroup
+      : catalogBuiltInLabel(l10n, kind, kind.rootOf(key));
+}
+
 /// Sorts same-kind [items]: by label, or built-ins in key order then customs.
 List<CatalogItem> sortCatalog(List<CatalogItem> items, AppLocalizations l10n) {
   if (items.isEmpty) return const [];

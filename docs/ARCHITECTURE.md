@@ -11,15 +11,16 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Material widgets | `material_ui` | Material library decoupled from the framework since 3.50 |
 | State management | Riverpod (no codegen) | Compile-safe DI + state, testable |
 | Formatting dates/numbers | `intl` | Locale-aware, used by l10n |
-| Navigation | go_router | Declarative, deep-link ready (notification → rating) |
+| Navigation | go_router | Declarative, deep-link ready (notification → rating via `push`) |
 | Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
 | IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>` | Merge-safe import/export (ADR-0008) |
 
 Planned, each introduced with its milestone and justified in the PR:
 `image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7), `archive` (ZIP export),
-`share_plus` (share card/export), `file_selector` (import, cloud folder backup),
-`flutter_local_notifications` (rating reminder).
+`share_plus` (share card/export), `file_selector` (import, cloud folder backup).
+Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
+`flutter_local_notifications`).
 CSV is written by our own small encoder (no dependency).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`);
 timer haptics and sound come from `flutter/services` (`HapticFeedback`, `SystemSound.click`).
@@ -39,7 +40,9 @@ lib/
                         # brew value fields — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013)
-    platform/           # small platform channels (keep-awake, ADR-0014)
+    rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
+                        # stats, export, share (ADR-0015, ADR-0017)
+    platform/           # small platform channels (keep-awake ADR-0014, reminder_scheduler.dart ADR-0017)
     export/             # export/import (JSON + ZIP + CSV); exportSerializer (ADR-0010)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
@@ -49,7 +52,7 @@ lib/
     stock/              # coffees, lots          (F2)
     equipment/          # methods, grinders, recipes (F3)
     brew/               # diary, brew form, timer (ui/timer/) (F4)
-    rating/             # rating + reminder      (F5)
+    rating/             # rating screen, reminder host (F5)
     scan/               # OCR                    (F7)
     stats/              # statistics + map       (F8, F10)
     share/              # share card             (F9)
@@ -64,12 +67,13 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 ## Data model
 
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
-except `settings` and link tables (`coffee_catalog_items`, `brew_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **4** (M4).
+except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
+(`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5).
 
 | Table | Key fields |
 |---|---|
-| `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). ADR-0008 |
+| `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). ADR-0008 |
 | `coffees` | roaster, name, region, farm, notes (photoPath arrives in M7) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
@@ -77,8 +81,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **4** (M4)
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, notes |
 | `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). ADR-0009, ADR-0013 |
-| `ratings` | brewId (1:1), overall, aroma, acidity, body, sweetness, aftertaste (1–10, nullable except overall), notes |
-| `brew_flavor_tags` | brewId, itemId → catalog_items (kind `flavor`) (M5) |
+| `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
+| `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
 
 ### Rules
@@ -114,6 +118,16 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **4** (M4)
 - **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
   update keeps the method's fields and phases plus every one the brew already has a value for.
 - `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
+- **Ratings** (ADR-0015): one per brew; `checkRating` (`core/rating/rating.dart`) is the only score rule
+  (1–10, overall required, notes trimmed, flavor ids de-duplicated). Only `RatingsRepository` writes
+  ratings and their tags — except `CatalogRepository.replace`, which moves/drops `rating_flavor_tags`
+  rows and bumps the affected ratings' `updatedAt` (m5 §2.5); the attribute ↔ column mapping lives only
+  in `RatingsRepository`. Missing brew or flavor →
+  `NotFoundException`; a non-flavor catalog item → `ArgumentError`. Catalog usage, delete and replace count
+  coffee **and** rating links (one link-table list in `CatalogRepository`).
+- **Reminder** (ADR-0017): derived, never stored — `dueAt = brew.createdAt + ratingReminderMinutes`
+  (≤ `maxRatingReminderMinutes` = 240), scheduled by `RatingReminders` from the unrated-brews stream and
+  settings; restarts re-sync from the DB.
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
@@ -131,13 +145,13 @@ photos/<uuid>.jpg
 ```json
 {
   "format": "coffee-diary",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "exportedAt": "2026-11-29T20:00:00Z",
   "appVersion": "0.1.0",
   "settings": {},
   "catalogItems": [], "coffees": [], "coffeeCatalogItems": [], "lots": [],
   "grinders": [], "brewMethods": [], "recipes": [],
-  "brews": [], "ratings": [], "brewFlavorTags": []
+  "brews": [], "ratings": [], "ratingFlavorTags": []
 }
 ```
 
@@ -149,6 +163,9 @@ photos/<uuid>.jpg
   enum order) and `recipes`; field lists in [specs/m3-equipment.md](specs/m3-equipment.md#26-export-adr-0010).
   M4 completes `brews` (`pourMarksMs` is a JSON array of ints; no `brewMarks` array, ADR-0013); field list in
   [specs/m4-brew.md](specs/m4-brew.md#28-export-adr-0010).
+  M5 adds `ratings` (key `brewId`) and `ratingFlavorTags`, and 68 more flavor built-ins in `catalogItems`;
+  reminders are not exported (derived). Field lists in
+  [specs/m5-rating.md](specs/m5-rating.md#28-export-adr-0010).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
 - `photoPath` in export is relative (`photos/<uuid>.jpg`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010); the importer migrates older
@@ -161,3 +178,4 @@ photos/<uuid>.jpg
 ## Offline policy
 Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
 (fonts are bundled). The map uses bundled geodata (ADR-0004).
+Reminders are local notifications scheduled on the device; no push service.
