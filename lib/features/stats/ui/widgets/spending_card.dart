@@ -24,8 +24,8 @@ class SpendingCard extends ConsumerStatefulWidget {
 }
 
 class _SpendingCardState extends ConsumerState<SpendingCard> {
-  final _totals = KeepLast<GroupStat>();
-  final _bags = KeepLast<BagsBought>();
+  final _totals = KeepLast<GroupStat, StatsRange>();
+  final _bags = KeepLast<BagsBought, StatsRange>();
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +41,8 @@ class _SpendingCardState extends ConsumerState<SpendingCard> {
         child: const SizedBox(),
       );
     }
-    final totals = _totals(totalsAsync);
-    final bags = _bags(bagsAsync);
+    final totals = _totals(totalsAsync, range);
+    final bags = _bags(bagsAsync, range);
     if (totals == null || bags == null) {
       return StatsCard(title: l10n.statsSpendingTitle, child: const SizedBox());
     }

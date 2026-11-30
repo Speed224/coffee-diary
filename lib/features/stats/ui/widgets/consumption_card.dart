@@ -27,7 +27,7 @@ class ConsumptionCard extends ConsumerStatefulWidget {
 class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
   StatsMetric _metric = StatsMetric.grams;
   int? _selected;
-  final _buckets = KeepLast<List<BucketStat>>();
+  final _buckets = KeepLast<List<BucketStat>, StatsRange>();
 
   @override
   void didUpdateWidget(ConsumptionCard old) {
@@ -39,8 +39,12 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final range = widget.range;
-    final buckets = _buckets(ref.watch(consumptionProvider(range)));
+    final buckets = _buckets(
+      ref.watch(consumptionProvider(widget.range)),
+      widget.range,
+    );
+    // The kept buckets belong to the range they were loaded for.
+    final range = _buckets.key ?? widget.range;
     final title = l10n.statsConsumption;
     final switcher = ChipsField<StatsMetric>(
       label: l10n.statsShow,

@@ -35,7 +35,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
 
   StatsGroup _group = StatsGroup.coffee;
   bool _expanded = false;
-  final _rows = KeepLast<List<GroupStat>>();
+  final _rows = KeepLast<List<GroupStat>, StatsRange>();
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +52,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
           originId: null,
         )),
       ),
+      widget.range,
     );
     String nameOf(GroupStat s) =>
         groupLabel(l10n, _group, s, methods: methods, origins: origins);

@@ -32,7 +32,7 @@ class BrewTimeCard extends ConsumerStatefulWidget {
 }
 
 class _BrewTimeCardState extends ConsumerState<BrewTimeCard> {
-  final _stats = KeepLast<List<TimeStat>>();
+  final _stats = KeepLast<List<TimeStat>, StatsRange>();
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +47,7 @@ class _BrewTimeCardState extends ConsumerState<BrewTimeCard> {
         child: const SizedBox(),
       );
     }
-    final stats = _stats(times);
+    final stats = _stats(times, range);
     if (methods == null || stats == null) {
       return StatsCard(title: l10n.statsBrewTimeTitle, child: const SizedBox());
     }
