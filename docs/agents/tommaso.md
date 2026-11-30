@@ -74,3 +74,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - B11 tests need a method with every field (`fx.method(fields: BrewField.values.toSet())`); the seeded V60 drops beverage etc. on create, so it cannot hold "stored extras".
 - Records holding Lists compare by identity: assert `pourMs` apart from the tuple.
 - `schemaAt(n).rawDatabase.execute(sql, [params])` seeds raw v3 rows, then `migrateAndValidate` and use the real repositories on the result.
+
+## 2026-11-30 (M4 D1 kit widget tests)
+- `FilledButton.icon`/`.tonalIcon` are private subclasses: `find.byType(FilledButton)` misses them, use `find.bySubtype<FilledButton>()`; `enableFeedback` is only readable via `.style?.enableFeedback`.
+- Timer-bar tests: `FakeBrewClock.advance` plus `tester.pump(by)` drives the ticker; never `pumpAndSettle` while running (ticker never settles). "No rebuild inside one second" is asserted with `identical(tester.widget<Text>(...), before)`.
+- A SnackBar is still sliding in after `pump(400ms)` (Undo at y=684 on a 640 view): use `pumpAndSettle` before tapping its action.
+- `Form.validate()` needs a `tester.pump()` before the error text is findable; `999:00` is a valid duration (minutes, 16.6 h), the clock regex allows 3 digits only.
+- When another agent's WIP breaks lib/ compilation: `git archive HEAD | tar -x` into the scratchpad, copy the gitignored generated files, run `flutter gen-l10n`, copy `test/`, and run there.
