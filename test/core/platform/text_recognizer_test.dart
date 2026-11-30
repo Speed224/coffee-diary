@@ -1,4 +1,3 @@
-import 'package:coffee_diary/core/platform/ocr_page.dart';
 import 'package:coffee_diary/core/platform/text_recognizer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
