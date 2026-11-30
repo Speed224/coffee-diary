@@ -49,7 +49,10 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
 /// Places an in-page primary action (save, add, timer) in the thumb zone.
 class HandedActionArea extends ConsumerWidget {
   /// Wraps [child] aligned to the user's handedness.
-  const HandedActionArea({required this.child, super.key});
+  const HandedActionArea({required this.child, this.dense = false, super.key});
+
+  /// Halves the vertical padding (compact bars above the keyboard).
+  final bool dense;
 
   /// The primary action.
   final Widget child;
@@ -57,7 +60,10 @@ class HandedActionArea extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SafeArea(
     child: Padding(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.symmetric(
+        horizontal: Spacing.m,
+        vertical: dense ? Spacing.s : Spacing.m,
+      ),
       child: Align(
         // Full width (so alignment works) but only the child's height: an
         // Align without a heightFactor expands to all available height, which
@@ -68,4 +74,65 @@ class HandedActionArea extends ConsumerWidget {
       ),
     ),
   );
+}
+
+/// A primary action with an optional smaller [secondary] beside it.
+///
+/// Meant inside a [HandedActionArea]: a row with the secondary on the inner
+/// side of the primary (left of it for right and center handedness, right of
+/// it for left), `Spacing.m` apart. An optional [inner] widget goes beyond the
+/// secondary on the same side, at its natural size. The physical order does
+/// not mirror in RTL. The primary gets twice the share of the secondary when
+/// space is short, so its label scales instead of overflowing.
+class HandedActionPair extends ConsumerWidget {
+  /// Creates the pair; without [secondary] only the primary shows.
+  const HandedActionPair({
+    required this.primary,
+    this.secondary,
+    this.inner,
+    super.key,
+  });
+
+  /// The big action, on the outer side.
+  final Widget primary;
+
+  /// The smaller companion, on the inner side; null for none.
+  final Widget? secondary;
+
+  /// A non-action widget (e.g. the elapsed time) on the innermost side.
+  final Widget? inner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (secondary == null && inner == null) return primary;
+    final left = ref.watch(handednessProvider) == Handedness.left;
+    final text = Directionality.of(context);
+    Widget cell(Widget w, int flex) => Flexible(
+      flex: flex,
+      child: Directionality(textDirection: text, child: w),
+    );
+    // Outer to inner.
+    final children = [
+      cell(primary, 2),
+      ?(secondary == null
+          ? null
+          : Directionality(textDirection: text, child: secondary!)),
+      ?(inner == null
+          ? null
+          : Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Directionality(textDirection: text, child: inner!),
+              ),
+            )),
+    ];
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Spacing.m,
+        children: left ? children : children.reversed.toList(),
+      ),
+    );
+  }
 }

@@ -85,6 +85,74 @@ void main() {
       expect(_text('Dose'), findsOneWidget);
     });
 
+    testWidgets('extraFields add stored fields in enum order, no timers', (
+      tester,
+    ) async {
+      useTallView(tester);
+      final db = createTestDb();
+      final id = await Fixtures(
+        db,
+      ).method(fields: {BrewField.dose, BrewField.temperature}, name: 'Bare');
+      final method = await (db.select(
+        db.brewMethods,
+      )..where((t) => t.id.equals(id))).getSingle();
+      final c = BrewValuesController(locale: 'en');
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: BrewValuesFields(
+              method: method,
+              controller: c,
+              extraFields: {
+                BrewField.beverage,
+                BrewField.grindSetting,
+                BrewField.bloom,
+                BrewField.pours,
+              },
+            ),
+          ),
+        ),
+        db: db,
+      );
+      expect(_text('Yield'), findsOneWidget);
+      expect(_text('Grind setting'), findsOneWidget);
+      expect(find.text('Bloom'), findsNothing);
+      expect(find.text('Pours'), findsNothing);
+      expect(_text('Water'), findsNothing);
+      final tops = [
+        _top(tester, _text('Dose')),
+        _top(tester, _text('Yield')),
+        _top(tester, _text('Water temperature')),
+        _top(tester, _text('Grind setting')),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(tops.toSet(), hasLength(4));
+    });
+
+    testWidgets('an extra field the method already has shows once', (
+      tester,
+    ) async {
+      useTallView(tester);
+      final db = createTestDb();
+      final c = BrewValuesController(locale: 'en');
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: BrewValuesFields(
+              method: await _builtIn(db, 'espresso'),
+              controller: c,
+              extraFields: {BrewField.beverage, BrewField.dose},
+            ),
+          ),
+        ),
+        db: db,
+      );
+      expect(_text('Yield'), findsOneWidget);
+      expect(_text('Dose'), findsOneWidget);
+    });
+
     testWidgets('dose is required, others are optional', (tester) async {
       useTallView(tester);
       final db = createTestDb();

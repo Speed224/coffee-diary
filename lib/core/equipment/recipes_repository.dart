@@ -103,7 +103,15 @@ class RecipesRepository {
         );
       });
 
-  /// Deletes a recipe.
-  Future<void> delete(String id) =>
-      (_db.delete(_db.recipes)..where((t) => t.id.equals(id))).go();
+  /// Deletes a recipe; the brews that followed it are unlinked and their
+  /// `updatedAt` is bumped, so a merge sees the change (ADR-0010).
+  Future<void> delete(String id) => _db.transaction(() async {
+    await (_db.update(_db.brews)..where((t) => t.recipeId.equals(id))).write(
+      BrewsCompanion(
+        recipeId: const Value(null),
+        updatedAt: Value(_now().toUtc()),
+      ),
+    );
+    await (_db.delete(_db.recipes)..where((t) => t.id.equals(id))).go();
+  });
 }

@@ -51,6 +51,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Diary "New brew", Stock "Add coffee", Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
+- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
+  the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
+  tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
+  enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
+  (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
+  timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
+  ≤ 200 dp tall.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -82,9 +89,21 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
-  `onSave` navigates on success. `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  `onSave` navigates on success.
+  The Save area (or custom `actions`) stays in `bottomNavigationBar` (so snackbars float above it) but is
+  padded by `viewInsets.bottom`: Scaffold never lifts the bottom bar above the keyboard (it hid the running
+  timer on iOS), and the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
+  (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
+  `TextInputAction.next`. Covered by `form_page_keyboard_test.dart` (300 dp keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
-- `picker_field.dart` (`PickerField`): read-only input-look field that runs `onTap`; base of `DateField`
+- `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
+  `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
+  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`).
+- `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
+  the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
+  mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
+  primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
+- `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
@@ -121,6 +140,22 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
   (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
-  `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
-  plus the current one; `BrewValuesFields` holds the only `switch (field.input)` and `BrewValuesController`
+  `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
+  `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields)` also
+  shows fields a stored brew has but the method lacks; `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
+  plus the current one; `BrewValuesFields` holds the only `switch (field.input)` that builds *controls*; `brewFieldValueText` in
+  `brew_values_format.dart` holds the only one that builds *display text* (different output type, no
+  shared body worth extracting, and both are exhaustive so a new `BrewInput` fails to compile in both). The
+  `BrewValuesController`
   owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).
+- Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, dose, counted)` (shows grams left after the brew, or a warning) over `lotChoicesProvider`:
+  "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
+  then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
+  grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
+- Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
+  timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
+  Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
+  wide in EN and IT, all three handedness modes (probed, not committed). While the keyboard is open
+  (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
+  icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
+  (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.

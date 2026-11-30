@@ -50,6 +50,7 @@ Owner: **Rita**. This is the checklist used in every review.
 - [ ] Strings localized (EN + IT both present).
 - [ ] Theme tokens used, dark mode checked.
 - [ ] Handedness respected for primary actions.
+- [ ] Forms checked with the keyboard open (Save/timer reachable above it, keyboard dismissable) — in a widget test with `viewInsets` and on a simulator.
 - [ ] Export/import updated for new data.
 - [ ] Tests added/updated; analyze + tests green.
 - [ ] No new dependency without justification.

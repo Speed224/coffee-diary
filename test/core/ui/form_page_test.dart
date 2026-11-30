@@ -35,6 +35,14 @@ Future<void> _tapSave(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps Save and returns the uncaught errors it raised (an `Error` from
+/// `onSave` is rethrown by the page, so it reaches the zone).
+Future<List<Object>> _tapSaveCatching(WidgetTester tester) async {
+  final errors = <Object>[];
+  await runZonedGuarded(() => _tapSave(tester), (e, _) => errors.add(e));
+  return errors;
+}
+
 Future<void> _back(WidgetTester tester) async {
   await tester.tap(find.byType(BackButton));
   await tester.pumpAndSettle();
@@ -98,6 +106,38 @@ void main() {
   });
 
   group('FormPage saving', () {
+    testWidgets('dragging the form dismisses the keyboard', (tester) async {
+      usePhoneView(tester);
+      await _open(
+        tester,
+        (_) => FormPage(
+          title: 'Form',
+          onSave: () async {},
+          children: [
+            _field(),
+            for (var i = 0; i < 20; i++) const SizedBox(height: 80),
+          ],
+        ),
+      );
+      expect(
+        tester
+            .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+            .keyboardDismissBehavior,
+        ScrollViewKeyboardDismissBehavior.onDrag,
+      );
+      await tester.showKeyboard(find.byType(TextFormField));
+      await tester.pump();
+      final focus = FocusManager.instance;
+      expect(focus.primaryFocus?.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('an Exception in onSave resets saving and shows a snackbar', (
       tester,
     ) async {
@@ -230,6 +270,43 @@ void main() {
       expect(find.text(_saveError), findsOneWidget);
       await _back(tester);
       expect(find.text('Discard changes?'), findsOneWidget);
+    });
+
+    testWidgets('an Error in onSave restores the guard and re-enables Save', (
+      tester,
+    ) async {
+      var calls = 0;
+      await _open(
+        tester,
+        (c) => guarded(
+          c,
+          onSave: () async {
+            calls++;
+            throw RangeError.value(5, 'totalMs');
+          },
+        ),
+      );
+      await tester.enterText(find.byType(TextFormField), 'x');
+      await tester.pump();
+      expect(await _tapSaveCatching(tester), [isA<RangeError>()]);
+      expect(_saveEnabled(tester), isTrue);
+      await _back(tester);
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(await _tapSaveCatching(tester), [isA<RangeError>()]); // retry
+      expect(calls, 2);
+    });
+
+    testWidgets('an Error on a clean form leaves it clean', (tester) async {
+      await _open(
+        tester,
+        (c) => guarded(c, onSave: () async => throw StateError('x')),
+      );
+      expect(await _tapSaveCatching(tester), [isA<StateError>()]);
+      expect(_saveEnabled(tester), isTrue);
+      await _back(tester);
+      expect(find.text('Discard changes?'), findsNothing);
     });
   });
 }

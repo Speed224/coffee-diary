@@ -8,7 +8,7 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 | M1 | App shell: navigation, theme mode, l10n EN/IT, handedness, settings storage | F1 | ☑ |
 | M2 | Stock: coffees, lots, remaining grams, low-stock, archive | F2 | ☑ |
 | M3 | Equipment: methods (built-in + custom), grinders, recipes | F3 | ☑ |
-| M4 | Brew logging + timer (bloom, pours, editable marks) | F4 | ☐ |
+| M4 | Brew logging + timer (bloom, pours, editable marks) | F4 | ☑ |
 | M5 | Rating + flavor tags + "how was it?" reminder | F5 | ☐ |
 | M6 | Export / import ZIP + CSV + optional cloud-folder backup | F6 | ☐ |
 | M7 | Photo + on-device OCR prefill | F7 | ☐ |

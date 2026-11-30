@@ -1,18 +1,65 @@
 import 'package:drift/drift.dart';
 
+import '../pour_marks_converter.dart';
+import 'brew_methods_table.dart';
 import 'entity_columns.dart';
+import 'grinders_table.dart';
 import 'lots_table.dart';
+import 'recipes_table.dart';
 
-/// Brew skeleton (ADR-0009): just what stock math needs; M4 adds columns.
+/// A brew: method, bag, values and timing (ADR-0009, ADR-0013).
 @DataClassName('Brew')
 @TableIndex(name: 'brews_lot', columns: {#lotId})
+@TableIndex(name: 'brews_method', columns: {#methodId})
+@TableIndex(name: 'brews_recipe', columns: {#recipeId})
+@TableIndex(name: 'brews_grinder', columns: {#grinderId})
 class Brews extends Table with EntityColumns {
   /// The bag used; a lot with brews cannot be deleted.
   TextColumn get lotId =>
       text().nullable().references(Lots, #id, onDelete: KeyAction.restrict)();
 
+  /// The method; a method with brews cannot be deleted.
+  TextColumn get methodId =>
+      text().references(BrewMethods, #id, onDelete: KeyAction.restrict)();
+
+  /// The recipe it followed; unlinked when the recipe is deleted.
+  TextColumn get recipeId =>
+      text().nullable().references(Recipes, #id, onDelete: KeyAction.setNull)();
+
   /// Coffee used, in grams.
   RealColumn get doseGrams => real()();
+
+  /// Water in grams.
+  RealColumn get waterGrams => real().nullable()();
+
+  /// Yield (beverage) in grams.
+  RealColumn get beverageGrams => real().nullable()();
+
+  /// Water temperature in whole degrees Celsius.
+  IntColumn get waterTempC => integer().nullable()();
+
+  /// The grinder; a grinder used by a brew cannot be deleted.
+  TextColumn get grinderId => text().nullable().references(
+    Grinders,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
+  /// Free-text grind setting.
+  TextColumn get grindSetting => text().nullable()();
+
+  /// Total brew time in milliseconds.
+  IntColumn get totalTimeMs => integer().nullable()();
+
+  /// When the bloom ended, in milliseconds from the start.
+  IntColumn get bloomEndMs => integer().nullable()();
+
+  /// Pour marks in milliseconds from the start, ascending.
+  TextColumn get pourMarksMs =>
+      text().map(const PourMarksConverter()).withDefault(const Constant(''))();
+
+  /// Free notes.
+  TextColumn get notes => text().nullable()();
 
   /// When the brew was made (UTC).
   DateTimeColumn get brewedAt => dateTime()();

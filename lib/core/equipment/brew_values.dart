@@ -45,6 +45,17 @@ class BrewValues {
     grindSetting: fields.contains(BrewField.grindSetting) ? grindSetting : null,
   );
 
+  /// The fields that have a value (the dose included).
+  ///
+  /// Derived from [amountOf] plus the grinder and grind setting, so a new
+  /// numeric field needs no change here.
+  Set<BrewField> get present => {
+    for (final f in BrewField.values)
+      if (amountOf(f) != null) f,
+    if (grinderId != null) BrewField.grinder,
+    if (grindSetting != null) BrewField.grindSetting,
+  };
+
   /// The numeric value of a grams or Celsius field; null for other fields.
   num? amountOf(BrewField f) => switch (f) {
     BrewField.dose => doseGrams,

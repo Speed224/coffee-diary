@@ -11,6 +11,7 @@ class PickerField extends StatelessWidget {
     this.value,
     this.onClear,
     this.helperText,
+    this.enabled = true,
     super.key,
   });
 
@@ -29,16 +30,20 @@ class PickerField extends StatelessWidget {
   /// Optional helper line under the field.
   final String? helperText;
 
+  /// When false the field looks disabled and ignores taps (and the clear button is hidden).
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final hasValue = value != null;
-    final clear = hasValue && onClear != null;
+    final clear = enabled && hasValue && onClear != null;
     return InkWell(
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(Radii.field),
       child: InputDecorator(
         isEmpty: !hasValue,
         decoration: InputDecoration(
+          enabled: enabled,
           labelText: label,
           helperText: helperText,
           suffixIcon: clear

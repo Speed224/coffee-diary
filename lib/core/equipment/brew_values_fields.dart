@@ -91,12 +91,14 @@ class BrewValuesController extends ChangeNotifier {
 
 /// The value fields a [method] asks for, in enum order, plus the ratio line.
 ///
-/// This holds the only `switch` over `BrewInput`: which control each field uses.
+/// This holds the only `switch` over `BrewInput` that builds controls (see
+/// `brewFieldValueText` for text): which control each field uses.
 class BrewValuesFields extends StatelessWidget {
   /// Creates the fields; the [controller] outlives method changes.
   const BrewValuesFields({
     required this.method,
     required this.controller,
+    this.extraFields = const {},
     super.key,
   });
 
@@ -105,6 +107,9 @@ class BrewValuesFields extends StatelessWidget {
 
   /// Holds the typed values.
   final BrewValuesController controller;
+
+  /// Fields shown even when the method does not list them (stored values).
+  final Set<BrewField> extraFields;
 
   Widget _field(BuildContext context, BrewField field) {
     final l10n = context.l10n;
@@ -147,7 +152,8 @@ class BrewValuesFields extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
           children: [
-            for (final f in method.valueFields) _field(context, f),
+            for (final f in method.valueFieldsWith(extraFields))
+              _field(context, f),
             if (ratio != null)
               Text(
                 l10n.brewRatioLabel(brewRatioText(l10n, ratio)),

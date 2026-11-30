@@ -32,7 +32,7 @@ stock of coffee bags that decreases as brews are logged.
 - Handedness applies to **all** primary action buttons (FAB, timer, save, add).
 - Low-stock threshold (default value, overridable per lot).
 - "How was the coffee?" reminder delay in minutes (configurable, can be disabled).
-- Timer: haptics on/off, sound on/off, keep screen awake on/off.
+- Timer: haptics on/off, sound on/off (sound = the system click, ADR-0014), keep screen awake on/off.
 
 ### F2 — Coffees and stock (magazzino)
 - **Coffee** = product record: roaster, name, origin country/region, variety, process,
@@ -89,6 +89,41 @@ stock of coffee bags that decreases as brews are logged.
   further taps mark pours → long-press / final control stops. Marks are editable afterwards.
 - Haptics, sound and keep-awake per settings.
 - After N minutes (configurable) a local notification asks "How was the coffee?" and opens the rating.
+- Decisions below are **Coordinator decision — validate at final test** (owner delegation, 2026-11-30).
+  They refine the bullets above (B5 replaces the long-press stop). Details: [specs/m4-brew.md](specs/m4-brew.md).
+  - B1: One screen, no wizard: Method → Coffee (bag) → Recipe → the method's values → Notes; the timer bar
+    is pinned at the bottom (thumb zone).
+  - B2: Defaults: the most recently used visible method (else the first in list order); the bag of the most
+    recent brew if still active (else none). Values start empty unless a recipe is picked.
+  - B3: The bag is optional ("No bag"). The picker lists active bags plus the current one, recently used
+    first, searchable; it shows the grams left after this brew and warns, without blocking, when negative.
+  - B4: Recipe is shown when the method has recipes (or the brew links one). Picking one overwrites every
+    value field, blanks included. Changing the method clears the recipe link (values stay).
+  - B5: Big handed pill (≥ 72 dp): Start → End bloom → Pour N (repeats) → Stop when nothing else can be
+    marked. While the pill is not Stop, a smaller Stop sits beside it on the inner side. No long-press.
+  - B6: Accident-proof: every timer control ignores taps within 500 ms of the previous timer action. Stop is
+    reversible: after Stop the secondary button is Resume (continues from the original start). Save is
+    never offered while the timer runs.
+  - B7: After Stop the pill becomes Save. Before the timer starts, a smaller Save sits beside Start (brews
+    logged without the timer).
+  - B8: Times are edited on an "Edit times" page (tap the time when not running): total, bloom end, pours
+    (add/remove); it is also the manual entry (e.g. cold brew in hours). Input `m:ss` or `h:mm:ss`, a plain
+    number = seconds; shown as `m:ss` (`h:mm:ss` from 1 h), seconds rounded down.
+  - B9: Brew date/time = when the timer was started, else when the brew is saved. Not editable yet.
+  - B10: The method cannot change while the timer runs. After Stop it can; marks for phases the new method
+    lacks are dropped on save.
+  - B11: Editing never drops stored data: the edit form shows the method's fields plus every field (and
+    timer phase) the brew already has a value for.
+  - B12: Each accepted timer tap gives a haptic (heavy for start/stop/resume, medium for bloom/pour) and the
+    system click, per settings. The screen stays awake only while the timer runs (setting on).
+  - B13: Diary: newest first, grouped by day (Today, Yesterday, then the date). A row shows the coffee (or the
+    method when there is no bag) and `method · dose · ratio · time`. Row menu: Delete (confirm). Tap opens
+    the detail.
+  - B14: Brew detail shows every stored value, even fields the method no longer lists. Handed FAB: Edit.
+    Menu: Delete. Deleting gives the grams back to the bag; a bag archived by that brew stays archived.
+  - B15: Limits: total time ≤ 48 h; at most 30 pour marks.
+  - B16: Several bags auto-archived by one save → one SnackBar with the count and one Undo.
+  - B17: A running timer is not recovered if the OS kills the app in the background (deferred).
 
 ### F5 — Rating
 - Overall score 1–10.

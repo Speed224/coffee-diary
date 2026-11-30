@@ -96,4 +96,33 @@ void main() {
     final r = await service(auto: true).track({'nope'}, () async {});
     expect(r.isEmpty, isTrue);
   });
+
+  test(
+    'one change that empties several bags gives one result with all',
+    () async {
+      final a = await fx.lot(coffee, weight: 10);
+      final b = await fx.lot(coffee, weight: 10);
+      final keep = await fx.lot(coffee, weight: 100);
+      final r = await service(auto: true).track({a, b, keep}, () async {
+        await fx.brew(a, 10);
+        await fx.brew(b, 12);
+        await fx.brew(keep, 10);
+      });
+      expect(r.archived.toSet(), {a, b});
+      expect(r.proposed, isEmpty);
+      expect((await fx.readLot(keep)).archived, isFalse);
+    },
+  );
+
+  test('several bags are all proposed when auto is off', () async {
+    final a = await fx.lot(coffee, weight: 10);
+    final b = await fx.lot(coffee, weight: 10);
+    final r = await service(auto: false).track({a, b}, () async {
+      await fx.brew(a, 10);
+      await fx.brew(b, 10);
+    });
+    expect(r.proposed.toSet(), {a, b});
+    expect(r.archived, isEmpty);
+    expect((await fx.readLot(a)).archived, isFalse);
+  });
 }

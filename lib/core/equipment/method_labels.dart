@@ -16,9 +16,14 @@ String methodLabel(AppLocalizations l10n, BrewMethod method) {
   return label.isEmpty ? key : label;
 }
 
-/// Sorts [methods]: built-ins in [BuiltInMethod] order (unknown keys after
-/// them), then custom methods by lower-cased label.
-List<BrewMethod> sortMethods(List<BrewMethod> methods, AppLocalizations l10n) {
+/// Sorts [methods]: those in [lastUsed] first (latest first), then built-ins
+/// in [BuiltInMethod] order (unknown keys after them), then custom methods by
+/// lower-cased label.
+List<BrewMethod> sortMethods(
+  List<BrewMethod> methods,
+  AppLocalizations l10n, {
+  Map<String, DateTime> lastUsed = const {},
+}) {
   final keys = [for (final m in BuiltInMethod.values) m.name];
   int rank(BrewMethod m) {
     if (!m.isBuiltIn) return keys.length + 1;
@@ -28,6 +33,14 @@ List<BrewMethod> sortMethods(List<BrewMethod> methods, AppLocalizations l10n) {
 
   String label(BrewMethod m) => methodLabel(l10n, m).toLowerCase();
   return [...methods]..sort((a, b) {
+    final ua = lastUsed[a.id];
+    final ub = lastUsed[b.id];
+    if (ua != null || ub != null) {
+      if (ua == null) return 1;
+      if (ub == null) return -1;
+      final c = ub.compareTo(ua);
+      if (c != 0) return c;
+    }
     final r = rank(a).compareTo(rank(b));
     return r != 0 ? r : label(a).compareTo(label(b));
   });

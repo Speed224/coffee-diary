@@ -14,9 +14,12 @@ extension BrewMethodConfig on BrewMethod {
   bool get hasPours => fields.contains(BrewField.pours);
 
   /// The shown non-timer fields, in enum order.
-  List<BrewField> get valueFields => [
+  List<BrewField> get valueFields => valueFieldsWith(const {});
+
+  /// The shown non-timer fields plus [extra] ones, in enum order.
+  List<BrewField> valueFieldsWith(Set<BrewField> extra) => [
     for (final f in BrewField.values)
-      if (!f.isTimer && fields.contains(f)) f,
+      if (!f.isTimer && (fields.contains(f) || extra.contains(f))) f,
   ];
 
   /// The method icon, with a fallback for unknown names.

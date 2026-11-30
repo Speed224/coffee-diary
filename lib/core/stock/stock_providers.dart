@@ -16,16 +16,9 @@ final lotStocksProvider = StreamProvider<List<LotStock>>(
   (ref) => ref.watch(lotsRepositoryProvider).watchAll(),
 );
 
-/// Bags that are not archived (the brew lot picker uses these).
-final activeLotStocksProvider = Provider<AsyncValue<List<LotStock>>>(
-  (ref) => ref
-      .watch(lotStocksProvider)
-      .whenData(
-        (all) => [
-          for (final s in all)
-            if (!s.lot.archived) s,
-        ],
-      ),
+/// Every bag with its coffee (unsorted; the bag picker orders them).
+final lotChoicesProvider = StreamProvider<List<LotChoice>>(
+  (ref) => ref.watch(lotsRepositoryProvider).watchChoices(),
 );
 
 /// The depletion check, reading the auto-archive setting when it runs.
