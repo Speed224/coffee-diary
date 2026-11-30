@@ -4,12 +4,17 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
+import '../equipment/brew_field.dart';
+import '../equipment/methods_repository.dart';
 import 'app_database.steps.dart';
+import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
 import 'tables/coffee_catalog_items_table.dart';
 import 'tables/coffees_table.dart';
+import 'tables/grinders_table.dart';
 import 'tables/lots_table.dart';
+import 'tables/recipes_table.dart';
 import 'tables/settings_table.dart';
 
 part 'app_database.g.dart';
@@ -23,6 +28,9 @@ part 'app_database.g.dart';
     CoffeeCatalogItems,
     Lots,
     Brews,
+    Grinders,
+    BrewMethods,
+    Recipes,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -42,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,10 +66,18 @@ class AppDatabase extends _$AppDatabase {
         await m.create(schema.lotsCoffee);
         await m.create(schema.brewsLot);
       },
+      from2To3: (m, schema) async {
+        await m.create(schema.grinders);
+        await m.create(schema.brewMethods);
+        await m.create(schema.recipes);
+        await m.create(schema.recipesMethod);
+        await m.create(schema.recipesGrinder);
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await CatalogRepository(this).seedBuiltIns();
+      await MethodsRepository(this).seedBuiltIns();
     },
   );
 }

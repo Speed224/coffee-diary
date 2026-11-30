@@ -5,12 +5,14 @@ import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -27,7 +29,9 @@ void main() {
     const versions = GeneratedHelper.versions;
     for (final (i, fromVersion) in versions.indexed) {
       group('from $fromVersion', () {
-        for (final toVersion in versions.skip(i + 1)) {
+        // The app database seeds on open, so it only opens the latest schema.
+        for (final toVersion
+            in versions.skip(i + 1).where((v) => v == versions.last)) {
           test('to $toVersion', () async {
             final schema = await verifier.schemaAt(fromVersion);
             final db = AppDatabase(schema.newConnection());
@@ -39,21 +43,21 @@ void main() {
     }
   });
 
-  test('migration from v1 to v2 keeps settings and seeds built-ins', () async {
+  test('migration from v1 keeps settings and seeds built-ins', () async {
     final oldSettingsData = <v1.SettingsData>[
       const v1.SettingsData(key: 'themeMode', value: '"dark"'),
       const v1.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
-    final expectedNewSettingsData = <v2.SettingsData>[
-      const v2.SettingsData(key: 'themeMode', value: '"dark"'),
-      const v2.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    final expectedNewSettingsData = <v3.SettingsData>[
+      const v3.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v3.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
 
     await verifier.testWithDataIntegrity(
       oldVersion: 1,
-      newVersion: 2,
+      newVersion: 3,
       createOld: v1.DatabaseAtV1.new,
-      createNew: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.settings, oldSettingsData);
@@ -67,11 +71,11 @@ void main() {
     );
   });
 
-  test('after v1 to v2 upgrade the app database has all built-ins', () async {
+  test('after v1 upgrade the app database has all built-ins', () async {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 2);
+    await verifier.migrateAndValidate(db, 3);
     // beforeOpen seeds the catalog; the new tables are empty otherwise.
     final expected = CatalogKind.values.fold<int>(
       0,
@@ -85,5 +89,42 @@ void main() {
       db.catalogItems,
     )..where((t) => t.id.equals('origin:ET'))).getSingle();
     expect(et.builtInKey, 'ET');
+  });
+
+  test(
+    'migration from v2 to v3 keeps rows and seeds built-in methods',
+    () async {
+      await verifier.testWithDataIntegrity(
+        oldVersion: 2,
+        newVersion: 3,
+        createOld: v2.DatabaseAtV2.new,
+        createNew: v3.DatabaseAtV3.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insert(
+            oldDb.settings,
+            const v2.SettingsData(key: 'themeMode', value: '"dark"'),
+          );
+        },
+        validateItems: (newDb) async {
+          expect(await newDb.select(newDb.settings).get(), [
+            const v3.SettingsData(key: 'themeMode', value: '"dark"'),
+          ]);
+        },
+      );
+    },
+  );
+
+  test('after v2 to v3 upgrade the built-in methods exist', () async {
+    final schema = await verifier.schemaAt(2);
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 3);
+    expect(
+      await db.select(db.brewMethods).get(),
+      hasLength(BuiltInMethod.values.length),
+    );
+    expect(await db.select(db.grinders).get(), isEmpty);
+    expect(await db.select(db.recipes).get(), isEmpty);
   });
 }

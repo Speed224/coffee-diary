@@ -27,3 +27,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (Rita, M2 review 3/5): verify every claim in a hand-off against the actual files (`git diff`, `git diff --stat`) before reporting; I said CI had the drift check and it did not.
 - 2026-11-30 (Rita): numeric fields need an upper bound and non-finite rejection in `parseDecimal` and the repository; use `FormPage` (no lazy ListView, no per-screen saving/discard/try-catch); hints that must stay visible are `helperText`, not `hintText`.
 - 2026-11-30 (M2 fixes): prefill numeric controllers with `NumberFormat('0.00', locale)` so they round-trip through `parseDecimal`; `RangeError.checkValueInInterval` is int-only, use `RangeError.value` for doubles.
+- 2026-11-30 (M3 S1): The generated drift part needs every converter/enum type imported by `app_database.dart` itself (brew_field.dart), not only by the table file.
+- 2026-11-30 (M3 S1): Once the app DB seeds in `beforeOpen`, the generated `migrateAndValidate(db, toVersion)` tests only work for the latest schema; restrict the loop to `versions.last` and point data-integrity tests at the latest version.
+- 2026-11-30 (M3 S1): drift data classes compare `Set` fields by identity, so `expect(row, other)` fails for BrewMethod; compare `fields` separately.
+- 2026-11-30 (M3 S1): Repository methods that validate synchronously must be `async` so `expectLater(repo.x(), throwsA...)` and UI `await` see a failed Future, not a sync throw.

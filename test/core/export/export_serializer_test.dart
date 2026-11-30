@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/export/export_serializer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -159,5 +160,64 @@ void main() {
       Brew.fromJson(wire(orphanJson), serializer: exportSerializer),
       orphan,
     );
+  });
+
+  test('Grinder', () {
+    final row = Grinder(
+      id: 'g1',
+      name: 'Niche',
+      archived: false,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'name', 'notes', 'archived', 'createdAt', 'updatedAt', //
+    });
+    expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
+  });
+
+  test('BrewMethod exports fields as a JSON list', () {
+    final row = BrewMethod(
+      id: 'method:v60',
+      builtInKey: 'v60',
+      icon: 'pourOver',
+      fields: {BrewField.pours, BrewField.dose, BrewField.water},
+      ratioBasis: RatioBasis.water,
+      archived: false,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'builtInKey', 'name', 'icon', 'fields', 'ratioBasis', //
+      'archived', 'createdAt', 'updatedAt',
+    });
+    expect(json['fields'], ['dose', 'water', 'pours']);
+    final back = BrewMethod.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.fields, {BrewField.dose, BrewField.water, BrewField.pours});
+    expect(back.id, row.id);
+  });
+
+  test('Recipe', () {
+    final row = Recipe(
+      id: 'r1',
+      methodId: 'method:espresso',
+      name: 'Morning',
+      doseGrams: 18,
+      beverageGrams: 36,
+      waterTempC: 93,
+      grinderId: 'g1',
+      grindSetting: '15',
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'methodId', 'name', 'doseGrams', 'waterGrams', 'beverageGrams', //
+      'waterTempC', 'grinderId', 'grindSetting', 'notes', 'createdAt',
+      'updatedAt',
+    });
+    expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
   });
 }

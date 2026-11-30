@@ -1,7 +1,10 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fixtures.dart';
 import '../../helpers/test_db.dart';
 
 void main() {
@@ -97,5 +100,70 @@ void main() {
     await pumpEventQueue();
     expect(emissions.last, contains(custom.id));
     await sub.cancel();
+  });
+
+  group('rename, usage, delete and replace', () {
+    test('rename trims, rejects blank, duplicates and built-ins', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final a = await repo.createCustom(CatalogKind.process, 'Frozen');
+      final b = await repo.createCustom(CatalogKind.process, 'Smoked');
+      await repo.rename(a.id, '  Iced ');
+      final row = await (db.select(
+        db.catalogItems,
+      )..where((t) => t.id.equals(a.id))).getSingle();
+      expect(row.label, 'Iced');
+      await expectLater(repo.rename(a.id, ' '), throwsArgumentError);
+      await expectLater(
+        repo.rename(b.id, 'iced'),
+        throwsA(isA<DuplicateNameException>()),
+      );
+      await expectLater(
+        repo.rename('process:washed', 'X'),
+        throwsArgumentError,
+      );
+    });
+
+    test('usage, deleteCustom and replace', () async {
+      final db = createTestDb();
+      final repo = CatalogRepository(db);
+      final fx = Fixtures(db);
+      final custom = await repo.createCustom(CatalogKind.process, 'Frozen');
+      final c1 = await fx.coffee();
+      final c2 = await fx.coffee();
+      for (final c in [c1, c2]) {
+        await db
+            .into(db.coffeeCatalogItems)
+            .insert(
+              CoffeeCatalogItemsCompanion.insert(
+                coffeeId: c,
+                itemId: custom.id,
+              ),
+            );
+      }
+      expect(await repo.watchUsage(CatalogKind.process).first, {custom.id: 2});
+      await expectLater(
+        repo.deleteCustom(custom.id),
+        throwsA(isA<InUseException>()),
+      );
+      await expectLater(
+        repo.replace(custom.id, 'origin:ET'),
+        throwsArgumentError,
+      );
+      await repo.replace(custom.id, 'process:washed');
+      expect(await repo.watchUsage(CatalogKind.process).first, {
+        'process:washed': 2,
+      });
+      final coffee = await (db.select(
+        db.coffees,
+      )..where((t) => t.id.equals(c1))).getSingle();
+      expect(coffee.updatedAt.isAfter(fixtureTime), isTrue);
+      final other = await repo.createCustom(CatalogKind.process, 'Other');
+      await repo.deleteCustom(other.id);
+      await expectLater(
+        repo.deleteCustom('process:washed'),
+        throwsArgumentError,
+      );
+    });
   });
 }

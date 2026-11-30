@@ -1,0 +1,182 @@
+import 'package:drift/drift.dart';
+
+import '../db/app_database.dart';
+import '../db/built_ins.dart' as ids;
+import '../db/repository_exceptions.dart';
+import '../utils/ids.dart';
+import '../utils/text.dart';
+import 'brew_field.dart';
+import 'brew_method_config.dart';
+import 'built_in_method.dart';
+import 'method_icon.dart';
+
+/// Form values of a method (immutable); normalized by the repository.
+class MethodDraft {
+  /// Creates a draft.
+  const MethodDraft({
+    this.name,
+    required this.icon,
+    required this.fields,
+    required this.ratioBasis,
+  });
+
+  /// Starts from a stored method.
+  factory MethodDraft.of(BrewMethod m) => MethodDraft(
+    name: m.name,
+    icon: m.methodIcon,
+    fields: m.fields,
+    ratioBasis: m.ratioBasis,
+  );
+
+  /// Defaults of a new custom method (P7).
+  static const MethodDraft initial = MethodDraft(
+    icon: MethodIcon.cup,
+    fields: {
+      BrewField.dose,
+      BrewField.water,
+      BrewField.temperature,
+      BrewField.grinder,
+      BrewField.grindSetting,
+    },
+    ratioBasis: RatioBasis.water,
+  );
+
+  /// Name of a custom method; ignored for built-ins.
+  final String? name;
+
+  /// The icon.
+  final MethodIcon icon;
+
+  /// The shown fields; the dose is added on save.
+  final Set<BrewField> fields;
+
+  /// Preferred ratio basis; normalized on save.
+  final RatioBasis ratioBasis;
+}
+
+/// Reads and writes brew methods, built-in and custom (ADR-0011).
+class MethodsRepository {
+  /// Creates a repository; [now] is injectable for tests.
+  MethodsRepository(this._db, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final AppDatabase _db;
+  final DateTime Function() _now;
+
+  /// Deterministic id of a built-in method: `method:<key>`.
+  static String builtInId(BuiltInMethod m) => ids.builtInId('method', m.name);
+
+  /// Inserts every built-in method that is missing (idempotent).
+  Future<void> seedBuiltIns() async {
+    await _db.batch((batch) {
+      batch.insertAll(_db.brewMethods, [
+        for (final m in BuiltInMethod.values)
+          BrewMethodsCompanion.insert(
+            id: builtInId(m),
+            builtInKey: Value(m.name),
+            icon: m.icon.name,
+            fields: m.fields,
+            ratioBasis: m.ratioBasis,
+            createdAt: ids.builtInTimestamp,
+            updatedAt: ids.builtInTimestamp,
+          ),
+      ], mode: InsertMode.insertOrIgnore);
+    });
+  }
+
+  /// Streams every method, hidden included (unsorted).
+  Stream<List<BrewMethod>> watchAll() => _db.select(_db.brewMethods).watch();
+
+  /// Streams one method, or null when it does not exist.
+  Stream<BrewMethod?> watch(String id) => (_db.select(
+    _db.brewMethods,
+  )..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  Set<BrewField> _fields(MethodDraft d) => {...d.fields, BrewField.dose};
+
+  /// Adds a custom method and returns its id. The name is required.
+  Future<String> create(MethodDraft draft) async {
+    final name = blankToNull(draft.name);
+    if (name == null) throw ArgumentError.value(draft.name, 'name', 'blank');
+    final fields = _fields(draft);
+    final now = _now().toUtc();
+    final id = newId();
+    await _db
+        .into(_db.brewMethods)
+        .insert(
+          BrewMethodsCompanion.insert(
+            id: id,
+            name: Value(name),
+            icon: draft.icon.name,
+            fields: fields,
+            ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
+  }
+
+  Future<BrewMethod> _get(String id) =>
+      (_db.select(_db.brewMethods)..where((t) => t.id.equals(id))).getSingle();
+
+  /// Updates a method. For a built-in the name is ignored and stays null.
+  Future<void> update(String id, MethodDraft draft) => _db.transaction(
+    () async {
+      final method = await _get(id);
+      final name = method.isBuiltIn ? null : blankToNull(draft.name);
+      if (!method.isBuiltIn && name == null) {
+        throw ArgumentError.value(draft.name, 'name', 'blank');
+      }
+      final fields = _fields(draft);
+      await (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
+        BrewMethodsCompanion(
+          name: Value(name),
+          icon: Value(draft.icon.name),
+          fields: Value(fields),
+          ratioBasis: Value(effectiveRatioBasis(fields, draft.ratioBasis)),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+    },
+  );
+
+  /// Hides ([archived] true) or shows a method.
+  Future<void> setArchived(String id, bool archived) =>
+      (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
+        BrewMethodsCompanion(
+          archived: Value(archived),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+
+  /// Restores a built-in method's defaults, keeping [BrewMethod.archived].
+  Future<void> resetBuiltIn(String id) => _db.transaction(() async {
+    final key = (await _get(id)).builtInKey;
+    final builtIn = BuiltInMethod.values.asNameMap()[key];
+    if (builtIn == null) throw ArgumentError.value(id, 'id', 'not a built-in');
+    await (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
+      BrewMethodsCompanion(
+        icon: Value(builtIn.icon.name),
+        fields: Value(builtIn.fields),
+        ratioBasis: Value(builtIn.ratioBasis),
+        updatedAt: Value(_now().toUtc()),
+      ),
+    );
+  });
+
+  /// Deletes a custom method and its recipes.
+  ///
+  /// Throws [ArgumentError] for a built-in and [InUseException] when in use.
+  Future<void> delete(String id) => _db.transaction(() async {
+    final method = await _get(id);
+    if (method.isBuiltIn) {
+      throw ArgumentError.value(id, 'id', 'built-in methods cannot be deleted');
+    }
+    if (await _inUse(id)) throw const InUseException();
+    await (_db.delete(_db.brewMethods)..where((t) => t.id.equals(id))).go();
+  });
+
+  // M4 adds the brews clause here.
+  Future<bool> _inUse(String id) async => false;
+}

@@ -1,0 +1,104 @@
+import '../db/app_database.dart';
+import '../utils/text.dart';
+import 'brew_field.dart';
+
+/// The numeric, grinder and grind values of a brew or recipe (immutable).
+class BrewValues {
+  /// Creates values; every one is optional until checked.
+  const BrewValues({
+    this.doseGrams,
+    this.waterGrams,
+    this.beverageGrams,
+    this.waterTempC,
+    this.grinderId,
+    this.grindSetting,
+  });
+
+  /// Coffee dose in grams.
+  final double? doseGrams;
+
+  /// Water in grams.
+  final double? waterGrams;
+
+  /// Yield (beverage) in grams.
+  final double? beverageGrams;
+
+  /// Water temperature in whole degrees Celsius.
+  final int? waterTempC;
+
+  /// The grinder id.
+  final String? grinderId;
+
+  /// Free-text grind setting.
+  final String? grindSetting;
+
+  /// These values with every one whose field is not in [fields] set to null.
+  /// The dose is always kept.
+  BrewValues only(Set<BrewField> fields) => BrewValues(
+    doseGrams: doseGrams,
+    waterGrams: fields.contains(BrewField.water) ? waterGrams : null,
+    beverageGrams: fields.contains(BrewField.beverage) ? beverageGrams : null,
+    waterTempC: fields.contains(BrewField.temperature) ? waterTempC : null,
+    grinderId: fields.contains(BrewField.grinder) ? grinderId : null,
+    grindSetting: fields.contains(BrewField.grindSetting) ? grindSetting : null,
+  );
+
+  /// The numeric value of a grams or Celsius field; null for other fields.
+  num? amountOf(BrewField f) => switch (f) {
+    BrewField.dose => doseGrams,
+    BrewField.water => waterGrams,
+    BrewField.beverage => beverageGrams,
+    BrewField.temperature => waterTempC,
+    BrewField.grinder ||
+    BrewField.grindSetting ||
+    BrewField.bloom ||
+    BrewField.pours => null,
+  };
+}
+
+/// Normalizes [v] (trims the grind setting) and validates it against the
+/// [BrewField] ranges.
+///
+/// Throws [ArgumentError] when the dose is missing or a value is non-finite,
+/// and [RangeError] when a value is out of its field's range.
+BrewValues checkBrewValues(BrewValues v) {
+  if (v.doseGrams == null) throw ArgumentError.notNull('doseGrams');
+  for (final f in BrewField.values.where((f) => f.isNumeric)) {
+    final value = v.amountOf(f);
+    if (value == null) continue;
+    if (!value.isFinite) throw ArgumentError.value(value, f.name, 'not finite');
+    if (value < f.min! || value > f.max!) {
+      throw RangeError.value(value, f.name, 'out of ${f.min}-${f.max}');
+    }
+  }
+  return BrewValues(
+    doseGrams: v.doseGrams,
+    waterGrams: v.waterGrams,
+    beverageGrams: v.beverageGrams,
+    waterTempC: v.waterTempC,
+    grinderId: v.grinderId,
+    grindSetting: blankToNull(v.grindSetting),
+  );
+}
+
+/// Ratio of [basis] to dose (e.g. 16.67 for 250 g water on 15 g), or null when
+/// either value is missing.
+double? brewRatio(BrewValues v, RatioBasis basis) {
+  final amount = v.amountOf(basis.field);
+  final dose = v.doseGrams;
+  if (amount == null || dose == null || dose <= 0) return null;
+  return amount / dose;
+}
+
+/// The values of a stored recipe.
+extension RecipeValues on Recipe {
+  /// This recipe's brew values.
+  BrewValues get values => BrewValues(
+    doseGrams: doseGrams,
+    waterGrams: waterGrams,
+    beverageGrams: beverageGrams,
+    waterTempC: waterTempC,
+    grinderId: grinderId,
+    grindSetting: grindSetting,
+  );
+}
