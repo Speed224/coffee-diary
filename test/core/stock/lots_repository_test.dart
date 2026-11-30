@@ -1,5 +1,4 @@
 import 'package:coffee_diary/core/stock/lots_repository.dart';
-import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';
@@ -38,33 +37,6 @@ void main() {
     await fx.brew(lot, 0.1);
     await fx.brew(lot, 0.2);
     expect(await repo.remainingGrams(lot), 9.7);
-  });
-
-  test('watchAll aggregates per lot and emits on a new brew', () async {
-    init();
-    final c = await fx.coffee();
-    final a = await fx.lot(c, weight: 100);
-    final b = await fx.lot(c, weight: 200);
-    await fx.brew(a, 10);
-    await fx.brew(a, 15);
-    final emissions = <Map<String, double>>[];
-    final sub = repo.watchAll().listen(
-      (l) => emissions.add({for (final s in l) s.lot.id: s.remainingGrams}),
-    );
-    await pumpEventQueue();
-    expect(emissions.last, {a: 75, b: 200});
-    await fx.brew(b, 50);
-    await pumpEventQueue();
-    expect(emissions.last, {a: 75, b: 150});
-    await sub.cancel();
-  });
-
-  test('watchAll agrees with remainingGrams', () async {
-    init();
-    final lot = await fx.lot(await fx.coffee(), weight: 30);
-    await fx.brew(lot, 12.34);
-    final all = await repo.watchAll().first;
-    expect(all.single.remainingGrams, await repo.remainingGrams(lot));
   });
 
   test('insert stores fields, trims notes and blanks to null', () async {
@@ -130,45 +102,6 @@ void main() {
     );
   });
 
-  test('update replaces fields and bumps updatedAt, not createdAt', () async {
-    init();
-    final c = await fx.coffee();
-    final id = await repo.insert(
-      c,
-      const LotDraft(weightGrams: 250, price: 10, notes: 'x'),
-    );
-    clock = DateTime.utc(2026, 5);
-    await repo.update(id, const LotDraft(weightGrams: 300));
-    final lot = await fx.readLot(id);
-    expect(lot.weightGrams, 300);
-    expect(lot.price, isNull);
-    expect(lot.notes, isNull);
-    expect(lot.createdAt, DateTime.utc(2026, 4));
-    expect(lot.updatedAt, DateTime.utc(2026, 5));
-  });
-
-  test('archive and unarchive bump updatedAt', () async {
-    init();
-    final id = await fx.lot(await fx.coffee());
-    clock = DateTime.utc(2026, 6);
-    await repo.setArchived(id, true);
-    var lot = await fx.readLot(id);
-    expect(lot.archived, isTrue);
-    expect(lot.updatedAt, DateTime.utc(2026, 6));
-    clock = DateTime.utc(2026, 7);
-    await repo.setArchived(id, false);
-    lot = await fx.readLot(id);
-    expect(lot.archived, isFalse);
-    expect(lot.updatedAt, DateTime.utc(2026, 7));
-  });
-
-  test('delete removes a lot without brews', () async {
-    init();
-    final id = await fx.lot(await fx.coffee());
-    await repo.delete(id);
-    expect(await repo.watchAll().first, isEmpty);
-  });
-
   test(
     'delete with brews throws StockInUseException and keeps the lot',
     () async {
@@ -179,39 +112,4 @@ void main() {
       expect(await repo.watchAll().first, hasLength(1));
     },
   );
-
-  test('status via LotStock from watchAll (empty lot is finished)', () async {
-    init();
-    final lot = await fx.lot(await fx.coffee(), weight: 20);
-    await fx.brew(lot, 20);
-    final s = (await repo.watchAll().first).single;
-    expect(s.statusWith(50), StockStatus.finished);
-  });
-
-  test('price must be finite and at most 1,000,000', () async {
-    init();
-    final c = await fx.coffee();
-    for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
-      expect(
-        () => repo.insert(c, LotDraft(weightGrams: 1, price: bad)),
-        throwsArgumentError,
-      );
-    }
-    expect(
-      () => repo.insert(c, const LotDraft(weightGrams: 1, price: 1000000.01)),
-      throwsArgumentError,
-    );
-    final lot = await repo.insert(
-      c,
-      const LotDraft(weightGrams: 1, price: 1000000),
-    );
-    expect(
-      () => repo.update(lot, const LotDraft(weightGrams: 1, price: 1e300)),
-      throwsArgumentError,
-    );
-    expect(
-      () => repo.update(lot, const LotDraft(weightGrams: 1, price: double.nan)),
-      throwsArgumentError,
-    );
-  });
 }

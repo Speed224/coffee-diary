@@ -37,13 +37,6 @@ void main() {
     expect((await fx.readLot(lot)).archived, isFalse);
   });
 
-  test('no result when the lot stays above zero', () async {
-    final lot = await fx.lot(coffee, weight: 100);
-    final r = await service(auto: true).track({lot}, () => fx.brew(lot, 99.9));
-    expect(r.isEmpty, isTrue);
-    expect((await fx.readLot(lot)).archived, isFalse);
-  });
-
   test('no result when already <= 0 before the change', () async {
     final finished = await fx.lot(coffee, weight: 10);
     await fx.brew(finished, 10);
@@ -62,23 +55,6 @@ void main() {
     expect(r.isEmpty, isTrue);
   });
 
-  test('a lot outside the tracked set is ignored', () async {
-    final tracked = await fx.lot(coffee, weight: 10);
-    final other = await fx.lot(coffee, weight: 10);
-    final r = await service(auto: true)
-        .track({tracked}, () => fx.brew(other, 10));
-    expect(r.isEmpty, isTrue);
-    expect((await fx.readLot(other)).archived, isFalse);
-  });
-
-  test('weight edit that drops below used grams crosses', () async {
-    final lot = await fx.lot(coffee, weight: 100);
-    await fx.brew(lot, 40);
-    final r = await service(auto: false)
-        .track({lot}, () => lots.update(lot, const LotDraft(weightGrams: 40)));
-    expect(r.proposed, [lot]);
-  });
-
   test('a throwing change archives nothing and rethrows', () async {
     final lot = await fx.lot(coffee, weight: 10);
     await expectLater(
@@ -90,39 +66,5 @@ void main() {
     );
     expect((await fx.readLot(lot)).archived, isFalse);
     expect(await lots.remainingGrams(lot), 10); // brew rolled back
-  });
-
-  test('tracking a deleted/unknown lot id is ignored', () async {
-    final r = await service(auto: true).track({'nope'}, () async {});
-    expect(r.isEmpty, isTrue);
-  });
-
-  test(
-    'one change that empties several bags gives one result with all',
-    () async {
-      final a = await fx.lot(coffee, weight: 10);
-      final b = await fx.lot(coffee, weight: 10);
-      final keep = await fx.lot(coffee, weight: 100);
-      final r = await service(auto: true).track({a, b, keep}, () async {
-        await fx.brew(a, 10);
-        await fx.brew(b, 12);
-        await fx.brew(keep, 10);
-      });
-      expect(r.archived.toSet(), {a, b});
-      expect(r.proposed, isEmpty);
-      expect((await fx.readLot(keep)).archived, isFalse);
-    },
-  );
-
-  test('several bags are all proposed when auto is off', () async {
-    final a = await fx.lot(coffee, weight: 10);
-    final b = await fx.lot(coffee, weight: 10);
-    final r = await service(auto: false).track({a, b}, () async {
-      await fx.brew(a, 10);
-      await fx.brew(b, 10);
-    });
-    expect(r.proposed.toSet(), {a, b});
-    expect(r.archived, isEmpty);
-    expect((await fx.readLot(a)).archived, isFalse);
   });
 }

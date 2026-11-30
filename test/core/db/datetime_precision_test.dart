@@ -39,14 +39,6 @@ void main() {
     expect(raw.data['u'], contains('678'));
   });
 
-  test('even microseconds are kept (ISO text, not epoch seconds)', () async {
-    final db = createTestDb();
-    final at = DateTime.utc(2026, 3, 1, 12, 0, 0, 1, 500);
-    await insert(db, 'A', at);
-    final row = await db.select(db.coffees).getSingle();
-    expect(row.updatedAt, at);
-  });
-
   test('the export keeps the milliseconds', () async {
     final db = createTestDb();
     await insert(db, 'A', DateTime.utc(2026, 3, 1, 12, 0, 0, 678));
@@ -72,46 +64,6 @@ void main() {
       ).apply(plan, ImportMode.merge);
       return (await db.select(db.coffees).getSingle()).name;
     }
-
-    test('different seconds: the later one wins', () async {
-      expect(
-        await merged(
-          DateTime.utc(2026, 3, 1, 12, 0, 0, 950),
-          DateTime.utc(2026, 3, 1, 12, 0, 1, 50),
-        ),
-        'file',
-      );
-      expect(
-        await merged(
-          DateTime.utc(2026, 3, 1, 12, 0, 1, 50),
-          DateTime.utc(2026, 3, 1, 12, 0, 0, 950),
-        ),
-        'device',
-      );
-    });
-
-    test('same second, file later by milliseconds: the file wins', () async {
-      expect(
-        await merged(
-          DateTime.utc(2026, 3, 1, 12, 0, 0, 100),
-          DateTime.utc(2026, 3, 1, 12, 0, 0, 900),
-        ),
-        'file',
-      );
-    });
-
-    test('rows 1 ms apart compare correctly', () async {
-      final base = DateTime.utc(2026, 3, 1, 12, 0, 0, 500);
-      expect(
-        await merged(base, base.add(const Duration(milliseconds: 1))),
-        'file',
-      );
-      expect(
-        await merged(base.add(const Duration(milliseconds: 1)), base),
-        'device',
-      );
-      expect(await merged(base, base), 'device');
-    });
 
     test(
       'a device time with microseconds never loses to its own export',

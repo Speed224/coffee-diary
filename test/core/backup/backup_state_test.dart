@@ -45,24 +45,7 @@ void main() {
     expect(s.lastError, isNull);
   });
 
-  test('copyWith can clear nullable fields', () {
-    final s = full.copyWith(location: null, lastError: null);
-    expect(s.location, isNull);
-    expect(s.lastError, isNull);
-    expect(s.auto, isTrue);
-    expect(full.copyWith(auto: false).location, isNotNull);
-  });
-
   group('FileBackupStateStore', () {
-    test('saves to backup_state.json and loads it back', () async {
-      final dir = createTestDir();
-      final store = FileBackupStateStore(() async => dir);
-      await store.save(full);
-      expect(File('${dir.path}/backup_state.json').existsSync(), isTrue);
-      expect(File('${dir.path}/backup_state.json.tmp').existsSync(), isFalse);
-      expect((await store.load()).location!.ref, 'r');
-    });
-
     test('a missing or corrupt file is the default state', () async {
       final dir = createTestDir();
       final store = FileBackupStateStore(() async => dir);

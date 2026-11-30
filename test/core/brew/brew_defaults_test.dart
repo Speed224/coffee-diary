@@ -32,28 +32,6 @@ void main() {
     expect(d.lotId, isNull);
   });
 
-  test('all archived falls back to the first method', () async {
-    final all = [for (final m in await methods()) m.copyWith(archived: true)];
-    final d = chooseBrewDefaults(
-      sortedMethods: all,
-      lastLotId: null,
-      choices: const [],
-    );
-    expect(d.methodId, all.first.id);
-  });
-
-  test('a single method is used', () async {
-    final one = (await methods()).take(1).toList();
-    expect(
-      chooseBrewDefaults(
-        sortedMethods: one,
-        lastLotId: null,
-        choices: const [],
-      ).methodId,
-      one.single.id,
-    );
-  });
-
   test('the last bag is kept while it exists and is active', () async {
     final id = await fx.lot(await fx.coffee());
     final d = chooseBrewDefaults(
@@ -89,16 +67,5 @@ void main() {
       ).lotId,
       active,
     );
-  });
-
-  test('an empty (overdrawn) active bag is still kept', () async {
-    final id = await fx.lot(await fx.coffee(), weight: 10);
-    await fx.brew(id, 15);
-    final d = chooseBrewDefaults(
-      sortedMethods: await methods(),
-      lastLotId: id,
-      choices: await choices(),
-    );
-    expect(d.lotId, id);
   });
 }

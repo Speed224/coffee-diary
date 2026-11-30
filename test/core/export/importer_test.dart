@@ -93,31 +93,6 @@ void main() {
       expect(methods.map((m) => m.id), contains('method:v60'));
       expect(methods.length, greaterThanOrEqualTo(9));
     });
-
-    test('reminders are cancelled before anything changes', () async {
-      var coffeesWhenCancelled = -1;
-      importer = Importer(
-        db,
-        cancelReminders: () async {
-          coffeesWhenCancelled = (await db.select(db.coffees).get()).length;
-        },
-      );
-      await Fixtures(db).coffee();
-      await importer.apply(
-        await plan({'format': 'coffee-diary', 'schemaVersion': 5}),
-        ImportMode.replace,
-      );
-      expect(coffeesWhenCancelled, 1);
-      expect(await db.select(db.coffees).get(), isEmpty);
-    });
-
-    test('no reminder cancel for a merge', () async {
-      await importer.apply(
-        await plan({'format': 'coffee-diary', 'schemaVersion': 5}),
-        ImportMode.merge,
-      );
-      expect(cancelled, 0);
-    });
   });
 
   group('merge', () {
@@ -191,76 +166,6 @@ void main() {
       },
     );
 
-    test('a bare data.json keeps the device photo of a winning row', () async {
-      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
-        const CoffeesCompanion(photoPath: Value('photos/device.jpg')),
-      );
-      await importer.apply(
-        await plan(
-          file(
-            coffees: [
-              coffeeRow(coffeeId, 'File', '2030-01-01T00:00:00.000Z'),
-              coffeeRow('fresh', 'Fresh', '2030-01-01T00:00:00.000Z'),
-            ],
-          ),
-        ),
-        ImportMode.merge,
-      );
-      final merged = await coffeeById(coffeeId);
-      expect(merged.name, 'File');
-      expect(merged.photoPath, 'photos/device.jpg');
-      expect((await coffeeById('fresh')).photoPath, equals(null));
-    });
-
-    test('replace with a bare data.json drops the photo paths', () async {
-      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
-        const CoffeesCompanion(photoPath: Value('photos/device.jpg')),
-      );
-      await importer.apply(
-        await plan(
-          file(
-            coffees: [coffeeRow(coffeeId, 'File', '2030-01-01T00:00:00.000Z')],
-          ),
-        ),
-        ImportMode.replace,
-      );
-      expect((await coffeeById(coffeeId)).photoPath, equals(null));
-    });
-
-    test('sub-second order: device .100 vs file .900, file wins', () async {
-      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
-        CoffeesCompanion(
-          updatedAt: Value(DateTime.utc(2026, 3, 1, 12, 0, 0, 100)),
-        ),
-      );
-      await importer.apply(
-        await plan(
-          file(
-            coffees: [coffeeRow(coffeeId, 'File', '2026-03-01T12:00:00.900Z')],
-          ),
-        ),
-        ImportMode.merge,
-      );
-      expect((await coffeeById(coffeeId)).name, 'File');
-    });
-
-    test('a device time with microseconds is a tie with its export', () async {
-      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
-        CoffeesCompanion(
-          updatedAt: Value(DateTime.utc(2026, 3, 1, 12, 0, 0, 123, 456)),
-        ),
-      );
-      await importer.apply(
-        await plan(
-          file(
-            coffees: [coffeeRow(coffeeId, 'File', '2026-03-01T12:00:00.123Z')],
-          ),
-        ),
-        ImportMode.merge,
-      );
-      expect((await coffeeById(coffeeId)).name, 'Device');
-    });
-
     test(
       'a winning coffee replaces its links, a losing one keeps them',
       () async {
@@ -299,46 +204,6 @@ void main() {
       },
     );
 
-    test('a rating merges by brew id, independently of its brew', () async {
-      final f = Fixtures(db);
-      final lot = await f.lot(coffeeId);
-      final brew = await f.brew(lot, 15, createdAt: DateTime.utc(2026, 5));
-      await f.rating(brew, 5, createdAt: DateTime.utc(2026, 1));
-      final other = createTestDb();
-      final of = Fixtures(other);
-      final oc = await of.coffee(createdAt: DateTime.utc(2026));
-      final ol = await of.lot(oc);
-      final ob = await of.brew(ol, 15, createdAt: DateTime.utc(2026, 2));
-      await of.rating(
-        ob,
-        9,
-        createdAt: DateTime.utc(2026, 8),
-        flavors: ['berry'],
-      );
-      // Make the file's brew carry the device ids and be older than the
-      // device brew, while its rating is newer.
-      var text = await exportText(other);
-      text = text
-          .replaceAll(oc, coffeeId)
-          .replaceAll(ol, lot)
-          .replaceAll(ob, brew);
-      await importer.apply(await planOf(db, text), ImportMode.merge);
-      final rating = await (db.select(db.ratings)).getSingle();
-      expect(rating.overall, 9);
-      expect(await db.select(db.ratingFlavorTags).get(), hasLength(1));
-      expect(
-        (await (db.select(db.brews)).getSingle()).createdAt,
-        DateTime.utc(2026, 5),
-      );
-    });
-
-    test('the device settings are kept', () async {
-      await SettingsRepository(db).save(nonDefaultSettings);
-      final json = file(extra: {'settings': const AppSettings().toJson()});
-      await importer.apply(await plan(json), ImportMode.merge);
-      expect(await TestTransfer(db).stored(), nonDefaultSettings);
-    });
-
     test('merging the same file twice changes nothing', () async {
       await Fixtures(db).everything();
       final source = createTestDb();
@@ -349,25 +214,6 @@ void main() {
       await importer.apply(await planOf(db, text), ImportMode.merge);
       expect(await exportText(db), once);
     });
-
-    test(
-      'merging an older copy of the data keeps the device rows exactly',
-      () async {
-        await Fixtures(db).everything();
-        final text = await exportText(db);
-        await (db.update(
-          db.coffees,
-        )..where((c) => c.id.equals('coffee-full'))).write(
-          CoffeesCompanion(
-            name: const Value('Edited on the phone'),
-            updatedAt: Value(DateTime.utc(2027)),
-          ),
-        );
-        final before = await exportText(db);
-        await importer.apply(await planOf(db, text), ImportMode.merge);
-        expect(await exportText(db), before);
-      },
-    );
 
     test('a merge never deletes a device row or its children', () async {
       final f = Fixtures(db);

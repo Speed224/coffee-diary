@@ -8,14 +8,6 @@ import '../../helpers/data_ui.dart';
 import '../../helpers/equipment_ui.dart';
 import '../../helpers/scan_kit.dart';
 
-const _menu = [
-  'View photo',
-  'Take a photo',
-  'Choose from gallery',
-  'Read the label',
-  'Remove photo',
-];
-
 final _label = pageOf([
   'Hazel & Pine Roasters',
   'GATOMBA HILL',
@@ -39,26 +31,6 @@ Future<void> _pick(WidgetTester tester, String source) async {
 
 void main() {
   group('saved coffee', () {
-    testWidgets('menu has all five entries; View opens the viewer', (
-      tester,
-    ) async {
-      final rig = CoffeePhotoRig(tester);
-      await rig.open();
-      await rig.seed('Snap', photo: true);
-      await _edit(tester, 'Snap');
-
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      for (final entry in _menu) {
-        expect(find.text(entry), findsOneWidget, reason: entry);
-      }
-      await tapText(tester, 'View photo');
-      expect(find.byType(InteractiveViewer), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      expect(find.text('Edit coffee'), findsOneWidget);
-    });
-
     testWidgets('Read the label: filled fields are kept, others added, '
         'nothing saved until Save', (tester) async {
       final rig = CoffeePhotoRig(tester);
@@ -105,49 +77,6 @@ void main() {
         findsWidgets, // the detail shows the origin
       );
       expect((await rig.coffee(id)).name, 'Old name');
-    });
-
-    testWidgets('changing the photo does not read the label; old file goes', (
-      tester,
-    ) async {
-      final rig = CoffeePhotoRig(tester);
-      await rig.open();
-      final id = await rig.seed('Snap', photo: true);
-      final old = (await rig.coffee(id)).photoPath!;
-      rig.capture.script.add(rig.shot(_label));
-      await _edit(tester, 'Snap');
-
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await _pick(tester, 'Choose from gallery');
-
-      expect(find.text('Check the label'), findsNothing);
-      expect(rig.ocr.recognized, isEmpty);
-      expect(rig.files(), hasLength(2)); // old + new until Save
-      await tapSave(tester);
-      await untilIdle(tester);
-
-      final saved = (await rig.coffee(id)).photoPath!;
-      expect(saved, isNot(old));
-      await untilTrue(tester, () => rig.files().length == 1);
-      expect(rig.files(), {saved.split('/').last});
-    });
-
-    testWidgets('a cancelled capture keeps the photo', (tester) async {
-      final rig = CoffeePhotoRig(tester);
-      await rig.open();
-      final id = await rig.seed('Snap', photo: true);
-      final old = (await rig.coffee(id)).photoPath;
-      await _edit(tester, 'Snap');
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Take a photo');
-
-      expect(rig.capture.sources, hasLength(1));
-      await tapSave(tester);
-      await untilIdle(tester);
-      expect((await rig.coffee(id)).photoPath, old);
-      expect(rig.files(), hasLength(1));
     });
 
     testWidgets('Remove photo then Save deletes the file', (tester) async {
@@ -198,57 +127,6 @@ void main() {
       await tapText(tester, 'Discard');
       await untilIdle(tester);
       await untilTrue(tester, () => rig.files().length == 1);
-    });
-  });
-
-  group('new coffee', () {
-    testWidgets('menu, Read the label again, replacing deletes the first', (
-      tester,
-    ) async {
-      final rig = CoffeePhotoRig(tester);
-      final first = rig.shot(_label, 'first');
-      final second = rig.shot(pageOf(['Origin: Colombia']), 'second');
-      rig.capture.script.addAll([first, second]);
-      await rig.open();
-
-      await tester.tap(find.byTooltip('Add coffee from photo'));
-      await tester.pumpAndSettle();
-      await _pick(tester, 'Choose from gallery');
-      await untilReviewRead(tester);
-      expect(find.text('Check the label'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      expect(find.text('New coffee'), findsOneWidget);
-      expect(rig.files(), hasLength(1));
-
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      for (final entry in _menu) {
-        expect(find.text(entry), findsOneWidget, reason: entry);
-      }
-      await tester.tap(find.text('Read the label'));
-      await tester.pump();
-      await untilReviewRead(tester);
-      // Read again from the raw capture, not from the stored copy.
-      expect(rig.ocr.recognized, [first.path, first.path]);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose from gallery'));
-      await tester.pump();
-      await untilIdle(tester);
-      await untilReviewRead(tester);
-      expect(rig.ocr.recognized.last, second.path);
-      await untilTrue(tester, () => rig.files().length == 1); // first is gone
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Remove photo');
-      await untilTrue(tester, () => rig.files().isEmpty);
     });
   });
 

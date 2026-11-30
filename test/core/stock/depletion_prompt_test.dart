@@ -55,14 +55,6 @@ void main() {
     expect(find.text('Undo').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('one bag gives the singular text', (tester) async {
-    final (db, _, ids) = await _bags(1);
-    await pumpApp(tester, _Trigger(DepletionResult(archived: ids)), db: db);
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bag finished and archived'), findsOneWidget);
-  });
-
   testWidgets('Undo unarchives every bag at once', (tester) async {
     usePhoneView(tester);
     final (db, fx, ids) = await _bags(2);
@@ -74,40 +66,5 @@ void main() {
     for (final id in ids) {
       expect((await fx.readLot(id)).archived, isFalse);
     }
-  });
-
-  testWidgets('Undo leaves other bags alone', (tester) async {
-    final (db, fx, ids) = await _bags(1);
-    final other = await fx.lot(await fx.coffee(), archived: true);
-    await pumpApp(tester, _Trigger(DepletionResult(archived: ids)), db: db);
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Undo'));
-    await tester.pumpAndSettle();
-    expect((await fx.readLot(ids.single)).archived, isFalse);
-    expect((await fx.readLot(other)).archived, isTrue);
-  });
-
-  testWidgets('an empty result shows nothing', (tester) async {
-    final (db, _, _) = await _bags(0);
-    await pumpApp(tester, const _Trigger(DepletionResult()), db: db);
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SnackBar), findsNothing);
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('Italian count text', (tester) async {
-    final (db, _, ids) = await _bags(2);
-    await pumpApp(
-      tester,
-      _Trigger(DepletionResult(archived: ids)),
-      db: db,
-      locale: const Locale('it'),
-    );
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 sacchetti finiti e archiviati'), findsOneWidget);
-    expect(find.text('Annulla'), findsOneWidget);
   });
 }

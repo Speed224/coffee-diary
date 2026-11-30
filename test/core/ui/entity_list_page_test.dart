@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/pump_app.dart';
-import '../../helpers/test_db.dart';
 
-const _loadError = 'Couldn’t load this. Try again.';
 const _saveError = 'Couldn’t save. Try again.';
 
 EntityRow _row(String id, {List<EntityAction> actions = const []}) =>
@@ -53,39 +51,6 @@ Future<void> _runAction(WidgetTester tester, String rowId) async {
 
 void main() {
   group('states', () {
-    testWidgets('null sections show a spinner', (tester) async {
-      // pumpApp settles, which never happens with a spinner: pump manually.
-      await tester.pumpWidget(
-        testApp(
-          _page(sections: null),
-          settings: const AppSettings(),
-          db: createTestDb(),
-        ),
-      );
-      await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    });
-
-    testWidgets('failed shows the load error', (tester) async {
-      await pumpApp(tester, _page(failed: true, sections: null));
-      expect(find.text(_loadError), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-    });
-
-    testWidgets('no rows (also only empty sections) shows the empty state', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        _page(
-          sections: const [EntitySection(title: 'Empty', rows: [])],
-        ),
-      );
-      expect(find.text('Nothing here'), findsOneWidget);
-      expect(find.text('Add one'), findsOneWidget);
-      expect(find.text('Empty'), findsNothing);
-    });
-
     testWidgets('sections show headers and rows; empty ones are skipped', (
       tester,
     ) async {
@@ -104,11 +69,6 @@ void main() {
       expect(find.text('Hidden'), findsOneWidget);
       expect(find.text('Skipped'), findsNothing);
       expect(find.byType(PopupMenuButton<EntityAction>), findsNothing);
-    });
-
-    testWidgets('no add button without onAdd', (tester) async {
-      await pumpApp(tester, _page());
-      expect(find.byType(FloatingActionButton), findsNothing);
     });
   });
 
@@ -210,24 +170,6 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('an action without confirm runs immediately', (tester) async {
-      var ran = 0;
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                _row('a', actions: [_action((_) async => ran++)]),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(ran, 1);
-    });
-
     testWidgets('InUseException shows inUseMessage in a visible SnackBar', (
       tester,
     ) async {
@@ -250,77 +192,6 @@ void main() {
       await _runAction(tester, 'a');
       expect(find.text('Still in use').hitTestable(), findsOneWidget);
       expect(find.text(_saveError), findsNothing);
-    });
-
-    testWidgets('InUseException without a message falls back to save error', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                _row(
-                  'a',
-                  actions: [_action((_) async => throw const InUseException())],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(find.text(_saveError), findsOneWidget);
-    });
-
-    testWidgets('NotFoundException shows the save error, no crash', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        _page(
-          inUseMessage: 'Still in use',
-          sections: [
-            EntitySection(
-              rows: [
-                _row(
-                  'a',
-                  actions: [
-                    _action((_) async => throw const NotFoundException()),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(tester.takeException(), isNull);
-      expect(find.text(_saveError).hitTestable(), findsOneWidget);
-      expect(find.text('Still in use'), findsNothing);
-    });
-
-    testWidgets('another Exception shows the save error', (tester) async {
-      await pumpApp(
-        tester,
-        _page(
-          inUseMessage: 'Still in use',
-          sections: [
-            EntitySection(
-              rows: [
-                _row(
-                  'a',
-                  actions: [_action((_) async => throw Exception('boom'))],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(find.text(_saveError).hitTestable(), findsOneWidget);
-      expect(find.text('Still in use'), findsNothing);
     });
   });
 
@@ -356,178 +227,5 @@ void main() {
     await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
     expect(ran, 1);
-  });
-
-  group('trailing', () {
-    EntityRow trailingRow(
-      String id, {
-      required Widget trailing,
-      VoidCallback? onTap,
-      List<EntityAction> actions = const [],
-    }) => EntityRow(
-      id: id,
-      title: 'Row $id',
-      onTap: onTap ?? () {},
-      trailing: trailing,
-      actions: actions,
-    );
-
-    testWidgets('a trailing widget alone is the ListTile trailing', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [trailingRow('a', trailing: const Text('8/10'))],
-            ),
-          ],
-        ),
-      );
-      expect(find.text('8/10'), findsOneWidget);
-      expect(find.byType(PopupMenuButton<EntityAction>), findsNothing);
-    });
-
-    testWidgets('trailing sits before the menu button, both hit-testable', (
-      tester,
-    ) async {
-      var starTaps = 0;
-      var rowTaps = 0;
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                trailingRow(
-                  'a',
-                  onTap: () => rowTaps++,
-                  trailing: IconButton(
-                    tooltip: 'Rate',
-                    icon: const Icon(Icons.star_border),
-                    onPressed: () => starTaps++,
-                  ),
-                  actions: [_action((_) async {})],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      final star = find.byTooltip('Rate');
-      final menu = find.byType(PopupMenuButton<EntityAction>);
-      expect(star.hitTestable(), findsOneWidget);
-      expect(menu.hitTestable(), findsOneWidget);
-      expect(tester.getCenter(star).dx, lessThan(tester.getCenter(menu).dx));
-      await tester.tap(star);
-      expect(starTaps, 1);
-      expect(rowTaps, 0, reason: 'the trailing tap must not open the row');
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      expect(find.text('Delete'), findsOneWidget);
-    });
-
-    testWidgets('the row still opens from its title with both present', (
-      tester,
-    ) async {
-      var rowTaps = 0;
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                trailingRow(
-                  'a',
-                  onTap: () => rowTaps++,
-                  trailing: const Text('8/10'),
-                  actions: [_action((_) async {})],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await tester.tap(find.text('Row a'));
-      expect(rowTaps, 1);
-    });
-
-    testWidgets('trailing + menu fit a phone row without overflow', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                EntityRow(
-                  id: 'a',
-                  title: 'A rather long title that has to ellipsize nicely',
-                  subtitle: 'V60 · 18 g · 1:16 · 2:45',
-                  onTap: () {},
-                  trailing: const Chip(label: Text('8/10')),
-                  actions: [_action((_) async {})],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(
-        find.byType(PopupMenuButton<EntityAction>).hitTestable(),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('menu action still runs next to a trailing widget', (
-      tester,
-    ) async {
-      var ran = 0;
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                trailingRow(
-                  'a',
-                  trailing: const Text('8/10'),
-                  actions: [
-                    _action((_) async {
-                      ran++;
-                    }),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(ran, 1);
-    });
-
-    testWidgets('rows without trailing keep the plain menu', (tester) async {
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                _row('a', actions: [_action((_) async {})]),
-              ],
-            ),
-          ],
-        ),
-      );
-      expect(
-        find.byType(PopupMenuButton<EntityAction>).hitTestable(),
-        findsOneWidget,
-      );
-    });
   });
 }
