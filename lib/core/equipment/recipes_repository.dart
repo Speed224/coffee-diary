@@ -48,8 +48,7 @@ class RecipesRepository {
 
   /// Validates [draft] against its method; returns name and checked values.
   Future<(String, BrewValues)> _checked(RecipeDraft draft) async {
-    final name = blankToNull(draft.name);
-    if (name == null) throw ArgumentError.value(draft.name, 'name', 'is blank');
+    final name = requireName(draft.name);
     final method = await (_db.select(
       _db.brewMethods,
     )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
