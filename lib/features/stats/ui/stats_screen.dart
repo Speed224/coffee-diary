@@ -68,17 +68,34 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
   }
 }
 
-class _StatsBody extends ConsumerWidget {
+class _StatsBody extends ConsumerStatefulWidget {
   const _StatsBody();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StatsBody> createState() => _StatsBodyState();
+}
+
+class _StatsBodyState extends ConsumerState<_StatsBody> {
+  // Totals of the previous period, shown while the new one loads so the list
+  // (scroll, chips, "Show all") is not remounted.
+  GroupStat? _last;
+
+  @override
+  Widget build(BuildContext context) {
     final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
     final range = ref.watch(statsRangeProvider(index == 0 ? 7 : index));
+    if (range.hasError) {
+      return Center(child: Text(context.l10n.commonLoadError));
+    }
     final r = range.value;
     if (r == null) return const Center(child: CircularProgressIndicator());
-    final totals = ref.watch(statsTotalsProvider(r)).value;
-    if (totals == null) return const SizedBox.shrink();
+    final async = ref.watch(statsTotalsProvider(r));
+    if (async.hasError) {
+      return Center(child: Text(context.l10n.commonLoadError));
+    }
+    final totals = async.value ?? _last;
+    if (totals == null) return const Center(child: CircularProgressIndicator());
+    _last = totals;
     if (totals.brews == 0) {
       return Center(
         child: Padding(
@@ -118,7 +135,7 @@ class _StatsBody extends ConsumerWidget {
       ),
       SummaryTile(
         label: l10n.statsTileAverage,
-        value: average == null ? '–' : formatScore(locale, average),
+        value: average == null ? statsNoValue : formatScore(locale, average),
         detail: t.rated > 0 ? l10n.statsRatedCount(t.rated) : null,
       ),
       if (t.pricedBrews > 0)

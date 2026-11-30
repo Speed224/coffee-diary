@@ -77,7 +77,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
               fraction: s.averageOverall! / 10,
               value: formatScore(locale, s.averageOverall!),
               caption: l10n.statsRatedCount(s.rated),
-              onTap: _group == StatsGroup.coffee && s.key != null
+              onTap: _group.opensCoffee && s.key != null
                   ? () => context.push(AppRoutes.coffee(s.key!))
                   : null,
             ),

@@ -21,8 +21,17 @@ class SpendingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final totals = ref.watch(statsTotalsProvider(range)).value;
-    final bags = ref.watch(bagsBoughtProvider(range)).value;
+    final totalsAsync = ref.watch(statsTotalsProvider(range));
+    final bagsAsync = ref.watch(bagsBoughtProvider(range));
+    if (totalsAsync.hasError || bagsAsync.hasError) {
+      return StatsCard(
+        title: l10n.statsSpendingTitle,
+        emptyHint: l10n.commonLoadError,
+        child: const SizedBox(),
+      );
+    }
+    final totals = totalsAsync.value;
+    final bags = bagsAsync.value;
     if (totals == null || bags == null) {
       return StatsCard(title: l10n.statsSpendingTitle, child: const SizedBox());
     }

@@ -29,10 +29,21 @@ class BrewTimeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final methods = ref.watch(brewMethodsProvider).value ?? const [];
-    final stats = [...?ref.watch(brewTimesProvider(range)).value]
-      ..sort((a, b) => b.count.compareTo(a.count));
+    final methods = ref.watch(brewMethodsProvider).value;
+    final times = ref.watch(brewTimesProvider(range));
+    if (times.hasError || ref.watch(brewMethodsProvider).hasError) {
+      return StatsCard(
+        title: l10n.statsBrewTimeTitle,
+        emptyHint: l10n.commonLoadError,
+        child: const SizedBox(),
+      );
+    }
+    final stats = times.value;
+    if (methods == null || stats == null) {
+      return StatsCard(title: l10n.statsBrewTimeTitle, child: const SizedBox());
+    }
     final rows = <Widget>[];
+    // The query already orders by timed brews, then method id.
     for (final s in stats) {
       final method = methods.where((m) => m.id == s.methodId).firstOrNull;
       if (method == null) continue;

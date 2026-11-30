@@ -449,6 +449,10 @@
   "@commonNotNow": {
     "description": "Button that dismisses a suggestion."
   },
+  "statsUnknownMethod": "Unknown method",
+  "@statsUnknownMethod": {
+    "description": "Stats row of a brew method that no longer exists."
+  },
   "commonNotSet": "Not set",
   "@commonNotSet": {
     "description": "Label of an empty optional value."

@@ -11,7 +11,7 @@ import 'stats_period.dart';
 /// The SQL fragments are data used by the one grouped query.
 enum StatsGroup {
   /// Per coffee (via the bag); brews without a bag have a null key.
-  coffee(key: 'c.id', label: 'c.name', detail: 'c.roaster'),
+  coffee(key: 'c.id', label: 'c.name', detail: 'c.roaster', opensCoffee: true),
 
   /// Per brew method.
   method(key: 'b.method_id'),
@@ -19,7 +19,8 @@ enum StatsGroup {
   /// Per origin value of the coffee.
   origin(key: 'o.item_id', joinsOrigin: true),
 
-  /// Per roaster, ignoring case.
+  /// Per roaster, ignoring case. SQLite `LOWER()` folds ASCII letters only, so
+  /// "É" and "é" stay different roasters.
   roaster(key: 'LOWER(c.roaster)', label: 'MIN(c.roaster)');
 
   const StatsGroup({
@@ -27,6 +28,7 @@ enum StatsGroup {
     this.label,
     this.detail,
     this.joinsOrigin = false,
+    this.opensCoffee = false,
   });
 
   /// SQL of the group key.
@@ -40,6 +42,9 @@ enum StatsGroup {
 
   /// Whether the query needs the coffee-origin link.
   final bool joinsOrigin;
+
+  /// Whether a row's key is a coffee id, so the row can open that coffee.
+  final bool opensCoffee;
 }
 
 /// Live SQL aggregates for the Stats tab (ADR-0025).
@@ -90,7 +95,9 @@ class StatsRepository {
       ..write('COUNT(*) AS brews, COUNT(DISTINCT c.id) AS coffees, ')
       ..write('TOTAL(b.dose_grams) AS grams, ')
       ..write('COUNT(r.brew_id) AS rated, AVG(r.overall) AS avg_overall, ')
-      ..write('COUNT(l.price) AS priced, ')
+      ..write(
+        'COUNT(CASE WHEN l.weight_grams > 0 THEN l.price END) AS priced, ',
+      )
       ..write('TOTAL(b.dose_grams * l.price / l.weight_grams) AS cost ')
       ..write('FROM ${_db.brews.actualTableName} b ')
       ..write('LEFT JOIN ${_db.lots.actualTableName} l ON l.id = b.lot_id ')

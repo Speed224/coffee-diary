@@ -123,8 +123,9 @@ void main() {
       expect(label(en, StatsGroup.method, _stat(null)), 'Not set');
     });
 
-    test('method: a deleted method falls back to its key', () {
-      expect(label(en, StatsGroup.method, _stat('gone')), 'gone');
+    test('method: a deleted method reads Unknown method', () {
+      expect(label(en, StatsGroup.method, _stat('gone')), 'Unknown method');
+      expect(label(it, StatsGroup.method, _stat('gone')), 'Metodo sconosciuto');
     });
 
     test('origin: built-in in both languages, custom as typed', () {

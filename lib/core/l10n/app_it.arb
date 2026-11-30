@@ -94,6 +94,7 @@
   "commonUndo": "Annulla",
   "commonDone": "Fatto",
   "commonNotNow": "Non ora",
+  "statsUnknownMethod": "Metodo sconosciuto",
   "commonNotSet": "Non impostato",
   "commonNoResults": "Nessun risultato",
   "commonDiscardTitle": "Scartare le modifiche?",

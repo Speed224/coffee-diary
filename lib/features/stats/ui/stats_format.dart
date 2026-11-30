@@ -16,6 +16,9 @@ String formatMass(AppLocalizations l10n, double grams) {
   return l10n.unitGramsDecimal(rounded);
 }
 
+/// Shown where a value is missing.
+const statsNoValue = '–';
+
 /// A score with one decimal in [locale]'s format ("8.4" / "8,4").
 String formatScore(String locale, double value) =>
     NumberFormat('0.0', locale).format(value);
@@ -76,7 +79,7 @@ String groupLabel(
       for (final m in methods) {
         if (m.id == key) return methodLabel(l10n, m);
       }
-      return key;
+      return l10n.statsUnknownMethod;
     case StatsGroup.origin:
       for (final o in origins) {
         if (o.id == key) return catalogLabel(l10n, o);
