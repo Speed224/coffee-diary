@@ -1,3 +1,6 @@
+@Timeout(Duration(seconds: 20))
+library;
+
 import 'package:coffee_diary/features/stats/ui/charts/bar_chart.dart';
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/consumption_card.dart';

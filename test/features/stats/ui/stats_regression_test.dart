@@ -75,8 +75,11 @@ void main() {
         reason: period,
       );
       expect(chipSelected(t, 'Method'), isTrue, reason: period);
-      expect(chipSelected(t, 'Brews'), isTrue, reason: period);
     }
+    // The Consumption chips are far above the viewport: bring them back.
+    await t.drag(_list, const Offset(0, 3000));
+    await t.pumpAndSettle();
+    expect(chipSelected(t, 'Brews'), isTrue);
     expect(t.takeException(), isNull);
   });
 

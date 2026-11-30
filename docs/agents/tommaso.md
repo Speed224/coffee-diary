@@ -162,3 +162,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Query-plan tests: `AppDatabase(NativeDatabase.memory().interceptWith(QueryInterceptor))` records the repository's real SELECTs; set `driftRuntimeOptions.dontWarnAboutMultipleDatabases` for the second DB. `interceptWith` needs `ApplyInterceptor` from drift.dart.
 - A failing widget test that leaves things pending can make `flutter test` hang until killed (about 100 s); run with `timeout`, and kill only your own PIDs.
 - Scroll regressions need frame-by-frame checks: `pump(16ms)` after the tap and print `maxScrollExtent`/`pixels`; the offset clamps for one frame when cards collapse while loading and never comes back.
+
+## 2026-11-30 (M8 KeepLast follow-up)
+- Cards using KeepLast keep stale data while loading: assert chips/lists only after `pumpAndSettle`, and scroll back up before looking for off-screen chips (ListView does not build them).
+- A test that throws inside `pumpAndSettle` can hang the runner at shutdown ("Cannot add event while adding stream"); put `@Timeout(Duration(seconds: 20))` on UI test files so they fail fast.
+- Real bug found by the T2 test "All over more than 24 months": KeepLast hands out old buckets while `range.edges` is already new -> RangeError in ConsumptionCard.
