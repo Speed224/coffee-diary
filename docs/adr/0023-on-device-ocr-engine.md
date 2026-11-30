@@ -71,3 +71,15 @@ into the release manifest; today the release app has no `INTERNET` permission.
   an open-source license or submitted to F-Droid (ROADMAP open question).
 - `MlKitInitProvider` runs at app start (a few ms); remove it and call `MlKit.initialize` lazily only if
   startup is measurably slower.
+
+## Notes
+- **2026-11-30 (M7 review, coordinator decision):** the merged release manifest of the real app keeps ML Kit
+  datatransport's `JobInfoSchedulerService` and `AlarmManagerSchedulerBroadcastReceiver` plus
+  `ACCESS_NETWORK_STATE`. **Kept on purpose:** ML Kit schedules its diagnostics upload through them, and
+  removing them (`tools:node="remove"`) risks crashes inside closed ML Kit code when it schedules or fires a
+  job. Cost: occasional wasted wakeups when the scheduler retries an upload that cannot happen. **No data leaves
+  the device:** the release app has no `INTERNET` permission, so the OS denies every socket; queued events
+  expire locally. Revisit (lazy `MlKit.initialize`, or a superseding ADR) only if battery or startup measurements
+  show a real cost.
+- **2026-11-30 (M7, measured on the final branch):** arm64 release split APK 22,087,235 → 35,457,199 bytes
+  (+13.37 MB), within the M7 budget of 14 MB (0.63 MB headroom); same order as the probe above.

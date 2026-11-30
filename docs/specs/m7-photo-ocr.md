@@ -51,9 +51,16 @@ Each item is a **Coordinator decision — validate at final test**.
   arm64 device spec) by ≤ 7 MB versus `main`; iOS IPA by ≤ 0.3 MB. Over budget → stop and report.
   **Measured (S2, 2026-11-30):** arm64 release split APK **22.1 → 35.1 MB (+13.0 MB)** with bundled ML Kit —
   within budget and equal to the ADR-0023 probe. AAB download and IPA deltas: still to measure for the PR table.
+  **Measured (final M7 branch, 2026-11-30):** arm64 release split APK **22,087,235 → 35,457,199 bytes
+  (+13,369,964 B ≈ +13.37 MB)** versus `main`; budget 14 MB → **0.63 MB headroom**. Any further Android native
+  growth in M7 must be measured against this headroom before merge.
 - **Permission AC:** `aapt2 dump permissions` on the release APK lists no `INTERNET` and no `CAMERA`; the debug
   APK still has `INTERNET`. **Verified (S2):** the release APK has no `INTERNET` (only `ACCESS_NETWORK_STATE`,
   merged by ML Kit's `datatransport`); debug keeps `INTERNET`.
+  **Coordinator decision (Rita M7 review, 2026-11-30):** the merged release manifest also keeps datatransport's
+  `JobInfoSchedulerService` and `AlarmManagerSchedulerBroadcastReceiver`. They stay: removing scheduler
+  components with `tools:node="remove"` risks crashes inside closed ML Kit code. Cost = occasional wasted
+  wakeups; no data leaves the device because there is no `INTERNET` permission (ADR-0023 note, ADR-0033 §1).
 
 ## 2. Data and storage (Sergio)
 
@@ -119,8 +126,12 @@ final capturesDirProvider = Provider<Directory>(...);       // overridden in mai
 - **Writer:** gets the `PhotoStore`; for photo columns a value whose file is missing is written as `null`
   (`PhotoStore.exists`); returns the set of photo paths written. `DataTransfer.buildBackup` adds each as a
   **stored** entry `photos/<name>` (sorted by name, streamed from disk) after `data.json`.
-- **Reader:** a bare `data.json` carries no photos → the normalizer sets every photo column to `null`
-  (documented; a merge of a bare file can drop photo references of winning rows). In a ZIP: a non-null value
+- **Reader:** a bare `data.json` carries no photos → the normalizer sets every photo column to `null`.
+  **Bare-file merge (coordinator decision, Rita M7 review, 2026-11-30):** in a **merge** of a bare `data.json`,
+  a row the file wins keeps the device row's current photo columns (`photoPath`), so a merge never drops a
+  device photo; rows new to the device get `null`. A **replace** from a bare file still sets every photo column
+  to `null` (the sweep then removes the unreferenced files; Undo restores them). Photo columns come from
+  `photoColumns` (no per-table code). In a ZIP: a non-null value
   not matching `pathPattern` → `invalidData`; no matching entry → `brokenReference`; entry larger than
   `maxPhotoBytes` → `tooLarge`. `ImportPlan` keeps the ZIP path and the referenced entry names.
 - **Importer:** before the transaction, extract every referenced entry (CRC- and size-checked) into
@@ -580,7 +591,9 @@ dégustation), `messy` (all caps, "ETHIOPLA", "Natura1", "SL 28", name split ove
     nothing deleted; remove; delete coffee → file deleted; bad path → `ArgumentError`.
   - Export (extend M6 tests): `Fixtures.everything()` gains a coffee with a photo; **round trip byte-identical
     including photo bytes**; missing photo file → exported `null`; ZIP has `photos/<name>` stored (method 0);
-    v5 fixture → `photoPath` null; bare `data.json` with a photo path → imported as null; bad path →
+    v5 fixture → `photoPath` null; bare `data.json` with a photo path → imported as null; bare-file merge where
+    the file wins a row whose device copy has a photo → device `photoPath` kept and the file not swept (new row
+    → null); bare-file replace → photo columns null; bad path →
     `invalidData`; missing entry → `brokenReference`; oversize → `tooLarge`; non-image bytes → `invalidData`;
     replace extracts all and sweeps old photos; merge moves only winners' photos and keeps an existing same-name
     file; failure → staging deleted, no file added; `photoColumns` guard; `exportSteps` keys `1..5`.
@@ -662,7 +675,8 @@ F2/F7 final wording after the owner's final test.
     removes orphans; `photoColumns` is the one list of photo columns (ADR-0022)"; "Label reading = catalog
     lexicon + word lists as data + review; nothing is saved without the form's Save (ADR-0024)".
   - Export format: example `schemaVersion: 6`; `photos/<name>` stored entries for rows whose file exists
-    (missing → `photoPath: null`); a bare `data.json` carries no photos (photo paths import as null).
+    (missing → `photoPath: null`); a bare `data.json` carries no photos (replace: photo paths import as null;
+    merge: winning rows keep the device's photo paths).
   - Offline policy: "OCR runs on the device (ML Kit bundled / Vision). The Android release build has **no
     `INTERNET` permission** (ADR-0023); adding one needs a new ADR."
 - m6-export.md §2.5 / §10 and m4-brew.md (brew photo deferred): already applied in the 2026-11-30

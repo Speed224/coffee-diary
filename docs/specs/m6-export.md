@@ -144,7 +144,9 @@ class ZipReader {
   transaction extract **all** referenced photos into a staging directory; after commit move only those of
   rows written (replace: all; merge: rows the file won) into place, then delete staging and run the photo
   sweep — after **every** import, not only replace. Any failure before commit deletes staging. A bare
-  `data.json` carries no photos: its photo paths import as `null`.
+  `data.json` carries no photos: on **replace** its photo paths import as `null`; on **merge** a row the file
+  wins keeps the device row's photo paths (new rows get `null`) — coordinator decision, M7 review 2026-11-30
+  ([m7 §2.4](m7-photo-ocr.md)).
 - **M7 details** ([m7 §2.4](m7-photo-ocr.md), applied 2026-11-30): the staging directory is
   `<documents>/photos/.staging-<epochMs>/` (same volume as `photos/`, so the move is a rename); a non-null value
   not matching the whitelist → `invalidData`; an entry over `maxPhotoBytes` → `tooLarge`; staged bytes must

@@ -19,7 +19,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
 | Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019 |
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
-| OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.0 MB (22.1 → 35.1 MB). ADR-0023 |
+| OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). Release manifest has no `INTERNET`; ML Kit datatransport scheduler components and `ACCESS_NETWORK_STATE` stay (inert). ADR-0023 |
 
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
@@ -210,8 +210,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   Device-local backup state is not exported (ADR-0021).
 - `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export. A ZIP carries `photos/<name>`
   entries (after `data.json`) for every photo column value whose file exists; a missing file is exported as
-  `photoPath: null`. A bare `data.json` carries no photos: its photo paths import as `null` (a merge of a bare
-  file can therefore drop photo references of the rows it wins). On import a ZIP photo must match the name
+  `photoPath: null`. A bare `data.json` carries no photos: on replace its photo paths import as `null`; on merge
+  a row the file wins keeps the device row's photo paths (new rows get `null`), so a merge never drops a device
+  photo. On import a ZIP photo must match the name
   whitelist (`invalidData`), exist (`brokenReference`), be ≤ `maxPhotoBytes` (`tooLarge`) and start with
   JPEG/PNG magic bytes (`invalidData`); photos are staged in `<documents>/photos/.staging-<epochMs>/` before
   the transaction and moved into place after the commit (an existing same-name file is kept). M7 fields:
