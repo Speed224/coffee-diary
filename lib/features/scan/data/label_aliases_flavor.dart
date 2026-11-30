@@ -3,6 +3,8 @@
 const Map<String, List<String>> flavorAliases = {
   'fruity': ['afrutado', 'frutado', 'fruité', 'fruchtig', 'fruttato'],
   'berry': [
+    'berries', 'frutas del bosque', 'frutti di bosco', 'fruits des bois', //
+    'waldbeeren', 'frutos silvestres', 'bayas',
     'frutos rojos', 'frutas vermelhas', 'fruits rouges', 'beeren', //
     'red berries', 'red fruits', 'frutti rossi',
   ],
@@ -18,11 +20,31 @@ const Map<String, List<String>> flavorAliases = {
     'frutas secas', 'fruits secs', 'trockenfrüchte', 'frutta secca', //
     'dried fruits',
   ],
-  'cherry': ['cereza', 'cereja', 'cerise', 'kirsche', 'cherries'],
-  'plum': ['ciruela', 'ameixa', 'pflaume', 'prugna'],
-  'peach': ['durazno', 'melocotón', 'pêssego', 'pêche', 'pfirsich', 'pesca'],
+  'cherry': ['cherries', 'cereza', 'cereja', 'cerise', 'kirsche', 'cherries'],
+  'plum': ['plums', 'ciruela', 'ameixa', 'pflaume', 'prugna'],
+  'peach': [
+    'peaches',
+    'durazno',
+    'melocotón',
+    'pêssego',
+    'pêche',
+    'pfirsich',
+    'pesca',
+  ],
   'apricot': ['albaricoque', 'damasco', 'abricot', 'aprikose', 'albicocca'],
-  'apple': ['manzana', 'maçã', 'pomme', 'apfel', 'mela'],
+  'apple': [
+    'green apple',
+    'manzana verde',
+    'maçã verde',
+    'pomme verte',
+    'grüner apfel',
+    'mela verde',
+    'manzana',
+    'maçã',
+    'pomme',
+    'apfel',
+    'mela',
+  ],
   'pear': ['pera', 'poire', 'birne'],
   'mango': ['manga'],
   'pineapple': ['piña', 'abacaxi', 'ananas'],
@@ -32,6 +54,7 @@ const Map<String, List<String>> flavorAliases = {
   ],
   'grape': ['uva', 'traube', 'weintraube'],
   'citrusFruit': [
+    'cítrico', 'citrico', 'citrique', 'zitrusfrucht', 'agrume', 'citrica', //
     'cítricos', 'agrumes', 'zitrusfrüchte', 'agrumi', 'citrus', //
     'citrus fruits',
   ],
@@ -40,13 +63,42 @@ const Map<String, List<String>> flavorAliases = {
   'lemon': ['limón', 'limão', 'citron', 'zitrone', 'limone'],
   'lime': ['lima', 'limette'],
   'bergamot': ['bergamota', 'bergamotte', 'bergamotto'],
-  'winey': ['vinoso', 'vineux', 'weinig', 'wine like'],
-  'smoky': ['ahumado', 'defumado', 'fumé', 'rauchig', 'affumicato'],
+  'winey': [
+    'wine',
+    'vino',
+    'vinho',
+    'vin',
+    'wein',
+    'vinoso',
+    'vineux',
+    'weinig',
+    'wine like',
+  ],
+  'smoky': [
+    'smoke',
+    'smokey',
+    'ahumado',
+    'defumado',
+    'fumé',
+    'rauchig',
+    'affumicato',
+  ],
   'woody': ['madera', 'madeira', 'bois', 'holzig', 'legnoso'],
   'cedar': ['cedro', 'cèdre', 'zeder'],
-  'tobacco': ['tabaco', 'tabac', 'tabak', 'tabacco'],
+  'tobacco': ['pipe tobacco', 'tabaco', 'tabac', 'tabak', 'tabacco'],
   'malt': ['malta', 'malz'],
-  'spices': ['especias', 'especiarias', 'épices', 'gewürze', 'spezie'],
+  'spices': [
+    'spicy',
+    'speziato',
+    'especiado',
+    'épicé',
+    'würzig',
+    'especias',
+    'especiarias',
+    'épices',
+    'gewürze',
+    'spezie',
+  ],
   'pepper': ['pimienta', 'pimenta', 'poivre', 'pfeffer', 'pepe'],
   'anise': ['anís', 'anis', 'anice'],
   'nutmeg': [
@@ -58,7 +110,15 @@ const Map<String, List<String>> flavorAliases = {
     'clavo', 'cravo', 'clou de girofle', 'nelke', 'chiodi di garofano', //
     'chiodo di garofano',
   ],
-  'nutty': ['nussig', 'frutos secos', 'noix', 'noci', 'nueces', 'nozes'],
+  'nutty': [
+    'nuts',
+    'nussig',
+    'frutos secos',
+    'noix',
+    'noci',
+    'nueces',
+    'nozes',
+  ],
   'hazelnut': ['avellana', 'avelã', 'noisette', 'haselnuss', 'nocciola'],
   'almond': ['almendra', 'amêndoa', 'amande', 'mandel', 'mandorla'],
   'cocoa': ['cacao', 'cacau', 'kakao'],
@@ -74,15 +134,37 @@ const Map<String, List<String>> flavorAliases = {
   ],
   'sweet': ['dulce', 'doce', 'doux', 'süß', 'dolce'],
   'brownSugar': [
+    'rapadura',
+    'cassonade',
+    'azúcar de caña',
+    'zucchero grezzo',
+    'muscovado', //
     'azúcar moreno', 'azúcar morena', 'açúcar mascavo', 'sucre roux', //
     'brauner zucker', 'zucchero di canna', 'panela', 'panela sugar',
   ],
   'molasses': ['melaza', 'melaço', 'mélasse', 'melasse', 'melassa'],
-  'mapleSyrup': ['maple', 'sirope de arce', 'xarope de bordo', 'ahornsirup'],
-  'caramel': ['caramelo', 'karamell', 'caramello', 'caramelle'],
+  'mapleSyrup': [
+    'jarabe de arce',
+    'sirop d’érable',
+    'sciroppo d’acero',
+    'maple',
+    'sirope de arce',
+    'xarope de bordo',
+    'ahornsirup',
+  ],
+  'caramel': ['toffee', 'caramelo', 'karamell', 'caramello', 'caramelle'],
   'honey': ['miel', 'mel', 'honig', 'miele'],
   'vanilla': ['vainilla', 'baunilha', 'vanille', 'vaniglia'],
-  'floral': ['flores', 'fleurs', 'blumig', 'floreale', 'florais', 'flowers'],
+  'floral': [
+    'flowery',
+    'floral notes',
+    'flores',
+    'fleurs',
+    'blumig',
+    'floreale',
+    'florais',
+    'flowers',
+  ],
   'rose': ['rosa', 'rosen', 'rose petals'],
   'jasmine': ['jazmín', 'jasmim', 'jasmin', 'gelsomino'],
   'chamomile': ['manzanilla', 'camomila', 'camomille', 'kamille', 'camomilla'],
@@ -92,5 +174,18 @@ const Map<String, List<String>> flavorAliases = {
   ],
   'coconut': ['coco', 'noix de coco', 'kokos', 'cocco'],
   'raisin': ['pasas', 'passas', 'raisins secs', 'rosinen', 'uvetta'],
+  'hibiscus': [
+    'flor de jamaica', 'hibisco', 'hibiscus flower', 'hibiskus', //
+    'ibisco',
+  ],
+  'peanut': [
+    'cacahuate', 'cacahuete', 'maní', 'amendoim', 'cacahuète', 'erdnuss', //
+    'arachide', 'arachidi',
+  ],
+  'pomegranate': ['granada', 'romã', 'grenade', 'granatapfel', 'melograno'],
+  'blackPepper': [
+    'pimienta negra', 'pimenta preta', 'poivre noir', 'schwarzer pfeffer', //
+    'pepe nero',
+  ],
   'prune': ['ciruela pasa', 'ameixa seca', 'pruneau', 'backpflaume'],
 };

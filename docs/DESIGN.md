@@ -159,6 +159,26 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
   label; a chip with an icon shows no checkmark. Colors come from the chip theme (scheme roles), so light and
   dark follow the theme; not visually verified on device.
+  `allowNone` (single mode): tapping the selected chip calls `onChanged({})` (the review uses it so a proposed
+  value can be rejected); `iconOf` may return null for a chip with no avatar (it then shows the checkmark), the
+  review gives only "new value" chips the `Icons.add` avatar.
+- `photo_field.dart` (M7): `PhotoField(file, addLabel, semanticLabel, onTap)` is the photo area of the coffee form
+  and detail: 4:3, full width, at most 220 dp, `Radii.card` corners, image decoded at display size
+  (`cacheWidth` = width x pixel ratio). No file, or an unreadable one, shows `surfaceContainerHigh` with a camera
+  icon and `addLabel`. The whole area is one tap target (semantic button).
+- `photo_thumb.dart` (M7): `PhotoThumb(file, size = 56, onTap?, semanticLabel?)` is the small square picture (Stock
+  card leading, review sides row). With `onTap` the hit area is at least 48 dp even if `size` is smaller; a missing
+  file shows a neutral icon box.
+- `photo_viewer_page.dart` (M7): `PhotoViewerPage(file, semanticLabel?)` is the full-screen viewer: black in both
+  themes, `InteractiveViewer` 1x-5x, double tap toggles 2.5x / reset, close button top-start in the safe area (its
+  tooltip is the Material "Close" string, so it follows the device language). Images are decoded at screen size.
+- Photo strings (`photo*`, `stockAddFromPhoto`, `scan*` in the ARB files): friendly and short; the camera-denied
+  dialog says what to do (Settings or gallery), the "nothing found" empty state says how to get a better photo.
+  The label word lists are data in `features/scan/data/label_*.dart` (EN, IT, ES, PT, FR, DE), not ARB strings:
+  `fieldKeywords` (field headings), `boilerplateWords` (marketing, weight, legal, storage text that is never a
+  name; add a word there when a bag line wrongly becomes a roaster or coffee name), `originNegativePhrases`,
+  `roasterWords`, and the per-key aliases (origins and demonyms, process, roast, variety, flavor notes). Add
+  words in natural spelling (folded on load); `label_data_test.dart` guards keys and cross-field clashes.
 - Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
   (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
