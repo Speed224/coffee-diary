@@ -56,7 +56,7 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 8);
 
     final index = await db
         .customSelect(
@@ -97,7 +97,7 @@ void main() {
     final schema = await verifier.schemaAt(6);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 8);
     final repo = StatsRepository(db);
     expect(await repo.watchFirstBrewAt().first, isNull);
     final range = StatsRange(
