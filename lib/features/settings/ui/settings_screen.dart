@@ -75,6 +75,13 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (v) =>
                 change((x) => x.copyWith(lowStockDefaultGrams: v)),
           ),
+          SettingTile<bool>(
+            title: l10n.settingsAutoArchive,
+            icon: Icons.archive_outlined,
+            value: s.autoArchiveFinishedLots,
+            onChanged: (v) =>
+                change((x) => x.copyWith(autoArchiveFinishedLots: v)),
+          ),
           SectionHeader(l10n.settingsSectionBrewing),
           SettingTile<int>(
             title: l10n.settingsRatingReminder,

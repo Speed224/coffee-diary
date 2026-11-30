@@ -8,7 +8,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     required this.icon,
     required this.title,
-    required this.message,
+    this.message,
     this.action,
     super.key,
   });
@@ -19,8 +19,8 @@ class EmptyState extends StatelessWidget {
   /// Short headline.
   final String title;
 
-  /// One-line hint.
-  final String message;
+  /// Optional one-line hint.
+  final String? message;
 
   /// Optional button (place primary actions with the handedness kit instead).
   final Widget? action;
@@ -47,14 +47,16 @@ class EmptyState extends StatelessWidget {
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: Spacing.s),
-            Text(
-              message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (message != null) ...[
+              const SizedBox(height: Spacing.s),
+              Text(
+                message!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
+            ],
             if (action != null) ...[const SizedBox(height: Spacing.l), action!],
           ],
         ),

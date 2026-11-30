@@ -20,3 +20,22 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29: Failing-save test: override `settingsRepositoryProvider` with a `SettingsRepository` subclass whose `save` throws.
 - 2026-11-29: `dart fix --apply` sorts imports (directives_ordering) after scripted edits; run it before analyze.
 - 2026-11-29: Apostrophes in ARB strings ("Couldn't") need double-quoted Dart literals in finders.
+- 2026-11-30: `test/helpers/fixtures.dart` (`Fixtures(db).coffee/lot/brew/readLot`) inserts raw rows so repo tests don't depend on the repo under test; reuse it for M4 brews.
+- 2026-11-30: Migration data test: fill the generated `v1.SettingsData`/`v2.SettingsData` lists and compare with `unorderedEquals`; built-ins are seeded by `beforeOpen`, so check them with a second `migrateAndValidate` test.
+- 2026-11-30: Drift `DataClass` rows (`Lot`, `Brew`, ...) have const ctors and `toJson(serializer: exportSerializer)`; wrap in `jsonEncode/jsonDecode` to prove the wire format round-trips.
+- 2026-11-30: Time zone offsets (UTC+14/-12) cannot be faked in Dart tests; `calendarDateUtc` is tested via wall-clock edge hours instead.
+- 2026-11-30: Stock tests in `app_shell_test.dart` break when stock empty-state strings change; update them with the S2 screen work.
+- 2026-11-30: `tester.pageBack()` fails under the Italian locale (finds no back button); tap `find.byType(BackButton)` instead (`_back` in `stock_flow_test.dart`).
+- 2026-11-30: A `Form.onChanged`-driven `PopScope(canPop)` needs a `tester.pump()` after `enterText` before the back gesture, or no discard dialog shows.
+- 2026-11-30: Routes pushed above the shell leave `NavigationBar` offstage; use `skipOffstage: false` to find it. Search inside a sheet with `find.descendant(of: find.byType(BottomSheet), ...)`.
+- 2026-11-30: `useTallView` and `tapNavDestination` live in `test/helpers/pump_app.dart`; `Fixtures.linkBuiltIn` links a coffee to a built-in catalog value. IT nav label for Stock is "Scorte".
+- 2026-11-30: Never run `dart fix --apply` here (auto-mode blocked it); fix import order by hand (flutter_test before material_ui).
+- 2026-11-30: Always include at least one phone-size (`usePhoneView`, 360x640) test per form/flow; the 800x2400 `useTallView` hid a real RangeError (B2). Use tall view only for convenience, never as the only coverage.
+- 2026-11-30: Tapping a label `find.text('Origin')` on a PickerField/field can miss (label sits under the decoration, "would not hit test" warning); tap `find.widgetWithText(PickerField, label)` (`_tapPicker`). Grep test output for "would not hit" after UI changes.
+- 2026-11-30: On a 640px screen long choice-sheet lists put options off-screen; narrow them via the sheet search field before tapping. Off-screen form fields: `tester.dragUntilVisible(field, find.byType(Scrollable).first, Offset(0,-200))`.
+- 2026-11-30: macOS `sed -i` needs `-i ''`; a failed `sed` plus a pipe to `flutter test` can hang the shell, run them separately with `timeout`.
+- 2026-11-30: `FormPage` tests host the page behind a push button (`_host`) so back/discard works; `pumpApp` already provides the ProviderScope it needs.
+
+## 2026-11-30
+- In lazy-list forms, scroll back to the top and assert the target field is rebuilt before interacting, so regressions fail fast instead of hanging.
+- Sheet error feedback belongs inside the sheet: assert with find.descendant(BottomSheet) plus hitTestable, and that no SnackBar exists.

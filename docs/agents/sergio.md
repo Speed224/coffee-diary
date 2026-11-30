@@ -17,3 +17,13 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29 (Rita, M1 review 3/5): never work around a shared-kit defect locally (I used a `''` sentinel and dummy `labelOf`); escalate to the coordinator/Dario so it is fixed once.
 - 2026-11-29 (Rita): in a Notifier, set `state = next` before awaiting the save (lost update); never drop a save Future silently (catch, show localized SnackBar).
 - 2026-11-29 (Rita): normalize external data (stored locale) against `supportedLocales` in one place; use shared `appLocalizationsDelegates`; cache `AppTheme.light()/dark()` as static finals.
+- 2026-11-30 (M2 S1): `make-migrations` needs the DB to compile first: temporarily drop `stepByStep`/steps import, run it, then restore `onUpgrade`. It never overwrites an existing `migration_test.dart`, so a header edit there survives the CI check.
+- 2026-11-30 (M2 S1): `prefer_initializing_formals` fires for private field + same-named named param; make the field public with a doc comment rather than `ignore`.
+- 2026-11-30 (M2 S1): shared helpers (`blankToNull`) go in `core/utils` at once when a second repository needs them; drift's generated `Lot.fromJson/toJson(serializer: exportSerializer)` round-trips ISO UTC dates.
+- 2026-11-30 (M2 S2): `Align` inside `bottomNavigationBar` fills the whole body unless `heightFactor: 1`; `HandedActionArea` had this bug (form body got 0 height, widgets existed but `find` skipped them as offstage). Smoke-test every new full-screen form with a real pump.
+- 2026-11-30 (M2 S2): `Text.rich` spans are not matched by `find.text`; use `findRichText: true`. Pushed routes keep the shell mounted underneath, so `find.byType(NavigationBar)` still finds it.
+- 2026-11-30 (M2 S2): In `resolveDepletion` read repo, messenger and l10n before the first await; the Undo SnackBar outlives the form screen and `ref`/`context` die with it.
+- 2026-11-30 (M2 S2): Kit gaps to report, not patch locally: `showConfirmDialog` needs an optional message and cancel label (discard dialog); `EmptyState.message` should be optional.
+- 2026-11-30 (Rita, M2 review 3/5): verify every claim in a hand-off against the actual files (`git diff`, `git diff --stat`) before reporting; I said CI had the drift check and it did not.
+- 2026-11-30 (Rita): numeric fields need an upper bound and non-finite rejection in `parseDecimal` and the repository; use `FormPage` (no lazy ListView, no per-screen saving/discard/try-catch); hints that must stay visible are `helperText`, not `hintText`.
+- 2026-11-30 (M2 fixes): prefill numeric controllers with `NumberFormat('0.00', locale)` so they round-trip through `parseDecimal`; `RangeError.checkValueInInterval` is int-only, use `RangeError.value` for doubles.
