@@ -76,3 +76,11 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Worktree shell rules reject compound commands (heredocs plus git/flutter in one call): write files with the Write tool and keep each Bash call simple.
 - Stats kit takes enums/providers as parameters (`PeriodBar<T>`, `RankingRow`) so the UI kit lands before the data layer.
 - 2026-11-30: Integer axes need an even max (niceCeil integer: next even up to 10, then 20/50/100) so max/2 is whole; always dispose TextPainters from ChartStyle.measure.
+
+## 2026-11-30 (F1 D1)
+- A modal sheet at 360x640 fills the screen (no status bar in tests): `tapAt(Offset(10,10))` hits the sheet, not the barrier; close it with `tester.binding.handlePopRoute()` (also proves the Back path).
+- Dismiss-as-confirm: keep the multi-sheet selection in a holder written on every change, and read it after `showModalBottomSheet` completes; no `PopScope` needed and swipe, barrier and Back all behave alike.
+- `IconButton` is 40 dp visually even though its hit area is 48: set `constraints: BoxConstraints(minWidth/minHeight: 48)` when a test or spec checks the size.
+- Tint an `InputDecoration` from the theme's own border (`copyWith(borderSide: borderSide.copyWith(color:))`) so width and shape stay and no hex is needed; use `AppColors.tertiaryOutline` for the resting outline.
+- Parallel work: when a kit widget needs a type from another branch (`GrindScale`, `TimingSegment`), keep local stubs uncommitted and revert them before handing back; macOS `sed -i` needs `''`, use perl or python for edits.
+

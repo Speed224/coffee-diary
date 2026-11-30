@@ -127,10 +127,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
   `section_header.dart`, `empty_state.dart`.
 - `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
-  `showMultiChoiceSheet<T>` (checkboxes + Done in a `HandedActionArea`, returns `List<T>?`, null = dismissed).
+  `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
+  F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
+  clears the bottom safe area).
   `searchable` adds a case-insensitive filter; `onCreate` shows the `Add "text"` tile when no label matches
   exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
-  the thumb zone: the field is at the bottom (above Done in multi mode) with the Add tile right above it,
+  the thumb zone: the field is at the bottom with the Add tile right above it,
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
   keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
   cleared on the next keystroke; a SnackBar would hide behind the modal).
@@ -147,7 +149,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
-  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`).
+  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`). F1: `icon` (prefix) and
+  `accent` paint label, icon and outline in `tertiary` / `AppColors.tertiaryOutline` (bloom); the theme's
+  border width and the focused state are kept, only the colors change.
+- `step_slider_field.dart` (F1, `StepSliderField(label, value, scale: GrindScale, format, onChanged, semanticsLabel?)`):
+  label left, value right (`titleMedium`, tabular, `–` when null) with a clear button while set, then `[-] Slider [+]`
+  (48 dp buttons, tooltips `commonDecrease` / `commonIncrease` / `commonClear`). One division per step up to 500
+  steps, above that continuous and snapped by `scale.snap`; every change is snapped and followed by
+  `HapticFeedback.selectionClick()`. Null: thumb at the middle in `outlineVariant`; the first drag, tap or +/- sets a
+  value (+/- from null sets the middle). +/- are disabled at the ends. Semantics: the slider node carries the
+  formatted value (`–` when unset) with increase and decrease. No keyboard. It takes a `GrindScale` because that is
+  its only use; extract a generic numeric slider on a second use.
 - `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
   the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
   mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
@@ -171,7 +183,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `choice_sheet.dart` also has `iconOf` (both sheets: a leading icon, the radio or checkbox moves to the
   trailing side) and `showPickSheet<T>` (same sheet, no current value: plain tiles with no radios, nothing inserted;
   radios would show a `null` option as checked next to a null group value). Used for the catalog
-  replace flow and, in M4, to pick a recipe.
+  replace flow, in M4 to pick a recipe and in F1 for the backup location. `subtitleOf` (pick sheet only) adds a
+  wrapping second line per tile (null = none). Tests close a tall sheet with `handlePopRoute()`: at 360x640 the
+  sheet fills the screen, so a tap at the corner hits the sheet, not the barrier.
 - `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
@@ -180,7 +194,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
   inside a sheet). Actions need no try/catch of their own.
 - `name_form_page.dart` (`NameFormPage`): a `FormPage` (`guardDiscard`) with a required name, an optional
-  `nameError(trimmed)` check, and optional notes; `onSave(name, notes)` gets the trimmed name and null for
+  `nameError(trimmed)` check, optional notes, `children` between name and notes and an optional
+  `FormPageController` (chip fields call `markDirty`); `onSave(name, notes)` gets the trimmed name and null for
   blank notes.
 - `chips_field.dart` (`ChipsField<T>`): label above a `Wrap` of `FilterChip`s (`multiple`) or `ChoiceChip`s;
   `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
@@ -228,6 +243,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
   (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.
+- `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
+  stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
+  proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
+  Colors: bloom and the open running segment while `bloomOpen` `tertiary`; pours alternate `secondary` (odd) and
+  `outline` (even); the tail (end or now) `outlineVariant`. Caption: the last two closed segments plus the tail as
+  splits (`Bloom +0:35`, `Pour 2 +0:30`, `End +0:40`, `+0:12`), joined ` · `, `bodyMedium` tabular, one line scaled
+  down by `FittedBox`, `tertiary` while the bloom is open else `onSurfaceVariant`. At most three parts. Semantics: a
+  single label with every mark and split (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
+  `TimelinePainter` is public only so tests can read its colors.
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;
@@ -272,6 +296,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`importErrorUnreadable/NotBackup/Newer/TooLarge/Invalid/BrokenLink/Failed` map 1:1 to `ImportProblem`;
   `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key.
 
+
+- F1 strings (D1): grinder form and list (`grinderClick*`, `grinderRpm*`, `grinderRange*`, `grinderClickRange` and
+  `grinderRpmRange` joined ` · `, `unitClicks` plural over a decimal `num`, `unitRpm`, `fieldPricePerKg`), splits
+  (`brewSplit*`), kit tooltips (`commonDecrease`, `commonIncrease`, `commonClear`; `commonDone` is gone), timer setting
+  hints (`settingsTimerHapticsHint`, `settingsTimerSoundHint`) and the backup location choice (`backupLocationChoose`,
+  `backupTarget*`, `backupLocationHintIos`). "Coffee Diary" (folder name) and "Google Drive" are never translated.
+  Italian: "scatti", "giri/min", "passo", "Versata", "Fine +m:ss".
 
 ## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
 - **Navigation:** bottom bar is Diary · Stock · Stats · Settings (`navStats`, `Icons.insights_outlined`); the Stats tab has no FAB
