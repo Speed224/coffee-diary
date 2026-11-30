@@ -151,7 +151,8 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     final taken = await takePhoto(context, ref, source: source);
     if (!mounted) {
       await deleteCapture(taken?.original);
-      _forget(taken?.photoPath);
+      final orphan = taken?.photoPath;
+      if (orphan != null) unawaited(_store.delete(orphan));
       return;
     }
     if (taken == null) {

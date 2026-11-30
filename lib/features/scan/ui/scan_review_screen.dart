@@ -12,7 +12,6 @@ import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_flow.dart';
-import '../../../core/platform/text_recognizer.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
@@ -76,8 +75,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     LabelScan? scan;
     try {
       scan = await _service.read(_images, filled: widget.request.filled);
-    } on OcrException {
-      scan = null; // shown as the failed state
+    } on Exception {
+      scan = null; // OcrException or any failure: shown as the failed state
     }
     if (!mounted || generation != _generation) return;
     setState(() {

@@ -66,6 +66,12 @@ final class PhotosChannel: NSObject, UIImagePickerControllerDelegate, UINavigati
   // MARK: Capture
 
   private func capture(_ source: String, dir: URL, _ result: @escaping FlutterResult) {
+    // Only the folder the janitor sweeps is accepted (same rule as Android).
+    let captures = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("captures", isDirectory: true)
+    guard dir.standardizedFileURL.resolvingSymlinksInPath().path
+      == captures.standardizedFileURL.resolvingSymlinksInPath().path
+    else { return fail(result, "bad_args", "dir must be Caches/captures/") }
     guard pendingResult == nil else { return fail(result, "busy") }
     guard let top = topViewController() else { return fail(result, "failed", "No view controller") }
     do {
@@ -119,13 +125,16 @@ final class PhotosChannel: NSObject, UIImagePickerControllerDelegate, UINavigati
   ) {
     let dir = pendingDir
     picker.dismiss(animated: true)
-    guard let image = info[.originalImage] as? UIImage, let dir = dir,
-      let data = image.jpegData(compressionQuality: 0.95)
+    guard let image = info[.originalImage] as? UIImage, let dir = dir
     else { return finish(FlutterError(code: "failed", message: nil, details: nil)) }
     queue.async {
       let target = dir.appendingPathComponent("\(UUID().uuidString).jpg")
       let reply: Any
       do {
+        // Encoding is slow for a full-size photo: keep it off the main thread.
+        guard let data = image.jpegData(compressionQuality: 0.95) else {
+          throw CocoaError(.fileWriteUnknown)
+        }
         try data.write(to: target, options: .atomic)
         reply = target.path
       } catch {
@@ -174,6 +183,7 @@ final class PhotosChannel: NSObject, UIImagePickerControllerDelegate, UINavigati
       let reply: Any?
       let tmp = URL(fileURLWithPath: dest.path + ".tmp")
       do {
+        if FileManager.default.fileExists(atPath: dest.path) { throw CocoaError(.fileWriteFileExists) }
         let image = try ImageLoader.upright(src, maxEdge: maxEdge)
         try FileManager.default.createDirectory(
           at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -185,7 +195,7 @@ final class PhotosChannel: NSObject, UIImagePickerControllerDelegate, UINavigati
           out, image,
           [kCGImageDestinationLossyCompressionQuality: min(max(quality / 100, 0), 1)] as CFDictionary)
         guard CGImageDestinationFinalize(out) else { throw CocoaError(.fileWriteUnknown) }
-        try? FileManager.default.removeItem(at: dest)
+        // Never overwrite: moveItem fails when [dest] exists.
         try FileManager.default.moveItem(at: tmp, to: dest)
         reply = nil
       } catch is UnreadableImage {

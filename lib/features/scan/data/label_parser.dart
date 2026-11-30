@@ -60,7 +60,8 @@ class LabelParser {
     ];
     final eligible = [
       for (final l in front)
-        if (_nameEligible(l) && !matched.contains(l.id)) l,
+        if (_nameEligible(l) && !matched.contains(l.id) && !_isRoasterLine(l))
+          l,
     ];
     final maxHeight = front.fold(
       0.0,
@@ -79,6 +80,11 @@ class LabelParser {
       lines: [for (final l in lines) l.ocr.text],
     );
   }
+
+  /// A line with a roaster word ("… Coffee Roasters") is the roaster, never
+  /// part of the name.
+  bool _isRoasterLine(ScanLine l) =>
+      coveredBy(l.words, lexicon.roasterWords).isNotEmpty;
 
   bool _nameEligible(ScanLine l) {
     if (l.context != null || l.raw.length < 3 || l.raw.length > 40) {
@@ -155,6 +161,14 @@ class LabelParser {
           if (e.field == ctx) e,
       ];
     }
+    if (ctx == null) {
+      final won = {for (final e in entries) ...?lexicon.outranks[e.field]};
+      final rest = [
+        for (final e in entries)
+          if (e.hasKeyword || !won.contains(e.field)) e,
+      ];
+      if (rest.isNotEmpty) entries = rest;
+    }
     final fields = {
       for (final e in entries)
         if (e.field.kind != null) e.field,
@@ -177,10 +191,20 @@ class LabelParser {
         } else if (ctx != null) {
           s += ScanScores.otherContext;
         }
-        if (lexicon.needsContext.contains(e.field) && !same && !e.hasKeyword) {
+        // The two "no context" penalties do not stack: a bare ambiguous word
+        // stays a (weak) suggestion instead of vanishing.
+        final bare =
+            lexicon.needsContext.contains(e.field) && !same && !e.hasKeyword;
+        final ambiguous = fields.length >= 2 && ctx == null;
+        if (bare && ambiguous) {
+          s += ScanScores.noContext < ScanScores.ambiguous
+              ? ScanScores.noContext
+              : ScanScores.ambiguous;
+        } else if (bare) {
           s += ScanScores.noContext;
+        } else if (ambiguous) {
+          s += ScanScores.ambiguous;
         }
-        if (fields.length >= 2 && ctx == null) s += ScanScores.ambiguous;
         if (negative && e.field == ScanField.origin) s += ScanScores.negative;
       }
       if (lowOcr) s += ScanScores.lowOcr;

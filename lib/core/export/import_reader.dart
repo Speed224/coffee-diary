@@ -47,6 +47,7 @@ class ImportPlan {
     required this.rows,
     this.source,
     this.photos = const {},
+    this.photosIncluded = true,
   });
 
   /// The `schemaVersion` the file had before migration.
@@ -71,6 +72,10 @@ class ImportPlan {
   /// The photo entries (`photos/<name>`) that rows reference; all are in
   /// [source]. Empty for a bare `data.json`.
   final Set<String> photos;
+
+  /// Whether the file can carry photos (a ZIP). False for a bare `data.json`,
+  /// whose rows have no photo paths: a merge then keeps the device's own.
+  final bool photosIncluded;
 
   /// How many rows table [key] has.
   int count(String key) => rows[key]?.length ?? 0;
@@ -140,6 +145,7 @@ class ImportReader {
       rows: rows,
       source: source,
       photos: photos,
+      photosIncluded: zipPhotos != null,
     );
   }
 

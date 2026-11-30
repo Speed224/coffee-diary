@@ -187,4 +187,14 @@ const Map<ScanField, ScanField> newValueTarget = {
 };
 
 /// Kinds whose bare words are too common to trust without context.
-const Set<ScanField> needsContext = {ScanField.roastLevel};
+const Set<ScanField> needsContext = {
+  ScanField.roastLevel,
+  ScanField.process,
+  ScanField.flavor,
+};
+
+/// When one bare word is both kinds, the key wins over the listed kinds
+/// ("Colombia" is the country, not the variety).
+const Map<ScanField, Set<ScanField>> outranks = {
+  ScanField.origin: {ScanField.variety},
+};

@@ -165,16 +165,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.scan,
+        // Opened without its request (restored state, deep link): go back.
+        redirect: (context, state) =>
+            state.extra is ScanRequest ? null : AppRoutes.diary,
         pageBuilder: (context, state) => MaterialPage<CoffeePrefill>(
           fullscreenDialog: true,
           key: state.pageKey,
-          child: ScanReviewScreen(request: state.extra! as ScanRequest),
+          child: ScanReviewScreen(request: state.extra as ScanRequest),
         ),
       ),
       GoRoute(
         path: AppRoutes.photo,
+        redirect: (context, state) =>
+            state.extra is String ? null : AppRoutes.diary,
         builder: (context, state) => PhotoViewerPage(
-          file: File(state.extra! as String),
+          file: File(state.extra as String),
           semanticLabel: context.l10n.photoSemantic,
         ),
       ),

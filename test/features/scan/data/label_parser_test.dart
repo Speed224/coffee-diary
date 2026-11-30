@@ -222,8 +222,8 @@ void main() {
 
     test('exact, one edit, two edits', () {
       expect(
-        score(['Washed'], ScanField.process, 'process:washed'),
-        closeTo(ScanScores.exact, 1e-9),
+        score(['Process: Washed'], ScanField.process, 'process:washed'),
+        closeTo(ScanScores.exact + ScanScores.context, 1e-9),
       );
       expect(
         score(['Ethiopla'], ScanField.origin, 'origin:ET'),
@@ -231,11 +231,11 @@ void main() {
       );
       expect(
         score(
-          ['ciocco1ato fondenle'],
+          ['Notes: ciocco1ato fondenle'],
           ScanField.flavor,
           'flavor:darkChocolate',
         ),
-        closeTo(ScanScores.twoEdits, 1e-9),
+        closeTo(ScanScores.twoEdits + ScanScores.context, 1e-9),
       );
     });
 
@@ -277,11 +277,11 @@ void main() {
       final scan = parse(['Honey']);
       expect(
         only(scan, ScanField.process, 'process:honey').score,
-        closeTo(0.45, 1e-9),
+        closeTo(0.4, 1e-9),
       );
       expect(
         only(scan, ScanField.flavor, 'flavor:honey').score,
-        closeTo(0.45, 1e-9),
+        closeTo(0.4, 1e-9),
       );
       expect(scan.preselected, isEmpty);
       // With a heading the right kind wins and the other is dropped.
@@ -328,7 +328,7 @@ void main() {
           ),
         ]),
       ]);
-      expect(only(scan, ScanField.process).score, closeTo(0.5, 1e-9));
+      expect(only(scan, ScanField.process).score, closeTo(0.3, 1e-9));
     });
 
     test(
@@ -336,11 +336,11 @@ void main() {
       () {
         expect(
           score(['Washed', 'Washed'], ScanField.process, 'process:washed'),
-          closeTo(0.65, 1e-9),
+          closeTo(0.45, 1e-9),
         );
         final many = parse(['Washed', 'washed', 'WASHED', 'Washed', 'Washed']);
         expect(many.of(ScanField.process), hasLength(1));
-        expect(only(many, ScanField.process).score, closeTo(0.7, 1e-9));
+        expect(only(many, ScanField.process).score, closeTo(0.5, 1e-9));
       },
     );
 
@@ -508,10 +508,8 @@ void main() {
         ]),
       ]);
       expect(picked(scan), {'roaster:Rossi Coffee Roasters'});
-      expect(
-        offered(scan, ScanField.name),
-        contains('name:Rossi Coffee Roasters'),
-      );
+      // A roaster line is the roaster, never a name candidate.
+      expect(offered(scan, ScanField.name), isEmpty);
     });
 
     test('a catalog-only line is not a name', () {
@@ -522,6 +520,56 @@ void main() {
         ]),
       ]);
       expect(offered(scan, ScanField.name), {'name:Wolisso'});
+    });
+  });
+
+  group('review fixes', () {
+    test('a country that is also a variety keeps its origin', () {
+      final scan = parse(['Colombia Huila']);
+      expect(offered(scan, ScanField.origin), {'origin:origin:CO'});
+      expect(offered(scan, ScanField.variety), isEmpty);
+      expect(picked(scan), contains('origin:origin:CO'));
+      // With the variety keyword the variety still wins its own line.
+      final ctx = parse(['Variety: Colombia']);
+      expect(offered(ctx, ScanField.variety), isNotEmpty);
+    });
+
+    test('a bare process or flavor word is not preselected', () {
+      final scan = parse(['Natural flavors']);
+      expect(
+        only(scan, ScanField.process, 'process:natural').score,
+        lessThan(ScanScores.select),
+      );
+      expect(picked(scan), isNot(contains('process:process:natural')));
+      expect(parse(['sweet']).preselected, isEmpty);
+      expect(parse(['Washed']).preselected, isEmpty);
+      // With a heading they are chosen as before.
+      expect(picked(parse(['Process: Natural'])), {'process:process:natural'});
+    });
+
+    test('the roaster line is never joined into the name', () {
+      final scan = parseWith(lexicon, [
+        const OcrPage([
+          OcrLine(
+            text: 'Hazel Coffee Roasters',
+            left: .3,
+            top: .10,
+            width: .3,
+            height: .06,
+          ),
+          OcrLine(text: 'RED', left: .3, top: .17, width: .3, height: .06),
+          OcrLine(text: 'FOX', left: .3, top: .24, width: .3, height: .06),
+        ]),
+      ]);
+      expect(offered(scan, ScanField.name), {
+        'name:Red Fox',
+        'name:RED',
+        'name:FOX',
+      });
+      expect(
+        offered(scan, ScanField.roaster),
+        contains('roaster:Hazel Coffee Roasters'),
+      );
     });
   });
 

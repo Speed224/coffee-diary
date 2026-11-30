@@ -96,7 +96,7 @@ Future<TakenPhoto?> takePhoto(
   } on PhotoException catch (e) {
     if (context.mounted) await report(e.problem);
     return null;
-  } on FileSystemException {
+  } on Exception {
     say(l10n.photoFailed);
     return null;
   }

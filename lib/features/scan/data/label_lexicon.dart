@@ -80,6 +80,7 @@ class LabelLexicon {
     required this.roasterWords,
     required this.fillers,
     required this.needsContext,
+    required this.outranks,
     required this.newValueTarget,
   });
 
@@ -92,6 +93,7 @@ class LabelLexicon {
     List<String> roasterWords = words.roasterWords,
     List<String> fillers = words.newValueFillers,
     Set<ScanField> needsContext = words.needsContext,
+    Map<ScanField, Set<ScanField>> outranks = words.outranks,
     Map<ScanField, ScanField> newValueTarget = words.newValueTarget,
   }) {
     final kw = <ScanField, List<Phrase>>{
@@ -139,6 +141,7 @@ class LabelLexicon {
       roasterWords: _phrases(roasterWords),
       fillers: _phrases(fillers),
       needsContext: needsContext,
+      outranks: outranks,
       newValueTarget: newValueTarget,
     );
   }
@@ -175,6 +178,9 @@ class LabelLexicon {
 
   /// Fields whose bare words need context.
   final Set<ScanField> needsContext;
+
+  /// Kinds that win over other kinds for the same bare word.
+  final Map<ScanField, Set<ScanField>> outranks;
 
   /// Where an unknown value on a field's line goes.
   final Map<ScanField, ScanField> newValueTarget;

@@ -185,9 +185,12 @@ class Importer {
           final key = table.keyOf(_db, row);
           final onDevice = device[key];
           if (onDevice != null && !_isNewer(table, row, onDevice)) continue;
-          await table.upsert(_db, row);
+          final kept = plan.photosIncluded
+              ? row
+              : await _withDevicePhotos(table, row, key);
+          await table.upsert(_db, kept);
           won.add(key);
-          photos.addAll(photoPathsOf(table, [row]));
+          photos.addAll(photoPathsOf(table, [kept]));
         }
       } else {
         final parents = winners[link.parentKey]!;
@@ -202,6 +205,31 @@ class Importer {
       }
     }
     return photos;
+  }
+
+  /// [row] with the photo paths the device has for [key]: a file without
+  /// photos (bare `data.json`) must not wipe them (the sweep would delete the
+  /// files). A row that is new on the device has none.
+  Future<DataClass> _withDevicePhotos(
+    ExportTable table,
+    DataClass row,
+    String key,
+  ) async {
+    final columns = photoColumnsOf(table).toList();
+    if (columns.isEmpty) return row;
+    final json = <String, dynamic>{...table.rowJson(row)};
+    final id = table.primaryKey(_db).single as GeneratedColumn<String>;
+    for (final c in columns) {
+      final column = c.column(_db);
+      final found =
+          await (_db.selectOnly(table.table(_db))
+                ..addColumns([column])
+                ..where(id.equals(key)))
+              .map((r) => r.read(column))
+              .getSingleOrNull();
+      json[c.jsonKey] = found;
+    }
+    return table.fromJson(json);
   }
 
   /// Whether the file row was edited strictly after the device row. Both

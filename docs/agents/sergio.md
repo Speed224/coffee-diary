@@ -98,3 +98,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M7 S4): Real file I/O (`Directory.create`, `File.exists`) in code under test never completes inside widget tests' fake zone: use the sync variants where the flow awaits it (`createSync`), and wait on the progress dialog with `untilIdle`, not `pumpAndSettle`.
 - 2026-11-30 (M7 S4): Promote a nullable local into a fresh `final` before using it in a closure (`final raw = original;`); the analyzer does not keep promotion of late-assigned finals. autoDispose services held by a screen: `ref.listenManual` in initState, close in dispose.
 - 2026-11-30 (M7 S4): `scan_service.dart` was missing after S3 (spec put it there); S4 added it. Stacked FABs: a Column in `floatingActionButton` under physical `Directionality(ltr)` with handed `crossAxisAlignment`.
+
+## 2026-11-30 (M7 Rita follow-ups)
+- Catch `on Exception` (not just the typed one) around platform/OCR/capture calls so UI state always resets; delete never-registered files directly instead of via bookkeeping sets.
+- Native file writes never overwrite (iOS/Android `normalize` fail if dest exists); validate the `dir` argument on both platforms; heavy encoding goes in the background queue.
+- Parser tuning is data: `needsContext` (process, flavor, roast level) and `outranks` (origin over variety) in `label_keywords.dart`; the two bare-word penalties do not stack, or ambiguous words vanish and become names.
+- A bare `data.json` has no photos: merge keeps the device photoPath of winning rows (`ImportPlan.photosIncluded`); replace drops them.
+- Routes that need `extra` use a `redirect`, never `state.extra!`.

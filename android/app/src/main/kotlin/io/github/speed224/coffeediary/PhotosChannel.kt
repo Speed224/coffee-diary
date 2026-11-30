@@ -175,13 +175,15 @@ class PhotosChannel(private val activity: Activity, messenger: BinaryMessenger) 
         val maxEdge = call.argument<Int>("maxEdge") ?: 1600
         val quality = call.argument<Int>("quality") ?: 85
         background(result) {
+            // Never overwrite an existing file.
+            if (dest.exists()) throw IOException("destination exists")
+            dest.parentFile?.mkdirs()
             val bitmap = ImageLoader.loadUpright(src, maxEdge)
             val tmp = File(dest.path + ".tmp")
             try {
                 // Bitmap.compress writes the pixels only: no EXIF, GPS, camera model or date.
                 FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
-                dest.parentFile?.mkdirs()
-                if (!tmp.renameTo(dest)) throw IOException("rename failed")
+                if (dest.exists() || !tmp.renameTo(dest)) throw IOException("rename failed")
             } finally {
                 tmp.delete()
                 bitmap.recycle()
