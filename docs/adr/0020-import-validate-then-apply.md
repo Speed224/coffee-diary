@@ -5,6 +5,9 @@
   built-in ids), ADR-0012 (no tombstones) and ADR-0015 (ratings keyed by `brewId`).
 - Corrected 2026-11-30 before implementation (cross-spec consistency pass): decision 3 now matches spec
   m6 §2.8 — references resolve inside the file in **both** modes (it said "file ∪ device for merge").
+- Clarified 2026-11-30 before release (M6 review): decision 5 compares `updatedAt` at **millisecond**
+  precision (sub-ms differences are ties); decision 7's Undo **swaps** (snapshots the current data before
+  restoring, so an undo can be undone) and the page row asks a destructive confirm (spec m6 E9, §2.12).
 
 ## Context
 F6 / N1: a backup must be re-importable on the same or another phone, in two modes: **replace** (wipe +

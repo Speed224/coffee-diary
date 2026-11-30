@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/backup/backup_providers.dart';
+import '../../../core/backup/backup_state.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/l10n/l10n.dart';
@@ -12,9 +14,11 @@ import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
+import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/theme.dart';
+import 'backup_status.dart';
 
 typedef _NavRow = ({
   IconData icon,
@@ -41,18 +45,6 @@ final List<_NavRow> _equipmentRows = [
   ),
 ];
 
-Widget _navTile(
-  BuildContext context,
-  IconData icon,
-  String title,
-  String route,
-) => ListTile(
-  leading: Icon(icon),
-  title: Text(title),
-  trailing: const Icon(Icons.chevron_right),
-  onTap: () => context.push(route),
-);
-
 /// Asks the OS for notification permission, then refreshes the state.
 Future<bool> _askNotifications(WidgetRef ref) async {
   final enabled = await ref.read(reminderSchedulerProvider).request();
@@ -74,6 +66,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final s = ref.watch(settingsProvider);
+    final backup = ref.watch(backupStateProvider).value ?? const BackupState();
     final messenger = ScaffoldMessenger.of(context);
     Future<void> change(AppSettings Function(AppSettings) edit) async {
       try {
@@ -143,11 +136,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SectionHeader(l10n.settingsSectionCatalog),
           for (final kind in CatalogKind.values)
-            _navTile(
-              context,
-              Icons.list_alt_outlined,
-              l10n.catalogKindPlural(kind.name),
-              AppRoutes.catalogValues(kind),
+            ActionTile(
+              icon: Icons.list_alt_outlined,
+              title: l10n.catalogKindPlural(kind.name),
+              navigates: true,
+              onTap: () => context.push(AppRoutes.catalogValues(kind)),
             ),
           SectionHeader(l10n.settingsSectionBrewing),
           SettingTile<int>(
@@ -194,7 +187,25 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SectionHeader(l10n.settingsSectionEquipment),
           for (final row in _equipmentRows)
-            _navTile(context, row.icon, row.title(l10n), row.route),
+            ActionTile(
+              icon: row.icon,
+              title: row.title(l10n),
+              navigates: true,
+              onTap: () => context.push(row.route),
+            ),
+          SectionHeader(l10n.settingsSectionData),
+          ActionTile(
+            icon: Icons.backup_outlined,
+            title: l10n.dataTitle,
+            subtitle: backupStatusText(
+              l10n,
+              backup,
+              Localizations.localeOf(context).toLanguageTag(),
+            ),
+            error: backup.lastError != null,
+            navigates: true,
+            onTap: () => context.push(AppRoutes.data),
+          ),
         ],
       ),
     );

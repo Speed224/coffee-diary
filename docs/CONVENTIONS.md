@@ -33,6 +33,14 @@ Owner: **Rita**. This is the checklist used in every review.
 ## Data
 
 - Every new persisted field: drift column + migration + export/import + round-trip test, same PR.
+- A new table = one `exportTables` entry (`core/export/export_tables.dart`); per-table import rules go in
+  its `check`/`columnNormalizers` hooks, never in a per-table `if`/`switch` elsewhere (ADR-0020).
+- Every `schemaVersion` bump: an `exportSteps` entry (identity allowed) + a fixture
+  `test/fixtures/export/vN.json` and its test.
+- No `insertOrReplace` / `InsertMode.replace` on tables with children (it deletes and cascades); merge uses
+  `insertOnConflictUpdate`.
+- Device-local state (backup location, status) stays out of the DB and the export (`backup_state.json`,
+  ADR-0021).
 - Units in names: `doseGrams`, `waterTempC`, `totalTimeMs`.
 
 ## Git

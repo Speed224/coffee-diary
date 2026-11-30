@@ -1,0 +1,28 @@
+{
+"format": "coffee-diary",
+"schemaVersion": 5,
+"exportedAt": "2026-05-01T10:00:00.000Z",
+"appVersion": "0.0.5",
+"settings": {"themeMode": "light", "locale": "en", "timerSound": false},
+"catalogItems": [
+  {"id": "flavor:berry", "kind": "flavor", "builtInKey": "berry", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+],
+"coffees": [
+  {"id": "coffee-1", "roaster": null, "name": "Yirgacheffe", "region": null, "farm": null, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:30:00.000Z"}
+],
+"lots": [
+  {"id": "lot-1", "coffeeId": "coffee-1", "weightGrams": 250, "roastDate": null, "purchaseDate": null, "price": null, "lowStockThresholdGrams": null, "archived": false, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+],
+"brewMethods": [
+  {"id": "method:v60", "builtInKey": "v60", "name": null, "icon": "pourOver", "fields": ["dose", "water"], "ratioBasis": "water", "archived": false, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+],
+"brews": [
+  {"id": "brew-1", "lotId": "lot-1", "methodId": "method:v60", "recipeId": null, "doseGrams": 15.0, "waterGrams": 250.0, "beverageGrams": null, "waterTempC": null, "grinderId": null, "grindSetting": null, "totalTimeMs": null, "bloomEndMs": null, "pourMarksMs": [], "notes": null, "brewedAt": "2026-05-01T09:00:00.000Z", "createdAt": "2026-05-01T09:00:00.000Z", "updatedAt": "2026-05-01T09:00:00.000Z"}
+],
+"ratings": [
+  {"brewId": "brew-1", "overall": 8, "aroma": 7, "acidity": null, "body": null, "sweetness": null, "aftertaste": null, "notes": "Berries", "createdAt": "2026-05-01T09:10:00.000Z", "updatedAt": "2026-05-01T09:10:00.000Z"}
+],
+"ratingFlavorTags": [
+  {"brewId": "brew-1", "itemId": "flavor:berry"}
+]
+}

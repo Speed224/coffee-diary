@@ -99,8 +99,7 @@ class MethodsRepository {
 
   /// Adds a custom method and returns its id. The name is required.
   Future<String> create(MethodDraft draft) async {
-    final name = blankToNull(draft.name);
-    if (name == null) throw ArgumentError.value(draft.name, 'name', 'blank');
+    final name = requireName(draft.name);
     final fields = _fields(draft);
     final now = _now().toUtc();
     final id = newId();
@@ -131,10 +130,7 @@ class MethodsRepository {
   Future<void> update(String id, MethodDraft draft) => _db.transaction(
     () async {
       final method = await _get(id);
-      final name = method.isBuiltIn ? null : blankToNull(draft.name);
-      if (!method.isBuiltIn && name == null) {
-        throw ArgumentError.value(draft.name, 'name', 'blank');
-      }
+      final name = method.isBuiltIn ? null : requireName(draft.name);
       final fields = _fields(draft);
       await (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
         BrewMethodsCompanion(

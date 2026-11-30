@@ -1,0 +1,247 @@
+import Flutter
+import UIKit
+import UniformTypeIdentifiers
+
+/// Platform side of `coffee_diary/files` (ADR-0019): share, save, open and the
+/// backup folder (security-scoped bookmark), all with UIKit and Foundation.
+final class FilesChannel: NSObject, UIDocumentPickerDelegate {
+  static let shared = FilesChannel()
+
+  private enum Kind { case save, open, choose }
+
+  private var pendingResult: FlutterResult?
+  private var pendingKind: Kind?
+  private var backgroundTasks: [Int: UIBackgroundTaskIdentifier] = [:]
+  private let queue = DispatchQueue(label: "coffee_diary.files", qos: .utility)
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "coffee_diary/files", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result)
+    }
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any]
+    switch call.method {
+    case "share":
+      guard let path = args?["path"] as? String else { return bad(result) }
+      share(URL(fileURLWithPath: path), result)
+    case "saveAs":
+      guard let path = args?["path"] as? String else { return bad(result) }
+      saveAs(URL(fileURLWithPath: path), fileName: args?["fileName"] as? String, result)
+    case "openFile":
+      present(
+        UIDocumentPickerViewController(forOpeningContentTypes: [.zip, .json], asCopy: true),
+        kind: .open, result)
+    case "chooseBackupLocation":
+      present(
+        UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false),
+        kind: .choose, result)
+    case "writeBackup":
+      guard let path = args?["path"] as? String, let ref = args?["ref"] as? String else {
+        return bad(result)
+      }
+      queue.async {
+        let reply = self.writeBackup(URL(fileURLWithPath: path), ref: ref)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "releaseBackupLocation":
+      // A bookmark holds no system-side grant: dropping it from the state is enough.
+      result(nil)
+    case "beginBackgroundWork":
+      var id = UIBackgroundTaskIdentifier.invalid
+      id = UIApplication.shared.beginBackgroundTask(withName: "coffee-diary-backup") { [weak self] in
+        // Out of time: give the task back so the app is not killed.
+        self?.backgroundTasks.removeValue(forKey: id.rawValue)
+        UIApplication.shared.endBackgroundTask(id)
+      }
+      if id == .invalid {
+        result(nil)
+      } else {
+        backgroundTasks[id.rawValue] = id
+        result(id.rawValue)
+      }
+    case "endBackgroundWork":
+      if let raw = args?["id"] as? Int, let id = backgroundTasks.removeValue(forKey: raw) {
+        UIApplication.shared.endBackgroundTask(id)
+      }
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func bad(_ result: FlutterResult) {
+    result(FlutterError(code: "bad_args", message: "missing argument", details: nil))
+  }
+
+  // MARK: Presenting
+
+  private func topViewController() -> UIViewController? {
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
+  }
+
+  private func present(
+    _ picker: UIDocumentPickerViewController, kind: Kind, _ result: @escaping FlutterResult
+  ) {
+    guard pendingResult == nil else {
+      return result(FlutterError(code: "busy", message: "A picker is already open", details: nil))
+    }
+    guard let top = topViewController() else {
+      return result(FlutterError(code: "no_ui", message: "No view controller", details: nil))
+    }
+    pendingResult = result
+    pendingKind = kind
+    picker.delegate = self
+    top.present(picker, animated: true)
+  }
+
+  private func share(_ url: URL, _ result: @escaping FlutterResult) {
+    guard pendingResult == nil else {
+      return result(FlutterError(code: "busy", message: "A picker is already open", details: nil))
+    }
+    guard let top = topViewController() else {
+      return result(FlutterError(code: "no_ui", message: "No view controller", details: nil))
+    }
+    let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    if let popover = sheet.popoverPresentationController {
+      popover.sourceView = top.view
+      popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+      popover.permittedArrowDirections = []
+    }
+    // Replies when the sheet closes, so the caller knows the export file may be released.
+    pendingResult = result
+    sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
+      self?.finish(nil)
+    }
+    top.present(sheet, animated: true)
+  }
+
+  private func saveAs(_ url: URL, fileName: String?, _ result: @escaping FlutterResult) {
+    var source = url
+    // The picker keeps the file's own name: stage a copy when the wanted one differs.
+    if let name = fileName, name != url.lastPathComponent {
+      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("save-as")
+      let staged = dir.appendingPathComponent(name)
+      do {
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: url, to: staged)
+        source = staged
+        stagedDirectory = dir
+      } catch {
+        return result(FlutterError(code: "io", message: error.localizedDescription, details: nil))
+      }
+    }
+    present(UIDocumentPickerViewController(forExporting: [source], asCopy: true), kind: .save, result)
+  }
+
+  /// The "save as" staging copy, removed when the picker closes.
+  private var stagedDirectory: URL?
+
+  private func finish(_ value: Any?) {
+    if let staged = stagedDirectory {
+      try? FileManager.default.removeItem(at: staged)
+      stagedDirectory = nil
+    }
+    let result = pendingResult
+    pendingResult = nil
+    pendingKind = nil
+    result?(value)
+  }
+
+  // MARK: UIDocumentPickerDelegate
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard let url = urls.first, let kind = pendingKind else { return finish(nil) }
+    switch kind {
+    case .save:
+      finish(true)
+    case .open:
+      // The picker's own copy (tmp/…-Inbox) is not needed once ours is made.
+      defer { try? FileManager.default.removeItem(at: url) }
+      do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("imports")
+        let target = dir.appendingPathComponent("import.bin")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.copyItem(at: url, to: target)
+        finish(target.path)
+      } catch {
+        finish(FlutterError(code: "io", message: error.localizedDescription, details: nil))
+      }
+    case .choose:
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      do {
+        let bookmark = try url.bookmarkData(options: .minimalBookmark)
+        finish(["ref": bookmark.base64EncodedString(), "label": url.lastPathComponent])
+      } catch {
+        finish(FlutterError(code: "notPersistable", message: error.localizedDescription, details: nil))
+      }
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finish(pendingKind == .save ? false : nil)
+  }
+
+  // MARK: Backup folder
+
+  /// Writes [file] into the bookmarked folder under its own name, replacing the previous one.
+  private func writeBackup(_ file: URL, ref: String) -> [String: Any] {
+    guard let data = Data(base64Encoded: ref) else { return ["status": "unavailable"] }
+    var stale = false
+    guard
+      let folder = try? URL(
+        resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+    else { return ["status": "unavailable"] }
+    guard folder.startAccessingSecurityScopedResource() else { return ["status": "unavailable"] }
+    defer { folder.stopAccessingSecurityScopedResource() }
+
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory),
+      isDirectory.boolValue
+    else { return ["status": "unavailable"] }
+
+    var reply: [String: Any] = ["status": "ok"]
+    if stale, let fresh = try? folder.bookmarkData(options: .minimalBookmark) {
+      reply["ref"] = fresh.base64EncodedString()
+    }
+
+    let target = folder.appendingPathComponent(file.lastPathComponent)
+    let temp = folder.appendingPathComponent(".coffee-diary-backup.tmp")
+    var failure: Error?
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(
+      writingItemAt: target, options: .forReplacing, error: &coordinationError
+    ) { destination in
+      do {
+        let fm = FileManager.default
+        try? fm.removeItem(at: temp)
+        try fm.copyItem(at: file, to: temp)
+        if fm.fileExists(atPath: destination.path) {
+          _ = try fm.replaceItemAt(destination, withItemAt: temp)
+        } else {
+          try fm.moveItem(at: temp, to: destination)
+        }
+      } catch {
+        try? FileManager.default.removeItem(at: temp)
+        failure = error
+      }
+    }
+    if let error = failure ?? coordinationError {
+      let code = (error as NSError)
+      let gone = code.domain == NSCocoaErrorDomain && code.code == NSFileNoSuchFileError
+      return ["status": gone ? "unavailable" : "failed"]
+    }
+    return reply
+  }
+}

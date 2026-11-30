@@ -28,7 +28,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | E6 | **Merge** adds what is new and keeps the most recently edited version of each item; the phone's settings stay. Items deleted on this phone after the backup was made come back (no tombstones). Custom values with the same name made on two phones both stay (merge them in Coffee lists). The sheet says this in one line. |
 | E7 | **Replace** deletes everything on the phone and loads the backup, **settings included** (theme, language, handedness may change at once). |
 | E8 | **Nothing is half-imported:** a damaged file, a file from a newer app ("update the app") or one with impossible values is refused whole, with a reason; the data is untouched. |
-| E9 | **Undo:** before every import the app keeps a private copy of the current data. The result SnackBar has "Undo", and the page shows "Undo the last import" until the next import. |
+| E9 | **Undo:** before every import the app keeps a private copy of the current data. The result SnackBar has "Undo" (no confirm: it is right after the import), and the page shows "Undo the last import" until the next import. That row asks first (destructive confirm: "Go back to your data of {date}?" · "Changes made since then will be lost."). Undo **swaps**: it keeps a copy of the current data before restoring, so an undo can itself be undone (the row stays, dated at the undo). *(Amended 2026-11-30, Rita M6.)* |
 | E10 | **Automatic backup is off by default.** "Backup location" opens the system picker — iOS: choose a **folder** (the app writes `coffee-diary-backup.zip` in it); Android: choose **where to save the backup file** (Drive, device…). Choosing a location turns automatic backup on and backs up at once. |
 | E11 | **When:** 2 minutes after the last change while the app is open, and right away when the app is left; if the app was closed before that, on the next start. No daily schedule (nothing changes while the app is closed). "Back up now" is always available. |
 | E12 | **One rolling backup file**, replaced each time (a safety copy for a lost phone, not a history). The switch's hint says so and points to Export for copies to keep. |
@@ -37,7 +37,7 @@ Each item is a **Coordinator decision — validate at final test**.
 
 ## 1. Dependencies and permissions
 - **`path_provider`** becomes a direct dependency (`flutter pub add path_provider`, keep the lockfile
-  version 2.1.6). It is already in the lockfile through `drift_flutter`: zero added code (ADR-0019).
+  version 2.1.6). Done in S1: `path_provider: ^2.1.6`. It is already in the lockfile through `drift_flutter`: zero added code (ADR-0019).
 - **No other Dart dependency** (ADR-0018: own ZIP + CSV; ADR-0019: own channel). No new permission on
   Android or iOS; no Info.plist key.
 - Android manifest: a non-exported `androidx.core.content.FileProvider`
@@ -57,19 +57,29 @@ One ordered list drives export, import, merge and the tests (golden rule 2):
 ```dart
 /// One exported table (ADR-0010, ADR-0020). List order = import order (parents first).
 class ExportTable<R extends DataClass> {
-  const ExportTable({required this.key, required this.table, required this.fromJson, this.link});
+  const ExportTable({required this.key, required this.table, required this.fromJson, this.link,
+    this.check, this.columnNormalizers = const {}});
   final String key;                                        // JSON array name
   final TableInfo<Table, R> Function(AppDatabase db) table;
   final R Function(Map<String, dynamic> json) fromJson;    // R.fromJson(json, serializer: exportSerializer)
   final ExportLink? link;                                  // link tables only
+  final void Function(R row)? check;                       // S1: per-row domain rule (row_checks.dart)
+  final Map<String, Object? Function(Object?)> columnNormalizers; // S1: per-column hook, replaces the generic one
+  // plus generic helpers taking DataClass (checkRow, page, insertAll, upsert, deviceStamps, …): covariant
+  // function fields are not safe to call through the raw type.
 }
 /// A link table's parent: rows follow the parent in merge (ADR-0020 §5).
-class ExportLink { const ExportLink({required this.parentKey, required this.parentColumn}); final String parentKey; final String parentColumn; }
+class ExportLink { const ExportLink({required this.parentKey, required this.parentColumn,
+  this.itemColumn = 'itemId', this.onlyKind}); … }        // S1: onlyKind = flavor for ratingFlavorTags
 final List<ExportTable> exportTables = [ /* catalogItems, coffees, coffeeCatalogItems (link → coffees.coffeeId),
   lots, grinders, brewMethods, recipes, brews, ratings, ratingFlavorTags (link → ratings.brewId) */ ];
 const Map<String, Set<String>> dateOnlyColumns = {'lots': {'roastDate', 'purchaseDate'}};
 ```
 - Primary key and `updatedAt` are read generically (`table.$primaryKey`; JSON keys `id`/`brewId`, `updatedAt`).
+- **As implemented (S1):** per-table domain rules are the entry's `check` hook (functions in
+  `row_checks.dart` that call the shared rule helpers); per-column normalization exceptions (method `fields`
+  + always-on) are `columnNormalizers`. `import_checks.dart` keeps the cross-row checks (duplicates,
+  single-valued links, link kinds, references). A new table therefore needs only its registry entry.
 - **AC:** a test fails when a drift table other than `settings` is missing from `exportTables`, when a
   parent comes after its child, or when a `dateOnlyColumns` entry is not a column.
 
@@ -86,6 +96,10 @@ class ExportWriter {
   then `"settings":<AppSettings.toJson() compact>,`, then per table in `exportTables` order
   `"<key>":[` + newline + one compact row JSON per line separated by `,\n` + newline + `]` (empty table:
   `"<key>":[]`), tables separated by `,\n`, closing `}` + newline. `schemaVersion` = `db.schemaVersion`.
+- `exportSerializer` writes every `DateTime` as `toUtc().toIso8601String()` whatever zone it was read in
+  (S1), so the output never depends on the phone's zone. The precision is whatever the DB holds: usually
+  milliseconds, **microseconds when the stored value has them** (Dart `toIso8601String` prints 3 or 6
+  fraction digits). Import accepts both; merge compares at milliseconds (§2.9).
 - Rows: `row.toJson(serializer: exportSerializer)` → `jsonEncode`; ordered by primary key ascending (links
   by both columns); pages of 500 inside **one** `db.transaction` (consistent snapshot); `IOSink` to the file.
 - `lib/core/export/app_version.dart`: `const String appVersion = '0.x.y';` — a test asserts it equals the
@@ -179,7 +193,9 @@ class ImportPlan {
 **Normalizer** (the only place that changes imported values), on the JSON maps before `fromJson`, driven
 by drift column metadata so new columns are covered automatically:
 - `DriftSqlType.dateTime` columns → parsed and re-written as UTC ISO; `dateOnlyColumns` → `DateTime.utc(y, m, d)`
-  of the UTC date. Unparsable → `invalidData`.
+  of the UTC date. Unparsable → `invalidData`. **A value without a zone is read as UTC** (S1: `2026-02-21`
+  → `2026-02-21T00:00:00Z`, `…T10:00` → `…T10:00Z`); `DateTime.parse` would read it as local time and shift
+  the day.
 - Nullable string columns without a type converter → `blankToNull`.
 - `brewMethods.fields`: plus every `BrewField.alwaysOn` field (the app never stores a method without dose);
   unknown names are dropped by the converter. `pourMarksMs`: the converter sorts and drops non-ints.
@@ -204,6 +220,10 @@ by drift column metadata so new columns are covered automatically:
     `checkBrewValues` on recipe values; `checkRating(entry.toDraft())`;
   - `checkSingleValued(Map<CatalogKind, Iterable<String>>)` in `core/catalog/` (from
     `CoffeesRepository._checked`) over each coffee's links; rating tags must point to `kind == flavor`.
+- Cross-row (`import_checks.dart`, after references resolve): **a brew's recipe must belong to the brew's
+  method** (`brew.recipeId != null` ⇒ `recipes[brew.recipeId].methodId == brew.methodId`) → else
+  `invalidData` (table `brews`, the brew's key). Same function `BrewsRepository` calls on save
+  (`checkRecipeMethod`, no copy); checked on the file rows only (exports are complete).
   Any `ArgumentError`/`RangeError` → `invalidData`. This includes a brew/recipe value with more decimals
   than its `BrewField.decimals` (`checkBrewValues` rejects, never rounds; spec m3 §2).
 - **References** (one rule for both modes): every non-null foreign key and every link resolves to a row
@@ -225,7 +245,10 @@ class Importer {
   plan's settings with `SettingsRepository.save`; re-seed built-ins (`CatalogRepository.seedBuiltIns`,
   `MethodsRepository.seedBuiltIns`, insert-or-ignore).
 - **Merge:** per entity table: read device `pk → updatedAt` (one query), then insert new rows, upsert rows
-  whose file `updatedAt` is strictly newer (`insertOnConflictUpdate` — **never** `InsertMode.replace` or
+  whose file `updatedAt` is strictly newer **at millisecond precision** (`millisecondsSinceEpoch` on both
+  sides; the export may carry microseconds when the DB has them (§2.3) and either side may store more
+  digits: they are floored, so **sub-millisecond differences are ties**, a tie keeps the device and merging
+  the same file twice is a no-op) (`insertOnConflictUpdate` — **never** `InsertMode.replace` or
   `insertOrReplace`, which delete and cascade children), skip the rest; record winners (inserted or
   upserted). Link tables: for each winning parent, delete the device links of that parent and insert the
   file's links of that parent; links of losing parents are ignored. Settings untouched.
@@ -288,11 +311,19 @@ class DataTransfer {
   Future<ImportPlan> readImport(File file);
   Future<void> applyImport(ImportPlan plan, ImportMode mode);   // snapshot first, then Importer.apply
   Future<DateTime?> snapshotDate();                              // null when no undo is available
-  Future<void> undoLastImport();                                 // replace-import of the snapshot, then delete it
+  Future<void> undoLastImport();                                 // swap: snapshot current data, replace-import the old snapshot
 }
 ```
 - After every replace commit (import or undo) `DataTransfer` calls `publishSettings(plan.settings)`; screens
   never touch settings for an import.
+- **Atomic files (S1):** `buildBackup` writes `<name>.json`, zips to `<name>.part` and renames to `<name>`
+  (temp files deleted in `finally`); the import snapshot is built as `before-import.zip.new` and renamed over
+  `before-import.zip` **only when the import commits** (a failed import keeps the previous Undo).
+- **Undo swaps (E9):** `undoLastImport` reads the snapshot (`readImport`), builds a snapshot of the current
+  data as `before-import.zip.new`, replace-imports the old one (`Importer.apply`, replace) and, only when it
+  commits, renames `.new` over `before-import.zip`; then `publishSettings`. A failed undo keeps the old
+  snapshot and the data untouched. So the Undo row survives an undo (dated at the undo) and undoing twice
+  returns to the imported data. One code path with `applyImport` (snapshot-then-apply), no copy.
 - Directories: exports in `<temp>/exports/` (emptied at the start of each export, not after: the share
   target may still be reading); imports copied by the channel; snapshot `<support>/safety/before-import.zip`
   (overwritten by each import); backup build in `<temp>/backup/`.
@@ -445,8 +476,11 @@ class BackupService {
     `ImportException` an error dialog (`importErrorTitle`, message, small `importErrorDetails` line when
     table/row are set) → `showImportSheet` → mode → (replace: `showConfirmDialog` destructive) →
     `runWithProgress(importApplying, applyImport)` → SnackBar
-    `importMerged`/`importReplaced` with `commonUndo` → `undoLastImport` → `importUndone`. Row
-    `dataUndoImport` (subtitle `dataUndoImportHint(date)`) only while a snapshot exists.
+    `importMerged`/`importReplaced` with `commonUndo` → `undoLastImport` (no confirm) → `importUndone`. Row
+    `dataUndoImport` (subtitle `dataUndoImportHint(date)`) only while a snapshot exists; tap →
+    `showConfirmDialog` destructive (`importUndoConfirmTitle(date)`, `importUndoConfirmMessage`, confirm
+    `commonUndo`) → `undoLastImport` → `importUndone`. The SnackBar action and the row share one undo
+    function; only the row passes through the confirm.
   - Automatic backup: `ActionTile` `backupLocation` (subtitle = label or `backupLocationNone`; tap →
     `chooseLocation`; `BackupLocationRejected` → `backupLocationRejected` SnackBar);
     when a location exists: `SettingTile<bool>` `backupAuto` (subtitle `backupAutoHint`), `ActionTile`
@@ -534,7 +568,8 @@ status colors). AC:
 
 **S3 — Sergio: screens and wiring.** §5.2, §5.3, lifecycle forwarding, reminders `cancelAll` wiring. AC:
 - Every long action goes through `runWithProgress`; no own spinner dialogs; errors localized.
-- Import sheet primary follows handedness; Replace always confirms; Undo works from the SnackBar and the row.
+- Import sheet primary follows handedness; Replace always confirms; Undo works from the SnackBar (no confirm)
+  and the row (destructive confirm); an undo can be undone (swap).
 - Phone-size smoke test of the data page (all backup states) and the import sheet before hand-off.
 
 **T1 — Tommaso: tests.** Reuse `createTestDb`, `Fixtures`, `pumpCoffeeDiary`, `usePhoneView`. Add
@@ -574,7 +609,8 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
     fresh DB → export (same clock) → **byte-identical** `data.json`; same via merge into an empty DB; CSV of
     both DBs identical.
   - `data_transfer_test`: snapshot written before each import; `undoLastImport` restores the exact previous
-    export bytes and deletes the snapshot; `newExportFile` empties `exports/`; `exportStamp` and file names per E3 (local
+    export bytes and swaps the snapshot (a second undo restores the imported data byte-identically; a failed
+    undo keeps the snapshot and the DB); `newExportFile` empties `exports/`; `exportStamp` and file names per E3 (local
     time, fake clock).
   - `backup_service_test` (fakes, no real waiting): change → `pending` persisted → write after 2 min; a
     change at 1:59 re-arms; `appHidden` with pending → immediate run inside begin/end background work;
@@ -591,7 +627,8 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
   without assert), `import_sheet_test` (counts, handed primary in 3 modes, replace hint).
 - **Flow** `features/settings/data_flow_test.dart` (fake files channel): export backup → share called with a
   ZIP whose `data.json` matches the DB; save-as cancelled → no SnackBar; CSV → save-as; import a valid file →
-  merge → new coffee visible in Stock; replace → confirm → data and language replaced → Undo → back; damaged
+  merge → new coffee visible in Stock; replace → confirm → data and language replaced → Undo → back; row Undo → confirm (cancel = nothing) → swapped
+  back to the imported data; damaged
   file → error dialog with details, DB unchanged; newer version message; choose location → auto on → status
   "Last backup"; scripted `unavailable` → red row in Settings and on the page; IT labels.
 - **Phone** `features/settings/data_phone_test.dart` (360×640, EN and IT): data page with no location, with
@@ -638,6 +675,11 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
   (background budget ~30 s) and report.
 
 ## 11. Doc updates to apply (on the M6 branch)
+Applied 2026-11-30 on `feat/m6-core` by Arturo: ARCHITECTURE (stack, layout, rules, export format incl. S1
+contract notes, offline policy), ADR-0006 and ADR-0004 status lines, AGENTS.md rule 4, CONVENTIONS (Data),
+TESTING (M6 block), DESIGN (non-kit notes: data page, import sheet), m5 §9 wording, m2 L6 resolved, PRODUCT
+E1–E14 under F6 as coordinator decisions. S1 contract changes recorded in §1, §2.2, §2.3, §2.8, §2.9, §2.12.
+Still open: DESIGN kit entries (Dario, D1), ROADMAP/CHANGELOG (Carlo).
 - **ARCHITECTURE.md** (Arturo/Sergio)
   - Stack/planned list: remove `archive`, `share_plus`, `file_selector`; add "ZIP and CSV: own encoders on
     `dart:io` (ADR-0018)", "Share / save / open / backup location: own channel `coffee_diary/files`
@@ -668,8 +710,9 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
   version in `test/fixtures/export/`; `FakeFileTransfer`; widget tests never hit `coffee_diary/files`.
 - **DESIGN.md** (Dario, in D1): `ActionTile`, `SettingTile.subtitle`, `runWithProgress`, data page, import
   sheet, status colors.
-- m5-rating.md §9 (rating without its brew → refused): already applied in the 2026-11-30 consistency pass.
+- m5-rating.md §9 (rating without its brew → refused): already applied in the 2026-11-30 consistency pass;
+  CSV file name and reminder-cancel wording aligned in the M6 doc pass.
 - **m2-stock.md** deferred L6: resolved in M6 (DateField `firstDate`).
-- **PRODUCT.md** (owner approval): after the final test, record validated E-decisions under F6 (Android:
-  backup *file* location; iOS: folder; one rolling file).
+- **PRODUCT.md**: E1–E14 listed under F6 as "Coordinator decision — validate at final test"; after the final
+  test, mark the validated ones (Android: backup *file* location; iOS: folder; one rolling file).
 - **ROADMAP.md / CHANGELOG.md** (Carlo): M6 status and entry.

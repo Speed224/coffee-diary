@@ -54,3 +54,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Never reassign a widget local that a builder closure captures (`bar = LayoutBuilder(child: bar)` recursed forever, test hung at 100% CPU): use a second variable.
 - Grouped sheets: `groupOf` on the sheet plus one `catalogGroupLabel` keeps the wheel logic out of the kit; null group = no header.
 - The Italian UI calls a brew "estrazione" (not "preparazione"); the IT ARB has no `@` metadata, only the EN template does.
+
+## 2026-11-30 (M6 D1)
+- `ListTile.enabled` defaults to true even with a null `onTap`: pass `enabled: onTap != null` for the disabled look.
+- `runWithProgress` must `pop` the root navigator in `finally` and then await the dialog future; a `PopScope(canPop: false)` plus `barrierDismissible: false` blocks back and taps.
+- A new ARB block is easiest as one script emitting EN (`@` metadata, placeholders) and IT (no metadata) together; ICU apostrophes are written as the typographic one in both files.
+- DateField floor: year 2000 unless the stored value is earlier (imports can carry any date); never clamp stored data.
+- `ImportProblem` maps 1:1 to the `importError*` strings; the screen switches over the enum once (exhaustive).

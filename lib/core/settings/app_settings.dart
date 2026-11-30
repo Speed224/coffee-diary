@@ -2,6 +2,8 @@ import 'dart:ui' show Locale;
 
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
+import '../l10n/l10n.dart';
+
 /// Which hand the user holds the phone with; drives primary action placement.
 enum Handedness { left, center, right }
 
@@ -172,3 +174,16 @@ int _intOf(Object? raw, int min, int max, int fallback) =>
     raw is int && raw >= min && raw <= max ? raw : fallback;
 
 bool _boolOf(Object? raw, bool fallback) => raw is bool ? raw : fallback;
+
+/// Resets a locale the app doesn't ship to `null` (follow the system); the one
+/// rule shared by the settings controller and the import normalizer.
+AppSettings normalizeSettings(AppSettings settings) {
+  final locale = settings.locale;
+  if (locale == null ||
+      AppLocalizations.supportedLocales.any(
+        (l) => l.languageCode == locale.languageCode,
+      )) {
+    return settings;
+  }
+  return settings.copyWith(locale: null);
+}

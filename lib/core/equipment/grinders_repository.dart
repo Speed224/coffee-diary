@@ -34,15 +34,9 @@ class GrindersRepository {
     _db.grinders,
   )..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  String _name(GrinderDraft d) {
-    final name = blankToNull(d.name);
-    if (name == null) throw ArgumentError.value(d.name, 'name', 'is blank');
-    return name;
-  }
-
   /// Adds a grinder and returns the row (for create-on-the-spot pickers).
   Future<Grinder> create(GrinderDraft draft) async {
-    final name = _name(draft);
+    final name = requireName(draft.name);
     final now = _now().toUtc();
     return await _db
         .into(_db.grinders)
@@ -59,7 +53,7 @@ class GrindersRepository {
 
   /// Updates a grinder's name and notes.
   Future<void> update(String id, GrinderDraft draft) async {
-    final name = _name(draft);
+    final name = requireName(draft.name);
     await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
       GrindersCompanion(
         name: Value(name),

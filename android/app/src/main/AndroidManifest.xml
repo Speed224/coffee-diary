@@ -29,6 +29,16 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false"/>
+        <!-- Lets the share sheet read an export from <cache>/exports/ (ADR-0019). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"/>
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

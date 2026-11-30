@@ -1,0 +1,154 @@
+import 'dart:io';
+
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/db/built_ins.dart';
+import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/export/export_migrations.dart';
+import 'package:coffee_diary/core/export/import_reader.dart';
+import 'package:coffee_diary/core/export/importer.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/test_db.dart';
+import '../../helpers/transfer.dart';
+
+File fixture(String name) => File('test/fixtures/export/$name');
+
+void main() {
+  setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
+
+  test('exportSteps cover every version below the current schema', () {
+    expect(exportSteps.keys.toSet(), {
+      for (var v = 1; v < AppDatabase.latestSchemaVersion; v++) v,
+    });
+    expect(AppDatabase.latestSchemaVersion, createTestDb().schemaVersion);
+  });
+
+  test('migrateExport sets the version and leaves the input alone', () {
+    final input = <String, Object?>{
+      'schemaVersion': 3,
+      'brews': [
+        {'id': 'b', 'doseGrams': 15},
+      ],
+    };
+    final out = migrateExport(input, 3);
+    expect(out['schemaVersion'], AppDatabase.latestSchemaVersion);
+    expect((out['brews']! as List).single, {
+      'id': 'b',
+      'doseGrams': 15,
+      'methodId': builtInId('method', 'v60'),
+      'pourMarksMs': <int>[],
+    });
+    expect(input['schemaVersion'], 3);
+    expect((input['brews']! as List).single, {'id': 'b', 'doseGrams': 15});
+    // A current file is only re-stamped; no steps run.
+    expect(migrateExport({'x': 1}, 5), {'x': 1, 'schemaVersion': 5});
+  });
+
+  Future<(AppDatabase, ImportPlan)> readFixture(String name) async {
+    final db = createTestDb();
+    final plan = await planOf(db, fixture(name).readAsStringSync());
+    return (db, plan);
+  }
+
+  test('v1: settings only', () async {
+    final (db, plan) = await readFixture('v1.json');
+    expect(plan.sourceSchemaVersion, 1);
+    expect(plan.appVersion, '0.0.1');
+    expect(plan.exportedAt, DateTime.utc(2026, 1, 2, 3, 4, 5));
+    expect(plan.settings.handedness, Handedness.left);
+    expect(plan.settings.locale, const Locale('it'));
+    expect(plan.settings.lowStockDefaultGrams, 75);
+    for (final key in plan.rows.keys) {
+      expect(plan.count(key), 0, reason: key);
+    }
+    // Applying it into a device replaces the settings and keeps built-ins.
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    expect((await db.select(db.catalogItems).get()), isNotEmpty);
+    expect((await TestTransfer(db).stored()).handedness, Handedness.left);
+  });
+
+  test('v2: stock without equipment, brews or ratings', () async {
+    final (_, plan) = await readFixture('v2.json');
+    expect(plan.sourceSchemaVersion, 2);
+    expect(plan.count('catalogItems'), 2);
+    expect(plan.count('coffees'), 1);
+    expect(plan.count('coffeeCatalogItems'), 2);
+    expect(plan.count('lots'), 1);
+    expect(plan.count('brews'), 0);
+    expect(plan.count('brewMethods'), 0);
+    expect(plan.count('ratings'), 0);
+    expect(plan.settings.handedness, Handedness.center);
+  });
+
+  test('v3: a brew gets method:v60 and no pour marks', () async {
+    final (_, plan) = await readFixture('v3.json');
+    expect(plan.sourceSchemaVersion, 3);
+    final brew = plan.rows['brews']!.single as Brew;
+    expect(brew.methodId, 'method:v60');
+    expect(brew.pourMarksMs, isEmpty);
+    expect(brew.doseGrams, 15.0);
+    expect(brew.lotId, 'lot-1');
+    expect(plan.count('grinders'), 1);
+    expect(plan.count('recipes'), 1);
+    // The dose is always on, so the method keeps it (and the fields it had).
+    final method = plan.rows['brewMethods']!.single as BrewMethod;
+    expect(method.fields, {
+      BrewField.dose,
+      BrewField.water,
+      BrewField.temperature,
+    });
+    expect(plan.count('ratings'), 0);
+  });
+
+  test('v4: pour marks sorted, no ratings', () async {
+    final (_, plan) = await readFixture('v4.json');
+    expect(plan.sourceSchemaVersion, 4);
+    final brew = plan.rows['brews']!.single as Brew;
+    expect(brew.pourMarksMs, [60000, 90000]);
+    expect(brew.totalTimeMs, 180000);
+    expect(plan.count('ratings'), 0);
+    expect(plan.count('ratingFlavorTags'), 0);
+    expect(plan.settings.ratingReminderMinutes, 10);
+  });
+
+  test('v5: ratings and tags', () async {
+    final (_, plan) = await readFixture('v5.json');
+    expect(plan.sourceSchemaVersion, 5);
+    final rating = plan.rows['ratings']!.single as Rating;
+    expect(rating.brewId, 'brew-1');
+    expect(rating.overall, 8);
+    expect(rating.acidity, isNull);
+    expect(plan.count('ratingFlavorTags'), 1);
+    expect(plan.settings.timerSound, isFalse);
+  });
+
+  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5']) {
+    test(
+      '$name can be replace-imported and re-exports as the current version',
+      () async {
+        final db = createTestDb();
+        await replaceWith(db, fixture('$name.json').readAsStringSync());
+        final text = await exportText(db);
+        expect(text, contains('"schemaVersion":${db.schemaVersion}'));
+        // A second pass is stable.
+        final other = createTestDb();
+        await replaceWith(other, text);
+        expect(await exportText(other), text);
+      },
+    );
+  }
+
+  test('the ZIP made by the zip CLI imports (extra entries ignored)', () async {
+    final db = createTestDb();
+    final plan = await TestTransfer(db).transfer
+        .readImport(File('test/fixtures/export/cli.zip'));
+    expect(plan.count('ratings'), 1);
+    expect(plan.sourceSchemaVersion, 5);
+  });
+}

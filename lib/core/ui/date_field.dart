@@ -36,10 +36,15 @@ class DateField extends StatelessWidget {
         final initial = current == null || current.isAfter(today)
             ? today
             : current;
+        // Imported dates may predate 2000: never assert, never clamp.
+        final floor = DateTime(2000);
+        final first = current != null && current.year < 2000
+            ? DateTime(current.year, current.month, current.day)
+            : floor;
         final picked = await showDatePicker(
           context: context,
           initialDate: DateTime(initial.year, initial.month, initial.day),
-          firstDate: DateTime(2000),
+          firstDate: first,
           lastDate: DateTime(today.year, today.month, today.day),
         );
         if (picked != null) onChanged(calendarDateUtc(picked));

@@ -15,13 +15,14 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
 | IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>` | Merge-safe import/export (ADR-0008) |
+| App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build) and app-support dir (import snapshot, `backup_state.json`). ADR-0019 |
+| ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
+| Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019 |
 
 Planned, each introduced with its milestone and justified in the PR:
-`image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7), `archive` (ZIP export),
-`share_plus` (share card/export), `file_selector` (import, cloud folder backup).
+`image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7).
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
-CSV is written by our own small encoder (no dependency).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`);
 timer haptics and sound come from `flutter/services` (`HapticFeedback`, `SystemSound.click`).
 
@@ -42,8 +43,12 @@ lib/
                         # stats, export, share (ADR-0013)
     rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
                         # stats, export, share (ADR-0015, ADR-0017)
-    platform/           # small platform channels (keep-awake ADR-0014, reminder_scheduler.dart ADR-0017)
-    export/             # export/import (JSON + ZIP + CSV); exportSerializer (ADR-0010)
+    platform/           # small platform channels (keep-awake ADR-0014, reminder_scheduler.dart ADR-0017,
+                        # file_transfer.dart = coffee_diary/files ADR-0019)
+    export/             # export table registry, data.json writer, ZIP, CSV, export steps, import reader/
+                        # normalizer/checks/importer, DataTransfer; exportSerializer
+                        # (ADR-0010, ADR-0018, ADR-0020)
+    backup/             # automatic backup state + service (ADR-0021)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout
@@ -56,7 +61,8 @@ lib/
     scan/               # OCR                    (F7)
     stats/              # statistics + map       (F8, F10)
     share/              # share card             (F9)
-    settings/           # settings screen (F1), custom catalog value screens (ADR-0012)
+    settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
+                        # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
 ```
 
@@ -128,54 +134,86 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5)
 - **Reminder** (ADR-0017): derived, never stored — `dueAt = brew.createdAt + ratingReminderMinutes`
   (≤ `maxRatingReminderMinutes` = 240), scheduled by `RatingReminders` from the unrated-brews stream and
   settings; restarts re-sync from the DB.
+- **Import** (ADR-0020) = read (isolate) → migrate (`exportSteps`) → normalize → check → apply in **one**
+  transaction (`PRAGMA defer_foreign_keys = ON`); refused whole on any problem, references must resolve
+  inside the file. Merge = upsert (`ON CONFLICT DO UPDATE`), strictly newer `updatedAt` wins (compared at
+  millisecond precision; export may carry microseconds when the DB has them, sub-ms differences are ties,
+  so merging the same file twice is a no-op), ties keep the device, link rows
+  follow their parent; never `INSERT OR REPLACE`/`insertOrReplace` (it deletes the row and cascades to
+  children).
+- **Export registry:** `exportTables` (`core/export/export_tables.dart`) is the only per-table list for
+  export, import, merge and their tests; a new table = one entry (per-table rules go in its `check` /
+  `columnNormalizers` hooks, never in a `switch`). Every `schemaVersion` bump adds an `exportSteps` entry
+  (identity allowed) and a fixture `test/fixtures/export/vN.json`.
+- **Device-local state** (backup location/grant, last backup, pending flag) lives in
+  `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
+  golden rule 4.
+- **Photo files** (M7) are immutable and uuid-named; `photoPath` is relative (`photos/<name>`) in the DB and
+  in the export.
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
 ## Export format
 
-ZIP file `coffee-diary-YYYYMMDD-HHmm.zip`:
+Specs: [specs/m6-export.md](specs/m6-export.md) (ADR-0010, ADR-0018, ADR-0020, ADR-0021).
+User export: ZIP file `coffee-diary-YYYYMMDD-HHmm.zip` (local time); automatic backup: one rolling file
+`coffee-diary-backup.zip` at a user-chosen location (ADR-0021).
 
 ```
 data.json
-photos/<uuid>.jpg
+photos/<uuid>.jpg      # M7; stored, not deflated
 ```
 
 `data.json`:
 
 ```json
-{
-  "format": "coffee-diary",
-  "schemaVersion": 5,
-  "exportedAt": "2026-11-29T20:00:00Z",
-  "appVersion": "0.1.0",
-  "settings": {},
-  "catalogItems": [], "coffees": [], "coffeeCatalogItems": [], "lots": [],
-  "grinders": [], "brewMethods": [], "recipes": [],
-  "brews": [], "ratings": [], "ratingFlavorTags": []
+{"format":"coffee-diary","schemaVersion":5,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+"settings":{...},
+"catalogItems":[
+{...one row...},
+{...one row...}
+],
+"coffees":[],
+...
+"ratingFlavorTags":[]
 }
 ```
 
+- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, grinders, brewMethods,
+  recipes, brews, ratings, ratingFlavorTags` (parents first = import order). Layout is fixed so diffs and
+  round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
+  columns), one consistent snapshot (one transaction).
 - Rows are drift's generated `toJson`/`fromJson` with `exportSerializer` (ADR-0010): field names are the
-  camelCase column getters, dates ISO-8601 UTC, enums by name. Durations in ms.
-- Arrays per table (M2): `catalogItems` (built-ins included), `coffees`, `coffeeCatalogItems`, `lots`,
-  `brews`; field lists in [specs/m2-stock.md](specs/m2-stock.md#27-export-implications-adr-0010).
-  M3 adds `grinders`, `brewMethods` (built-ins included; `fields` is a JSON array of `BrewField` names in
-  enum order) and `recipes`; field lists in [specs/m3-equipment.md](specs/m3-equipment.md#26-export-adr-0010).
-  M4 completes `brews` (`pourMarksMs` is a JSON array of ints; no `brewMarks` array, ADR-0013); field list in
-  [specs/m4-brew.md](specs/m4-brew.md#28-export-adr-0010).
-  M5 adds `ratings` (key `brewId`) and `ratingFlavorTags`, and 68 more flavor built-ins in `catalogItems`;
-  reminders are not exported (derived). Field lists in
-  [specs/m5-rating.md](specs/m5-rating.md#28-export-adr-0010).
+  camelCase column getters, enums by name, durations in ms. Date-times are written as ISO-8601 **UTC**
+  whatever zone the value was read in; date-only columns (`lots.roastDate`, `purchaseDate`) as UTC midnight.
+- Field lists per milestone: M2 `catalogItems` (built-ins included), `coffees`, `coffeeCatalogItems`,
+  `lots`, `brews` ([m2](specs/m2-stock.md#27-export-implications-adr-0010)); M3 `grinders`, `brewMethods`
+  (built-ins included; `fields` = JSON array of `BrewField` names in enum order), `recipes`
+  ([m3](specs/m3-equipment.md#26-export-adr-0010)); M4 completes `brews` (`pourMarksMs` = JSON array of
+  ints, ADR-0013; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
+  `ratingFlavorTags`, reminders not exported ([m5](specs/m5-rating.md#28-export-adr-0010)).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
-- `photoPath` in export is relative (`photos/<uuid>.jpg`).
-- `schemaVersion` always equals the DB `schemaVersion` (ADR-0010); the importer migrates older
-  versions forward.
-- Import modes: **replace** (wipe + load) and **merge** (upsert by id, newer `updatedAt` wins; link rows
-  follow their parent: when the parent wins, its links replace the device's).
-- CSV export: one flat `brews.csv` (brew + coffee + lot + rating columns) for spreadsheets.
-- A round-trip test (export → import → export, identical JSON) is mandatory.
+  Device-local backup state is not exported (ADR-0021).
+- `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export (M7).
+- `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
+  `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
+- Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
+  every phone); blank optional text → null; method `fields` gain the always-on fields; settings go through
+  `normalizeSettings`.
+- Import modes: **replace** (wipe + load, applies the file's settings) and **merge** (upsert by key, newer
+  `updatedAt` wins, keeps the device's settings; link rows follow their parent). Before every import a
+  safety copy `<app-support>/safety/before-import.zip` is kept for Undo (replaced only when the import
+  succeeds). Undo swaps: it snapshots the current data first, so an undo can be undone.
+- CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
+  [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018).
+- Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
+  snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
+  the final name.
+- A round-trip test (export → import → export, byte-identical `data.json`) is mandatory.
 
 ## Offline policy
 Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
-(fonts are bundled). The map uses bundled geodata (ADR-0004).
+(fonts are bundled). The map uses bundled geodata (ADR-0027, supersedes ADR-0004).
 Reminders are local notifications scheduled on the device; no push service.
+Backups go through the OS file providers (iCloud Drive, Google Drive, device storage); the app never calls a
+cloud API and holds no account or key (ADR-0021).

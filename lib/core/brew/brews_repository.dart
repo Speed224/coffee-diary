@@ -6,6 +6,7 @@ import '../equipment/brew_values.dart';
 import '../stock/depletion.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
+import 'brew_rules.dart';
 import 'brew_timing.dart';
 
 /// Form values of a brew (immutable); validated by the repository.
@@ -204,8 +205,12 @@ class BrewsRepository {
       final recipe = await (_db.select(
         _db.recipes,
       )..where((t) => t.id.equals(id))).getSingleOrNull();
-      if (recipe != null && recipe.methodId != method.id) {
-        throw ArgumentError.value(id, 'recipeId', 'belongs to another method');
+      if (recipe != null) {
+        checkRecipeMethod(
+          recipeId: id,
+          recipeMethodId: recipe.methodId,
+          brewMethodId: method.id,
+        );
       }
       recipeId = recipe?.id;
     }

@@ -1,6 +1,6 @@
 # ADR-0004: Offline origins map from bundled public-domain geodata
 
-- Status: Proposed · 2026-11-29 (implemented in M10)
+- Status: Superseded by ADR-0027 · 2026-11-30
 
 ## Context
 The owner wants a map of the origins of coffees drunk. Tile-based maps (MapLibre, OSM tiles,

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/catalog/catalog_kind.dart';
+import '../../../core/catalog/catalog_rules.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/stock/lots_repository.dart';
 import '../../../core/utils/ids.dart';
@@ -133,13 +134,8 @@ class CoffeesRepository {
 
   ({String name, String? roaster, String? region, String? farm, String? notes})
   _checked(CoffeeDraft draft) {
-    final name = blankToNull(draft.name);
-    if (name == null) throw ArgumentError.value(draft.name, 'name', 'is blank');
-    for (final MapEntry(:key, :value) in draft.itemIds.entries) {
-      if (!key.multiple && value.toSet().length > 1) {
-        throw ArgumentError.value(value, key.name, 'allows one value only');
-      }
-    }
+    final name = requireName(draft.name);
+    checkSingleValued(draft.itemIds);
     return (
       name: name,
       roaster: blankToNull(draft.roaster),
