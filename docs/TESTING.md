@@ -26,3 +26,10 @@ Regression rules (M3):
 - Repository validation (decimals, ranges, unknown ids, missing rows) is tested at the repository
   and, where the UI depends on it, through `EntityListPage` (error SnackBar must be hit-testable).
 - Always-on fields come from `BrewField.alwaysOnFields`; tests derive from it, never hard-code `dose`.
+
+Timer and platform (M4):
+- The timer state machine (`BrewTimer`) is tested with a fake `BrewClock` (controlled `now()` and
+  `monotonic()`), never real time: phases, the 500 ms tap guard, Resume, and elapsed = max(monotonic,
+  wall clock).
+- Widget tests that mount the brew form stub the `coffee_diary/screen` channel
+  (`TestDefaultBinaryMessengerBinding` mock handler) and can assert the keep-awake calls.

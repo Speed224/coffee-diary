@@ -51,6 +51,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Diary "New brew", Stock "Add coffee", Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
+- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
+  the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
+  tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
+  enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
+  (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
+  timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
+  ≤ 200 dp tall.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
