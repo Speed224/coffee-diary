@@ -557,7 +557,7 @@ builders), `pumpCoffeeDiary`, `useTallView`, and the M2 phone-size setup (promot
 - The migration test is committed. There is no new dependency.
 - Every form has a phone-size test. No `on Object` in `lib/`.
 - Every agent hand-off is checked against `git diff` / `git status` by the coordinator before review.
-- Rita's checklist passes. The owner tests on a device before merge. The P-decisions in §0 are listed
+- Rita's checklist passes. The coordinator checks it on emulator/simulator before merge (the owner tests only the final version). The P-decisions in §0 are listed
   in the PR for validation at the final test.
 
 ## 6. Deferred (not M3)
@@ -570,12 +570,12 @@ builders), `pumpCoffeeDiary`, `useTallView`, and the M2 phone-size setup (promot
 
 ## 7. What M4 (brew logging + timer) gets from M3
 - **Schema (M4 migration v3 → v4):** `brews` gains these columns:
-  - `methodId` (NOT NULL → brew_methods RESTRICT). No brews can exist before M4, so the table rebuild
-    can use `TableMigration` without a data transformer (ADR-0009).
+  - `methodId` (NOT NULL → brew_methods RESTRICT). Superseded by spec m4 §2.7: the rebuild fills
+    `methodId` with `method:v60` via a data transformer so M3-era test brew rows survive.
   - `recipeId?` (→ recipes SET NULL) and `grinderId?` (→ grinders RESTRICT).
   - The value columns are named as in `recipes`: `waterGrams`, `beverageGrams`, `waterTempC`,
     `grindSetting`.
-  - Plus `totalTimeMs`, `bloomEndMs`, `notes`, and `brew_marks`.
+  - Plus `totalTimeMs`, `bloomEndMs`, `pourMarksMs` and `notes` (no `brew_marks` table — ADR-0013).
 - **Values:** `BrewDraft` holds a `BrewValues`. The repository stores
   `checkBrewValues(values.only(method.fields))` inside `DepletionService.track(...)`.
 - **Form:** `MethodField` → `BrewValuesFields(method, controller)`. The recipe picker uses
