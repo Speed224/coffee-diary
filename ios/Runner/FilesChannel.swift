@@ -11,6 +11,8 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
 
   private var pendingResult: FlutterResult?
   private var pendingKind: Kind?
+  /// The brand folder created inside the picked one (ADR-0036), passed with the choose call.
+  private var pendingFolderName = "Coffee Diary"
   private var backgroundTasks: [Int: UIBackgroundTaskIdentifier] = [:]
   private let queue = DispatchQueue(label: "coffee_diary.files", qos: .utility)
 
@@ -34,7 +36,11 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       present(
         UIDocumentPickerViewController(forOpeningContentTypes: [.zip, .json], asCopy: true),
         kind: .open, result)
+    case "backupTargets":
+      // iCloud Drive and "On My iPhone" are all one folder picker (no entitlement-free iCloud entry).
+      result(["folder"])
     case "chooseBackupLocation":
+      pendingFolderName = (args?["folderName"] as? String) ?? "Coffee Diary"
       present(
         UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false),
         kind: .choose, result)
@@ -181,8 +187,16 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
       do {
+        let name = pendingFolderName
+        // Create (or reuse) the Coffee Diary folder now so a refused location is reported at once.
+        guard backupFolder(in: url, named: name) != nil else {
+          return finish(
+            FlutterError(code: "notPersistable", message: "cannot create \(name)", details: nil))
+        }
         let bookmark = try url.bookmarkData(options: .minimalBookmark)
-        finish(["ref": bookmark.base64EncodedString(), "label": url.lastPathComponent])
+        let label =
+          url.lastPathComponent == name ? name : "\(url.lastPathComponent) \u{203A} \(name)"
+        finish(["ref": bookmark.base64EncodedString(), "label": label])
       } catch {
         finish(FlutterError(code: "notPersistable", message: error.localizedDescription, details: nil))
       }
@@ -194,6 +208,27 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
   }
 
   // MARK: Backup folder
+
+  /// The folder the backup lives in: [picked] itself when it is named [name], else its [name] subfolder,
+  /// created if missing (coordinated). Call inside the security scope of [picked]; nil on failure.
+  private func backupFolder(in picked: URL, named name: String) -> URL? {
+    if picked.lastPathComponent == name { return picked }
+    let sub = picked.appendingPathComponent(name, isDirectory: true)
+    var isDirectory: ObjCBool = false
+    if FileManager.default.fileExists(atPath: sub.path, isDirectory: &isDirectory) {
+      return isDirectory.boolValue ? sub : nil
+    }
+    var created = false
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(
+      writingItemAt: sub, options: [], error: &coordinationError
+    ) { destination in
+      created =
+        (try? FileManager.default.createDirectory(
+          at: destination, withIntermediateDirectories: true)) != nil
+    }
+    return created && coordinationError == nil ? sub : nil
+  }
 
   /// Writes [file] into the bookmarked folder under its own name, replacing the previous one.
   private func writeBackup(_ file: URL, ref: String) -> [String: Any] {
@@ -210,14 +245,18 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory),
       isDirectory.boolValue
     else { return ["status": "unavailable"] }
+    // Re-created when the user deleted it.
+    guard let dest = backupFolder(in: folder, named: pendingFolderName) else {
+      return ["status": "failed"]
+    }
 
     var reply: [String: Any] = ["status": "ok"]
     if stale, let fresh = try? folder.bookmarkData(options: .minimalBookmark) {
       reply["ref"] = fresh.base64EncodedString()
     }
 
-    let target = folder.appendingPathComponent(file.lastPathComponent)
-    let temp = folder.appendingPathComponent(".coffee-diary-backup.tmp")
+    let target = dest.appendingPathComponent(file.lastPathComponent)
+    let temp = dest.appendingPathComponent(".coffee-diary-backup.tmp")
     var failure: Error?
     var coordinationError: NSError?
     NSFileCoordinator().coordinate(

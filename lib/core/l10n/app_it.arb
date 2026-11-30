@@ -354,5 +354,11 @@
   "statsBagsBought": "Sacchetti acquistati",
   "statsBagCount": "{count, plural, =1{1 sacchetto} other{{count} sacchetti}}",
   "statsNoPrices": "Aggiungi un prezzo ai sacchetti per vedere i costi.",
-  "unitKilogramsDecimal": "{kg} kg"
+  "unitKilogramsDecimal": "{kg} kg",
+  "backupLocationChoose": "Dove salvare i backup?",
+  "backupTargetDrive": "Google Drive",
+  "backupTargetFolder": "Cartella sul telefono o in un’altra app",
+  "backupTargetDriveHint": "Un solo file di backup. Per tenerlo in una cartella, tocca Nuova cartella, chiamala Coffee Diary e salva al suo interno.",
+  "backupTargetFolderHint": "Crea una cartella Coffee Diary nella cartella che scegli, ad esempio Documenti.",
+  "backupLocationHintIos": "Scegli una cartella, ad esempio iCloud Drive. Al suo interno viene creata una cartella Coffee Diary."
 }

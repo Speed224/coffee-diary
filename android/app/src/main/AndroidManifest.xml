@@ -58,6 +58,9 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Package visibility only (no permission): lets the backup choice detect Google Drive's
+             documents provider (ADR-0036). -->
+        <provider android:authorities="com.google.android.apps.docs.storage"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

@@ -53,7 +53,10 @@ void main() {
       isFalse,
     );
     expect(await transfer.openFile(), isNull);
-    expect(await transfer.chooseBackupLocation(fileName: 'a.zip'), isNull);
+    expect(
+      await transfer.chooseBackupLocation(fileName: 'a.zip', folderName: 'F'),
+      isNull,
+    );
   });
 
   test('openFile wraps the path in a File', () async {
@@ -63,16 +66,42 @@ void main() {
 
   test('chooseBackupLocation reads ref and label', () async {
     reply = (_) => {'ref': 'content://x', 'label': 'Drive · a.zip'};
-    final location = await transfer.chooseBackupLocation(fileName: 'a.zip');
+    final location = await transfer.chooseBackupLocation(
+      fileName: 'a.zip',
+      folderName: 'F',
+    );
     expect(location!.ref, 'content://x');
     expect(location.label, 'Drive · a.zip');
-    expect(calls.single.arguments, {'fileName': 'a.zip'});
+    expect(calls.single.arguments, {
+      'fileName': 'a.zip',
+      'folderName': 'F',
+      'target': 'folder',
+    });
+
+    calls.clear();
+    await transfer.chooseBackupLocation(
+      fileName: 'a.zip',
+      folderName: 'F',
+      target: BackupTarget.drive,
+    );
+    expect((calls.single.arguments as Map)['target'], 'drive');
+  });
+
+  test('backupTargets maps names, always has folder', () async {
+    reply = (_) => ['drive', 'folder', 'unknown'];
+    expect(await transfer.backupTargets(), BackupTarget.values.toSet());
+    reply = (_) => ['drive'];
+    expect(await transfer.backupTargets(), BackupTarget.values.toSet());
+    reply = (_) => <Object?>[];
+    expect(await transfer.backupTargets(), {BackupTarget.folder});
+    reply = (_) => throw MissingPluginException();
+    expect(await transfer.backupTargets(), {BackupTarget.folder});
   });
 
   test('notPersistable becomes BackupLocationRejected', () async {
     reply = (_) => PlatformException(code: 'notPersistable');
     expect(
-      transfer.chooseBackupLocation(fileName: 'a.zip'),
+      transfer.chooseBackupLocation(fileName: 'a.zip', folderName: 'F'),
       throwsA(isA<BackupLocationRejected>()),
     );
   });

@@ -43,13 +43,15 @@ Future<({T value})?> showChoiceSheet<T>({
 
 /// Like [showChoiceSheet] but with no current value: plain tiles without radios
 /// and nothing is inserted into [options]. Returns `(value: picked)`, or null if
-/// dismissed (used to pick a replacement or a recipe).
+/// dismissed (used to pick a replacement or a recipe). [subtitleOf] adds a
+/// wrapping second line to a tile.
 Future<({T value})?> showPickSheet<T>({
   required BuildContext context,
   required String title,
   required List<T> options,
   required String Function(T) labelOf,
   IconData Function(T)? iconOf,
+  String? Function(T)? subtitleOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
@@ -63,6 +65,7 @@ Future<({T value})?> showPickSheet<T>({
       multi: false,
       labelOf: labelOf,
       iconOf: iconOf,
+      subtitleOf: subtitleOf,
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
@@ -129,6 +132,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.multi,
     required this.labelOf,
     required this.iconOf,
+    this.subtitleOf,
     required this.searchable,
     required this.onCreate,
     required this.groupOf,
@@ -140,6 +144,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final bool multi;
   final String Function(T) labelOf;
   final IconData Function(T)? iconOf;
+  final String? Function(T)? subtitleOf;
   final bool searchable;
   final Future<T> Function(String)? onCreate;
   final String? Function(T)? groupOf;
@@ -263,6 +268,11 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         ? (o) => ListTile(
             leading: leading(o),
             title: Text(widget.labelOf(o)),
+            subtitle: switch (widget.subtitleOf?.call(o)) {
+              final text? => Text(text),
+              null => null,
+            },
+            isThreeLine: widget.subtitleOf?.call(o) != null,
             onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
         : (o) => RadioListTile<T>(

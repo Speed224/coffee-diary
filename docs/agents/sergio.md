@@ -117,3 +117,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A fresh worktree has no drift/l10n generated code: run `dart run build_runner build -d` before `flutter analyze`.
 - Test helper overrides cannot be stacked: a provider overridden in `testOverrides` and again in a rig fails ("override twice"). Pass the fake through `testOverrides(cues:)` / `pumpCoffeeDiary(cues:)`.
 - Release APK check: `aapt2 dump permissions` (build-tools in ~/Library/Android/sdk) and `unzip -v` for Stored WAVs both passed with `noCompress += "wav"`.
+## 2026-11-30 (F1 S4 backup location)
+- Spike: Drive's provider is protected (adb `content query` -> SecurityException) and DocumentsUI only lists roots of signed-in accounts, so no Drive root id can be read or hard-coded: first Drive pick sends no `EXTRA_INITIAL_URI`; native keeps the last Drive document ref in SharedPreferences as the hint. Drive provider resolves via `<queries><provider>` even without an account; emulator tree picker shows only local storage.
+- Tree mode: ref = tree URI; `writeBackup` re-resolves folder and file under the tree each time (heals deletions); Dart `writeBackup` signature unchanged, native derives file name from the temp file and uses the constant folder name.
+- adb is not on PATH (`~/Library/Android/sdk/platform-tools/adb`); a `-s emulator-5554` wrapper script plus a uiautomator "tap by text/content-desc" script made the SAF pickers drivable. A physical device was also attached: always pass `-s`.
+- Adding `subtitleOf` to `showPickSheet` (pick mode only) was needed before Dario's version landed; expect a merge duplicate. No Swift files were added (no pbxproj change).

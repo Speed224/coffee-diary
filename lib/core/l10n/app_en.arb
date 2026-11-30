@@ -1804,5 +1804,29 @@
         }
       }
     }
+  },
+  "backupLocationChoose": "Where should backups go?",
+  "@backupLocationChoose": {
+    "description": "Title of the backup location choice sheet."
+  },
+  "backupTargetDrive": "Google Drive",
+  "@backupTargetDrive": {
+    "description": "Backup location option: one file in Google Drive (Android)."
+  },
+  "backupTargetFolder": "Folder on this phone or another app",
+  "@backupTargetFolder": {
+    "description": "Backup location option: a folder in shared storage or another storage app."
+  },
+  "backupTargetDriveHint": "One backup file. To keep it in a folder, tap New folder, name it Coffee Diary and save inside.",
+  "@backupTargetDriveHint": {
+    "description": "Subtitle of the Google Drive option."
+  },
+  "backupTargetFolderHint": "Creates a Coffee Diary folder in the folder you pick, e.g. Documents.",
+  "@backupTargetFolderHint": {
+    "description": "Subtitle of the folder option."
+  },
+  "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive. A Coffee Diary folder is created inside.",
+  "@backupLocationHintIos": {
+    "description": "Backup location row subtitle on iOS before a choice."
   }
 }

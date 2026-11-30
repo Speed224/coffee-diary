@@ -79,7 +79,11 @@ class DataScreen extends ConsumerWidget {
           ActionTile(
             icon: Icons.folder_outlined,
             title: l10n.backupLocation,
-            subtitle: location?.label ?? l10n.backupLocationNone,
+            subtitle:
+                location?.label ??
+                (Platform.isIOS
+                    ? l10n.backupLocationHintIos
+                    : l10n.backupLocationNone),
             onTap: () => _chooseLocation(context, ref),
           ),
           if (location != null) ...[
@@ -315,10 +319,36 @@ Future<void> _chooseLocation(BuildContext context, WidgetRef ref) async {
   final service = ref.read(backupServiceProvider);
   final before = service.state;
   try {
+    final targets = await ref.read(backupTargetsProvider.future);
+    if (!context.mounted) return;
+    // One target (iOS, or Android without Drive): the picker opens directly.
+    BackupTarget? target = targets.length == 1 ? targets.single : null;
+    target ??= (await showPickSheet<BackupTarget>(
+      context: context,
+      title: l10n.backupLocationChoose,
+      options: [
+        for (final t in BackupTarget.values)
+          if (targets.contains(t)) t,
+      ],
+      labelOf: (t) => switch (t) {
+        BackupTarget.drive => l10n.backupTargetDrive,
+        BackupTarget.folder => l10n.backupTargetFolder,
+      },
+      iconOf: (t) => switch (t) {
+        BackupTarget.drive => Icons.add_to_drive,
+        BackupTarget.folder => Icons.folder_outlined,
+      },
+      subtitleOf: (t) => switch (t) {
+        BackupTarget.drive => l10n.backupTargetDriveHint,
+        BackupTarget.folder => l10n.backupTargetFolderHint,
+      },
+    ))?.value;
+    if (target == null || !context.mounted) return;
+    final chosen = target;
     final after = await runWithProgress(
       context,
       message: l10n.backupRunning,
-      task: service.chooseLocation,
+      task: () => service.chooseLocation(chosen),
     );
     final changed =
         after.location?.ref != before.location?.ref ||
