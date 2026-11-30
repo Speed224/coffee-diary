@@ -135,3 +135,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Semantics of `PhotoField`: the label lives on a child node; use `find.bySemanticsLabel(label)` then `getSemantics`, not `find.byType(PhotoField)`. Close button visual is 40 dp, the tap target (semantics rect) is 48.
 - Two-finger pinch in tests: first moves are eaten by slop (a 40+40 spread gave exactly 1.5x); assert `> 1.2`, and `pump(1s)` after `up()` or a DoubleTap timer stays pending.
 - Parser: a 300-line parse takes 30-50 ms here (budget 300 ms); two-edit roaster typos still match with a lower score; "a b c" becomes a preselected name (noise).
+
+## 2026-11-30 (M7 T1 S4 screens)
+- `test/helpers/scan_ui.dart` (`ReviewRig`: pushes the scan route on the real app and records the popped `CoffeePrefill`; `GatedRecognizer`; `chipOf`/`chipOn`/`tapChip`) and `test/helpers/coffee_photo_ui.dart` (`CoffeePhotoRig`: seed coffees with a photo file, `untilReviewRead`). Fixtures with a front and a back page need `rig.sides(name)`: the origin lines live on the back.
+- Seed rows with plain awaits in the test body, never inside `runAsync` (hangs); a hung/failed test makes `flutter test` wait for its timeout, so always run with `timeout` and `--plain-name`. Seeded photos must `store.unpin(path)` (newPath pins), or the repository never deletes the old file.
+- File deletions after a commit are real IO: poll with `untilTrue(t, () => rig.files()...)`, don't assert right after Save.
+- Review chips are lazy: use a tall view for logic tests, phone view only for layout. New values start off; the form shows several varieties as one `Text` ("SL28, SL34") and the detail uses `Text.rich` (`textContaining(..., findRichText: true)`). "Colombia" is a built-in variety, not a new value.
+- `pumpAndSettle` never settles while the review reads (spinner): use `untilRead`/`untilReviewRead`, and wait for the route to exist before waiting for the spinner to go.
