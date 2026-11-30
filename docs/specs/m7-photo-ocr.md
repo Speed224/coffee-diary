@@ -569,11 +569,16 @@ dégustation), `messy` (all caps, "ETHIOPLA", "Natura1", "SL 28", name split ove
 - Round trip byte-identical with photos; parser fixtures pass in all languages; phone-size tests EN + IT.
 - The doc updates in §11 are applied on the branch; CHANGELOG has the M7 entry; ROADMAP shows M7 done.
 - Hand-offs checked against `git diff`/`git status` by the coordinator; Rita's checklist passes.
-- **Owner device test** before merge (results in the PR; O1–O16 listed for validation):
-  - **Real bags, both phones:** at least 6 bags (EN, IT and one other language; front + back; one glossy, one
-    curved, one dark/low light). For each: time from shutter to review, which fields were right / wrong /
-    missing, and whether "Add another side" helped. Wrong or missing values the label clearly had → their OCR
-    JSON (debug build log) becomes a new fixture and the word lists are fixed before merge where cheap.
+- **Device check by the coordinator** before merge (Android emulator **without** Play services + iOS
+  simulator, results in the PR; O1–O16 listed for validation by the owner at the final test, M11 §9 C, K).
+  The emulator/simulator covers offline OCR, camera (virtual scene) and gallery, upright output, metadata
+  stripping, size and backup with photos; **real bags, the iPhone camera prompt and HEIC from an iPhone
+  gallery move to the final test** (M11 §9 C). The full list, run where the hardware allows:
+  - **Real bags (final test, owner's phones, M11 §9 C):** at least 3 bags, 6 if time allows (EN, IT and one
+    other language; front + back; one glossy, one curved, one dark/low light). For each: time from shutter to review, which fields were
+    right / wrong / missing, and whether "Add another side" helped. Wrong or missing values the label clearly
+    had → their OCR JSON (debug build log) becomes a new fixture and the word lists are fixed in the next rc
+    where cheap. Before merge the coordinator runs the same check on a few printed/rendered labels.
   - **Offline:** airplane mode, fresh install → add from photo → review works (Android and iOS).
   - **Camera & gallery:** iOS first-time camera prompt; deny → dialog → Open Settings → allow → works; HEIC
     from the iPhone gallery; Android camera app returns a portrait photo upright; gallery picker.
@@ -609,11 +614,8 @@ dégustation), `messy` (all caps, "ETHIOPLA", "Natura1", "SL 28", name split ove
     (missing → `photoPath: null`); a bare `data.json` carries no photos (photo paths import as null).
   - Offline policy: "OCR runs on the device (ML Kit bundled / Vision). The Android release build has **no
     `INTERNET` permission** (ADR-0023); adding one needs a new ADR."
-- **m6-export.md §2.5 / §10** (Arturo): "extract only photos referenced by rows that are written" → "extract
-  all referenced photos to staging, move only those of rows written"; "after a replace, delete photo files no
-  row references" → "after every import, sweep"; `photoColumns` has `coffees.photoPath` only (brews later);
-  add "a bare `data.json` carries no photos".
-- **m4-brew.md** deferred list and data note: "brew photo (M7)" → "brew photo (after M7; reuses ADR-0022)".
+- m6-export.md §2.5 / §10 and m4-brew.md (brew photo deferred): already applied in the 2026-11-30
+  consistency pass.
 - **ROADMAP.md** (Carlo): M7 status; open question "OCR size: bundled (chosen) vs Play-services model —
   validate at final test (ADR-0023)"; M11 note "split-per-abi APKs".
 - **CONVENTIONS.md** (Rita): Data — "a new photo column = one `photoColumns` entry"; "label words (aliases,

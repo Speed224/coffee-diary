@@ -6,8 +6,9 @@ painter → icon, splash, store graphics), **ADR-0032** (versioning, signing, wo
 **ADR-0033** (Android release gates).
 
 Assumes M1–M10 landed as specified: schema and export as of M10, M6's `appVersion` constant and
-`ActionTile`, M7's manifest (`INTERNET` removed, ML Kit Gradle line, `InfoPlist.strings`), M9's
-`paintCoffeeMark` / `CoffeeMarkColors.brandLight|brandDark` and `HandedActionPair`.
+`ActionTile`, M7's manifest (`INTERNET` removed, ML Kit Gradle line, `InfoPlist.strings` with
+`NSCameraUsageDescription`), M9's `NSPhotoLibraryAddUsageDescription` and `paintCoffeeMark` /
+`CoffeeMarkColors.brandLight|brandDark`, M10's `registerMapLicense`.
 
 Goal: a signed, reproducible **`1.0.0-rc.1`** built from a tag — Android split APKs (+ AAB for Play later)
 on a GitHub Release with checksums, an iOS build that compiles and installs from Xcode — with the final icon
@@ -164,7 +165,7 @@ A set path with a missing file or variable fails the build with a clear message 
   top-level `permissions: contents: read`; `concurrency: release-${{ github.ref }}` (never cancel). Jobs:
   `version` (checkout `fetch-depth: 0`, `check_version.sh`; on dispatch only pubspec ↔ `app_version.dart`, so the
   other jobs still run) → `ci` (`uses: ./…/ci.yml`),
-  `android` (`uses: ./…/android-build.yml`, `signed: true`, `secrets: inherit`), `ios` (`macos-latest`,
+  `android` (`uses: ./…/android-build.yml`, `signed: true`, `secrets: inherit`), `ios-check` (`macos-latest`,
   timeout 40: codegen + `flutter build ios --release --no-codesign`), `demo` (`flutter test
   tool/release/demo_data_test.dart` → artifact) → `publish` (needs all; tag only; `permissions: contents:
   write`): download artifacts → `sha256sum * > SHA256SUMS.txt` → `tool/release/release_notes.sh <name>` →
@@ -352,12 +353,15 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
   Try 3 bags (one Italian, one English, one other); note wrong/missing fields.
 - [ ] Add a coffee by hand with a custom origin and a new variety; add a bag (weight, roast date, price).
 - [ ] Coffee detail: photo full screen with zoom; change / remove photo; edit; archive / unarchive a bag.
+- [ ] Camera: a portrait photo comes out upright; iPhone: deny the camera once → dialog → Open Settings →
+  allow → works; a HEIC photo from the iPhone gallery works.
 - [ ] Stock search and "In stock / All" filter; low / finished / overdrawn badges look right.
 
 **D. Brewing (M4)**
 - [ ] New brew: method and bag preselected sensibly; recipe fills the values; ratio shown.
 - [ ] Timer with bloom and pours: start → end bloom → pours → stop → resume → stop → save. Double taps
-  never skip a step; sound/vibration as set; screen stays on.
+  never skip a step; sound/vibration as set; screen stays on. Lock the phone for 30 s mid-brew: the time is
+  still right.
 - [ ] Edit times afterwards (add/remove a pour); manual time for a cold brew (e.g. `12:00:00`).
 - [ ] Log a brew without the timer and without a bag. The bag's grams go down; going below zero warns but
   saves; a bag reaching zero is archived or you're asked (per setting), with Undo.
@@ -367,6 +371,7 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
 - [ ] Rate from the detail, from the diary star, and from the notification (app in background) and the in-app
   prompt (app open). Overall required; taste details; flavor tags by wheel group; add a custom tag.
 - [ ] Notification permission asked at the right time; "Notifications are off" row works.
+- [ ] Swipe the app away before the reminder: tapping the notification opens the rating, Back goes to the Diary.
 - [ ] Remove a rating; delete a rated brew.
 
 **F. Share card (M9)** — airplane mode off for the last two checks
@@ -382,6 +387,7 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
 **H. Origins map (M10)**
 - [ ] Origins card in Stats → map page: brewed countries in green shades, small countries as dots, pinch and
   double-tap zoom, tap a country → its coffees; custom origins listed under the map; works offline.
+  Coastlines look acceptable when zoomed in (if not: more detailed map data, ADR-0027).
 
 **I. Data (M6)** — airplane mode off
 - [ ] Export backup → Share and Save to…; export CSV → open in Numbers/Sheets/Excel (accents, notes with
@@ -396,6 +402,7 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
 - [ ] Android: Settings → Apps → Coffee Diary → Permissions: only Notifications (and nothing about network);
   storage size reasonable (expect ~40–60 MB installed with data).
 - [ ] Large system font size: Diary, brew form, rating, settings stay usable (the share card ignores it by design).
+- [ ] Optional: TalkBack/VoiceOver reads the Stats tiles and the map's country list.
 - [ ] With ~200 demo brews: app start under ~2 s, diary scroll smooth.
 - [ ] Kill the app (swipe away) while the timer runs: known limitation B17 (the timer is lost) — acceptable?
 - [ ] Restart the phone with a pending reminder → it still arrives (Android: after opening the app, R15).
@@ -423,9 +430,10 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
   O5 review chips · O6 new values · O7 up to 3 sides · O8 all text collapsed · O9 1600 px, no location ·
   O10 where photos show · O11 no brew photos · O12 label languages · O13 Android size (+6 MB download) ·
   O14 camera denied · O15 remove photo · O16 no internet permission.
-- M8 (`m8-stats.md` §0): S1 Stats = 4th tab · S2 period bar at the bottom · S3 local calendar, week start ·
-  S4 summary tiles · S5 consumption chart · S6 average-score groups · S7 brew-time rows · S8 spending, no currency ·
-  S9 empty states · S10 units (kg from 1,000 g) · S11 live updates · S12 what is left out (diary search later).
+- M8 (`m8-stats.md` §0): ST1 Stats = 4th tab · ST2 period bar at the bottom · ST3 local calendar, week start ·
+  ST4 summary tiles · ST5 consumption chart · ST6 average-score groups · ST7 brew-time rows · ST8 spending, no
+  currency · ST9 empty states · ST10 units (kg from 1,000 g) · ST11 live updates · ST12 what is left out (diary
+  search later).
 - M9 (`m9-share-card.md` §0): SC1 entry points · SC2 preview options · SC3 4:5 format · SC4 brew card content ·
   SC5 coffee card content · SC6 emoji flags · SC7 unrated card · SC8 long text · SC9 language · SC10 footer ·
   SC11 file name · SC12 gallery via share sheet · SC13 brand mark.

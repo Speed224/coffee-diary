@@ -1,6 +1,6 @@
 # ADR-0028: Origins map rendering, hit testing, and custom origins off the map
 
-- Status: Proposed · 2026-11-30 (implemented in M10)
+- Status: Accepted · 2026-11-30 (to be implemented in M10)
 - Builds on ADR-0026 (painter rules), ADR-0027 (asset). Answers the open point of ADR-0008 ("M10 may add an
   optional mapping column" for custom origins).
 

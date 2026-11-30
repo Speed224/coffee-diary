@@ -36,7 +36,7 @@ iOS only.
 - `lib/core/platform/keep_awake.dart`: `KeepAwake` with `Future<void> set(bool on)` over the channel;
   `PlatformException` and `MissingPluginException` are swallowed (keep-awake is best-effort, and tests
   or unsupported platforms have no handler). `keepAwakeProvider` is overridable in tests.
-- Timer feedback (spec m4 §3.4) plays haptics and the SDK click per settings. Timer buttons set
+- Timer feedback (spec m4 §3.2) plays haptics and the SDK click per settings. Timer buttons set
   `enableFeedback: false`, so Material's own tap click does not bypass the sound setting.
 - Keep-awake is on only while the timer runs (and the setting is on); it is released on stop, clear and
   when the brew screen is disposed.

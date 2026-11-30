@@ -158,10 +158,8 @@ floral
 - `BrewEntry` gains `final Rating? rating`; the private joined query adds `LEFT JOIN ratings`.
 - `Stream<List<BrewEntry>> BrewsRepository.watchUnratedSince(DateTime since)`: the same private query
   with `ratings.brewId IS NULL AND brews.createdAt >= since`, `createdAt` ascending.
-- Move M4's `features/brew/ui/brew_labels.dart` to `lib/core/brew/brew_labels.dart` (diary, rating screen
-  and reminders share it), rename `diaryRowSubtitle` → `brewSubtitle`, and add
-  `String brewTitle(AppLocalizations l10n, BrewEntry e)` = coffee name, else `methodLabel` (the diary title
-  rule, now in one place). The diary uses both.
+- Reuse M4's `lib/core/brew/brew_labels.dart` (`brewTitle`, `brewSubtitle`) for the rating screen header
+  and the reminder texts — the diary wording in one place; no new label function.
 - `lib/core/settings/app_settings.dart`: `const int maxRatingReminderMinutes = 240;` used by `fromJson`
   (replaces the literal) and by the reminder service.
 
@@ -285,7 +283,7 @@ State: `_scheduled: Map<String, ({DateTime due, String title, String body})>` an
 - `lib/core/rating/rating_providers.dart`: `notificationsEnabledProvider = FutureProvider<bool>` (`areEnabled`).
 - **Permission (R12):** `BrewFormScreen` save, after `create` (new brews only) and when
   `ratingReminderMinutes > 0`: `unawaited(scheduler.request())` — not awaited, so pop is not delayed. The
-  M4 note "schedule the reminder in save" is replaced by the reactive service: the form schedules nothing.
+  form schedules nothing: the reactive service does (M4 §9).
   Settings: changing the delay from 0 to > 0 also calls `request()`.
 
 ## 4. UI
@@ -367,7 +365,8 @@ Every key has a description; IT uses ’ for apostrophes.
 ## 6. Deferred (not M5)
 - Custom flavor tags filed under a wheel category (ADR-0016 option B); a visual wheel picker.
 - Suggesting the coffee's flavor notes on the rating screen; "rate again"/compare brews.
-- Diary filter "Unrated" and score filters (M8); averages per coffee/method/origin (M8).
+- Diary filter "Unrated" and score filters (after M10; M8 ST12). Averages per coffee/method/origin are done
+  in M8.
 - Repeating or snoozable reminders, notification actions (rate from the shade), exact timing, boot
   rescheduling without opening the app (ADR-0017 revisit).
 - Rating screen in the share card (M9).
@@ -375,7 +374,7 @@ Every key has a description; IT uses ’ for apostrophes.
 ## 7. Tasks (order: S1 → D1 ∥ S2 → S3; Tommaso starts unit tests after S1/S2)
 
 **S1 — Sergio: data.** §2 (tables, `rating.dart`, `RatingsRepository`, flavor wheel data, catalog link
-tables, `BrewEntry.rating`, `watchUnratedSince`, `brew_labels` move + `brewTitle`, migration, export). AC:
+tables, `BrewEntry.rating`, `watchUnratedSince`, migration, export). AC:
 - `build_runner`, `make-migrations` and the CI drift step are clean; v5 snapshot, steps, migration tests committed.
 - `checkRating` is the only score rule; the attribute↔column mapping exists only in `ratings_repository.dart`.
 - Catalog usage/delete/replace iterate one link-table list; no copied query.
@@ -448,16 +447,18 @@ and `FakeTimers` (manual `startTimer` + `advance`) in `test/helpers/`.
 - EN and IT complete; every new screen has a phone-size test; no `on Object` in `lib/`.
 - The doc updates in §10 are applied on the branch; CHANGELOG has the M5 entry; ROADMAP shows M5 done.
 - Hand-offs checked against `git diff`/`git status` by the coordinator; Rita's checklist passes.
-- Owner device test (Android 13+, and iOS if available), delay 5 min: permission prompt on the first save;
-  app in background → notification, tap opens the rating; app killed → tap cold-starts into the rating,
-  back goes to the Diary; app in foreground → SnackBar only; rating or deleting before the time → nothing
-  arrives; deny permission → Settings row; IT texts. R1–R16 listed in the PR for validation.
+- **Device check by the coordinator** before merge (Android 13+ emulator + iOS simulator, results in the PR),
+  delay 5 min: permission prompt on the first save; app in background → notification, tap opens the rating;
+  app killed → tap cold-starts into the rating, back goes to the Diary; app in foreground → SnackBar only;
+  rating or deleting before the time → nothing arrives; deny permission → Settings row; IT texts. R1–R16
+  are listed in the PR; the **owner validates them at the final test** (M11 §9 E, K).
 
 ## 9. What M6 (export / import) gets from M5
 - Arrays `ratings` (key `brewId`) and `ratingFlavorTags`; schemaVersion 5. A v4 export imports with no ratings.
 - Import order: `catalogItems` → … → `brews` → `ratings` → `ratingFlavorTags`.
 - Merge: ratings upsert by `brewId`, newer `updatedAt` wins; tag links follow their rating (ADR-0010 link
-  rule). A rating whose brew is absent after merge is skipped.
+  rule). A rating whose brew is not in the file refuses the import (`brokenReference`: references resolve
+  inside the file, ADR-0020).
 - Replace: call `RatingReminders.cancelAll()` before wiping; afterwards the service re-syncs from the
   stream by itself (imported brews have past save times → no reminders).
 - CSV `brews.csv`: `overall, aroma, acidity, body, sweetness, aftertaste, flavors` (labels in the current
@@ -471,7 +472,7 @@ and `FakeTimers` (manual `startTimer` + `advance`) in `test/helpers/`.
     via `push`)".
   - Layout: `core/rating/  # rating domain, ratings repository, reminder service — shared by brew, rating,
     stats, export, share (ADR-0015, ADR-0017)`; `core/platform/` also holds `reminder_scheduler.dart`;
-    `core/brew/` also holds `brew_labels.dart`; `features/rating/` = rating screen, reminder host.
+    `features/rating/` = rating screen, reminder host.
   - Data model: schema version **5**. `ratings`: `brewId` (PK → brews cascade), `overall` (1–10), `aroma`,
     `acidity`, `body`, `sweetness`, `aftertaste` (1–10, nullable), `notes`. Replace the `brew_flavor_tags`
     row with `rating_flavor_tags`: `brewId` → ratings (cascade), `itemId` → catalog_items (restrict, kind

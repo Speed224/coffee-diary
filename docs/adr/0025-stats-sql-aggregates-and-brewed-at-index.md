@@ -1,6 +1,6 @@
 # ADR-0025: Statistics as live SQL aggregates over local-calendar buckets, `brews_brewed_at` index
 
-- Status: Proposed · 2026-11-30 (implemented in M8)
+- Status: Accepted · 2026-11-30 (to be implemented in M8)
 
 ## Context
 F8 needs consumption per week/month/year, average scores per coffee/method/origin/roaster, brew-time

@@ -126,11 +126,13 @@ class ZipReader {
   never overwrite a device photo with different content, and same name = same photo.
 - Export: a row whose photo file is missing on disk is exported with `photoPath: null` (one place:
   `PhotoStore.exists`), keeping the round trip identical.
-- Import: extract only photos referenced by rows that are written (replace: all; merge: rows the file won)
-  into a staging directory, check each `photoPath` has its entry (else `brokenReference`), move into place
-  after commit, delete staging on failure; after a replace, delete photo files no row references.
+- Import: check each non-null `photoPath` has its ZIP entry (else `brokenReference`); before the
+  transaction extract **all** referenced photos into a staging directory; after commit move only those of
+  rows written (replace: all; merge: rows the file won) into place, then delete staging and run the photo
+  sweep — after **every** import, not only replace. Any failure before commit deletes staging. A bare
+  `data.json` carries no photos: its photo paths import as `null`.
 - M6 code: `ExportTable` and the reader's whitelist accept the slot; `const List<PhotoColumn> photoColumns
-  = []` in `export_tables.dart` (M7 adds `coffees.photoPath`, `brews.photoPath`). No photo code in M6.
+  = []` in `export_tables.dart` (M7 adds `coffees.photoPath`; brew photos are deferred). No photo code in M6.
 
 ### 2.6 Forward migration of old exports — `export_migrations.dart` (ADR-0020)
 ```dart
@@ -144,6 +146,8 @@ JsonMap migrateExport(JsonMap json, int from);   // applies steps from..current-
   brew without `pourMarksMs` gets `[]`.
 - Rule (ARCHITECTURE + CONVENTIONS): every `schemaVersion` bump adds a step here (identity allowed) and a
   fixture test. **AC:** a test fails when `exportSteps.keys` ≠ `{1 … schemaVersion − 1}`.
+- Known later steps: M7 adds `5: _same` (v6, `coffees.photoPath`; missing = null) and M8 adds `6: _same`
+  (v7, index only). M9–M11 change no schema.
 
 ### 2.7 Import reader — `import_reader.dart`
 ```dart
@@ -278,6 +282,7 @@ class DataTransfer {
     DateTime Function()? now});
   Future<File> buildBackup({required Directory dir, String? fileName}); // data.json + ZIP; default E3 name
   Future<File> buildBrewsCsv(AppLocalizations l10n);
+  Future<File> newExportFile(String fileName);   // empties <temp>/exports/, returns <temp>/exports/<fileName> (not created)
   Future<bool> deliver(File file, ExportDestination to, String mimeType); // share → true; saveAs → saved?
   Future<ImportPlan> readImport(File file);
   Future<void> applyImport(ImportPlan plan, ImportMode mode);   // snapshot first, then Importer.apply
@@ -290,6 +295,11 @@ class DataTransfer {
 - Directories: exports in `<temp>/exports/` (emptied at the start of each export, not after: the share
   target may still be reading); imports copied by the channel; snapshot `<support>/safety/before-import.zip`
   (overwritten by each import); backup build in `<temp>/backup/`.
+- `newExportFile` is the only code that prepares `<temp>/exports/`; the user-facing ZIP and CSV exports
+  use it, and so does the M9 share card (the exports dir is shared). File names come from
+  `lib/core/export/export_names.dart`: `String exportStamp(DateTime local)` (`yyyyMMdd-HHmm`) and the E3
+  names built from it (`backupFileName(now)`, `brewsCsvFileName(now)`); the automatic backup keeps its
+  fixed `BackupService.fileName`.
 - Providers: `dataTransferProvider`, `importSnapshotDateProvider` (`FutureProvider`, invalidated after
   import/undo). `tempDir`/`supportDir` come from `path_provider`, overridden in tests.
 
@@ -446,8 +456,8 @@ class BackupService {
   `…Ratings` joined by ` · `), then the merge hint and a handed primary **Merge** (`HandedActionArea`), then
   the replace hint and a secondary **Replace all data** in error color. Scrollable at 360×640.
 - `backupStatusText(l10n, BackupState, {now})` in `lib/features/settings/ui/backup_status.dart`: one place
-  for the status line (Settings row and page). `when` = M4's Today/Yesterday/date label + `DateFormat.Hm`
-  (move M4's day-label helper to `core/utils/` if it is private to the diary — second use).
+  for the status line (Settings row and page). `when` = M4's `diaryDayLabel` (Today/Yesterday/date, in
+  `lib/core/brew/brew_labels.dart`) + `DateFormat.Hm` — reused, not copied.
 - All async actions catch `on Exception` with a localized message; no `on Object`.
 
 ### 5.3 Routes — `lib/app/router.dart`
@@ -499,8 +509,8 @@ class BackupService {
 ## 8. Tasks (order: S1 → D1 ∥ S2 → S3; Tommaso starts unit tests after S1/S2)
 
 **S1 — Sergio: formats and import/export core.** §2 (registry, writer, ZIP, steps, reader, normalizer,
-checks + rule extraction, importer, errors, CSV, `DataTransfer`, `appVersion`, `normalizeSettings`,
-`CatalogRepository.itemsByOwner`, `AppDatabase.latestSchemaVersion`), `path_provider`. AC:
+checks + rule extraction, importer, errors, CSV, `DataTransfer` incl. `newExportFile`, `export_names.dart`,
+`appVersion`, `normalizeSettings`, `CatalogRepository.itemsByOwner`, `AppDatabase.latestSchemaVersion`), `path_provider`. AC:
 - No schema change; CI drift step unchanged; M2–M5 tests pass untouched except the moved rule helpers.
 - `exportTables` is the only table list in export, import and merge; no per-table `if`/`switch` outside it.
 - Rule helpers are moved, not copied (`git grep` shows one definition each; repositories call them).
@@ -563,7 +573,7 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
     fresh DB → export (same clock) → **byte-identical** `data.json`; same via merge into an empty DB; CSV of
     both DBs identical.
   - `data_transfer_test`: snapshot written before each import; `undoLastImport` restores the exact previous
-    export bytes and deletes the snapshot; `exports/` emptied at the next export; file names per E3 (local
+    export bytes and deletes the snapshot; `newExportFile` empties `exports/`; `exportStamp` and file names per E3 (local
     time, fake clock).
   - `backup_service_test` (fakes, no real waiting): change → `pending` persisted → write after 2 min; a
     change at 1:59 re-arms; `appHidden` with pending → immediate run inside begin/end background work;
@@ -597,7 +607,11 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
 - EN and IT complete; every new screen/sheet has a phone-size test; no `on Object` in `lib/`.
 - The doc updates in §11 are applied on the branch; CHANGELOG has the M6 entry; ROADMAP shows M6 done.
 - Hand-offs checked against `git diff`/`git status` by the coordinator; Rita's checklist passes.
-- **Owner device test** before merge (record results in the PR; E1–E14 listed for validation):
+- **Device check by the coordinator** before merge (Android emulator + iOS simulator, results in the PR;
+  E1–E14 listed for validation by the owner at the final test, M11 §9 I, K). Steps that need the owner's
+  real accounts and phones (iCloud Drive, Google Drive, Numbers/Sheets/Excel, cross-device) are run on the
+  simulator/emulator where possible (device storage and "On My iPhone" as locations) and otherwise move to
+  the final test:
   - **iOS + iCloud Drive:** export → Share (AirDrop/Mail) and Save to… an iCloud Drive folder (name per E3);
     CSV saved and opened in Numbers (accents, a note with a comma and a line break stay in one cell, numbers
     are numbers); choose an iCloud Drive folder as backup location → file appears; log a brew → after
@@ -615,8 +629,9 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
 
 ## 10. What M7 (photo + OCR) gets from M6
 - The photo slot of §2.5: relative `photoPath` (`photos/<name>`) in DB and export, immutable uuid-named files,
-  `PhotoStore.exists`, `photoColumns` entries for `coffees` and `brews`, stored (not deflated) ZIP entries,
-  staging + move-after-commit + orphan cleanup on replace. `maxPhotoBytes`/`maxEntries` are already enforced.
+  `PhotoStore.exists`, a `photoColumns` entry for `coffees` (brews later), stored (not deflated) ZIP entries,
+  staging of all referenced photos + move-after-commit of the written rows' photos + a sweep after every
+  import. `maxPhotoBytes`/`maxEntries` are already enforced.
 - M7's schema bump (v5 → v6) adds `exportSteps[5]` (identity: a missing `photoPath` is null) and a v5→v6
   fixture test. The automatic backup then carries photos; measure backup time with 100 photos on iOS
   (background budget ~30 s) and report.
@@ -652,8 +667,7 @@ fixtures `test/fixtures/export/v1.json … v5.json` (hand-written, minimal, one 
   version in `test/fixtures/export/`; `FakeFileTransfer`; widget tests never hit `coffee_diary/files`.
 - **DESIGN.md** (Dario, in D1): `ActionTile`, `SettingTile.subtitle`, `runWithProgress`, data page, import
   sheet, status colors.
-- **m5-rating.md §9** (Arturo): "A rating whose brew is absent after merge is skipped" → "is refused
-  (ADR-0020)".
+- m5-rating.md §9 (rating without its brew → refused): already applied in the 2026-11-30 consistency pass.
 - **m2-stock.md** deferred L6: resolved in M6 (DateField `firstDate`).
 - **PRODUCT.md** (owner approval): after the final test, record validated E-decisions under F6 (Android:
   backup *file* location; iOS: folder; one rolling file).

@@ -6,7 +6,7 @@ ADR-0008 (origin keys = ISO alpha-2), ADR-0025 (stats queries), ADR-0026 (painte
 **ADR-0028** (rendering, hit testing, custom origins off the map).
 
 Assumes M3–M8 landed as in their specs, in particular M8 §8: `StatsRepository.watchGroups` with
-`StatsGroup.origin`/`coffee` and `originId`, `statsPeriodProvider`, `StatsPeriodBar`, `StatsCard`,
+`StatsGroup.origin`/`coffee`, `originId` and `GroupStat.coffees`, `statsPeriodProvider`, `StatsPeriodBar`, `StatsCard`,
 `ChartStyle`, `stats_format.dart`, the `/stats` tab. Schema stays **v7**.
 
 Goal: a world map, fully offline, colours the countries the user's coffees come from by how many brews
@@ -94,8 +94,8 @@ class OriginRows {
 }
 OriginRows splitOrigins(List<GroupStat> rows, Map<String, CatalogItem> originsById, String Function(GroupStat) labelOf);
 ```
-The coffees count per country comes from the same row data: add `final int coffees;` to `GroupStat`
-(`COUNT(DISTINCT c.id)` in M8's builder — one more column, used by every group; tests updated).
+The coffees count per country comes from the same row data: M8's `GroupStat.coffees`
+(`COUNT(DISTINCT c.id)` in the grouped builder). No query change in M10.
 
 ### 3.3 Providers — `lib/features/stats/ui/stats_providers.dart` (append)
 - `worldMapProvider = FutureProvider<WorldMap>((ref) async => WorldMap.decode(await rootBundle.load(worldMapAsset)))`
@@ -183,7 +183,7 @@ colouring by coffees instead of brews.
 
 ## 7. Tasks (order: S1 → D1 ∥ T1 → S2 → T2)
 - **S1 Sergio — asset + data.** §2 (tool, README, generated asset, `.gitattributes`), §3 (decoder, hit test,
-  licence, `origin_stats.dart`, `GroupStat.coffees`, provider), `pubspec.yaml` asset. AC: asset ≤ 64 KB;
+  licence, `origin_stats.dart`, provider), `pubspec.yaml` asset. AC: asset ≤ 64 KB;
   script output byte-identical on a second run; `flutter analyze` clean (tool included).
 - **D1 Dario — map visuals + strings.** §4.1 (`ChartStyle` map roles, paths, painter, `OriginsMap`,
   `MapLegend`), §5 strings EN + IT, DESIGN.md (map colours, dots, legend, double-tap zoom, attribution).
@@ -199,7 +199,7 @@ colouring by coffees instead of brews.
     a point in Lesotho → `LS`, not `ZA` (hole); dots win over a containing neighbour (Rwanda dot inside
     the slop over DR Congo/Uganda); truncated/garbled bytes → `FormatException`.
   - `origin_stats_test`: `mapScaleClass` at 0, 1, 2, 3, 9, 10, 29, 30, 99, 100, 1000; `splitOrigins` with
-    built-in, custom and null rows; `GroupStat.coffees` counted distinct.
+    built-in, custom and null rows (coffee counts carried through).
 - **S2 Sergio — screens.** §4.2–4.4. AC: no map logic in screens beyond calling `hitTest`/providers; the
   sheet is `showPickSheet` (no new sheet).
 - **T2 Tommaso — widget tests** (`usePhoneView`, EN + IT, light + dark): card shows top line and opens
@@ -213,10 +213,12 @@ colouring by coffees instead of brews.
 ## 8. Definition of done
 - CI green; analyze 0 issues; format clean; no schema change (v7); no new dependency; asset ≤ 64 KB.
 - The doc updates in §9 are applied; CHANGELOG has the M10 entry; ROADMAP shows M10 done.
-- **Owner device test** (G1–G9 listed for validation): airplane mode; map page opens < 300 ms after the
-  first time; pinch, pan and double-tap zoom with one hand; Rwanda/Jamaica dots tappable at 1×; coastlines
-  acceptable at 4–8× (if not → switch to 1:50m, ADR-0027); dark mode colours; TalkBack/VoiceOver reach
-  countries via the list and map nodes; Italian.
+- **Device check by the coordinator** before merge (Android emulator + iOS simulator, results in the PR;
+  G1–G9 listed for validation by the owner at the final test, M11 §9 H, K): airplane mode; map page opens
+  < 300 ms after the first time; pinch, pan and double-tap zoom; Rwanda/Jamaica dots tappable at 1×;
+  dark mode colours; TalkBack/VoiceOver reach countries via the list and map nodes; Italian. Whether
+  coastlines are acceptable at 4–8× (else 1:50m, ADR-0027) and one-hand zoom on a real phone are judged by
+  the owner at the final test.
 
 ## 9. Doc updates to apply (on the M10 branch)
 - **ARCHITECTURE.md** (Arturo/Sergio)

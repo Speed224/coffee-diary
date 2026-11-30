@@ -1,6 +1,6 @@
 # ADR-0033: Android release gates in CI — permission allowlist, no INTERNET, size budget, 16 KB alignment
 
-- Status: Accepted · 2026-11-30 (implemented in M11)
+- Status: Accepted · 2026-11-30 (to be implemented in M11)
 
 ## Context
 Three golden rules are only visible in the built APK: offline (rule 1: ML Kit merges `INTERNET`, removed in

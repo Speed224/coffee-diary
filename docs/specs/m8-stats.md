@@ -6,9 +6,10 @@ ADR-0008 (catalog), ADR-0010 (row JSON), ADR-0013 (brew timing), ADR-0015 (ratin
 
 Assumes M3–M7 landed as in their specs: schema **v6**; `brews` with `methodId`, `lotId?`, `doseGrams`,
 `totalTimeMs?`, `brewedAt`; `ratings` keyed by `brewId` with `overall` 1–10; one origin link per coffee in
-`coffee_catalog_items` (kind `origin`); `lots.price?`/`weightGrams`/`purchaseDate?`; M4's
-`formatBrewDuration`, `methodLabel`, `methodIconData`; M5's `exportSteps`; M6's `exportSteps` registry and
-fixture helpers; test helpers `pumpCoffeeDiary`, `usePhoneView`, `test/helpers/fixtures.dart`.
+`coffee_catalog_items` (kind `origin`); `lots.price?`/`weightGrams`/`purchaseDate?`; M3's
+`methodLabel`, `methodIconData`, `brewMethodsProvider`; M4's `formatBrewDuration` (`core/utils/durations.dart`)
+and `brewNoLot`; M6's `exportSteps` and export fixtures (M7 added `exportSteps[5]`); test helpers
+`pumpCoffeeDiary`, `usePhoneView`, `test/helpers/fixtures.dart`.
 
 Goal: a **Stats** tab answers "how much do I brew, what do I like, how long do my brews take, what does it
 cost" for a chosen period — fully offline, live, readable with one hand, in both languages, in light and
@@ -19,18 +20,18 @@ Each item is a **Coordinator decision — validate at final test**.
 
 | # | Decision |
 |---|---|
-| S1 | **Stats is a 4th tab**: Diary · Stock · **Stats** · Settings. No FAB on it (nothing to add). Not inside Diary: that would need inner top tabs or an app-bar action, both out of thumb reach, and would mix a list with a FAB and read-only charts. |
-| S2 | **Period bar at the bottom of the tab** (thumb zone, just above the navigation bar), full width: **12 weeks** (one bar per week) · **12 months** (per month, default) · **All** (per month; per year when the history is longer than 24 months). Full width, so handedness does not apply. The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
-| S3 | **Calendar:** periods follow the phone's local calendar; weeks start on the language's first day of the week (Monday in Italian, Sunday in US English). The current week/month is included even though it is not over. |
-| S4 | **Summary tiles** at the top: Brews · Coffee used · Average score ("12 rated") · Cost (only when at least one brew in the period used a bag with a price). |
-| S5 | **Consumption card:** bar chart, switch **Grams / Brews** (default Grams). Tapping a bar shows its value under the title ("Week of 3 Nov: 120 g · 8 brews"); the latest bar is selected at first. |
-| S6 | **Average score card** — "best rated" is this card: groups **Coffee** (default) · **Method** · **Origin** · **Roaster**, best average first (ties: more ratings first, then name). Each row: name, a bar out of 10, the average with one decimal, "N rated". Top 5, then "Show all (N)". Only rated brews count. Brews without a bag → "No bag"; coffee without origin/roaster → "Not set". A coffee row opens the coffee. Roasters are grouped ignoring upper/lower case. |
-| S7 | **Brew time card:** one row per method with timed brews in the period (most timed brews first): median (big), "middle half 2:10–3:20", "N brews", and a small bar showing min–max with the middle half and the median. Each row has its own scale (an espresso and a cold brew can't share one axis). |
-| S8 | **Spending card:** "Coffee brewed" = sum of dose × bag price ÷ bag weight over brews with a priced bag, with "0.62 per brew" and "31 of 40 brews have a priced bag" when not all do; "Bags bought" = count and total price of bags bought in the period (purchase date, else the day the bag was added). **No currency symbol** (prices are plain numbers, F2). No prices at all → one hint "Add a price to your bags to see costs." |
-| S9 | **Empty states:** no brews at all → empty state "No statistics yet / Log a brew to see your statistics." (no period bar). A period with no brews → "No brews in this period" with the period bar still there. A card without data (no ratings, no timed brews) shows a one-line hint instead of its content. |
-| S10 | **Units:** under 1,000 g in grams ("850 g", "18.5 g"); from 1,000 g in kilograms with one decimal ("1.2 kg"). Scores with one decimal. Times as `m:ss` / `h:mm:ss`. Numbers and dates in the app language's format. |
-| S11 | **Live:** saving, editing or deleting a brew, rating or bag updates the tab without leaving it. |
-| S12 | **Not in M8:** diary filters/search (listed as "M8" in the M4/M5 deferred lists) move to after M10; custom date ranges; comparisons between periods; per-attribute averages. |
+| ST1 | **Stats is a 4th tab**: Diary · Stock · **Stats** · Settings. No FAB on it (nothing to add). Not inside Diary: that would need inner top tabs or an app-bar action, both out of thumb reach, and would mix a list with a FAB and read-only charts. |
+| ST2 | **Period bar at the bottom of the tab** (thumb zone, just above the navigation bar), full width: **12 weeks** (one bar per week) · **12 months** (per month, default) · **All** (per month; per year when the history is longer than 24 months). Full width, so handedness does not apply. The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
+| ST3 | **Calendar:** periods follow the phone's local calendar; weeks start on the language's first day of the week (Monday in Italian, Sunday in US English). The current week/month is included even though it is not over. |
+| ST4 | **Summary tiles** at the top: Brews · Coffee used · Average score ("12 rated") · Cost (only when at least one brew in the period used a bag with a price). |
+| ST5 | **Consumption card:** bar chart, switch **Grams / Brews** (default Grams). Tapping a bar shows its value under the title ("Week of 3 Nov: 120 g · 8 brews"); the latest bar is selected at first. |
+| ST6 | **Average score card** — "best rated" is this card: groups **Coffee** (default) · **Method** · **Origin** · **Roaster**, best average first (ties: more ratings first, then name). Each row: name, a bar out of 10, the average with one decimal, "N rated". Top 5, then "Show all (N)". Only rated brews count. Brews without a bag → "No bag"; coffee without origin/roaster → "Not set". A coffee row opens the coffee. Roasters are grouped ignoring upper/lower case. |
+| ST7 | **Brew time card:** one row per method with timed brews in the period (most timed brews first): median (big), "middle half 2:10–3:20", "N brews", and a small bar showing min–max with the middle half and the median. Each row has its own scale (an espresso and a cold brew can't share one axis). |
+| ST8 | **Spending card:** "Coffee brewed" = sum of dose × bag price ÷ bag weight over brews with a priced bag, with "0.62 per brew" and "31 of 40 brews have a priced bag" when not all do; "Bags bought" = count and total price of bags bought in the period (purchase date, else the day the bag was added). **No currency symbol** (prices are plain numbers, F2). No prices at all → one hint "Add a price to your bags to see costs." |
+| ST9 | **Empty states:** no brews at all → empty state "No statistics yet / Log a brew to see your statistics." (no period bar). A period with no brews → "No brews in this period" with the period bar still there. A card without data (no ratings, no timed brews) shows a one-line hint instead of its content. |
+| ST10 | **Units:** under 1,000 g in grams ("850 g", "18.5 g"); from 1,000 g in kilograms with one decimal ("1.2 kg"). Scores with one decimal. Times as `m:ss` / `h:mm:ss`. Numbers and dates in the app language's format. |
+| ST11 | **Live:** saving, editing or deleting a brew, rating or bag updates the tab without leaving it. |
+| ST12 | **Not in M8:** diary filters/search move to after M10 (M4 §6, M5 §6); custom date ranges; comparisons between periods; per-attribute averages. |
 
 ## 1. Dependencies
 **None** (ADR-0026). `intl` (present) formats numbers and dates. No permission, no asset.
@@ -43,11 +44,12 @@ Each item is a **Coordinator decision — validate at final test**.
 - Run `dart run drift_dev make-migrations`; commit `drift_schema_v7.json`, the steps file and
   `test/drift/app_database/**`. CI drift step passes unchanged.
 - `lib/core/export/export_migrations.dart`: `exportSteps[6] = _same` + a v6 fixture test. `data.json`
-  `schemaVersion` = 7. **No new array, no new field**; the period choice is not persisted (S2).
+  `schemaVersion` = 7. **No new array, no new field**; the period choice is not persisted (ST2).
 
 ### 2.2 Clock — `lib/core/utils/clock.dart`
-`final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);` — overridden in tests. (Reuse it
-if M4–M7 already added an equivalent in `core/`; never import `features/brew/ui/timer/`.)
+`final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);` — overridden in tests. M4–M7 inject
+`now` into repositories/services instead and add no app-wide provider; never import M4's `BrewClock`
+(`features/brew/ui/timer/`, timer-specific).
 
 ### 2.3 Periods — `lib/features/stats/data/stats_period.dart` (pure Dart)
 ```dart
@@ -85,7 +87,8 @@ class GroupStat {
   final String? key;        // coffee id | method id | origin item id | lower-case roaster; null = no bag / not set
   final String? label;      // coffee name | roaster as typed; null for method and origin (labelled from their rows)
   final String? detail;     // coffee: roaster
-  final int brews; final double grams;
+  final int brews; final int coffees;        // coffees = distinct coffees brewed (M10 map rows)
+  final double grams;
   final int rated; final double? averageOverall;
   final int pricedBrews; final double cost;   // cost over priced brews only
 }
@@ -125,7 +128,7 @@ class StatsRepository {
 
   ```sql
   SELECT {key} AS k, {label} AS label, {detail} AS detail,
-         COUNT(*) AS brews, TOTAL(b.dose_grams) AS grams,
+         COUNT(*) AS brews, COUNT(DISTINCT c.id) AS coffees, TOTAL(b.dose_grams) AS grams,
          COUNT(r.brew_id) AS rated, AVG(r.overall) AS avg_overall,
          COUNT(l.price) AS priced, TOTAL(b.dose_grams * l.price / l.weight_grams) AS cost
   FROM brews b
@@ -204,7 +207,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
 - `summary_tiles.dart`: 2-column `Wrap` of tiles (value `headlineSmall` tabular + caption); each tile is one
   merged semantics node "Brews: 42".
 - `stats_format.dart` (`lib/features/stats/ui/`, pure except `AppLocalizations`):
-  `formatMass(l10n, grams)` (S10, `unitGramsDecimal` / `unitKilogramsDecimal`), `formatScore(locale, v)`
+  `formatMass(l10n, grams)` (ST10, `unitGramsDecimal` / `unitKilogramsDecimal`), `formatScore(locale, v)`
   (`NumberFormat('0.0', locale)`), `formatAmount(locale, v)` (`NumberFormat.decimalPatternDigits(locale:, decimalDigits: 2)`),
   `bucketAxisLabel(locale, bucket, start)` (week `DateFormat.MMMd`, month `DateFormat.MMM`, year `DateFormat.y`),
   `bucketLabel(l10n, locale, bucket, start)` (week `statsWeekOf(DateFormat.MMMd)`, month `DateFormat.yMMMM`,
@@ -212,12 +215,12 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   method → `methodLabel` of the row from `brewMethodsProvider`, hidden included; origin → `catalogLabel`
   from `catalogItemsProvider(CatalogKind.origin)`; null key → `brewNoLot` for coffee, else `commonNotSet`).
   Every number goes through `intl` with the current locale; no `toString()` on numbers in UI.
-- Cards (each ≤ 150 lines): `consumption_card.dart` (S5; header `ChipsField<StatsMetric>` single),
-  `average_card.dart` (S6; header `ChipsField<StatsGroup>` single; rows = `ListTile`-height rows: label +
+- Cards (each ≤ 150 lines): `consumption_card.dart` (ST5; header `ChipsField<StatsMetric>` single),
+  `average_card.dart` (ST6; header `ChipsField<StatsGroup>` single; rows = `ListTile`-height rows: label +
   detail, `FractionallySizedBox(widthFactor: avg / 10)` bar in `bar` over `track`, value, `statsRatedCount`;
   coffee rows tap → `AppRoutes.coffee(id)`; "Show all"/"Show less" `TextButton`), `brew_time_card.dart`
-  (S7; `methodIconData` leading; median `titleLarge` tabular; `RangeBar`; row semantics
-  `statsTimeRowSemantics`), `spending_card.dart` (S8).
+  (ST7; `methodIconData` leading; median `titleLarge` tabular; `RangeBar`; row semantics
+  `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
 ### 3.3 Screen — `lib/features/stats/ui/stats_screen.dart` (Sergio)
 `StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, bottomNavigationBar: StatsPeriodBar())`.
@@ -225,7 +228,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   and no period bar. Loading → centered progress; error → `commonLoadError`.
 - Otherwise a `ListView` (padding `Spacing.m`, gaps `Spacing.m`): `SummaryTiles` → `ConsumptionCard` →
   [M10 inserts `OriginsCard` here] → `AverageCard` → `BrewTimeCard` → `SpendingCard`. Totals with 0 brews →
-  only `statsPeriodEmpty` text (S9).
+  only `statsPeriodEmpty` text (ST9).
 - Card-local UI state (metric, group, selected bar, expanded) lives in each card's `State`; no provider.
 
 ### 3.4 Shell and routes — `lib/app/`
@@ -267,7 +270,7 @@ Every key has a description; numbers are typed placeholders with `decimalPattern
 - **Units:** `unitKilogramsDecimal` ({kg} kg, double, `decimalPatternDigits` with 1 decimal).
 
 ## 5. Deferred (not M8)
-S12 items; per-attribute averages; flavor-tag frequencies; "brew again" from stats; persisted period.
+ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from stats; persisted period.
 
 ## 6. Tasks (order: S1 → D1 ∥ T1 → S2 → T2)
 - **S1 Sergio — data.** §2.1–2.6: index + v7 + `exportSteps[6]`; `clock.dart`; `stats_period.dart`,
@@ -283,7 +286,8 @@ S12 items; per-attribute averages; flavor-tag frequencies; "brew again" from sta
   - `stats_repository_test` (in-memory DB, `fixtures.dart` extended with `statsFixture()`: 3 coffees /
     2 origins (one custom) + 1 without origin / 2 roasters differing in case / priced and unpriced bags / a
     bag-less brew / rated and unrated / timed and untimed / brews exactly at `from` (in) and at `to` (out)):
-    totals (incl. empty period → one zero row), every `StatsGroup` incl. null keys, `originId` filter,
+    totals (incl. empty period → one zero row), every `StatsGroup` incl. null keys, `coffees` counted
+    distinct (two brews of one coffee → 1), `originId` filter,
     consumption zeros and order, quartiles for n = 1, 2, 3, 4, 5, 8 against a Dart nearest-rank reference,
     cost only over priced brews, bags bought by purchase date vs created date, stream emits after a new
     brew and after a rating; `EXPLAIN QUERY PLAN` uses `brews_brewed_at`; 10,000-brew batch fixture < 1 s.
@@ -301,13 +305,15 @@ S12 items; per-attribute averages; flavor-tag frequencies; "brew again" from sta
 - CI green; `flutter analyze` 0 issues; `dart format` clean; drift step passes with v7; no new dependency.
 - Round trip byte-identical (v7); `exportSteps` keys `1..6`.
 - The doc updates in §9 are applied on the branch; CHANGELOG has the M8 entry; ROADMAP shows M8 done.
-- **Owner device test** before merge (S1–S12 listed for validation): with real data (and once with an
-  imported 2,000+-brew test backup made by `fixtures.dart`'s generator), the tab opens in < 1 s and switching
-  period feels instant (profile build, mid-range Android); TalkBack/VoiceOver read tiles, bars and rows;
-  dark mode; Italian (weeks start Monday, `1,2 kg`); text size large; one hand reaches the period bar.
+- **Device check by the coordinator** before merge (results in the PR; ST1–ST12 listed for validation by the
+  owner at the final test, M11 §9 G, K): with an imported 2,000+-brew test backup made by `fixtures.dart`'s
+  generator, the tab opens in < 1 s and switching period feels instant (profile build on the Android
+  emulator; a real mid-range phone at the final test); TalkBack/VoiceOver read tiles, bars and rows; dark
+  mode; Italian (weeks start Monday, `1,2 kg`); text size large; one hand reaches the period bar.
 
 ## 8. What M10 (origins map) gets from M8
-`StatsRepository.watchGroups(StatsGroup.origin | coffee, range, originId:)`, `statsPeriodProvider` and
+`StatsRepository.watchGroups(StatsGroup.origin | coffee, range, originId:)` with `GroupStat.coffees`,
+`statsPeriodProvider` and
 `StatsPeriodBar`, `StatsCard`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
 route `/stats/origins`), and the insertion point after `ConsumptionCard`.
 
@@ -329,8 +335,7 @@ route `/stats/origins`), and the insertion point after `ConsumptionCard`.
   in-memory DB; range queries get an index and a query-plan test".
 - **TESTING.md** (Tommaso): stats fixture (`statsFixture()`, 10k-brew generator); painters are tested via
   semantics and pure layout helpers (no goldens); query-plan test.
-- **m4-brew.md §6 / m5-rating.md §6** (Arturo): "Diary search/filters and paging (M8 filters)" and "Diary
-  filter Unrated and score filters (M8)" → "(after M10)"; "averages per coffee/method/origin (M8)" → done in M8.
-- **m6-export.md §2.6** (Arturo): note "`exportSteps[6] = _same` (M8, index only)".
+- m4-brew.md §6, m5-rating.md §6 (diary filters after M10) and m6-export.md §2.6 (`exportSteps[6]`): already
+  applied in the 2026-11-30 consistency pass.
 - **PRODUCT.md** (owner approval): after the final test, record validated S-decisions under F8.
-- **ROADMAP.md / CHANGELOG.md** (Carlo): M8 status and entry; open question "persist the stats period?" (S2).
+- **ROADMAP.md / CHANGELOG.md** (Carlo): M8 status and entry; open question "persist the stats period?" (ST2).

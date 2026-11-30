@@ -55,7 +55,8 @@ Each item is a **Coordinator decision — validate at final test**.
 | `notes` | text? | |
 | `brewedAt` | dateTime | unchanged |
 
-`photoPath` arrives with photos (M7). Ratings (M5) reference brews with `ON DELETE CASCADE`.
+No `photoPath`: brew photos are deferred until after M7 (one column + one `photoColumns` entry, ADR-0022).
+Ratings (M5) reference brews with `ON DELETE CASCADE`.
 
 ### 2.2 Converters — `lib/core/db/`
 - Extract the comma-list mechanics of M3's `BrewFieldSetConverter` (split/join, drop unknown items, JSON
@@ -232,7 +233,8 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
 - **Save** (only through FormPage's `save`): build `BrewDraft(methodId, lotId, recipeId,
   controller.toValues(), timer.toTiming(), notes)`; `create(draft, brewedAt: timer.startedAt)` or
   `update(id, draft)`; then `resolveDepletion(context, ref, result)`; then pop (M2 lot-form order).
-  M5 adds the rating reminder right here — keep save in one method.
+  M5 adds only a notification-permission request right here (reminders themselves are scheduled by a
+  reactive service, ADR-0017) — keep save in one method.
 - **Edit:** loads the brew once (`brewEntryProvider`), `controller.load(brew.values)`,
   `timer.load(brew.timing)` with `phases = TimerPhases.of(method) | brew.timing.present`.
 
@@ -250,13 +252,15 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
 - `features/brew/ui/diary_screen.dart` → `EntityListPage` (no FAB; the shell FAB is "New brew"):
   - sections per local day of `brewedAt` (`diaryDayLabel`: `diaryToday`, `diaryYesterday`, else
     `DateFormat.yMMMEd(locale)`), rows newest first;
-  - row: `methodIconData` icon; title = coffee name, or `methodLabel` when there is no bag; subtitle =
-    `diaryRowSubtitle` (`methodLabel` when the title is the coffee, `unitGramsDecimal(dose)`,
+  - row: `methodIconData` icon; title = `brewTitle` (coffee name, or `methodLabel` when there is no bag);
+    subtitle = `brewSubtitle` (`methodLabel` when the title is the coffee, `unitGramsDecimal(dose)`,
     `brewRatioValue` when computable with the method's basis, `formatBrewDuration(total)` when set, joined
     with ` · `); tap → detail; action `commonDelete` with confirm `brewDeleteTitle`/`brewDeleteMessage`;
   - `failed` from the provider error; empty → `diaryEmptyTitle|Message`.
-  - `brew_labels.dart` holds `diaryDayLabel` and `diaryRowSubtitle`; they only compose existing
-    formatters.
+  - `lib/core/brew/brew_labels.dart` holds `String diaryDayLabel(AppLocalizations, String locale, DateTime
+    local)`, `String brewTitle(AppLocalizations, BrewEntry)` and `String brewSubtitle(AppLocalizations,
+    String locale, BrewEntry)`; they only compose existing formatters. They live in `core/brew/` (not in the
+    feature) because the M5 rating screen and reminders and the M6 backup status reuse them.
 - `features/brew/ui/brew_detail_screen.dart`: app bar = `methodLabel`, menu Delete (destructive confirm,
   then pop); handed FAB `brewEdit` → edit route. Body (`ListView`, bottom padding `Sizes.fabClearance`):
   date-time (`DateFormat.yMMMEd().add_Hm()`, local), coffee row (tap → coffee detail), every non-null
@@ -272,7 +276,7 @@ of ints. There is **no** `brewMarks` array (ADR-0013).
   | `/brews/:brewId` | `brew(id)` | `BrewDetailScreen(brewId:)` |
   | `/brews/:brewId/edit` | `brewEdit(id)` | `BrewFormScreen(brewId:)` |
 
-  `/brews/:brewId` is also the M5 notification target.
+  M5 adds `/brews/:brewId/rate` (the notification target) after `/brews/:brewId/edit`.
 
 ### 3.6 Depletion feedback (L4) — `lib/core/stock/depletion_prompt.dart`
 `resolveDepletion` shows **one** SnackBar for `result.archived` (`lotArchivedSnackCount(count)`) whose
@@ -294,6 +298,10 @@ unused.
   from 1 h, floor to seconds) and `Duration? parseBrewDuration(String)` (`ss`, `m:ss`, `h:mm:ss`; seconds
   and minutes < 60 after a colon; null on anything else).
 - `picker_field.dart`: `bool enabled = true` (disabled look, no tap) for the locked method.
+- `handed.dart`: `HandedActionPair({required Widget primary, Widget? secondary})` — inside
+  `HandedActionArea`, a row with the secondary on the inner side of the primary (`Spacing.m` apart; left
+  of the primary for right/center handedness, right of it for left handedness). The timer bar uses it;
+  M9's share preview reuses it (no second row widget).
 
 ### 4.2 Pickers
 - `core/equipment/method_field.dart`: add `Map<String, DateTime> lastUsed = const {}` and
@@ -311,9 +319,8 @@ unused.
 `BrewTimerBar({required BrewTimer timer, required VoidCallback? save, required ValueChanged<TimerEvent> onEvent, required VoidCallback onEditTimes})`.
 - Layout (top to bottom, `surfaceContainer`, top hairline): elapsed time (`displayMedium`, tabular figures,
   `formatBrewDuration`), a caption (phase: `timerPhaseBloom` in tertiary, `timerPhaseBrewing`; when not
-  running: the marks summary `brewBloomAt` · `brewPourAt`… or `timerTapToEdit`), then a
-  `HandedActionArea` row: secondary button + pill, `Spacing.m` apart, the secondary on the inner side
-  (right/center handedness: left of the pill; left handedness: right of the pill).
+  running: the marks summary `brewBloomAt` · `brewPourAt`… or `timerTapToEdit`), then
+  `HandedActionPair(primary: pill, secondary: secondary button)` (§4.1).
 - Pill: `FilledButton` stadium, height `Sizes.timerHeight`, min width `Sizes.timerMinWidth`, icon + label
   (`timerStart`, `timerEndBloom`, `timerPour(n)`, `timerStop`, then `commonSave`). Secondary:
   `FilledButton.tonal`, height `Sizes.minTouch`+, icon + label (`commonSave`, `timerStop`, `timerResume`).
@@ -344,7 +351,8 @@ Every key has a description; IT uses "sacchetto" for bag.
 - Recovering a running timer after the OS kills the app (B17); editing `brewedAt` (B9).
 - "Brew again" from a brew, "Save as recipe", recipe bloom/pour targets and timer alerts at targets.
 - A louder/custom timer sound (needs an audio plugin, ADR-0014).
-- Diary search/filters and paging (M8 filters); brew photo (M7); rating and reminder (M5).
+- Diary search/filters and paging (after M10; M8 ST12); brew photo (after M7; reuses ADR-0022); rating and
+  reminder (M5).
 - On-device integration test of the full happy path (with export, M6).
 
 ## 7. Tasks (order: S1 → D1 → S2; Tommaso starts unit tests after S1)
@@ -360,7 +368,7 @@ Every key has a description; IT uses "sacchetto" for bag.
 - Hand-off lists `git diff --stat main...HEAD`; every claim is checked against the diff.
 
 **D1 — Dario: kit, pickers, bar, strings.** §4, §5, §3.6, DESIGN.md (timer bar, DurationField,
-FormPage `actions`, LotField). AC:
+FormPage `actions`, LotField, `HandedActionPair`). Sergio writes `core/brew/brew_labels.dart` in S2. AC:
 - `core/ui/` knows no entity; the timer bar takes a `BrewTimer` and callbacks, no repository.
 - Pill and secondary follow all 3 handedness modes; ≥ 48 dp targets; tokens only; dark mode checked.
 - EN + IT complete; the longest IT pill/secondary labels fit at 360 dp without overflow.
@@ -399,7 +407,9 @@ Duration? wallBack})`) and `FakeKeepAwake` (records calls) in `test/helpers/`.
     types and `SystemSound.play` via `SystemChannels.platform` per setting on/off; keep-awake true/false.
   - `app_database_test`: schema version 4. Migration v3 → v4 (and v1, v2 → v4) with `migrateAndValidate`;
     a v3 brew row survives with `methodId = method:v60`, empty marks.
-- **Widget:** `form_page_test` (custom `actions`, `save` null while saving), `duration_field_test`,
+- **Widget:** `handed_action_pair_test` (inner-side placement in the 3 handedness modes, no secondary),
+  `brew_labels_test` (Today/Yesterday/date, title with and without bag, subtitle parts), `form_page_test`
+  (custom `actions`, `save` null while saving), `duration_field_test`,
   `lot_field_test` (order, "No bag", archived current shown, search), `brew_timer_bar_test` (labels per
   state, Stop beside the pill in 3 handedness modes, ticker updates after advancing the fake clock, edit
   tap disabled while running), `depletion_prompt_test` (2 archived → one SnackBar, Undo unarchives both).
@@ -419,27 +429,31 @@ Duration? wallBack})`) and `FakeKeepAwake` (records calls) in `test/helpers/`.
 - EN and IT complete; every form has a phone-size test; no `on Object` in `lib/`.
 - The doc updates in §10 are applied on the branch; CHANGELOG has the M4 entry; ROADMAP shows M4 done.
 - Hand-offs checked against `git diff`/`git status` by the coordinator; Rita's checklist passes.
-- Owner device test (Android and iOS if available) before merge: lock the phone for 30 s mid-brew and
-  the time is right; the screen stays on while running (setting on) and dims normally after Stop; haptics
-  and click follow their settings; B1–B17 listed in the PR for validation at the final test.
+- **Device check by the coordinator** before merge (Android emulator + iOS simulator, results in the PR):
+  lock the screen for 30 s mid-brew and the time is right; the screen stays on while running (setting on)
+  and dims normally after Stop. Haptics and click need a real phone: they are checked at the final test
+  (M11 §9 D). B1–B17 are listed in the PR; the **owner validates them at the final test** (M11 §9).
 
 ## 9. What M5 (rating + reminder) gets from M4
 - `ratings.brewId` → brews **CASCADE**; brew delete needs no change.
-- The reminder is scheduled in `BrewFormScreen`'s save method after `create` (new brews only), with the id
-  it returns; the notification opens `/brews/:brewId` (M5 adds the rating there).
+- Reminders are derived from unrated brews by a reactive service (ADR-0017); `BrewFormScreen`'s save only
+  requests notification permission after `create` (new brews only). The notification opens
+  `/brews/:brewId/rate` (M5 route).
+- `core/brew/brew_labels.dart` (`brewTitle`, `brewSubtitle`) gives the rating screen and the reminder texts
+  the same wording as the diary.
 - The brew detail's handed FAB becomes "Rate" in M5; Edit moves to the app-bar menu.
 
 ## 10. Doc updates to apply (on the M4 branch)
 - **ARCHITECTURE.md**
   - Stack/planned list: remove `wakelock_plus` (ADR-0014). Add: keep-awake via our own platform channel;
     haptics and sound from `flutter/services`.
-  - Layout: add `core/brew/  # brews repository, timing rules — shared by brew, rating, stats, export,
-    share (ADR-0013)` and `core/platform/  # small platform channels (keep-awake, ADR-0014)`;
+  - Layout: add `core/brew/  # brews repository, timing rules, brew labels — shared by brew, rating,
+    stats, export, share (ADR-0013)` and `core/platform/  # small platform channels (keep-awake, ADR-0014)`;
     `features/brew/` = diary, brew form, timer (`ui/timer/`).
   - Data model: schema version **4**. `brews`: `lotId?` (restrict), `methodId` (restrict), `recipeId?`
     (set null), `grinderId?` (restrict), `doseGrams`, `waterGrams`, `beverageGrams`, `waterTempC`,
-    `grindSetting`, `totalTimeMs`, `bloomEndMs`, `pourMarksMs` (list of ms, text), `notes`, `brewedAt`
-    (photoPath in M7). **Remove the `brew_marks` row.**
+    `grindSetting`, `totalTimeMs`, `bloomEndMs`, `pourMarksMs` (list of ms, text), `notes`, `brewedAt`.
+    Drop the planned `photoPath` (brew photos deferred, ADR-0022). **Remove the `brew_marks` row.**
   - Rules: add "Brew timing: ms from the start; `checkBrewTiming` invariants; elapsed = max(monotonic,
     wall clock); marks stored on the brew row (ADR-0013)". Add "Editing a brew never drops stored values
     or marks; create drops what the method does not show". Add "`brewedAt` = timer start or save time".
@@ -448,8 +462,8 @@ Duration? wallBack})`) and `FakeKeepAwake` (records calls) in `test/helpers/`.
   - Export: example `schemaVersion: 4`; remove `"brewMarks": []`; arrays (M4): `brews` field list in
     [specs/m4-brew.md](specs/m4-brew.md#28-export-adr-0010).
 - **DESIGN.md** (Dario, in D1): timer bar (pill + inner-side secondary, captions, tabular numerals, bloom
-  in tertiary), `FormPage.actions`, `DurationField`, `PickerField.enabled`, `LotField`, `sortMethods`
-  recency.
+  in tertiary), `FormPage.actions`, `DurationField`, `PickerField.enabled`, `LotField`, `HandedActionPair`,
+  `sortMethods` recency.
 - **TESTING.md** (Tommaso): the timer state machine is tested with a fake `BrewClock`; widget tests stub
   the `coffee_diary/screen` channel.
 - **PRODUCT.md** (owner approval): after the final test, record validated B-decisions under F4; F1

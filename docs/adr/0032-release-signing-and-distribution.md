@@ -1,6 +1,6 @@
 # ADR-0032: Releases — tag-driven GitHub Actions, env-var signing from 1Password, GitHub Releases first
 
-- Status: Accepted · 2026-11-30 (implemented in M11). Distribution channels and license stay owner questions
+- Status: Accepted · 2026-11-30 (to be implemented in M11). Distribution channels and license stay owner questions
   (M11 spec §0.2); this ADR fixes the mechanics so any choice works.
 
 ## Context

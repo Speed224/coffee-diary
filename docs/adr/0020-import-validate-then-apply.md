@@ -3,6 +3,8 @@
 - Status: Accepted · 2026-11-30 (to be implemented in M6)
 - Builds on ADR-0010 (row JSON, export schemaVersion = DB schemaVersion), ADR-0008/0011 (deterministic
   built-in ids), ADR-0012 (no tombstones) and ADR-0015 (ratings keyed by `brewId`).
+- Corrected 2026-11-30 before implementation (cross-spec consistency pass): decision 3 now matches spec
+  m6 §2.8 — references resolve inside the file in **both** modes (it said "file ∪ device for merge").
 
 ## Context
 F6 / N1: a backup must be re-importable on the same or another phone, in two modes: **replace** (wipe +
@@ -35,8 +37,9 @@ would be worse than none. Data must never be silently changed beyond normalizati
    - **Refused** (invalid data): unknown values of strict enums (`CatalogKind`, `RatioBasis`) — a newer
      app would have bumped `schemaVersion` (ADR-0011); built-in rows whose id is not `<kind>:<key>` /
      `method:<key>`; duplicate primary keys; values outside the domain rules.
-3. **References:** every non-null reference must resolve — in the file for replace, in file ∪ device for
-   merge. A dangling reference refuses the import (it is never "fixed" to null or skipped). Single-valued
+3. **References:** every non-null reference must resolve to a row **in the file**, for replace and merge
+   alike (exports are always complete; one rule, checked before the DB is touched). A dangling reference
+   refuses the import (it is never "fixed" to null or skipped). Single-valued
    catalog kinds and flavor-kind tags are checked with the repositories' rules.
 4. **Replace:** cancel pending reminders → safety snapshot → transaction: delete every data table, insert
    every file row (parents first), write the imported settings rows, re-seed built-ins (insert-or-ignore:

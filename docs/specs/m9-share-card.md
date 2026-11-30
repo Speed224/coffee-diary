@@ -4,11 +4,12 @@ Owner: **Arturo** · F9 · Branch `feat/m9-share-card` (off `main` after M8 is m
 design), ADR-0019 (`coffee_diary/files`), **ADR-0030** (card = captured widget), **ADR-0031** (one brand
 painter; this milestone creates it, M11 renders the icons from it).
 
-Assumes M3–M7 landed as in their specs: `BrewEntry`/`brewEntryProvider` (M4 §2.4), `RatingEntry`/
-`ratingEntryProvider` (M5 §2.2–2.3), `CoffeeView`/`coffeeViewProvider` (M2), `PhotoStore.fileOf` and
-`coffees.photoPath` (M7 §2.2), `FileTransfer.share/saveAs` and `DataTransfer` with `<temp>/exports/` (M6
-§2.12, §3), `runWithProgress` (M6 §5.1), `CatalogChips` (M5 §4.1), `methodIconData`/`methodLabel`/
-`brewValuesSummary` (M3), `formatBrewDuration` (M4 §4.1). M8 adds nothing M9 needs.
+Assumes M3–M8 landed as in their specs: `BrewEntry`/`brewEntryProvider` (M4 §2.4), `HandedActionPair`
+(M4 §4.1), `RatingEntry`/`ratingEntryProvider` (M5 §2.2–2.3), `CoffeeView`/`coffeeViewProvider` (M2),
+`PhotoStore.fileOf` and `coffees.photoPath` (M7 §2.2), `FileTransfer.share/saveAs` and `DataTransfer` with
+`newExportFile` + `exportStamp` (M6 §2.12, §3), `runWithProgress` (M6 §5.1), `CatalogChips` (M5 §4.1),
+`methodIconData`/`methodLabel`/`brewValuesSummary` (M3), `formatBrewDuration` (M4 §4.1). M8 adds nothing
+M9 needs; M10 is independent (both branch from `main` after M8).
 
 Goal: from a brew or a coffee, the user opens a preview of a portrait image card in the "Carta" style, picks
 light or dark and whether the photo and the notes appear, and shares it (system share sheet) or saves it
@@ -92,7 +93,7 @@ ShareCardData coffeeCardData(AppLocalizations l10n, String locale, CoffeeView co
   non-null parts; flag and label joined by a space, the rest by ` · `. Varieties joined by `, `.
 - **Flag:** new `lib/core/catalog/country_flag.dart`: `String? countryFlag(String? iso2)` — two ASCII letters
   (case-insensitive) → two regional indicator symbols (`0x1F1E6 + (c - 'A')`); anything else → `null`.
-  If M10 already added a flag helper, reuse it instead and skip this file.
+  (M10 draws no flags; this is the only flag helper.)
 - **Caps (SC8):** `recipe` ≤ 6 parts (drop from the end), `flavors` ≤ 6 + a final `l10n.shareCardMore(n)`
   ("+N") when more, `lines` ≤ 3. Line/ellipsis caps are the widget's job.
 - Bag-less brew: `title = methodLabel`, `eyebrow = date` only, no subtitle/lines/photo.
@@ -131,12 +132,11 @@ Future<Uint8List> captureShareCard(GlobalKey key);
 `await WidgetsBinding.instance.endOfFrame` → `RenderRepaintBoundary.toImage(pixelRatio: shareCardPixelRatio)`
 → `toByteData(format: ImageByteFormat.png)` → `image.dispose()` in `finally`. Null bytes → `StateError`.
 
-### 3.3 Delivery — M6 `DataTransfer` (extend, do not copy)
-- Extract from M6's private export-dir code: `Future<File> newExportFile(String fileName)` (empties
-  `<temp>/exports/` as today, returns the file inside it) and, in `lib/core/export/export_names.dart`,
-  `String exportStamp(DateTime local)` (`yyyyMMdd-HHmm`, used by E3 names and SC11). `buildBackup` and
-  `buildBrewsCsv` use them.
-- Share: `file = newExportFile('coffee-diary-card-${exportStamp(now)}.png')`, write bytes,
+### 3.3 Delivery — M6 `DataTransfer` (reuse, do not copy)
+- M6 provides `DataTransfer.newExportFile(String fileName)` (empties `<temp>/exports/`, returns the file
+  inside it) and `exportStamp(DateTime local)` in `lib/core/export/export_names.dart` (`yyyyMMdd-HHmm`, the
+  E3 stamp). Add `shareCardFileName(DateTime now)` next to the E3 names there (SC11).
+- Share: `file = newExportFile(shareCardFileName(now))`, write bytes,
   `DataTransfer.deliver(file, ExportDestination.share|saveAs, 'image/png')`; after a save →
   `exportSaved` SnackBar. Failures → `shareCardFailed`. The work runs in `runWithProgress(shareCardWorking)`.
 
@@ -151,11 +151,8 @@ Future<Uint8List> captureShareCard(GlobalKey key);
   `s.shortestSide`, the mark centred within 0.61 × size (Android 66/108 safe zone) when `paper != null`;
   `CoffeeMark({double size = 24, CoffeeMarkColors? colors, String? semanticLabel})` (`CustomPaint`).
   `const CoffeeMarkColors` and the painter are pure, so M11's tool can call `paintCoffeeMark` directly.
-- `handed.dart`: `HandedActionPair({required Widget primary, Widget? secondary})` = the M4 timer-bar row
-  (inside `HandedActionArea`, `Spacing.m` apart, secondary on the inner side: left of the primary for
-  right/center, right of it for left handedness). `BrewTimerBar` switches to it with no visual change
-  (second use → extract).
-- DESIGN.md: card anatomy (§3.1), `CoffeeMark` and its red exception, `HandedActionPair`.
+- `HandedActionPair` (M4 §4.1) is reused as is for the preview's Share / Save to buttons.
+- DESIGN.md: card anatomy (§3.1), `CoffeeMark` and its red exception.
 
 ### 4.2 Preview — `lib/features/share/ui/share_card_screen.dart` (Sergio, ≲ 300 lines)
 ```dart
@@ -166,8 +163,8 @@ class ShareCardScreen extends ConsumerStatefulWidget { const ShareCardScreen({re
 ```
 - Loads once (like M5's rating screen): brew → `brewEntryProvider` + `ratingEntryProvider` +
   `coffeeViewProvider(coffee.id)` when the brew has a bag; coffee → `coffeeViewProvider`. Loading =
-  `Scaffold(appBar: AppBar())` + spinner; missing → pop + SnackBar (`brewMissing` / reuse M2's
-  coffee-missing text if any, else `commonLoadError`).
+  `Scaffold(appBar: AppBar())` + spinner; missing → pop + SnackBar (`brewMissing` for a brew; M2 has no
+  coffee-missing text, so `commonLoadError` for a coffee).
 - Body: `Column` → `Expanded(Center(FittedBox(contain) → RepaintBoundary(key) → ShareCard))` with
   `Semantics(image: true, label: shareCardSemantics(title))` around an `ExcludeSemantics`; under it the
   options: `SegmentedButton<Brightness>` (`settingsThemeLight` / `settingsThemeDark`), `SwitchListTile`
@@ -209,11 +206,11 @@ library." / "Salva nella libreria foto le card che scegli."
 ## 7. Tasks (order: S1 ∥ D1 → S2; Tommaso after S1)
 
 **S1 — Sergio (data + delivery):** §2 model and mappers; `brewValuesParts`; `countryFlag`; §3.3
-`newExportFile`/`exportStamp` extraction in M6 code; iOS Info.plist key + strings.
+`shareCardFileName`; iOS Info.plist key + strings.
 AC: `flutter analyze` 0; M3/M6 tests unchanged and green; mappers have no widget import except `IconData`.
 
-**D1 — Dario (kit + card):** `coffee_mark.dart`, `HandedActionPair` (+ `BrewTimerBar` switched),
-`share_card.dart` layout (§3.1), ARB keys EN + IT, DESIGN.md section.
+**D1 — Dario (kit + card):** `coffee_mark.dart`, `share_card.dart` layout (§3.1), ARB keys EN + IT,
+DESIGN.md section.
 AC: the card at 360 × 450 renders the "worst case" fixture (§8) without overflow in EN and IT, light and
 dark; no hex value outside `theme.dart`.
 
@@ -235,7 +232,6 @@ disabled while busy; handed in 3 modes.
 - `share_card_screen_test`: Share → `FakeFileTransfer.share` once with `image/png` and a `.png` under the
   fake temp `exports/`; Save to → `saveAs` → `exportSaved`; Photo switch only with a photo (fake file),
   Notes switch only with notes; missing brew pops; buttons on the handed side (3 modes); 360 × 640 no overflow.
-- `handed_action_pair_test`: inner-side placement for the 3 modes; `brew_timer_bar_test` unchanged.
 - `coffee_mark_test`: paints at 16, 108 and 1024 px without throwing.
 
 ## 8. Definition of done
@@ -248,8 +244,8 @@ disabled while busy; handed in 3 modes.
   with photo. The **owner validates SC1–SC13 at the final test** (M11 §9).
 
 ## 9. What M11 gets from M9
-`paintCoffeeMark` + `CoffeeMarkColors.brandLight/brandDark` (icon, splash, store graphics, About);
-`HandedActionPair`; the card as a store screenshot.
+`paintCoffeeMark` + `CoffeeMarkColors.brandLight/brandDark` (icon, splash, store graphics, About); the card
+as a store screenshot.
 
 ## 10. Doc updates to apply (on the M9 branch)
 - **ARCHITECTURE.md** (Arturo/Sergio)
@@ -259,11 +255,9 @@ disabled while busy; handed in 3 modes.
     `core/ui/` also holds `coffee_mark.dart` (brand mark, ADR-0031); `core/catalog/` also `country_flag.dart`.
   - Rules: "Images we generate are widgets captured at a fixed logical size with no text scaling; nothing about
     them is persisted (ADR-0030)."
-- **DESIGN.md** (Dario, in D1): card anatomy, `CoffeeMark` (the only decorative red), `HandedActionPair`,
-  `brewValuesParts`.
-- **m6-export.md §2.12** (Arturo): add `newExportFile(String)` and `exportStamp` (`export_names.dart`) to the
-  `DataTransfer` contract; "exports dir is shared with the share card".
-- **m4-brew.md §4.3** (Arturo): "`BrewTimerBar` uses the kit's `HandedActionPair`".
+- **DESIGN.md** (Dario, in D1): card anatomy, `CoffeeMark` (the only decorative red), `brewValuesParts`.
+- m6-export.md §2.12 (`newExportFile`, `exportStamp`) and m4-brew.md §4.1/§4.3 (`HandedActionPair`): already
+  applied in the 2026-11-30 consistency pass.
 - **TESTING.md** (Tommaso): "Generated images: test content, size, PNG header and no-overflow; no goldens in CI
   (platform fonts)."
 - **PRODUCT.md** (owner approval): after the final test, record validated SC-decisions under F9.
