@@ -71,6 +71,11 @@ final List<_Destination> _destinations = [
     ),
   ),
   _Destination(
+    icon: Icons.insights_outlined,
+    selectedIcon: Icons.insights,
+    label: (l) => l.navStats,
+  ),
+  _Destination(
     icon: Icons.settings_outlined,
     selectedIcon: Icons.settings,
     label: (l) => l.navSettings,

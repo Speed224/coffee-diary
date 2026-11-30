@@ -44,6 +44,8 @@ class Fixtures {
     bool archived = false,
     int? threshold,
     DateTime? roastDate,
+    double? price,
+    DateTime? purchaseDate,
     DateTime? createdAt,
   }) async {
     final id = newId();
@@ -57,6 +59,8 @@ class Fixtures {
             archived: Value(archived),
             lowStockThresholdGrams: Value(threshold),
             roastDate: Value(roastDate),
+            price: Value(price),
+            purchaseDate: Value(purchaseDate),
             createdAt: createdAt ?? fixtureTime,
             updatedAt: createdAt ?? fixtureTime,
           ),

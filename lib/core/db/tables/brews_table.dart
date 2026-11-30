@@ -13,6 +13,7 @@ import 'recipes_table.dart';
 @TableIndex(name: 'brews_method', columns: {#methodId})
 @TableIndex(name: 'brews_recipe', columns: {#recipeId})
 @TableIndex(name: 'brews_grinder', columns: {#grinderId})
+@TableIndex(name: 'brews_brewed_at', columns: {#brewedAt})
 class Brews extends Table with EntityColumns {
   /// The bag used; a lot with brews cannot be deleted.
   TextColumn get lotId =>

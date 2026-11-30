@@ -74,9 +74,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Photos are stored without location or camera data.
 - Photos are included in the ZIP backup and restored on import.
 - If camera access is denied, a shortcut opens the settings to turn it on.
+- New Stats tab with a period selector: last 12 weeks, last 12 months or all time.
+- Stats summary: brews, coffee used, average score and cost (when your bags have prices).
+- Consumption chart in grams or brews, with the value of each bar when tapped.
+- Average score by coffee, method, origin or roaster, best rated first.
+- Brew time by method, with the median and the middle half of your brews.
+- Spending on coffee brewed and bags bought, in the period.
+- Stats cards keep their data and scroll position while you switch period.
+- Stats update live when you log, edit or delete brews, ratings or bags.
+- Stats work fully offline, using only the data on your phone.
 
 ### Changed
 - Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.
+- Local database upgraded to version 7 with a faster index on brew dates; existing data is migrated automatically.
 - The app grows by about 13 MB for the offline text recognizer.
 
 ### Fixed

@@ -56,7 +56,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 6;
+  static const int latestSchemaVersion = 7;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -118,6 +118,9 @@ class AppDatabase extends _$AppDatabase {
       },
       from5To6: (m, schema) async {
         await m.addColumn(schema.coffees, schema.coffees.photoPath);
+      },
+      from6To7: (m, schema) async {
+        await m.create(schema.brewsBrewedAt);
       },
     ),
     beforeOpen: (details) async {

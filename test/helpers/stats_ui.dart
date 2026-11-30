@@ -1,0 +1,121 @@
+import 'dart:async';
+
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/utils/clock.dart';
+import 'package:coffee_diary/features/stats/ui/charts/bar_chart.dart';
+import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fixtures.dart';
+import 'pump_app.dart';
+import 'stats_fixture.dart';
+import 'test_db.dart';
+
+/// Opens the real app on the Stats tab at [statsNow] (360x640).
+///
+/// [seed] fills the database (default [statsFixture]; pass `(_) async {}`
+/// for an empty one). Returns the database.
+Future<AppDatabase> openStats(
+  WidgetTester tester, {
+  Future<void> Function(Fixtures fx)? seed,
+  Locale locale = const Locale('en'),
+  ThemeMode themeMode = ThemeMode.light,
+  double textScale = 1,
+  List<Override> overrides = const [],
+  AppDatabase? db,
+}) async {
+  usePhoneView(tester);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final database = db ?? createTestDb();
+  await (seed ?? statsFixture)(Fixtures(database));
+  await pumpCoffeeDiary(
+    tester,
+    db: database,
+    settings: AppSettings(locale: locale, themeMode: themeMode),
+    overrides: [nowProvider.overrideWithValue(() => statsNow), ...overrides],
+  );
+  await tapNavDestination(
+    tester,
+    locale.languageCode == 'it' ? 'Statistiche' : 'Stats',
+  );
+  return database;
+}
+
+/// The semantic labels of the bars of the consumption chart, in order.
+///
+/// Needs `tester.ensureSemantics()`.
+List<String> barLabels(WidgetTester tester) {
+  final out = <String>[];
+  void walk(SemanticsNode n) {
+    if (!n.label.contains('\n') &&
+        n.label.contains(' · ') &&
+        n.getSemanticsData().hasAction(SemanticsAction.tap)) {
+      out.add(n.label);
+    }
+    n.visitChildren((c) {
+      walk(c);
+      return true;
+    });
+  }
+
+  walk(tester.getSemantics(find.byType(BarChart)));
+  return out;
+}
+
+/// The center of bar [i] of the consumption chart, in global coordinates.
+Offset barCenter(WidgetTester tester, int i) {
+  final nodes = <SemanticsNode>[];
+  void walk(SemanticsNode n) {
+    if (!n.label.contains('\n') &&
+        n.label.contains(' · ') &&
+        n.getSemanticsData().hasAction(SemanticsAction.tap)) {
+      nodes.add(n);
+    }
+    n.visitChildren((c) {
+      walk(c);
+      return true;
+    });
+  }
+
+  walk(tester.getSemantics(find.byType(BarChart)));
+  return tester.getTopLeft(find.byType(BarChart)) + nodes[i].rect.center;
+}
+
+/// The vertical scroll offset of the Stats list.
+double statsScroll(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(
+        of: find.byType(StatsScreen),
+        matching: find.byType(Scrollable),
+      ),
+    )
+    .position
+    .pixels;
+
+/// Whether the chip labelled [label] is selected.
+bool chipSelected(WidgetTester tester, String label) {
+  final chip = find.ancestor(
+    of: find.text(label),
+    matching: find.byWidgetPredicate((w) => w is ChoiceChip),
+  );
+  return tester.widget<ChoiceChip>(chip.first).selected;
+}
+
+/// Scrolls the Stats list until [target] is on screen, in the middle of the
+/// list (a widget at its very edge is under the bars at the bottom).
+Future<void> scrollStatsTo(WidgetTester tester, Finder target) async {
+  final list = find
+      .descendant(
+        of: find.byType(StatsScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(target, 200, scrollable: list);
+  unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.4));
+  await tester.pumpAndSettle();
+}

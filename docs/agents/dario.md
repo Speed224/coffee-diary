@@ -69,3 +69,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Kit viewer close tooltip uses `MaterialLocalizations.closeButtonTooltip`, so no new string is needed.
 - Stage a single DESIGN.md hunk when another agent has uncommitted edits in it: build the staged blob from HEAD plus your block and `git update-index --cacheinfo`.
 - 2026-11-30: PhotoField with null onTap is an inert placeholder; handedness mappings belong in HandedLayout.
+## 2026-11-30 (M8 D1)
+- `find.bySemanticsLabel` does not find `CustomPainter.semanticsBuilder` nodes: walk the `SemanticsNode` tree from `tester.getSemantics(find.byType(...))`; tap one with `node.owner!.performAction`.
+- `isSemantics(...)` replaces the deprecated `containsSemantics`; `Tristate` is not exported, use the matchers.
+- Painter text: measure with a `TextPainter(textScaler: ...)` from one `ChartStyle.measure`, and share one geometry object between painter, tap handler and semantics.
+- Worktree shell rules reject compound commands (heredocs plus git/flutter in one call): write files with the Write tool and keep each Bash call simple.
+- Stats kit takes enums/providers as parameters (`PeriodBar<T>`, `RankingRow`) so the UI kit lands before the data layer.
+- 2026-11-30: Integer axes need an even max (niceCeil integer: next even up to 10, then 20/50/100) so max/2 is whole; always dispose TextPainters from ChartStyle.measure.

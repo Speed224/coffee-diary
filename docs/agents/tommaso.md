@@ -149,3 +149,21 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `integration_test/photo_privacy_test.dart` skips native tests via `skip: Platform.isAndroid||isIOS ? null : reason`; the export test runs under `flutter test integration_test -d flutter-tester`.
 - Native normalize/OCR tests were NOT run on a device here; first run on an emulator may need threshold tweaks (red pixel check, OCR words).
 - `FakeTextRecognizer.error` is now `Exception?` to simulate non-OCR failures.
+## 2026-11-30 (M8 T1 stats data tests)
+- `test/helpers/stats_fixture.dart`: `statsFixture(fx)` (Jan-Nov 2026, 4 brews/month, 3 coffees, KE/CO/custom origin, priced and unpriced bags, partial ratings and times) returns `StatsData` with a `SeedBrew` list so expectations are computed in Dart, never by the SQL under test; `statsNow`, `statsFixtureRange()`, `originId(key)`.
+- DST checks (`stats_period_edges_test.dart`) assert hour lengths (167/169 h weeks) only when the machine zone has the Rome 2026 changes (`_hasDst`, otherwise skipped); edge/bucket membership asserts hold in any zone.
+- Label helpers need no widget tree: `lookupAppLocalizations(Locale)` + `initializeDateFormatting('en'/'it')` in `setUpAll`.
+- Hand-written migration tests go in their own file (`migration_v6_v7_test.dart`), `import 'package:drift/drift.dart' hide isNotNull, isNull`; `schema.rawDatabase.execute` seeds the old schema.
+- Importing `flutter_localizations` next to `material_ui` clashes on `GlobalMaterialLocalizations`; use the `material_ui` one only.
+
+## 2026-11-30 (M8 T2 screen tests)
+- `test/helpers/stats_ui.dart`: `openStats` (real app on the Stats tab, fixed now, locale/theme/text scale/overrides), `barLabels`/`barCenter` (semantics of the painter bars), `scrollStatsTo`. A widget at the very edge of the list sits under the period bar and nav bar: the tap only warns and misses; use `Scrollable.ensureVisible(alignment: 0.4)`.
+- Painter text is not findable: assert chart gridlines through the `BarChart` widget (`integer`, `values`) and `niceCeil`, and bars through semantics nodes (filter nodes without `\n`, the card node merges the title).
+- Query-plan tests: `AppDatabase(NativeDatabase.memory().interceptWith(QueryInterceptor))` records the repository's real SELECTs; set `driftRuntimeOptions.dontWarnAboutMultipleDatabases` for the second DB. `interceptWith` needs `ApplyInterceptor` from drift.dart.
+- A failing widget test that leaves things pending can make `flutter test` hang until killed (about 100 s); run with `timeout`, and kill only your own PIDs.
+- Scroll regressions need frame-by-frame checks: `pump(16ms)` after the tap and print `maxScrollExtent`/`pixels`; the offset clamps for one frame when cards collapse while loading and never comes back.
+
+## 2026-11-30 (M8 KeepLast follow-up)
+- Cards using KeepLast keep stale data while loading: assert chips/lists only after `pumpAndSettle`, and scroll back up before looking for off-screen chips (ListView does not build them).
+- A test that throws inside `pumpAndSettle` can hang the runner at shutdown ("Cannot add event while adding stream"); put `@Timeout(Duration(seconds: 20))` on UI test files so they fail fast.
+- Real bug found by the T2 test "All over more than 24 months": KeepLast hands out old buckets while `range.edges` is already new -> RangeError in ConsumptionCard.

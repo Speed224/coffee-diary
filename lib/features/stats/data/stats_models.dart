@@ -1,0 +1,141 @@
+/// One aggregate row: the whole period (key null, one row) or one group.
+class GroupStat {
+  /// Creates a row.
+  const GroupStat({
+    required this.key,
+    required this.label,
+    required this.detail,
+    required this.brews,
+    required this.coffees,
+    required this.grams,
+    required this.rated,
+    required this.averageOverall,
+    required this.pricedBrews,
+    required this.cost,
+  });
+
+  /// Coffee id, method id, origin item id or lower-case roaster; null means
+  /// no bag / not set (and, for the totals row, the whole period).
+  final String? key;
+
+  /// Coffee name or roaster as typed; null for method and origin groups.
+  final String? label;
+
+  /// Coffee groups: the roaster.
+  final String? detail;
+
+  /// Brews in the group.
+  final int brews;
+
+  /// Distinct coffees brewed (the M10 map shows it per origin).
+  final int coffees;
+
+  /// Coffee used, in grams.
+  final double grams;
+
+  /// Brews that have a rating.
+  final int rated;
+
+  /// Mean overall score of the rated brews; null when none is rated.
+  final double? averageOverall;
+
+  /// Brews whose bag has a price.
+  final int pricedBrews;
+
+  /// Cost over the priced brews only.
+  final double cost;
+}
+
+/// Brews and grams of one chart bucket.
+class BucketStat {
+  /// Creates a bucket row.
+  const BucketStat({
+    required this.index,
+    required this.brews,
+    required this.grams,
+  });
+
+  /// Position in the range, from 0.
+  final int index;
+
+  /// Brews in the bucket.
+  final int brews;
+
+  /// Coffee used, in grams.
+  final double grams;
+}
+
+/// Brew-time distribution of one method (nearest-rank quartiles).
+class TimeStat {
+  /// Creates a distribution.
+  const TimeStat({
+    required this.methodId,
+    required this.count,
+    required this.minMs,
+    required this.p25Ms,
+    required this.medianMs,
+    required this.p75Ms,
+    required this.maxMs,
+  });
+
+  /// The method.
+  final String methodId;
+
+  /// Timed brews.
+  final int count;
+
+  /// Shortest time in milliseconds.
+  final int minMs;
+
+  /// First quartile.
+  final int p25Ms;
+
+  /// Median.
+  final int medianMs;
+
+  /// Third quartile.
+  final int p75Ms;
+
+  /// Longest time.
+  final int maxMs;
+}
+
+/// Bags bought in the period.
+class BagsBought {
+  /// Creates the figures.
+  const BagsBought({
+    required this.count,
+    required this.priced,
+    required this.total,
+  });
+
+  /// All bags bought.
+  final int count;
+
+  /// Bags with a price.
+  final int priced;
+
+  /// Sum of the prices.
+  final double total;
+}
+
+/// Rated groups only, best average first.
+///
+/// Ties: more rated brews first, then [labelOf] A-Z ignoring case.
+List<GroupStat> rankByAverage(
+  List<GroupStat> rows,
+  String Function(GroupStat) labelOf,
+) {
+  final rated = [
+    for (final r in rows)
+      if (r.rated > 0 && r.averageOverall != null) r,
+  ];
+  rated.sort((a, b) {
+    final byAverage = b.averageOverall!.compareTo(a.averageOverall!);
+    if (byAverage != 0) return byAverage;
+    final byRated = b.rated.compareTo(a.rated);
+    if (byRated != 0) return byRated;
+    return labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
+  });
+  return rated;
+}
