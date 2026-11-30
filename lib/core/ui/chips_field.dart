@@ -16,6 +16,7 @@ class ChipsField<T> extends StatelessWidget {
     required this.onChanged,
     required this.labelOf,
     this.iconOf,
+    this.semanticOf,
     this.multiple = false,
     this.allowNone = false,
     this.iconOnly = false,
@@ -42,6 +43,10 @@ class ChipsField<T> extends StatelessWidget {
   /// Optional icon of an option; may return null for a chip without avatar
   /// (it then shows the checkmark when selected).
   final IconData? Function(T)? iconOf;
+
+  /// Optional full semantic label of an option (e.g. a prefix for chips that
+  /// are only marked by an icon); null keeps the plain text.
+  final String? Function(T)? semanticOf;
 
   /// Several chips can be on.
   final bool multiple;
@@ -80,10 +85,14 @@ class ChipsField<T> extends StatelessWidget {
     final Widget content = iconOnly
         ? Icon(data, semanticLabel: text)
         : Text(text);
+    final extra = semanticOf?.call(option);
+    final Widget labelled = extra == null
+        ? content
+        : Semantics(label: extra, excludeSemantics: true, child: content);
     final avatar = iconOnly ? null : icon;
     return multiple
         ? FilterChip(
-            label: content,
+            label: labelled,
             avatar: avatar,
             tooltip: iconOnly ? text : null,
             selected: isOn,
@@ -91,7 +100,7 @@ class ChipsField<T> extends StatelessWidget {
             onSelected: onSelected,
           )
         : ChoiceChip(
-            label: content,
+            label: labelled,
             avatar: avatar,
             tooltip: iconOnly ? text : null,
             selected: isOn,

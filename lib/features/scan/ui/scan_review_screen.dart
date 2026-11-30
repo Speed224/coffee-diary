@@ -152,6 +152,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       }),
       labelOf: (s) => _chipLabel(l10n, items, s),
       iconOf: (s) => s.isNew ? Icons.add : null,
+      semanticOf: (s) => s.isNew
+          ? '${l10n.scanNewValue}: ${_chipLabel(l10n, items, s)}'
+          : null,
       multiple: field.multiple,
       allowNone: true,
       helperText: !widget.request.filled.contains(field)

@@ -39,6 +39,25 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('semanticOf adds a semantic label to a chip', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: ChipsField<String>(
+          label: 'Pick',
+          options: const ['a', 'b'],
+          selected: const {},
+          onChanged: (_) {},
+          labelOf: (s) => 'Label $s',
+          semanticOf: (s) => s == 'a' ? 'New: Label a' : null,
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('New: Label a'), findsOneWidget);
+    expect(find.bySemanticsLabel('Label b'), findsOneWidget);
+    handle.dispose();
+  });
   _allowNoneTests();
   testWidgets('single mode: tap selects only the tapped option', (
     tester,
