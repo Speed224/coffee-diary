@@ -19,3 +19,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: Android no-internet permission is a technical fact; it was left out of CHANGELOG and belongs in ARCHITECTURE if not already there (Carlo does not edit it).
 - 2026-11-30: M8 ☑ in ROADMAP; CHANGELOG Unreleased gained 10 Stats Added lines and a new Changed line for database v7 (v6 line kept, per owner instruction to leave M7 entries intact; the "replace earlier version line" rule was not applied here).
 - 2026-11-30: Stats summary was taken from the user-supplied text; no code or spec was read. Changed now stacks v6 and v7 lines; consider collapsing at M11 if nothing shipped.
+- 2026-12-01: F1 ☑ noted in ROADMAP under the table (F1 is not a milestone row); CHANGELOG Unreleased gained a "Owner feedback (F1)" group of 12 lines and a Changed line for database v8 (v6 and v7 lines kept).
+- 2026-12-01: Used the user-supplied F1 summary as source; the spec and code were not read. Owner feedback group is a non-standard subsection name, as requested; consider moving its lines into Added/Changed at release.
