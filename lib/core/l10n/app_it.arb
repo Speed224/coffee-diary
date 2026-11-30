@@ -286,6 +286,7 @@
   "backupForgetMessage": "Il backup automatico si ferma. Il file già presente non viene eliminato.",
   "backupDone": "Backup salvato",
   "photoAdd": "Aggiungi una foto",
+  "photoUnavailable": "Foto non disponibile",
   "photoSemantic": "Foto del caffè",
   "photoSourceTitle": "Foto del caffè",
   "photoTake": "Scatta una foto",

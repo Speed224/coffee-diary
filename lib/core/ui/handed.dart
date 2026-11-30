@@ -14,6 +14,13 @@ extension HandedLayout on Handedness {
     Handedness.right => Alignment.centerRight,
   };
 
+  /// Cross-axis alignment of a column of actions (start is physical left).
+  CrossAxisAlignment get crossAxis => switch (this) {
+    Handedness.left => CrossAxisAlignment.start,
+    Handedness.center => CrossAxisAlignment.center,
+    Handedness.right => CrossAxisAlignment.end,
+  };
+
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);

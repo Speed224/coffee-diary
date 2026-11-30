@@ -56,12 +56,20 @@ class CoffeeHeader extends ConsumerWidget {
         spacing: Spacing.s,
         children: [
           if (photo != null)
-            PhotoField(
-              file: photo,
-              addLabel: l10n.photoAdd,
-              semanticLabel: l10n.photoSemantic,
-              onTap: () => context.push(AppRoutes.photo, extra: photo.path),
-            ),
+            if (photo.existsSync())
+              PhotoField(
+                file: photo,
+                addLabel: l10n.photoAdd,
+                semanticLabel: l10n.photoSemantic,
+                onTap: () => context.push(AppRoutes.photo, extra: photo.path),
+              )
+            else
+              PhotoField(
+                file: null,
+                addLabel: l10n.photoUnavailable,
+                semanticLabel: l10n.photoUnavailable,
+                onTap: null,
+              ),
           Text(coffee.name, style: theme.textTheme.headlineSmall),
           for (final (label, value) in rows)
             Text.rich(

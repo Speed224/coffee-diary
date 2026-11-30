@@ -1416,6 +1416,10 @@
   "@photoAdd": {
     "description": "Empty state of the photo area on the coffee form."
   },
+  "photoUnavailable": "Photo unavailable",
+  "@photoUnavailable": {
+    "description": "Shown on the coffee detail when the photo file is missing."
+  },
   "photoSemantic": "Coffee photo",
   "@photoSemantic": {
     "description": "Screen reader label of the coffee photo."

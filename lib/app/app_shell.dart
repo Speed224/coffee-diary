@@ -109,11 +109,7 @@ class AppShell extends ConsumerWidget {
       textDirection: TextDirection.ltr,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: switch (handedness) {
-          Handedness.left => CrossAxisAlignment.start,
-          Handedness.center => CrossAxisAlignment.center,
-          Handedness.right => CrossAxisAlignment.end,
-        },
+        crossAxisAlignment: handedness.crossAxis,
         spacing: Spacing.m,
         children: [
           FloatingActionButton.small(

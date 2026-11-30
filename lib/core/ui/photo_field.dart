@@ -6,7 +6,8 @@ import 'tokens.dart';
 
 /// The photo area at the top of a form or detail: a 4:3 picture, full width,
 /// at most [maxHeight] tall; empty (or unreadable) it shows a camera icon and
-/// [addLabel]. The whole area is one tap target.
+/// [addLabel]. The whole area is one tap target; with a null [onTap] it is
+/// an inert, neutral placeholder (e.g. "Photo unavailable").
 class PhotoField extends StatelessWidget {
   /// Creates the area; a null [file] shows the empty state.
   const PhotoField({
@@ -29,8 +30,8 @@ class PhotoField extends StatelessWidget {
   /// Screen reader label of the picture.
   final String semanticLabel;
 
-  /// Called when the area is tapped.
-  final VoidCallback onTap;
+  /// Called when the area is tapped; null makes it non-interactive.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,9 @@ class PhotoField extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.photo_camera_outlined,
+                  onTap == null
+                      ? Icons.image_not_supported_outlined
+                      : Icons.photo_camera_outlined,
                   size: Sizes.emptyStateIcon,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -71,7 +74,7 @@ class PhotoField extends StatelessWidget {
                 errorBuilder: (_, _, _) => empty(),
               );
         return Semantics(
-          button: true,
+          button: onTap != null,
           label: file == null ? addLabel : semanticLabel,
           excludeSemantics: true,
           onTap: onTap,
@@ -84,12 +87,13 @@ class PhotoField extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   image,
-                  Positioned.fill(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(onTap: onTap),
+                  if (onTap != null)
+                    Positioned.fill(
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(onTap: onTap),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
