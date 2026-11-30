@@ -2,6 +2,7 @@ import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_reminder_scheduler.dart';
 import 'test_db.dart';
 
 /// Provider overrides every test needs: in-memory [db] and initial [settings].
@@ -91,7 +93,11 @@ Future<AppDatabase> pumpCoffeeDiary(
   final database = db ?? createTestDb();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [...testOverrides(database, settings), ...overrides],
+      overrides: [
+        ...testOverrides(database, settings),
+        reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+        ...overrides,
+      ],
       child: const CoffeeDiaryApp(),
     ),
   );

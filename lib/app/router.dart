@@ -37,6 +37,9 @@ abstract final class AppRoutes {
   /// Edit form of brew [id].
   static String brewEdit(String id) => '/brews/$id/edit';
 
+  /// Rating screen of brew [id].
+  static String brewRate(String id) => '/brews/$id/rate';
+
   /// Detail of coffee [id].
   static String coffee(String id) => '/coffees/$id';
 
