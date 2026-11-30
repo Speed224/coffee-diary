@@ -122,3 +122,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Tree mode: ref = tree URI; `writeBackup` re-resolves folder and file under the tree each time (heals deletions); Dart `writeBackup` signature unchanged, native derives file name from the temp file and uses the constant folder name.
 - adb is not on PATH (`~/Library/Android/sdk/platform-tools/adb`); a `-s emulator-5554` wrapper script plus a uiautomator "tap by text/content-desc" script made the SAF pickers drivable. A physical device was also attached: always pass `-s`.
 - Adding `subtitleOf` to `showPickSheet` (pick mode only) was needed before Dario's version landed; expect a merge duplicate. No Swift files were added (no pbxproj change).
+## 2026-11-30 (F1 S1 data)
+- Schema bump v7 to v8: temporarily cut `onUpgrade`/steps import from `app_database.dart`, run `build_runner` + `make-migrations`, restore, rerun both; commit `drift_schema_v8.json`, `schema_v8.dart`, `schema.dart`, `.steps.dart`. Update `migration_test` aliases with perl (`v7.`, `DatabaseAtV7`, `newVersion`, `migrateAndValidate(db, N)`), plus the older hand-written `migration_v6_v7_test`.
+- Parallel branches: code that needs strings another agent adds (`unitClicks`, `unitRpm`) cannot compile alone; add them locally uncommitted (with the same keys), test, then restore the clean ARBs before committing and tell the coordinator the merge order.
+- Origin order is data only (`sortByLabel: false` plus ordered `builtInKeys`); the old "sorts by Italian label" test had to be rewritten, custom origins sort after built-ins.
+- Generic serializer key-set tests (`export_serializer_test`) list every column: add new columns there at once.
