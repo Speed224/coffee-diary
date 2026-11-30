@@ -167,3 +167,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Cards using KeepLast keep stale data while loading: assert chips/lists only after `pumpAndSettle`, and scroll back up before looking for off-screen chips (ListView does not build them).
 - A test that throws inside `pumpAndSettle` can hang the runner at shutdown ("Cannot add event while adding stream"); put `@Timeout(Duration(seconds: 20))` on UI test files so they fail fast.
 - Real bug found by the T2 test "All over more than 24 months": KeepLast hands out old buckets while `range.edges` is already new -> RangeError in ConsumptionCard.
+
+## 2026-11-30 (lean suite)
+- Owner target: ~500 tests, suite under ~4 min; rules are in docs/TESTING.md "Lean suite". Prefer one flow + edge cases per screen; one locale/theme/handedness combination.
+- Matrix loops (locale x theme x handedness, seeds 0..300, per-language tables) inflate counts silently: count `testDone` events, not `test(` calls.
+- A fresh git worktree cannot download the sqlite3 native asset in the sandbox: copy `.dart_tool/hooks_runner/shared` from the main checkout.
+- When mass-deleting tests, drop empty `for` loops, unused helpers and imports (`dart fix --apply test`, then `flutter analyze`).
