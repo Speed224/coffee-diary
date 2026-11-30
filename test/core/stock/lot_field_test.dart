@@ -266,5 +266,95 @@ void main() {
       expect(_sheet(find.text('Nessun sacchetto')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    group('helper text', () {
+      Future<void> pumpField(
+        WidgetTester tester,
+        String? id,
+        AppDatabase db, {
+        double? dose,
+        double counted = 0,
+        Locale? locale,
+      }) => pumpApp(
+        tester,
+        Scaffold(
+          body: LotField(
+            selectedId: id,
+            dose: dose,
+            counted: counted,
+            onChanged: (_) {},
+          ),
+        ),
+        db: db,
+        locale: locale,
+      );
+
+      Future<(AppDatabase, String)> bag({
+        int weight = 100,
+        double used = 0,
+      }) async {
+        final db = createTestDb();
+        final fx = Fixtures(db);
+        final id = await fx.lot(await fx.coffee(name: 'Kenya'), weight: weight);
+        if (used > 0) await fx.brew(id, used);
+        return (db, id);
+      }
+
+      testWidgets('grams left after the brew', (tester) async {
+        final (db, id) = await bag(used: 20);
+        await pumpField(tester, id, db, dose: 18);
+        expect(find.text('62 g left after this brew'), findsOneWidget);
+      });
+
+      testWidgets('exactly empty is "0 g left", not overdrawn', (tester) async {
+        final (db, id) = await bag(used: 82);
+        await pumpField(tester, id, db, dose: 18);
+        expect(find.text('0 g left after this brew'), findsOneWidget);
+      });
+
+      testWidgets('overdrawn shows how many grams too many', (tester) async {
+        final (db, id) = await bag(used: 90);
+        await pumpField(tester, id, db, dose: 18);
+        expect(find.text('Uses 8 g more than what is left'), findsOneWidget);
+      });
+
+      testWidgets('counted gives back the dose of the brew being edited', (
+        tester,
+      ) async {
+        final (db, id) = await bag(used: 90);
+        await pumpField(tester, id, db, dose: 18, counted: 18);
+        expect(find.text('10 g left after this brew'), findsOneWidget);
+        expect(find.textContaining('more than'), findsNothing);
+      });
+
+      testWidgets('an already negative bag stays overdrawn', (tester) async {
+        final (db, id) = await bag(weight: 10, used: 15);
+        await pumpField(tester, id, db, dose: 1);
+        expect(find.text('Uses 6 g more than what is left'), findsOneWidget);
+      });
+
+      testWidgets('no helper without a dose or without a bag', (tester) async {
+        final (db, id) = await bag();
+        await pumpField(tester, id, db);
+        expect(find.textContaining(' g '), findsNothing);
+        await pumpField(tester, null, db, dose: 18);
+        expect(find.textContaining('left after'), findsNothing);
+      });
+
+      testWidgets('Italian texts: left', (tester) async {
+        final (db, id) = await bag(used: 20);
+        await pumpField(tester, id, db, dose: 18, locale: const Locale('it'));
+        expect(
+          find.text('Dopo questa estrazione restano 62 g'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('Italian texts: overdrawn', (tester) async {
+        final (db, id) = await bag(used: 90);
+        await pumpField(tester, id, db, dose: 18, locale: const Locale('it'));
+        expect(find.text('Usa 8 g in più di quelli rimasti'), findsOneWidget);
+      });
+    });
   });
 }

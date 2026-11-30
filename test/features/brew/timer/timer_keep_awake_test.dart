@@ -63,20 +63,24 @@ void main() {
     expect(awake.calls, [true]);
   });
 
-  test('release turns it off; setting off never touches it', () async {
-    final f = TimerFeedback(() => const AppSettings(), awake);
-    await tap(f, timer.primary());
-    await f.release();
-    expect(awake.calls, [true, false]);
+  test(
+    'release turns it off; setting off never turns it on but stop releases',
+    () async {
+      final f = TimerFeedback(() => const AppSettings(), awake);
+      await tap(f, timer.primary());
+      await f.release();
+      expect(awake.calls, [true, false]);
 
-    final quiet = FakeKeepAwake();
-    final off = TimerFeedback(
-      () => const AppSettings(timerKeepAwake: false),
-      quiet,
-    );
-    clock.advance(const Duration(seconds: 1));
-    await off.on(TimerEvent.started);
-    await off.on(TimerEvent.stopped);
-    expect(quiet.calls, isEmpty);
-  });
+      final quiet = FakeKeepAwake();
+      final off = TimerFeedback(
+        () => const AppSettings(timerKeepAwake: false),
+        quiet,
+      );
+      clock.advance(const Duration(seconds: 1));
+      await off.on(TimerEvent.started);
+      expect(quiet.calls, isEmpty);
+      await off.on(TimerEvent.stopped);
+      expect(quiet.calls, [false]);
+    },
+  );
 }

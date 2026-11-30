@@ -88,3 +88,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - On the Android test platform every Material tap (FAB, pickers) plays `SystemSound.click`: call `platform.clear()` right before timer taps when counting sounds; timer buttons use `enableFeedback: false`.
 - The shell FAB text "New brew" stays findable after the form opens only if offstage routes are included; assert the form with `find.byType(BrewFormScreen)` instead of its title text.
 - `scrollUntilVisible` stops once a lazy-list child is merely built (cache extent), so drag further before asserting geometry against the FAB; several auto-archived bags in one save are unreachable through the UI (only covered in `depletion_prompt_test`).
+
+## 2026-11-30 (M4 post-review tests)
+- An `Error` thrown by `FormPage.onSave` is rethrown after the `finally`, so it never reaches `tester.takeException()`; capture it with `runZonedGuarded(() => tapSave, ...)`.
+- Compact bar (keyboard open): the secondary is an icon-only `IconButton` with a tooltip, so find it with `find.byTooltip(label)`, not `rig.button(label)`.
+- `BrewTimer` property test (300 seeds, `FakeBrewClock` wall jumps/set-backs) lives in `brew_timer_invariants_test.dart`; elapsed monotonicity is only asserted across consecutive running readings.
+- Do not create two `createTestDb()` in one widget test (drift warning); split per-DB assertions into separate tests.
+- `python str.index("    });\n")` also matches inside deeper-indented closers; check edits with `dart format` before running.

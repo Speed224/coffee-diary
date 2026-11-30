@@ -80,18 +80,51 @@ void main() {
       expect(screenCalls.last, false);
     });
 
-    test('every setting off gives no feedback', () async {
-      final f = feedback(
-        const AppSettings(
-          timerHaptics: false,
-          timerSound: false,
-          timerKeepAwake: false,
-        ),
-      );
-      await f.on(TimerEvent.started);
-      await f.on(TimerEvent.stopped);
-      expect(platformCalls, isEmpty);
-      expect(screenCalls, isEmpty);
+    test(
+      'every setting off gives no feedback, but stop still releases',
+      () async {
+        final f = feedback(
+          const AppSettings(
+            timerHaptics: false,
+            timerSound: false,
+            timerKeepAwake: false,
+          ),
+        );
+        await f.on(TimerEvent.started);
+        expect(screenCalls, isEmpty);
+        await f.on(TimerEvent.stopped);
+        expect(platformCalls, isEmpty);
+        expect(screenCalls, [false]);
+      },
+    );
+
+    test('keep-awake is called before haptic and sound', () async {
+      final order = <String>[];
+      messenger.setMockMethodCallHandler(screen, (call) async {
+        order.add('screen');
+        return null;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        order.add(call.method);
+        return null;
+      });
+      await feedback(const AppSettings()).on(TimerEvent.started);
+      expect(order.first, 'screen');
+      expect(order.length, greaterThan(1));
+      order.clear();
+      await feedback(const AppSettings()).on(TimerEvent.stopped);
+      expect(order.first, 'screen');
+    });
+
+    test('a haptic or sound failure does not skip keep-awake', () async {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        throw PlatformException(code: 'boom');
+      });
+      final f = feedback(const AppSettings());
+      await expectLater(f.on(TimerEvent.started), throwsA(anything));
+      expect(screenCalls, [true]);
+      await expectLater(f.on(TimerEvent.stopped), throwsA(anything));
+      expect(screenCalls, [true, false]);
     });
 
     test('settings are read at each event', () async {
