@@ -7,7 +7,7 @@ import '../../helpers/test_db.dart';
 void main() {
   test('schema version is 5 and the settings table exists', () async {
     final db = createTestDb();
-    expect(db.schemaVersion, 6);
+    expect(db.schemaVersion, 7);
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='settings'",

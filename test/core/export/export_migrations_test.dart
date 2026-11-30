@@ -156,6 +156,14 @@ void main() {
     expect(text, contains('"photoPath":"$name"'));
   });
 
+  test('v6: current shape, index-only step to v7', () async {
+    final (_, plan) = await readFixture('v6.json');
+    expect(plan.sourceSchemaVersion, 6);
+    expect(plan.count('brews'), 1);
+    expect(plan.count('ratings'), 1);
+    expect(exportSteps[6]!({'x': 1}), {'x': 1});
+  });
+
   for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6']) {
     test(
       '$name can be replace-imported and re-exports as the current version',
