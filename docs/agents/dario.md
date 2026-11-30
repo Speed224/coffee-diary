@@ -18,3 +18,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `catalogLabel` falls back to the raw key when the select yields ''; the only kind->ARB `switch` is in `catalog_labels.dart`.
 - Added `AppColors.warning/warningOutline` (amber) for low stock; red stays reserved. Dark SegmentedButton/SearchBar themed from scheme roles, not visually verified on device.
 - Added `commonDone`, `validationMin`, `validationMax` beyond the spec list (min-only price, Done button).
+- 2026-11-30 (M2 review): lazy `ListView` skips validators of off-screen fields; forms use `FormPage` (SingleChildScrollView + Column) instead.
+- `FormPage` clears dirty before `onSave` (so the caller can pop without the discard prompt) and restores it on Exception.
+- Searchable sheet: list on top, Add tile + search field at the bottom (thumb zone), `mainAxisSize.min`, viewInsets padding keeps the field above the keyboard.
+- Async create in a sheet: catch `on Exception`, show snackbar with `commonSaveError`, keep the sheet open.

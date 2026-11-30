@@ -147,13 +147,21 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   Future<void> _create() async {
     if (_creating) return;
     setState(() => _creating = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final message = context.l10n.commonSaveError;
     final T created;
     try {
       created = await widget.onCreate!(_trimmed);
-    } finally {
-      if (mounted) setState(() => _creating = false);
+    } on Exception {
+      if (!mounted) return;
+      setState(() => _creating = false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return;
     }
     if (!mounted) return;
+    setState(() => _creating = false);
     if (!widget.multi) {
       Navigator.of(context).pop(_Single<T>(created));
       return;
@@ -211,9 +219,22 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          if (widget.searchable)
+          Flexible(child: SingleChildScrollView(child: list)),
+          if (widget.searchable) ...[
+            if (_canCreate)
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: Text(l10n.catalogAddCustom(_trimmed)),
+                enabled: !_creating,
+                onTap: _create,
+              ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.m,
+                Spacing.s,
+                Spacing.m,
+                Spacing.m,
+              ),
               child: TextField(
                 controller: _search,
                 onChanged: (v) => setState(() => _query = v),
@@ -224,22 +245,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
                 ),
               ),
             ),
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  if (_canCreate)
-                    ListTile(
-                      leading: const Icon(Icons.add),
-                      title: Text(l10n.catalogAddCustom(_trimmed)),
-                      enabled: !_creating,
-                      onTap: _create,
-                    ),
-                  list,
-                ],
-              ),
-            ),
-          ),
+          ],
           if (widget.multi)
             HandedActionArea(
               child: FilledButton(

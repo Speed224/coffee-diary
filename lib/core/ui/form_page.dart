@@ -1,0 +1,148 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import 'confirm_dialog.dart';
+import 'handed.dart';
+import 'tokens.dart';
+
+/// Lets fields that are not plain form inputs flag the page as edited.
+class FormPageController {
+  VoidCallback? _onDirty;
+
+  /// Marks the page as having unsaved changes.
+  void markDirty() => _onDirty?.call();
+}
+
+/// A full-screen form: app bar, scrolling fields and a handed Save button.
+///
+/// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
+/// lazy list) so one validation pass covers every field. Tapping Save
+/// validates the whole form, then awaits [onSave] with the button disabled;
+/// the saving flag is always reset, and an `Exception` shows a localized
+/// snackbar. [onSave] navigates itself on success.
+class FormPage extends ConsumerStatefulWidget {
+  /// Creates the form scaffold.
+  const FormPage({
+    required this.title,
+    required this.onSave,
+    required this.children,
+    this.guardDiscard = false,
+    this.controller,
+    super.key,
+  });
+
+  /// App bar title.
+  final String title;
+
+  /// Persists the form; runs only when validation passes.
+  final Future<void> Function() onSave;
+
+  /// The fields, stacked with `Spacing.m` between them.
+  final List<Widget> children;
+
+  /// Ask before leaving with unsaved edits (tracked via `Form.onChanged`).
+  final bool guardDiscard;
+
+  /// Optional handle to flag edits made outside text fields.
+  final FormPageController? controller;
+
+  @override
+  ConsumerState<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends ConsumerState<FormPage> {
+  final _formKey = GlobalKey<FormState>();
+  bool _dirty = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._onDirty = _markDirty;
+  }
+
+  @override
+  void didUpdateWidget(FormPage old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller?._onDirty = null;
+      widget.controller?._onDirty = _markDirty;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._onDirty = null;
+    super.dispose();
+  }
+
+  void _markDirty() {
+    if (widget.guardDiscard && !_dirty && mounted) {
+      setState(() => _dirty = true);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final message = context.l10n.commonSaveError;
+    final messenger = ScaffoldMessenger.of(context);
+    final wasDirty = _dirty;
+    setState(() {
+      _saving = true;
+      _dirty = false; // so onSave can pop without the discard prompt
+    });
+    try {
+      await widget.onSave();
+    } on Exception {
+      if (!mounted) return;
+      setState(() => _dirty = wasDirty);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _confirmDiscard() async {
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    final discard = await showConfirmDialog(
+      context: context,
+      title: l10n.commonDiscardTitle,
+      confirmLabel: l10n.commonDiscard,
+      cancelLabel: l10n.commonKeepEditing,
+    );
+    if (discard && mounted) navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_dirty,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _confirmDiscard();
+    },
+    child: Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: Form(
+        key: _formKey,
+        onChanged: _markDirty,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Spacing.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Spacing.m,
+            children: widget.children,
+          ),
+        ),
+      ),
+      bottomNavigationBar: HandedActionArea(
+        child: FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(context.l10n.commonSave),
+        ),
+      ),
+    ),
+  );
+}
