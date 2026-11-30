@@ -1,12 +1,13 @@
+import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';
 import '../../helpers/test_db.dart';
 
 void main() {
-  test('schema version is 2 and the settings table exists', () async {
+  test('schema version is 3 and the settings table exists', () async {
     final db = createTestDb();
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     final rows = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='settings'",
@@ -21,7 +22,7 @@ void main() {
     expect(r.read<int>('foreign_keys'), 1);
   });
 
-  test('all six tables exist', () async {
+  test('all nine tables exist', () async {
     final db = createTestDb();
     final rows = await db
         .customSelect(
@@ -38,8 +39,19 @@ void main() {
         'coffee_catalog_items',
         'lots',
         'brews',
+        'grinders',
+        'brew_methods',
+        'recipes',
       ]),
     );
+  });
+
+  test('the nine built-in methods are seeded on a fresh database', () async {
+    final db = createTestDb();
+    final rows = await db.select(db.brewMethods).get();
+    expect(rows, hasLength(9));
+    expect(rows.map((r) => r.id), contains('method:v60'));
+    expect(rows.every((r) => r.createdAt == builtInTimestamp), isTrue);
   });
 
   test('foreign keys are enforced (lot needs an existing coffee)', () async {
