@@ -78,6 +78,27 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
+- **Coffee photo and label reading** (M7, spec m7 §5; kit widgets `PhotoField`, `PhotoThumb`, `PhotoViewerPage`
+  are listed under Component kit):
+  - **Stock tab:** a small secondary FAB (camera icon, tooltip "Add coffee from photo") stacked **above** the
+    "Add coffee" FAB on the same handed side (`_ShellAction.secondary` in `app/app_shell.dart`, distinct
+    `heroTag`s); the Stock list's bottom padding clears both FABs so the last card stays visible.
+  - **Coffee form:** the first child is the photo area (4:3, full width, ≤ 220 dp). Empty → tap asks camera or
+    gallery (pick sheet); with a photo → a pick sheet menu: View photo, Take a photo, Choose from gallery, Read
+    the label, Remove photo. A new coffee's first photo opens the review at once; on a saved coffee a new
+    photo only changes the photo.
+  - **Review "Check the label"** (`features/scan/ui/scan_review_screen.dart`, full-screen dialog, close = skip):
+    a sides row (thumbnails + "Add another side" while fewer than 3), a hint line, then one `ChipsField` per
+    field in form order (chips selectable/deselectable with `allowNone`; new values carry a + icon, never
+    preselected; a helper line on fields the form already has), then a collapsed "All text read" with the
+    "Add this text to the notes" switch (off). The primary **Fill the form** sits in `HandedActionArea`;
+    empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
+    Scrollable at 360×640 with 12 flavor chips.
+  - **Coffee detail:** the photo on top only when the coffee has one (tap → full-screen viewer, black in both
+    themes, pinch zoom); no placeholder. **Stock cards:** a small `PhotoThumb` as the leading tile when the
+    coffee has a photo. Brew screens and pickers show no photo.
+  - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
+    problems are SnackBars.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
