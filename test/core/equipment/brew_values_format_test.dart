@@ -97,4 +97,19 @@ void main() {
       );
     });
   });
+
+  group('brewRatioText', () {
+    test('rounds to one decimal, 1:x in English', () {
+      expect(brewRatioText(en, 2), '1:2');
+      expect(brewRatioText(en, 16.666), '1:16.7');
+      expect(brewRatioText(en, 2.04), '1:2');
+      expect(brewRatioText(en, 15.5), '1:15.5');
+    });
+
+    test('Italian uses a decimal comma', () {
+      expect(brewRatioText(it, 2), '1:2');
+      expect(brewRatioText(it, 16.666), '1:16,7');
+      expect(brewRatioText(it, 15.5), '1:15,5');
+    });
+  });
 }

@@ -47,6 +47,40 @@ void main() {
   group('checkBrewValues', () {
     BrewValues dose(double d) => BrewValues(doseGrams: d);
 
+    test('rejects values with extra decimals as ArgumentError', () {
+      expect(() => checkBrewValues(dose(15.25)), throwsArgumentError);
+      expect(() => checkBrewValues(dose(18.123)), throwsArgumentError);
+      for (final f in [BrewField.water, BrewField.beverage]) {
+        expect(
+          () => checkBrewValues(
+            BrewValues(
+              doseGrams: 18,
+              waterGrams: f == BrewField.water ? 36.05 : null,
+              beverageGrams: f == BrewField.beverage ? 36.05 : null,
+            ),
+          ),
+          throwsArgumentError,
+          reason: f.name,
+        );
+      }
+    });
+
+    test('values at the decimal limit pass', () {
+      expect(checkBrewValues(dose(15.2)).doseGrams, 15.2);
+      expect(checkBrewValues(dose(18.0)).doseGrams, 18);
+      final v = checkBrewValues(
+        const BrewValues(
+          doseGrams: 17.9,
+          waterGrams: 280.1,
+          beverageGrams: 36.5,
+          waterTempC: 92,
+        ),
+      );
+      expect(v.waterGrams, 280.1);
+      expect(v.beverageGrams, 36.5);
+      expect(v.waterTempC, 92);
+    });
+
     test('dose boundaries', () {
       expect(checkBrewValues(dose(1)).doseGrams, 1);
       expect(checkBrewValues(dose(1000)).doseGrams, 1000);

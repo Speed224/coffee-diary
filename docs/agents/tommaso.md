@@ -60,3 +60,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Coffee detail renders catalog values as one rich line ("Process: Washed"), so assert `find.text('Process: Washed', findRichText: true)`; the stock list hides coffees without a lot (default In stock filter), so add `fx.lot` before looking for one.
 - Confirm buttons share text with the menu item ("Reset to defaults", "Delete"): scope them with `find.descendant(of: find.byType(AlertDialog), ...)`.
 - Hidden-field drop on recipe save: switch method away and back to prove values survive in the form, then save on the other method and assert the DB column is null.
+
+## 2026-11-30 (M3 review fixes)
+- `BrewValues.waterTempC` is an `int`, so a 92.5 temperature cannot be built; decimal checks only apply to grams fields.
+- A deleted row vanishes from list streams, so "menu action on a just-deleted row" is tested as repository NotFoundException plus an `EntityListPage` action that throws it (error SnackBar hit-testable).
+- `setArchived` on a missing id silently writes nothing (no NotFoundException); only update/reset/delete use `_get`.
+- Derive always-on expectations from `BrewField.alwaysOnFields` instead of hard-coding Dose.
+- Unknown `?methodId=` fallback is asserted via `sortMethods(...)` first active, not a hard-coded method name.

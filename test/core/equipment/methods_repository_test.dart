@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/built_ins.dart';
+import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_method_config.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
@@ -206,6 +207,89 @@ void main() {
       expect(
         await db.select(db.brewMethods).get(),
         hasLength(BuiltInMethod.values.length),
+      );
+    });
+  });
+
+  group('missing row', () {
+    test('update, reset and delete of a deleted method throw', () async {
+      final id = await custom();
+      await repo.delete(id);
+      const draft = MethodDraft(
+        name: 'X',
+        icon: MethodIcon.cup,
+        fields: {BrewField.dose},
+        ratioBasis: RatioBasis.water,
+      );
+      await expectLater(
+        repo.update(id, draft),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(
+        repo.resetBuiltIn(id),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(repo.delete(id), throwsA(isA<NotFoundException>()));
+      expect(
+        await db.select(db.brewMethods).get(),
+        isNot(anyElement(isA<BrewMethod>().having((m) => m.id, 'id', id))),
+      );
+    });
+
+    test('update of an unknown id writes nothing', () async {
+      final before = (await db.select(db.brewMethods).get()).length;
+      await expectLater(
+        repo.update(
+          'nope',
+          const MethodDraft(
+            name: 'X',
+            icon: MethodIcon.cup,
+            fields: {BrewField.dose},
+            ratioBasis: RatioBasis.water,
+          ),
+        ),
+        throwsA(isA<NotFoundException>()),
+      );
+      expect((await db.select(db.brewMethods).get()).length, before);
+    });
+  });
+
+  group('always-on fields', () {
+    test('every always-on field is forced on create and update', () async {
+      expect(BrewField.alwaysOnFields, isNotEmpty);
+      final id = await repo.create(
+        const MethodDraft(
+          name: 'M',
+          icon: MethodIcon.cup,
+          fields: {},
+          ratioBasis: RatioBasis.water,
+        ),
+      );
+      expect((await get(id)).fields, containsAll(BrewField.alwaysOnFields));
+      await repo.update(
+        id,
+        const MethodDraft(
+          name: 'M',
+          icon: MethodIcon.cup,
+          fields: {BrewField.water},
+          ratioBasis: RatioBasis.water,
+        ),
+      );
+      expect((await get(id)).fields, {
+        ...BrewField.alwaysOnFields,
+        BrewField.water,
+      });
+      await repo.update(
+        'method:espresso',
+        const MethodDraft(
+          icon: MethodIcon.cup,
+          fields: {},
+          ratioBasis: RatioBasis.water,
+        ),
+      );
+      expect(
+        (await get('method:espresso')).fields,
+        containsAll(BrewField.alwaysOnFields),
       );
     });
   });

@@ -4,6 +4,8 @@ import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
+import 'package:coffee_diary/core/equipment/method_labels.dart';
+import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +65,22 @@ Finder _chip(String label) => find.widgetWithText(FilterChip, label);
 
 void main() {
   group('method form at phone size', () {
+    testWidgets('chips of alwaysOnFields are locked and selected', (
+      tester,
+    ) async {
+      await _open(tester, AppRoutes.methodNew);
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(BrewField.alwaysOnFields, isNotEmpty);
+      for (final f in BrewField.values) {
+        final chip = tester.widget<FilterChip>(
+          find.widgetWithText(FilterChip, brewFieldLabel(en, f)),
+        );
+        final always = BrewField.alwaysOnFields.contains(f);
+        expect(chip.onSelected == null, always, reason: f.name);
+        if (always) expect(chip.selected, isTrue, reason: f.name);
+      }
+    });
+
     testWidgets('a blank name scrolled out of view is reported', (
       tester,
     ) async {
@@ -185,6 +203,37 @@ void main() {
   });
 
   group('recipe form at phone size', () {
+    testWidgets('unknown methodId falls back to the first active method', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await _open(tester, AppRoutes.recipeNew(methodId: 'ghost'), db: db);
+      expect(find.text('New recipe'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await typeInto(tester, 'Name', 'Fallback');
+      await typeInto(tester, 'Dose', '18');
+      await tapSave(tester);
+      expect(tester.takeException(), isNull, reason: 'save crashed');
+
+      final methods = await db.select(db.brewMethods).get();
+      final first = sortMethods(
+        methods,
+        lookupAppLocalizations(const Locale('en')),
+      ).firstWhere((m) => !m.archived);
+      final r = (await db.select(db.recipes).get()).single;
+      expect(r.methodId, first.id);
+    });
+
+    testWidgets('Back after an unknown methodId does not throw', (
+      tester,
+    ) async {
+      await _open(tester, AppRoutes.recipeNew(methodId: 'ghost'));
+      await goBack(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('New recipe'), findsNothing);
+    });
+
     testWidgets('temperature 150 off screen blocks the save, no exception', (
       tester,
     ) async {

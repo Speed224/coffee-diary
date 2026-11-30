@@ -274,6 +274,33 @@ void main() {
       expect(find.text(_saveError), findsOneWidget);
     });
 
+    testWidgets('NotFoundException shows the save error, no crash', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        _page(
+          inUseMessage: 'Still in use',
+          sections: [
+            EntitySection(
+              rows: [
+                _row(
+                  'a',
+                  actions: [
+                    _action((_) async => throw const NotFoundException()),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      await _runAction(tester, 'a');
+      expect(tester.takeException(), isNull);
+      expect(find.text(_saveError).hitTestable(), findsOneWidget);
+      expect(find.text('Still in use'), findsNothing);
+    });
+
     testWidgets('another Exception shows the save error', (tester) async {
       await pumpApp(
         tester,

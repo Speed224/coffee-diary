@@ -31,6 +31,26 @@ void main() {
   }) =>
       RecipeDraft(methodId: methodId, name: name, values: values, notes: notes);
 
+  group('unknown method', () {
+    test('create and update throw ArgumentError and write nothing', () async {
+      const values = BrewValues(doseGrams: 18);
+      await expectLater(
+        repo.create(draft('missing', values)),
+        throwsArgumentError,
+      );
+      expect(await db.select(db.recipes).get(), isEmpty);
+
+      final id = await repo.create(draft('method:espresso', values));
+      await expectLater(
+        repo.update(id, draft('missing', values, name: 'Changed')),
+        throwsArgumentError,
+      );
+      final r = await get(id);
+      expect(r.methodId, 'method:espresso');
+      expect(r.name, 'R');
+    });
+  });
+
   group('create', () {
     test('espresso drops water; shown values are stored', () async {
       final g = await fx.grinder();
