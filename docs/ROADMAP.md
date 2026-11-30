@@ -11,7 +11,7 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 | M4 | Brew logging + timer (bloom, pours, editable marks) | F4 | ☑ |
 | M5 | Rating + flavor tags + "how was it?" reminder | F5 | ☑ |
 | M6 | Export / import ZIP + CSV + optional cloud-folder backup | F6 | ☑ |
-| M7 | Photo + on-device OCR prefill | F7 | ☐ |
+| M7 | Photo + on-device OCR prefill | F7 | ☑ |
 | M8 | Statistics | F8 | ☐ |
 | M9 | Share card | F9 | ☐ |
 | M10 | Origins map | F10 | ☐ |
