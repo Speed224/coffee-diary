@@ -99,14 +99,22 @@ class BrewTimer extends ChangeNotifier {
   DateTime? get startedAt => _startedAt;
 
   /// What the pill does next; null once stopped.
-  TimerAction? get nextAction {
+  TimerAction? get nextAction =>
+      _actionAt(_status == TimerStatus.running ? elapsed() : Duration.zero);
+
+  // The action for a reading [at] taken once, so a tap decides and marks on
+  // the same value. At the clamp only stop is left (no marks at the total).
+  TimerAction? _actionAt(Duration at) {
     switch (_status) {
       case TimerStatus.idle:
         return TimerAction.start;
       case TimerStatus.stopped:
         return null;
       case TimerStatus.running:
-        if (_phases.bloom && _bloomEnd == null) return TimerAction.endBloom;
+        if (at >= maxBrewTime) return TimerAction.stop;
+        if (_phases.bloom && _bloomEnd == null && _pours.isEmpty) {
+          return TimerAction.endBloom;
+        }
         if (_phases.pours && _pours.length < maxPourMarks) {
           return TimerAction.pour;
         }
@@ -132,7 +140,13 @@ class BrewTimer extends ChangeNotifier {
       case TimerStatus.running:
         final wall = _clock.now().difference(_startedAt!);
         final mono = _clock.monotonic() - _monoStart;
-        final value = wall > mono ? wall : mono;
+        var value = mono;
+        if (wall > mono) {
+          // Move the monotonic origin back by the gap, so later readings never
+          // fall below this one even if the wall clock is set back.
+          _monoStart -= wall - mono;
+          value = wall;
+        }
         if (value.isNegative) return Duration.zero;
         return value > maxBrewTime ? maxBrewTime : value;
     }
@@ -159,7 +173,8 @@ class BrewTimer extends ChangeNotifier {
   /// The pill: start, end bloom, pour or stop. Null when guarded or stopped.
   TimerEvent? primary() {
     if (!acceptsTap()) return null;
-    switch (nextAction) {
+    final at = elapsed();
+    switch (_actionAt(at)) {
       case null:
         return null;
       case TimerAction.start:
@@ -172,10 +187,10 @@ class BrewTimer extends ChangeNotifier {
         _canResume = false;
         return _accept(TimerEvent.started);
       case TimerAction.endBloom:
-        _bloomEnd = elapsed();
+        _bloomEnd = at;
         return _accept(TimerEvent.bloomEnded);
       case TimerAction.pour:
-        _pours.add(elapsed());
+        _pours.add(at);
         return _accept(TimerEvent.poured);
       case TimerAction.stop:
         return _stop();

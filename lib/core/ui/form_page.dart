@@ -100,16 +100,24 @@ class _FormPageState extends ConsumerState<FormPage> {
       _saving = true;
       _dirty = false; // so onSave can pop without the discard prompt
     });
+    var done = false;
     try {
       await widget.onSave();
+      done = true;
     } on Exception {
-      if (!mounted) return;
-      setState(() => _dirty = wasDirty);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      if (mounted) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      // Any failure (also an Error) restores the guard and re-enables Save.
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          if (!done) _dirty = wasDirty;
+        });
+      }
     }
   }
 

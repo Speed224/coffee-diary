@@ -99,9 +99,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
   format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`).
-- `handed.dart` also has `HandedActionPair(primary, secondary?)`: a row with the secondary on the inner side of
+- `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
   the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
-  mirroring). Used by the timer bar; M9's share preview reuses it.
+  mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
+  primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
@@ -145,9 +146,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   plus the current one; `BrewValuesFields` holds the only `switch (field.input)` that builds *controls*; `brewFieldValueText` in
   `brew_values_format.dart` holds the only one that builds *display text* (different output type, no
   shared body worth extracting, and both are exhaustive so a new `BrewInput` fails to compile in both). The
-  `BrewValuesController` `BrewValuesController`
+  `BrewValuesController`
   owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).
-- Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, helperText)` over `lotChoicesProvider`:
+- Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, dose, counted)` (shows grams left after the brew, or a warning) over `lotChoicesProvider`:
   "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
   then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
   grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.

@@ -42,14 +42,16 @@ List<LotChoice> sortLotChoices(List<LotChoice> all, String? selectedId) {
 
 /// An optional bag picker with search and a "No bag" option (brew form).
 ///
-/// Lists active bags plus the current one, even when archived. [helperText]
-/// shows under the field (grams left after the brew).
+/// Lists active bags plus the current one, even when archived. With a [dose]
+/// it shows under the field the grams left after the brew, or a warning when
+/// the bag runs short (B3).
 class LotField extends ConsumerWidget {
   /// Creates the picker; [onChanged] gets the new bag id, or null for "No bag".
   const LotField({
     required this.selectedId,
     required this.onChanged,
-    this.helperText,
+    this.dose,
+    this.counted = 0,
     super.key,
   });
 
@@ -59,8 +61,11 @@ class LotField extends ConsumerWidget {
   /// Called after the sheet closes with a choice.
   final ValueChanged<String?> onChanged;
 
-  /// Optional helper line under the field.
-  final String? helperText;
+  /// The dose of this brew in grams; null hides the helper line.
+  final double? dose;
+
+  /// The dose this brew already used from the chosen bag (editing a brew).
+  final double counted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,6 +74,15 @@ class LotField extends ConsumerWidget {
     final all = ref.watch(lotChoicesProvider).value ?? const <LotChoice>[];
     final current = all.where((c) => c.stock.lot.id == selectedId).firstOrNull;
     final options = sortLotChoices(all, selectedId);
+    final dose = this.dose;
+    final left = current == null || dose == null
+        ? null
+        : remainingAfterBrew(current.stock, dose: dose, counted: counted);
+    final helper = left == null
+        ? null
+        : left < 0
+        ? l10n.brewLotOverdrawn(-left)
+        : l10n.brewLotLeftAfter(left);
     String label(LotChoice? c) =>
         c == null ? l10n.brewNoLot : lotChoiceLabel(l10n, locale, c);
 
@@ -87,7 +101,7 @@ class LotField extends ConsumerWidget {
     return PickerField(
       label: l10n.brewLotField,
       value: current == null ? null : label(current),
-      helperText: helperText,
+      helperText: helper,
       onTap: open,
       onClear: current == null ? null : () => onChanged(null),
     );

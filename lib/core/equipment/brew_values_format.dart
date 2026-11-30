@@ -23,10 +23,10 @@ String brewValuesSummary(
     v.grindSetting,
   ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
   final parts = <String?>[
-    for (final g in [v.doseGrams, v.waterGrams, v.beverageGrams])
-      g == null ? null : l10n.unitGramsDecimal(g),
+    for (final f in [BrewField.dose, BrewField.water, BrewField.beverage])
+      brewFieldValueText(l10n, v, f),
     ratio == null ? null : brewRatioText(l10n, ratio),
-    v.waterTempC == null ? null : l10n.unitCelsius(v.waterTempC!),
+    brewFieldValueText(l10n, v, BrewField.temperature),
     grind.isEmpty ? null : grind,
   ];
   return parts.whereType<String>().join(' · ');

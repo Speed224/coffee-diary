@@ -35,7 +35,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) => Scaffold(
     body: LotField(
       selectedId: _id,
-      helperText: 'helper',
+      dose: 1,
       onChanged: (v) {
         widget.log.add(v);
         setState(() => _id = v);
@@ -220,7 +220,7 @@ void main() {
       await tester.tap(_sheet(find.textContaining('Kenya')));
       await tester.pumpAndSettle();
       expect(log, [id]);
-      expect(find.text('helper'), findsOneWidget);
+      expect(find.textContaining('left after this brew'), findsOneWidget);
       await _open(tester);
       await tester.tap(_sheet(find.text('No bag')));
       await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/brew/brew_defaults.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
@@ -20,7 +21,6 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
-import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
@@ -65,18 +65,15 @@ class BrewFormScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar());
     }
     final sorted = sortMethods(methods, l10n, lastUsed: lastUsed);
-    final lastLot = diary.firstOrNull?.brew.lotId;
-    final lotUsable = choices.any(
-      (c) => c.stock.lot.id == lastLot && !c.stock.lot.archived,
+    final defaults = chooseBrewDefaults(
+      sortedMethods: sorted,
+      lastLotId: diary.firstOrNull?.brew.lotId,
+      choices: choices,
     );
     return _BrewForm(
       entry: entry,
-      initialMethodId:
-          entry?.brew.methodId ??
-          (sorted.where((m) => !m.archived).firstOrNull ?? sorted.first).id,
-      initialLotId: entry == null
-          ? (lotUsable ? lastLot : null)
-          : entry.brew.lotId,
+      initialMethodId: entry?.brew.methodId ?? defaults.methodId,
+      initialLotId: entry == null ? defaults.lotId : entry.brew.lotId,
     );
   }
 }
@@ -238,32 +235,13 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final stored = _stored;
     final DepletionResult depletion;
     if (stored == null) {
-      depletion = (await repo.create(
-        draft,
-        brewedAt: _startedAt ?? _timer.startedAt,
-      )).depletion;
+      depletion = (await repo.create(draft, brewedAt: _startedAt)).depletion;
     } else {
       depletion = await repo.update(stored.id, draft);
     }
     if (!mounted) return;
     await resolveDepletion(context, ref, depletion);
     if (mounted) context.pop();
-  }
-
-  /// Grams left in the chosen bag after this brew, or a warning (B3).
-  String? _lotHelper(AppLocalizations l10n, List<LotChoice> choices) {
-    final choice = choices.where((c) => c.stock.lot.id == _lotId).firstOrNull;
-    final dose = _values.toValues().doseGrams;
-    if (choice == null || dose == null) return null;
-    final stored = _stored;
-    final left = remainingAfterBrew(
-      choice.stock,
-      dose: dose,
-      counted: stored?.lotId == _lotId ? stored!.doseGrams : 0,
-    );
-    return left < 0
-        ? l10n.brewLotOverdrawn(-left)
-        : l10n.brewLotLeftAfter(left);
   }
 
   Widget _recipeField(AppLocalizations l10n, List<Recipe> all) {
@@ -291,7 +269,6 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final method = methods.where((m) => m.id == _methodId).firstOrNull;
     final lastUsed = ref.watch(methodLastUsedProvider).value ?? const {};
-    final choices = ref.watch(lotChoicesProvider).value ?? const [];
     final recipes = ref.watch(recipesProvider).value ?? const [];
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
     return FormPage(
@@ -319,7 +296,8 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
           listenable: _values,
           builder: (context, _) => LotField(
             selectedId: _lotId,
-            helperText: _lotHelper(l10n, choices),
+            dose: _values.toValues().doseGrams,
+            counted: _stored?.lotId == _lotId ? _stored?.doseGrams ?? 0 : 0,
             onChanged: (id) {
               setState(() => _lotId = id);
               _page.markDirty();

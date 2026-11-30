@@ -43,3 +43,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Scaffold shrinks `body` above the keyboard but never lifts `bottomNavigationBar`: keep primary action areas in the body Column.
 - iOS number/decimal pads have no Done key: always dismiss on outside tap and scroll drag in the kit.
 - Widget tests must fake `tester.view.viewInsets` (with a 360x640 view) to catch keyboard-occlusion bugs.
+- 2026-11-30 (M4 fixes): In a `Row(mainAxisSize.min)` each `Flexible` child gets a share of the space, not the leftovers: give the big action a higher flex (2 vs 1) and put non-action widgets (elapsed time) unflexed via `HandedActionPair(inner)`.
+- 2026-11-30 (M4 fixes): Keyboard-only layouts need a test with `view.viewInsets` plus the same bottom Padding FormPage uses; Scaffold alone does not lift `bottomNavigationBar`. Mutation-test it (remove the Flexible) to prove it fails.
+- 2026-11-30 (M4 fixes): FormPage `_save` restores `_dirty`/`_saving` in `finally` unless the save completed, so an Error (not just Exception) keeps the discard guard.
+- 2026-11-30 (M4 fixes): Unit formatting lives in `brewFieldValueText`; `brewValuesSummary` and detail screens go through it.

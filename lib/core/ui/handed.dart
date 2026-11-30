@@ -80,10 +80,18 @@ class HandedActionArea extends ConsumerWidget {
 ///
 /// Meant inside a [HandedActionArea]: a row with the secondary on the inner
 /// side of the primary (left of it for right and center handedness, right of
-/// it for left), `Spacing.m` apart. The physical order does not mirror in RTL.
+/// it for left), `Spacing.m` apart. An optional [inner] widget goes beyond the
+/// secondary on the same side, at its natural size. The physical order does
+/// not mirror in RTL. The primary gets twice the share of the secondary when
+/// space is short, so its label scales instead of overflowing.
 class HandedActionPair extends ConsumerWidget {
   /// Creates the pair; without [secondary] only the primary shows.
-  const HandedActionPair({required this.primary, this.secondary, super.key});
+  const HandedActionPair({
+    required this.primary,
+    this.secondary,
+    this.inner,
+    super.key,
+  });
 
   /// The big action, on the outer side.
   final Widget primary;
@@ -91,25 +99,32 @@ class HandedActionPair extends ConsumerWidget {
   /// The smaller companion, on the inner side; null for none.
   final Widget? secondary;
 
+  /// A non-action widget (e.g. the elapsed time) on the innermost side.
+  final Widget? inner;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final second = secondary;
-    if (second == null) return primary;
+    if (secondary == null && inner == null) return primary;
     final left = ref.watch(handednessProvider) == Handedness.left;
     final text = Directionality.of(context);
-    Widget cell(Widget w) => Flexible(
+    Widget cell(Widget w, int flex) => Flexible(
+      flex: flex,
       child: Directionality(textDirection: text, child: w),
     );
+    // Outer to inner.
     final children = [
-      cell(left ? primary : second),
-      cell(left ? second : primary),
+      cell(primary, 2),
+      ?(secondary == null ? null : cell(secondary!, 1)),
+      ?(inner == null
+          ? null
+          : Directionality(textDirection: text, child: inner!)),
     ];
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: Spacing.m,
-        children: children,
+        children: left ? children : children.reversed.toList(),
       ),
     );
   }

@@ -1,13 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
-import '../../../../core/settings/app_settings.dart';
-import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
+import 'timer_action_button.dart';
 
 /// The brew timer bar pinned under the brew form (spec m4 §4.3).
 ///
@@ -101,9 +99,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     if (widget.timer.acceptsTap()) widget.save?.call();
   }
 
-  ({IconData icon, String label, VoidCallback? onTap}) _pill(
-    AppLocalizations l10n,
-  ) {
+  TimerActionSpec _pill(AppLocalizations l10n) {
     final t = widget.timer;
     return switch (t.nextAction) {
       TimerAction.start => (
@@ -134,9 +130,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     };
   }
 
-  ({IconData icon, String label, VoidCallback? onTap})? _secondary(
-    AppLocalizations l10n,
-  ) {
+  TimerActionSpec? _secondary(AppLocalizations l10n) {
     final t = widget.timer;
     if (t.status == TimerStatus.idle) {
       return (
@@ -177,116 +171,66 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     return marks.isEmpty ? l10n.timerTapToEdit : marks.join(' · ');
   }
 
-  Widget _button(
-    BuildContext context, {
-    required ({IconData icon, String label, VoidCallback? onTap}) spec,
-    required bool big,
-    required bool tonal,
-    bool compact = false,
-  }) {
-    final text = Theme.of(context).textTheme;
-    final style = FilledButton.styleFrom(
-      minimumSize: big
-          ? (compact
-                ? const Size(
-                    Sizes.timerMinWidth * 0.75,
-                    Sizes.timerHeight * 0.75,
-                  )
-                : const Size(Sizes.timerMinWidth, Sizes.timerHeight))
-          : const Size(Sizes.minTouch, Sizes.minTouch),
-      textStyle: big
-          ? (compact ? text.titleMedium : text.titleLarge)
-          : text.labelLarge,
-      enableFeedback: false,
-    );
-    final label = FittedBox(fit: BoxFit.scaleDown, child: Text(spec.label));
-    final icon = Icon(spec.icon);
-    if (compact && !big) {
-      return IconButton.filledTonal(
-        onPressed: spec.onTap,
-        style: style,
-        icon: icon,
-        tooltip: spec.label,
+  // Tappable elapsed time that opens the edit-times page.
+  Widget _editTimes(AppLocalizations l10n, Widget child, {double? minWidth}) =>
+      Semantics(
+        button: true,
+        label: l10n.timerEditTimes,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: widget.onEditTimes,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: Sizes.minTouch,
+              minWidth: minWidth ?? 0,
+            ),
+            child: child,
+          ),
+        ),
       );
-    }
-    return tonal
-        ? FilledButton.tonalIcon(
-            onPressed: spec.onTap,
-            style: style,
-            icon: icon,
-            label: label,
-          )
-        : FilledButton.icon(
-            onPressed: spec.onTap,
-            style: style,
-            icon: icon,
-            label: label,
-          );
+
+  Widget _frame(BuildContext context, Widget child) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainer,
+      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+      child: child,
+    );
   }
 
   Widget _compactBar(
     BuildContext context,
     AppLocalizations l10n,
-    ({IconData icon, String label, VoidCallback? onTap})? secondary,
+    TimerActionSpec? secondary,
     bool running,
   ) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final time = Text(
       formatBrewDuration(widget.timer.elapsed()),
-      style: theme.textTheme.headlineSmall?.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
+      style: Theme.of(context).textTheme.headlineSmall
+          ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-    final timeCell = running
-        ? time
-        : Semantics(
-            button: true,
-            label: l10n.timerEditTimes,
-            excludeSemantics: true,
-            child: InkWell(
-              onTap: widget.onEditTimes,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Sizes.minTouch),
-                child: Center(widthFactor: 1, child: time),
-              ),
-            ),
-          );
-    final pair = HandedActionPair(
-      primary: _button(
-        context,
-        spec: _pill(l10n),
-        big: true,
-        tonal: false,
-        compact: true,
-      ),
-      secondary: secondary == null
-          ? null
-          : _button(
-              context,
-              spec: secondary,
-              big: false,
-              tonal: true,
-              compact: true,
-            ),
-    );
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: HandedActionArea(
+    return _frame(
+      context,
+      HandedActionArea(
         dense: true,
-        child: Consumer(
-          builder: (context, ref, _) {
-            final left = ref.watch(handednessProvider) == Handedness.left;
-            return Directionality(
-              textDirection: TextDirection.ltr,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Spacing.m,
-                children: left ? [pair, timeCell] : [timeCell, pair],
-              ),
-            );
-          },
+        child: HandedActionPair(
+          inner: running
+              ? time
+              : _editTimes(l10n, Center(widthFactor: 1, child: time)),
+          primary: timerActionButton(
+            context,
+            _pill(l10n),
+            big: true,
+            compact: true,
+          ),
+          secondary: secondary == null
+              ? null
+              : timerActionButton(
+                  context,
+                  secondary,
+                  big: false,
+                  compact: true,
+                ),
         ),
       ),
     );
@@ -301,7 +245,9 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final running = timer.status == TimerStatus.running;
     final bloom = running && timer.nextAction == TimerAction.endBloom;
     final secondary = _secondary(l10n);
-    final compact = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return _compactBar(context, l10n, secondary, running);
+    }
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -321,44 +267,23 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         ),
       ],
     );
-    if (compact) return _compactBar(context, l10n, secondary, running);
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: Column(
+    return _frame(
+      context,
+      Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: Spacing.s),
             child: running
-                ? Semantics(liveRegion: false, child: display)
-                : Semantics(
-                    button: true,
-                    label: l10n.timerEditTimes,
-                    excludeSemantics: true,
-                    child: InkWell(
-                      onTap: widget.onEditTimes,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: Sizes.minTouch,
-                          minWidth: Sizes.timerMinWidth,
-                        ),
-                        child: display,
-                      ),
-                    ),
-                  ),
+                ? display
+                : _editTimes(l10n, display, minWidth: Sizes.timerMinWidth),
           ),
           HandedActionArea(
             child: HandedActionPair(
-              primary: _button(
-                context,
-                spec: _pill(l10n),
-                big: true,
-                tonal: false,
-              ),
+              primary: timerActionButton(context, _pill(l10n), big: true),
               secondary: secondary == null
                   ? null
-                  : _button(context, spec: secondary, big: false, tonal: true),
+                  : timerActionButton(context, secondary, big: false),
             ),
           ),
         ],

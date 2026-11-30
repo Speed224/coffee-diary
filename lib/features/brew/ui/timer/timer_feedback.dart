@@ -17,6 +17,18 @@ class TimerFeedback {
   /// Gives feedback for an accepted timer [event].
   Future<void> on(TimerEvent event) async {
     final s = _settings();
+    // Keep-awake first: a haptic or sound failure must not skip it, and a
+    // stop releases the lock whatever the setting says.
+    switch (event) {
+      case TimerEvent.started:
+      case TimerEvent.resumed:
+        if (s.timerKeepAwake) await _keepAwake.set(true);
+      case TimerEvent.stopped:
+        await _keepAwake.set(false);
+      case TimerEvent.bloomEnded:
+      case TimerEvent.poured:
+        break;
+    }
     if (s.timerHaptics) {
       switch (event) {
         case TimerEvent.started:
@@ -29,18 +41,6 @@ class TimerFeedback {
       }
     }
     if (s.timerSound) await SystemSound.play(SystemSoundType.click);
-    if (s.timerKeepAwake) {
-      switch (event) {
-        case TimerEvent.started:
-        case TimerEvent.resumed:
-          await _keepAwake.set(true);
-        case TimerEvent.stopped:
-          await _keepAwake.set(false);
-        case TimerEvent.bloomEnded:
-        case TimerEvent.poured:
-          break;
-      }
-    }
   }
 
   /// Releases the wake lock (screen disposed or times cleared).
