@@ -84,3 +84,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - ZIP reader: keep raw central-directory name lengths; never re-encode a decoded name.
 - Shared rules (e.g. recipe/method) are pure functions used by both repository and import checks.
 - Native: require both READ+WRITE persistable grants; cap Open copy size; delete temp copies (iOS Inbox, save-as staging).
+- 2026-11-30 (M7 S2): Release manifest: `tools:node="remove"` for INTERNET in the main manifest works (release lists only ACCESS_NETWORK_STATE, debug keeps INTERNET); verify with `aapt2 dump permissions` on a `--split-per-abi` APK. arm64 release grew 22.1 -> 35.1 MB (+13.0, ML Kit bundled).
+- 2026-11-30 (M7 S2): MainActivity's single `onActivityResult` dispatcher chains channels with `||`; each channel claims only its own request codes (Files 4721-4723, Photos 4731-4732). Hand-editing pbxproj: use a script with ids `A1B2C3D41F0000000000xxNN`, assert each anchor matches once, `plutil -lint` after; InfoPlist.strings needs a PBXVariantGroup + `knownRegions`.
+- 2026-11-30 (M7 S2): Sandbox refuses compound shell commands (heredocs mixed with git); write files with the Write tool and run scripts from the scratchpad.

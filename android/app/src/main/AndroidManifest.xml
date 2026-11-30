@@ -1,5 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- The release app has no network access (ADR-0023): ML Kit's diagnostics transport merges
+         INTERNET; debug/profile manifests re-add it for Flutter tooling. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
     <application
         android:label="Coffee Diary"
         android:name="${applicationName}"
@@ -29,7 +33,8 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false"/>
-        <!-- Lets the share sheet read an export from <cache>/exports/ (ADR-0019). -->
+        <!-- Lets the share sheet read an export from <cache>/exports/ (ADR-0019) and the camera
+             app write into <cache>/captures/ (ADR-0022). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

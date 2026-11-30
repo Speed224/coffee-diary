@@ -38,6 +38,11 @@ android {
     }
 }
 
+dependencies {
+    // Bundled Latin text recognition model: works offline, without Play services (ADR-0023).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
