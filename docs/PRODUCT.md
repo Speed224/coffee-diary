@@ -41,7 +41,14 @@ stock of coffee bags that decreases as brews are logged.
 - Remaining grams = lot weight − sum of doses of brews using the lot.
 - Using more than remaining: **warn, allow negative** (not an inventory system).
 - Low-stock alert below a configurable threshold.
-- Finished lots are **archived** (hidden from pickers, kept in history).
+- Finished lots are **archived** (hidden from pickers, kept in history). Setting
+  "auto-archive finished lots": when on, a lot reaching ≤ 0 g is archived automatically; when off,
+  the app proposes "Archive this lot?" when it runs out. Manual archive/unarchive always possible.
+- **Origin country**: picked from a list of coffee-producing countries (localized EN/IT); if missing,
+  the user adds a new one on the spot. Used later by the origins map (F10).
+- **Process, roast level, variety**: predefined localized lists + user-added custom values
+  (owner decision 2026-11-29). One shared "list + custom" mechanism for all of them.
+- Coffee photo is **not** in M2: it arrives with OCR in M7 (owner decision 2026-11-29).
 
 ### F3 — Equipment
 - Brew methods. Built-in: V60, Chemex, Espresso, AeroPress, French Press, Moka,

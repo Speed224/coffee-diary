@@ -6,7 +6,7 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 |---|---|---|---|
 | M0 | Project setup: repo, docs, agent team, Flutter skeleton, CI | — | ☑ |
 | M1 | App shell: navigation, theme mode, l10n EN/IT, handedness, settings storage | F1 | ☑ |
-| M2 | Stock: coffees, lots, remaining grams, low-stock, archive | F2 | ☐ |
+| M2 | Stock: coffees, lots, remaining grams, low-stock, archive | F2 | ☑ |
 | M3 | Equipment: methods (built-in + custom), grinders, recipes | F3 | ☐ |
 | M4 | Brew logging + timer (bloom, pours, editable marks) | F4 | ☐ |
 | M5 | Rating + flavor tags + "how was it?" reminder | F5 | ☐ |

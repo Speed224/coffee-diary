@@ -27,6 +27,7 @@ class AppSettings {
     this.timerHaptics = true,
     this.timerSound = true,
     this.timerKeepAwake = true,
+    this.autoArchiveFinishedLots = false,
   });
 
   /// Reads settings from JSON; never throws. Missing, unknown, wrong-type or
@@ -55,6 +56,10 @@ class AppSettings {
       timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),
       timerSound: _boolOf(json['timerSound'], d.timerSound),
       timerKeepAwake: _boolOf(json['timerKeepAwake'], d.timerKeepAwake),
+      autoArchiveFinishedLots: _boolOf(
+        json['autoArchiveFinishedLots'],
+        d.autoArchiveFinishedLots,
+      ),
     );
   }
 
@@ -82,6 +87,9 @@ class AppSettings {
   /// Keep the screen awake while the timer runs.
   final bool timerKeepAwake;
 
+  /// Archive a bag automatically when it runs out (otherwise ask).
+  final bool autoArchiveFinishedLots;
+
   /// Returns a copy with the given fields replaced; pass `locale: null` to
   /// reset the language to the system one.
   AppSettings copyWith({
@@ -93,6 +101,7 @@ class AppSettings {
     bool? timerHaptics,
     bool? timerSound,
     bool? timerKeepAwake,
+    bool? autoArchiveFinishedLots,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -104,6 +113,8 @@ class AppSettings {
       timerHaptics: timerHaptics ?? this.timerHaptics,
       timerSound: timerSound ?? this.timerSound,
       timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
+      autoArchiveFinishedLots:
+          autoArchiveFinishedLots ?? this.autoArchiveFinishedLots,
     );
   }
 
@@ -117,6 +128,7 @@ class AppSettings {
     'timerHaptics': timerHaptics,
     'timerSound': timerSound,
     'timerKeepAwake': timerKeepAwake,
+    'autoArchiveFinishedLots': autoArchiveFinishedLots,
   };
 
   @override
@@ -129,7 +141,8 @@ class AppSettings {
       other.ratingReminderMinutes == ratingReminderMinutes &&
       other.timerHaptics == timerHaptics &&
       other.timerSound == timerSound &&
-      other.timerKeepAwake == timerKeepAwake;
+      other.timerKeepAwake == timerKeepAwake &&
+      other.autoArchiveFinishedLots == autoArchiveFinishedLots;
 
   @override
   int get hashCode => Object.hash(
@@ -141,6 +154,7 @@ class AppSettings {
     timerHaptics,
     timerSound,
     timerKeepAwake,
+    autoArchiveFinishedLots,
   );
 }
 

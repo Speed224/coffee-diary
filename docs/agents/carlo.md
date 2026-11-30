@@ -6,4 +6,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## Learnings
 - 2026-11-29: M0 ☑; CHANGELOG has Added entries for skeleton, lint, CI, smoke test.
 - 2026-11-29: M1 ☑ in ROADMAP; CHANGELOG Unreleased has M1 Added lines plus a Changed line for CI codegen. ROADMAP "Open questions" had no stray blank lines.
+- 2026-11-30: M2 ☑; CHANGELOG Unreleased Added has 10 Stock lines. ROADMAP has no notes column or section, so deferred follow-ups were not added (ask coordinator if wanted).
 - 2026-11-29: Hygiene: all agent files are under 30 lines. Duplicates to merge in the owners' files: the delegates rule (Arturo, Tommaso, Sergio). Stable facts to move to docs/ by their owners: the l10n delegates rule and the codegen-committed decision (Rita's open item, belongs in CONVENTIONS).

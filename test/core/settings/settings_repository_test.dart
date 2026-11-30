@@ -31,7 +31,7 @@ void main() {
     final s2 = s.copyWith(locale: null, ratingReminderMinutes: 0);
     await repo.save(s2);
     expect(await repo.load(), s2);
-    expect(await db.select(db.settingsTable).get(), hasLength(8));
+    expect(await db.select(db.settingsTable).get(), hasLength(9));
   });
 
   test('corrupt JSON row falls back to its default only', () async {

@@ -36,11 +36,11 @@
   "@diaryEmptyMessage": {
     "description": "Hint under the empty diary title."
   },
-  "stockEmptyTitle": "No bags in stock",
+  "stockEmptyTitle": "No coffees yet",
   "@stockEmptyTitle": {
-    "description": "Title of the empty stock list."
+    "description": "Title of the empty stock list (no coffees yet)."
   },
-  "stockEmptyMessage": "Add a bag of beans to keep track of what is left.",
+  "stockEmptyMessage": "Add a coffee and its first bag to see what is left.",
   "@stockEmptyMessage": {
     "description": "Hint under the empty stock title."
   },
@@ -137,5 +137,390 @@
         "type": "int"
       }
     }
+  },
+  "catalogOrigin": "{key, select, AO{Angola} AU{Australia} BI{Burundi} BO{Bolivia} BR{Brazil} CD{DR Congo} CI{Ivory Coast} CM{Cameroon} CN{China} CO{Colombia} CR{Costa Rica} CU{Cuba} DO{Dominican Republic} EC{Ecuador} ET{Ethiopia} GT{Guatemala} HN{Honduras} HT{Haiti} ID{Indonesia} IN{India} JM{Jamaica} KE{Kenya} LA{Laos} MG{Madagascar} MM{Myanmar} MW{Malawi} MX{Mexico} NI{Nicaragua} NP{Nepal} PA{Panama} PE{Peru} PG{Papua New Guinea} PH{Philippines} PR{Puerto Rico} RW{Rwanda} SV{El Salvador} TH{Thailand} TL{Timor-Leste} TW{Taiwan} TZ{Tanzania} UG{Uganda} US{United States} VE{Venezuela} VN{Vietnam} YE{Yemen} ZM{Zambia} ZW{Zimbabwe} other{}}",
+  "@catalogOrigin": {
+    "description": "Country of origin of a coffee, by ISO alpha-2 key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogProcess": "{key, select, washed{Washed} natural{Natural} honey{Honey} pulpedNatural{Pulped natural} wetHulled{Wet-hulled} anaerobic{Anaerobic} carbonicMaceration{Carbonic maceration} other{}}",
+  "@catalogProcess": {
+    "description": "Green coffee process, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogRoastLevel": "{key, select, light{Light} mediumLight{Medium-light} medium{Medium} mediumDark{Medium-dark} dark{Dark} other{}}",
+  "@catalogRoastLevel": {
+    "description": "Roast level, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogVariety": "{key, select, bourbon{Bourbon} typica{Typica} caturra{Caturra} catuai{Catuaí} mundoNovo{Mundo Novo} pacas{Pacas} villaSarchi{Villa Sarchí} pacamara{Pacamara} maragogipe{Maragogipe} gesha{Gesha} sl28{SL28} sl34{SL34} ruiru11{Ruiru 11} batian{Batian} castillo{Castillo} colombia{Colombia} catimor{Catimor} sarchimor{Sarchimor} ethiopianLandrace{Ethiopian landrace} java{Java} sidra{Sidra} pinkBourbon{Pink Bourbon} yellowBourbon{Yellow Bourbon} laurina{Laurina} marsellesa{Marsellesa} parainema{Parainema} wushWush{Wush Wush} robusta{Robusta} liberica{Liberica} other{}}",
+  "@catalogVariety": {
+    "description": "Coffee variety, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogFlavor": "{key, select, blackberry{Blackberry} blueberry{Blueberry} raspberry{Raspberry} strawberry{Strawberry} cherry{Cherry} blackcurrant{Blackcurrant} grape{Grape} apple{Apple} pear{Pear} peach{Peach} apricot{Apricot} plum{Plum} lemon{Lemon} lime{Lime} orange{Orange} grapefruit{Grapefruit} bergamot{Bergamot} pineapple{Pineapple} mango{Mango} passionFruit{Passion fruit} raisin{Raisin} jasmine{Jasmine} rose{Rose} hibiscus{Hibiscus} blackTea{Black tea} honey{Honey} caramel{Caramel} brownSugar{Brown sugar} molasses{Molasses} vanilla{Vanilla} chocolate{Chocolate} darkChocolate{Dark chocolate} milkChocolate{Milk chocolate} cocoa{Cocoa} hazelnut{Hazelnut} almond{Almond} peanut{Peanut} cinnamon{Cinnamon} clove{Clove} blackPepper{Black pepper} tobacco{Tobacco} cedar{Cedar} winey{Winey} other{}}",
+  "@catalogFlavor": {
+    "description": "Flavor note, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogKind": "{key, select, origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} flavor{Flavor notes} other{}}",
+  "@catalogKind": {
+    "description": "Title of a catalog field, by kind name.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogAddCustom": "Add “{label}”",
+  "@catalogAddCustom": {
+    "description": "Tile in a searchable sheet that creates a custom value from the typed text.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogSearchHint": "Search",
+  "@catalogSearchHint": {
+    "description": "Hint of the search field in a choice sheet."
+  },
+  "stockAddCoffee": "Add coffee",
+  "@stockAddCoffee": {
+    "description": "Label of the main action on the Stock tab."
+  },
+  "stockFilterInStock": "In stock",
+  "@stockFilterInStock": {
+    "description": "Stock filter: coffees with at least one active bag."
+  },
+  "stockFilterAll": "All",
+  "@stockFilterAll": {
+    "description": "Stock filter: every coffee."
+  },
+  "stockSearchHint": "Search coffees",
+  "@stockSearchHint": {
+    "description": "Hint of the Stock search bar."
+  },
+  "stockNothingInStockTitle": "Nothing in stock",
+  "@stockNothingInStockTitle": {
+    "description": "Title when the In stock filter hides every coffee."
+  },
+  "stockNothingInStockMessage": "Every bag is finished or archived. Switch to All to see your coffees.",
+  "@stockNothingInStockMessage": {
+    "description": "Hint under the nothing-in-stock title."
+  },
+  "stockCoffeeNoBags": "No bags in stock",
+  "@stockCoffeeNoBags": {
+    "description": "Line on a coffee card that has no active bag."
+  },
+  "stockOverdrawnHint": "You logged more coffee than this bag held. Check its weight or your brews.",
+  "@stockOverdrawnHint": {
+    "description": "Hint on a bag whose brews used more than its weight."
+  },
+  "stockInUseError": "Brews in your diary use it, so it can’t be deleted. Archive the bag instead.",
+  "@stockInUseError": {
+    "description": "Snackbar when deleting a coffee or bag that brews reference."
+  },
+  "stockRemaining": "{remaining} of {total} g left",
+  "@stockRemaining": {
+    "description": "Grams left in a bag out of its total weight.",
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stockDaysOffRoast": "{days, plural, =0{Roasted today} =1{1 day off roast} other{{days} days off roast}}",
+  "@stockDaysOffRoast": {
+    "description": "Age of a bag since its roast date.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stockStatusLow": "Low",
+  "@stockStatusLow": {
+    "description": "Badge: bag below the low-stock threshold."
+  },
+  "stockStatusFinished": "Finished",
+  "@stockStatusFinished": {
+    "description": "Badge: bag with nothing left."
+  },
+  "stockStatusOverdrawn": "Overdrawn",
+  "@stockStatusOverdrawn": {
+    "description": "Badge: more used than the bag weight."
+  },
+  "stockStatusArchived": "Archived",
+  "@stockStatusArchived": {
+    "description": "Badge: archived bag."
+  },
+  "coffeeNew": "New coffee",
+  "@coffeeNew": {
+    "description": "Title of the new coffee screen."
+  },
+  "coffeeEditTitle": "Edit coffee",
+  "@coffeeEditTitle": {
+    "description": "Title of the edit coffee screen."
+  },
+  "coffeeEdit": "Edit",
+  "@coffeeEdit": {
+    "description": "Menu item: edit the coffee."
+  },
+  "coffeeDelete": "Delete",
+  "@coffeeDelete": {
+    "description": "Menu item: delete the coffee."
+  },
+  "coffeeDeleteTitle": "Delete this coffee?",
+  "@coffeeDeleteTitle": {
+    "description": "Title of the delete-coffee confirmation."
+  },
+  "coffeeDeleteMessage": "{bagCount, plural, =0{This coffee will be deleted.} =1{This coffee and its bag will be deleted.} other{This coffee and its {bagCount} bags will be deleted.}}",
+  "@coffeeDeleteMessage": {
+    "description": "Body of the delete-coffee confirmation.",
+    "placeholders": {
+      "bagCount": {
+        "type": "int"
+      }
+    }
+  },
+  "coffeeBags": "Bags",
+  "@coffeeBags": {
+    "description": "Section header: active bags of a coffee."
+  },
+  "coffeeArchivedBags": "Archived bags",
+  "@coffeeArchivedBags": {
+    "description": "Section header: archived bags of a coffee."
+  },
+  "coffeeAddBag": "Add bag",
+  "@coffeeAddBag": {
+    "description": "Label of the main action on the coffee detail screen."
+  },
+  "coffeeFirstBag": "First bag",
+  "@coffeeFirstBag": {
+    "description": "Section header of the first bag in the new coffee form."
+  },
+  "coffeeFirstBagHint": "Leave the weight empty to add the bag later.",
+  "@coffeeFirstBagHint": {
+    "description": "Hint under the first-bag header."
+  },
+  "coffeeNoBagsTitle": "No bags yet",
+  "@coffeeNoBagsTitle": {
+    "description": "Title when a coffee has no bags."
+  },
+  "coffeeNoBagsMessage": "Add a bag to see how much is left.",
+  "@coffeeNoBagsMessage": {
+    "description": "Hint when a coffee has no bags."
+  },
+  "fieldRoaster": "Roaster",
+  "@fieldRoaster": {
+    "description": "Field label."
+  },
+  "fieldName": "Name",
+  "@fieldName": {
+    "description": "Field label."
+  },
+  "fieldRegion": "Region",
+  "@fieldRegion": {
+    "description": "Field label: region inside the country."
+  },
+  "fieldFarm": "Farm",
+  "@fieldFarm": {
+    "description": "Field label: farm or estate."
+  },
+  "fieldNotes": "Notes",
+  "@fieldNotes": {
+    "description": "Field label."
+  },
+  "fieldWeight": "Weight",
+  "@fieldWeight": {
+    "description": "Field label: bag weight."
+  },
+  "fieldRoastDate": "Roast date",
+  "@fieldRoastDate": {
+    "description": "Field label."
+  },
+  "fieldPurchaseDate": "Purchase date",
+  "@fieldPurchaseDate": {
+    "description": "Field label."
+  },
+  "fieldPrice": "Price",
+  "@fieldPrice": {
+    "description": "Field label: price paid, no currency."
+  },
+  "fieldLowStock": "Low-stock alert",
+  "@fieldLowStock": {
+    "description": "Field label: grams left that count as low for this bag."
+  },
+  "fieldLowStockHint": "Default: {grams} g",
+  "@fieldLowStockHint": {
+    "description": "Hint of the low-stock field showing the settings default.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "unitGramsSuffix": "g",
+  "@unitGramsSuffix": {
+    "description": "Suffix of weight fields."
+  },
+  "lotNew": "New bag",
+  "@lotNew": {
+    "description": "Title of the new bag screen."
+  },
+  "lotEditTitle": "Edit bag",
+  "@lotEditTitle": {
+    "description": "Title of the edit bag screen."
+  },
+  "lotArchive": "Archive",
+  "@lotArchive": {
+    "description": "Action: archive a bag."
+  },
+  "lotUnarchive": "Unarchive",
+  "@lotUnarchive": {
+    "description": "Action: bring an archived bag back."
+  },
+  "lotDelete": "Delete",
+  "@lotDelete": {
+    "description": "Action: delete a bag."
+  },
+  "lotDeleteTitle": "Delete this bag?",
+  "@lotDeleteTitle": {
+    "description": "Title of the delete-bag confirmation."
+  },
+  "lotDeleteMessage": "The bag will be removed from your stock.",
+  "@lotDeleteMessage": {
+    "description": "Body of the delete-bag confirmation."
+  },
+  "lotDepletedTitle": "Bag finished",
+  "@lotDepletedTitle": {
+    "description": "Title of the dialog shown when a bag runs out."
+  },
+  "lotDepletedMessage": "Nothing is left in this bag. Archive it?",
+  "@lotDepletedMessage": {
+    "description": "Body of the bag-finished dialog."
+  },
+  "lotArchivedSnack": "Bag finished and archived",
+  "@lotArchivedSnack": {
+    "description": "Snackbar after a bag was archived automatically."
+  },
+  "lotWeightBelowUsed": "Brews already used {used} g, more than this weight.",
+  "@lotWeightBelowUsed": {
+    "description": "Helper when the new bag weight is below the grams already used.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Button."
+  },
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "Button."
+  },
+  "commonUndo": "Undo",
+  "@commonUndo": {
+    "description": "Snackbar action."
+  },
+  "commonDone": "Done",
+  "@commonDone": {
+    "description": "Button that confirms a multiple selection."
+  },
+  "commonNotNow": "Not now",
+  "@commonNotNow": {
+    "description": "Button that dismisses a suggestion."
+  },
+  "commonNotSet": "Not set",
+  "@commonNotSet": {
+    "description": "Label of an empty optional value."
+  },
+  "commonNoResults": "No results",
+  "@commonNoResults": {
+    "description": "Shown when a search matches nothing."
+  },
+  "commonDiscardTitle": "Discard changes?",
+  "@commonDiscardTitle": {
+    "description": "Title of the unsaved-changes dialog."
+  },
+  "commonDiscard": "Discard",
+  "@commonDiscard": {
+    "description": "Button: leave without saving."
+  },
+  "commonKeepEditing": "Keep editing",
+  "@commonKeepEditing": {
+    "description": "Button: stay on the form."
+  },
+  "commonSaveError": "Couldn’t save. Try again.",
+  "@commonSaveError": {
+    "description": "Snackbar when saving fails."
+  },
+  "validationRequired": "Required",
+  "@validationRequired": {
+    "description": "Form validation: empty required field."
+  },
+  "validationNumber": "Enter a valid number",
+  "@validationNumber": {
+    "description": "Form validation: not a number."
+  },
+  "validationRange": "Enter a value from {min} to {max}",
+  "@validationRange": {
+    "description": "Form validation: number out of range.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "validationMin": "Enter {min} or more",
+  "@validationMin": {
+    "description": "Form validation: number below the minimum.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "validationMax": "Enter {max} or less",
+  "@validationMax": {
+    "description": "Form validation: number above the maximum.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoArchive": "Archive finished bags",
+  "@settingsAutoArchive": {
+    "description": "Setting title: archive a bag automatically when it runs out."
   }
 }

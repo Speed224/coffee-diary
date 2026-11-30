@@ -5,19 +5,37 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/l10n.dart';
 import '../core/settings/settings_providers.dart';
 import '../core/ui/handed.dart';
+import 'router.dart';
+
+/// The primary action of a tab, shown as the shell FAB.
+class _ShellAction {
+  const _ShellAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String Function(AppLocalizations) label;
+  final void Function(BuildContext) onPressed;
+}
+
+void _comingSoon(BuildContext context) =>
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.commonComingSoon)));
 
 class _Destination {
   const _Destination({
     required this.icon,
     required this.selectedIcon,
     required this.label,
-    required this.showNewBrew,
+    this.action,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String Function(AppLocalizations) label;
-  final bool showNewBrew;
+  final _ShellAction? action;
 }
 
 // Order matches the branches of the shell route.
@@ -26,19 +44,26 @@ final List<_Destination> _destinations = [
     icon: Icons.menu_book_outlined,
     selectedIcon: Icons.menu_book,
     label: (l) => l.navDiary,
-    showNewBrew: true,
+    action: _ShellAction(
+      icon: Icons.add,
+      label: (l) => l.brewNew,
+      onPressed: _comingSoon,
+    ),
   ),
   _Destination(
     icon: Icons.inventory_2_outlined,
     selectedIcon: Icons.inventory_2,
     label: (l) => l.navStock,
-    showNewBrew: true,
+    action: _ShellAction(
+      icon: Icons.add,
+      label: (l) => l.stockAddCoffee,
+      onPressed: (context) => context.push(AppRoutes.coffeeNew),
+    ),
   ),
   _Destination(
     icon: Icons.settings_outlined,
     selectedIcon: Icons.settings,
     label: (l) => l.navSettings,
-    showNewBrew: false,
   ),
 ];
 
@@ -51,17 +76,16 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final current = _destinations[shell.currentIndex];
+    final action = _destinations[shell.currentIndex].action;
     return Scaffold(
       body: shell,
-      floatingActionButton: current.showNewBrew
-          ? FloatingActionButton.extended(
-              onPressed: () => ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(l10n.commonComingSoon))),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.brewNew),
-            )
-          : null,
+      floatingActionButton: action == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => action.onPressed(context),
+              icon: Icon(action.icon),
+              label: Text(action.label(l10n)),
+            ),
       floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,

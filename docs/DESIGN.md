@@ -24,6 +24,7 @@ Material 3 with hand-tuned `ColorScheme` roles (roles not listed below are fille
 | tertiary outline | green chip border | `#9DB58E` | `#5D7A50` |
 | `secondary` | coffee brown, secondary emphasis | `#5C463B` | `#D5C3B8` |
 | `error` | Material default for the scheme | — | — |
+| `AppColors.warning` / `warningOutline` | amber, "needs attention" (low stock chip) | `#8A5A00` / `#D1A45A` | `#E5B867` / `#8A6A2E` |
 
 Rules: red is reserved for the primary action and the active nav item; never use it for
 decoration. Green never means "action". Brown/ink carries structure and text.
@@ -46,7 +47,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Setting `handedness: left | center | right` controls horizontal placement of **all**
   primary actions (FAB, timer button, save, add). Implemented once in `core/ui`
   (a `HandedAlignment` helper + a custom `FloatingActionButtonLocation`) and reused everywhere.
-- Bottom navigation: Diary · Stock · (Brew) · Settings. "New brew" is the primary action.
+- Bottom navigation: Diary · Stock · (Brew) · Settings. The shell FAB depends on the tab:
+  Diary "New brew", Stock "Add coffee", Settings none. Detail and form screens are full screen
+  (no tab bar) and bring their own handed FAB or `HandedActionArea`.
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - Avoid actions in the top app bar for frequent tasks.
 
@@ -54,6 +57,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - ARB files in `lib/core/l10n/`: `app_en.arb` (template), `app_it.arb`.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
+- Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor tags are localized through their stable keys.
 
 ## Component kit (`lib/core/ui/`)
@@ -62,7 +66,34 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
-  `choice_sheet.dart` (`showChoiceSheet`), `section_header.dart`, `empty_state.dart`.
-- Switch and Radio use `secondary` (brown) when selected; red stays for the main action and active nav.
+  `section_header.dart`, `empty_state.dart`.
+- `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
+  `showMultiChoiceSheet<T>` (checkboxes + Done in a `HandedActionArea`, returns `List<T>?`, null = dismissed).
+  `searchable` adds a case-insensitive filter; `onCreate` shows the `Add "text"` tile when no label matches
+  exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
+  the thumb zone: the field is at the bottom (above Done in multi mode) with the Add tile right above it,
+  the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
+  keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
+  cleared on the next keystroke; a SnackBar would hide behind the modal).
+- `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
+  guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
+  so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
+  itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
+  `onSave` navigates on success. `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
+- `picker_field.dart` (`PickerField`): read-only input-look field that runs `onTap`; base of `DateField`
+  (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
+  accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
+  default-value hints so they stay visible when the field is labelled.
+- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel).
+- `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
+  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger.
+- Catalog (`lib/core/catalog/`): `catalog_labels.dart` holds the single `switch` kind to ARB getter
+  (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
+  search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,
+  `catalogRoastLevel`, `catalogVariety`, `catalogFlavor`); the keys are stable and never renamed.
+- `Sizes.fabClearance` is the bottom padding of lists that have a FAB.
+- Checkbox, Switch and Radio use `secondary` (brown) when selected; SegmentedButton selected state is a
+  brown tint, SearchBar is a stadium on `surfaceContainer`. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
   use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.
