@@ -7,6 +7,8 @@ import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/export/importer.dart';
+import 'package:coffee_diary/core/photos/photo_providers.dart';
+import 'package:coffee_diary/core/photos/photo_store.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
@@ -44,6 +46,10 @@ void main() {
         fileTransferProvider.overrideWithValue(files),
         reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
         backupStateStoreProvider.overrideWithValue(store),
+        photoStoreProvider.overrideWithValue(PhotoStore(root)),
+        capturesDirProvider.overrideWithValue(
+          Directory('${root.path}/captures'),
+        ),
         tempDirProvider.overrideWithValue(() async => root),
         supportDirProvider.overrideWithValue(() async => root),
       ],

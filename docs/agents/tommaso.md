@@ -128,3 +128,24 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Drift `store_date_time_values_as_text` keeps full precision (ms and even us) in the DB and the export; the importer's merge compares whole seconds on purpose, so a same-second edit ties and keeps the device row.
 - `integration_test/` has no `integration_test` package in pubspec: the file uses only `flutter_test` + test helpers (analyze clean). To check it headless, copy it into `test/` with the imports rewritten, run, delete (a file under `integration_test/` makes `flutter test` ask for a device).
 - Full-app lifecycle: `binding.handleAppLifecycleStateChanged(inactive)` then `hidden` fires `AppLifecycleListener.onHide`; DB edits inside `t.runAsync` reach the service via `tableUpdates`.
+
+## 2026-11-30 (M7 T1 non-S4 tests)
+- While another agent edits `lib/` in the same worktree, anything importing `pump_app.dart` (router) may not compile: run it in a snapshot (`git archive HEAD` into the scratchpad, copy ignored generated files with `git ls-files --others --ignored --exclude-standard lib test`, then `flutter pub get`). Never `pkill flutter_tester` (kills other sessions' runs; the classifier denies it).
+- macOS `sed -i '1i ...'` fails; use python to prepend imports. `tinyPng()` in `test/helpers/photo_files.dart` is a decodable 1x1 PNG for `Image.file` tests (wait with `runAsync` + pump).
+- Semantics of `PhotoField`: the label lives on a child node; use `find.bySemanticsLabel(label)` then `getSemantics`, not `find.byType(PhotoField)`. Close button visual is 40 dp, the tap target (semantics rect) is 48.
+- Two-finger pinch in tests: first moves are eaten by slop (a 40+40 spread gave exactly 1.5x); assert `> 1.2`, and `pump(1s)` after `up()` or a DoubleTap timer stays pending.
+- Parser: a 300-line parse takes 30-50 ms here (budget 300 ms); two-edit roaster typos still match with a lower score; "a b c" becomes a preselected name (noise).
+
+## 2026-11-30 (M7 T1 S4 screens)
+- `test/helpers/scan_ui.dart` (`ReviewRig`: pushes the scan route on the real app and records the popped `CoffeePrefill`; `GatedRecognizer`; `chipOf`/`chipOn`/`tapChip`) and `test/helpers/coffee_photo_ui.dart` (`CoffeePhotoRig`: seed coffees with a photo file, `untilReviewRead`). Fixtures with a front and a back page need `rig.sides(name)`: the origin lines live on the back.
+- Seed rows with plain awaits in the test body, never inside `runAsync` (hangs); a hung/failed test makes `flutter test` wait for its timeout, so always run with `timeout` and `--plain-name`. Seeded photos must `store.unpin(path)` (newPath pins), or the repository never deletes the old file.
+- File deletions after a commit are real IO: poll with `untilTrue(t, () => rig.files()...)`, don't assert right after Save.
+- Review chips are lazy: use a tall view for logic tests, phone view only for layout. New values start off; the form shows several varieties as one `Text` ("SL28, SL34") and the detail uses `Text.rich` (`textContaining(..., findRichText: true)`). "Colombia" is a built-in variety, not a new value.
+- `pumpAndSettle` never settles while the review reads (spinner): use `untilRead`/`untilReviewRead`, and wait for the route to exist before waiting for the spinner to go.
+
+## 2026-11-30 (M7 Rita findings: device test, v6 fixtures)
+- Images for device tests come from `tool/make_photo_fixtures.swift` (macOS ImageIO writes real EXIF orientation/GPS/Make/Model); it also emits `test/fixtures/photos/photo_fixture_bytes.dart` (base64) because a device test cannot read repo files. No PIL/exiftool needed.
+- `test/helpers/jpeg_exif.dart` is a package-free EXIF tag reader (IFD0 + Exif + GPS pointer); `photo_fixtures_test.dart` guards the fixture so CI notices a broken generator.
+- `integration_test/photo_privacy_test.dart` skips native tests via `skip: Platform.isAndroid||isIOS ? null : reason`; the export test runs under `flutter test integration_test -d flutter-tester`.
+- Native normalize/OCR tests were NOT run on a device here; first run on an emulator may need threshold tweaks (red pixel check, OCR words).
+- `FakeTextRecognizer.error` is now `Exception?` to simulate non-OCR failures.

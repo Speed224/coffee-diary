@@ -191,6 +191,42 @@ void main() {
       },
     );
 
+    test('a bare data.json keeps the device photo of a winning row', () async {
+      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
+        const CoffeesCompanion(photoPath: Value('photos/device.jpg')),
+      );
+      await importer.apply(
+        await plan(
+          file(
+            coffees: [
+              coffeeRow(coffeeId, 'File', '2030-01-01T00:00:00.000Z'),
+              coffeeRow('fresh', 'Fresh', '2030-01-01T00:00:00.000Z'),
+            ],
+          ),
+        ),
+        ImportMode.merge,
+      );
+      final merged = await coffeeById(coffeeId);
+      expect(merged.name, 'File');
+      expect(merged.photoPath, 'photos/device.jpg');
+      expect((await coffeeById('fresh')).photoPath, equals(null));
+    });
+
+    test('replace with a bare data.json drops the photo paths', () async {
+      await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
+        const CoffeesCompanion(photoPath: Value('photos/device.jpg')),
+      );
+      await importer.apply(
+        await plan(
+          file(
+            coffees: [coffeeRow(coffeeId, 'File', '2030-01-01T00:00:00.000Z')],
+          ),
+        ),
+        ImportMode.replace,
+      );
+      expect((await coffeeById(coffeeId)).photoPath, equals(null));
+    });
+
     test('sub-second order: device .100 vs file .900, file wins', () async {
       await (db.update(db.coffees)..where((c) => c.id.equals(coffeeId))).write(
         CoffeesCompanion(

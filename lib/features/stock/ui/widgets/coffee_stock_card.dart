@@ -1,14 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/photos/photo_providers.dart';
+import '../../../../core/ui/photo_thumb.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/stock_overview.dart';
 import 'lot_tile.dart';
 
 /// A coffee in the stock list: name, roaster, origin and its active bags.
-class CoffeeStockCard extends StatelessWidget {
+class CoffeeStockCard extends ConsumerWidget {
   /// [defaultThreshold] is the settings low-stock default in grams.
   const CoffeeStockCard({
     required this.stock,
@@ -27,8 +30,9 @@ class CoffeeStockCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final photoPath = stock.view.coffee.photoPath;
     final theme = Theme.of(context);
     final coffee = stock.view.coffee;
     final origins = stock.view.items[CatalogKind.origin] ?? const [];
@@ -50,6 +54,11 @@ class CoffeeStockCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ListTile(
+                leading: photoPath == null
+                    ? null
+                    : PhotoThumb(
+                        file: ref.watch(photoStoreProvider).fileOf(photoPath),
+                      ),
                 title: Text(coffee.name, style: theme.textTheme.titleMedium),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
               ),

@@ -1,0 +1,62 @@
+[
+ [
+  {
+   "text": "Corner Cafe Roasters",
+   "left": 0.35,
+   "top": 0.05,
+   "width": 0.3,
+   "height": 0.03
+  },
+  {
+   "text": "HOUSE BLEND",
+   "left": 0.3075,
+   "top": 0.1,
+   "width": 0.385,
+   "height": 0.07
+  },
+  {
+   "text": "50% Ethiopia / 50% Colombia",
+   "left": 0.3312,
+   "top": 0.19,
+   "width": 0.3375,
+   "height": 0.025
+  },
+  {
+   "text": "250 g",
+   "left": 0.475,
+   "top": 0.235,
+   "width": 0.05,
+   "height": 0.02
+  }
+ ],
+ [
+  {
+   "text": "Origin: Ethiopia, Colombia",
+   "left": 0.3375,
+   "top": 0.05,
+   "width": 0.325,
+   "height": 0.025
+  },
+  {
+   "text": "Process: Washed",
+   "left": 0.4062,
+   "top": 0.095,
+   "width": 0.1875,
+   "height": 0.025
+  },
+  {
+   "text": "Roast: Medium",
+   "left": 0.4188,
+   "top": 0.14,
+   "width": 0.1625,
+   "height": 0.025
+  },
+  {
+   "text": "Notes: Cocoa, orange",
+   "left": 0.375,
+   "top": 0.185,
+   "width": 0.25,
+   "height": 0.025
+  }
+ ]
+]

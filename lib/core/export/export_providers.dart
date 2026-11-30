@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../db/database_provider.dart';
+import '../photos/photo_providers.dart';
 import '../platform/file_transfer.dart';
 import '../rating/rating_providers.dart';
 import '../settings/settings_providers.dart';
@@ -26,6 +27,7 @@ final supportDirProvider = Provider<Future<Directory> Function()>(
 final dataTransferProvider = Provider<DataTransfer>(
   (ref) => DataTransfer(
     db: ref.watch(appDatabaseProvider),
+    janitor: ref.watch(photoJanitorProvider),
     files: ref.watch(fileTransferProvider),
     tempDir: ref.watch(tempDirProvider),
     supportDir: ref.watch(supportDirProvider),

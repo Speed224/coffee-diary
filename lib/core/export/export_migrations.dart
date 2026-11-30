@@ -13,6 +13,7 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   2: _same,
   3: _v3To4,
   4: _same,
+  5: _same, // v6 added coffees.photoPath: a v5 row has none (null)
 };
 
 JsonMap _same(JsonMap json) => json;

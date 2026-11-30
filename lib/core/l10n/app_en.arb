@@ -1411,5 +1411,133 @@
   "backupDone": "Backup saved",
   "@backupDone": {
     "description": "SnackBar after a manual backup succeeds."
+  },
+  "photoAdd": "Add a photo",
+  "@photoAdd": {
+    "description": "Empty state of the photo area on the coffee form."
+  },
+  "photoUnavailable": "Photo unavailable",
+  "@photoUnavailable": {
+    "description": "Shown on the coffee detail when the photo file is missing."
+  },
+  "photoSemantic": "Coffee photo",
+  "@photoSemantic": {
+    "description": "Screen reader label of the coffee photo."
+  },
+  "photoSourceTitle": "Coffee photo",
+  "@photoSourceTitle": {
+    "description": "Title of the sheet that asks camera or gallery."
+  },
+  "photoTake": "Take a photo",
+  "@photoTake": {
+    "description": "Photo source: the camera."
+  },
+  "photoChoose": "Choose from gallery",
+  "@photoChoose": {
+    "description": "Photo source: the gallery."
+  },
+  "photoView": "View photo",
+  "@photoView": {
+    "description": "Photo menu: open the full-screen viewer."
+  },
+  "photoReadLabel": "Read the label",
+  "@photoReadLabel": {
+    "description": "Photo menu: read the bag label to prefill the form."
+  },
+  "photoRemove": "Remove photo",
+  "@photoRemove": {
+    "description": "Photo menu: remove the photo from the coffee."
+  },
+  "photoSaving": "Saving the photo…",
+  "@photoSaving": {
+    "description": "Progress message while the photo is stored."
+  },
+  "photoCameraDeniedTitle": "Camera access is off",
+  "@photoCameraDeniedTitle": {
+    "description": "Title of the dialog shown when the camera permission is denied."
+  },
+  "photoCameraDeniedMessage": "Allow Coffee Diary to use the camera in Settings, or choose a photo from the gallery.",
+  "@photoCameraDeniedMessage": {
+    "description": "Body of the camera-denied dialog."
+  },
+  "photoOpenSettings": "Open Settings",
+  "@photoOpenSettings": {
+    "description": "Button of the camera-denied dialog."
+  },
+  "photoNoCamera": "No camera available",
+  "@photoNoCamera": {
+    "description": "SnackBar when the device has no camera."
+  },
+  "photoUnreadable": "This image can’t be opened. Try another one.",
+  "@photoUnreadable": {
+    "description": "SnackBar when the chosen image cannot be decoded."
+  },
+  "photoFailed": "Couldn’t save the photo. Check the free space and try again.",
+  "@photoFailed": {
+    "description": "SnackBar when storing the photo failed."
+  },
+  "stockAddFromPhoto": "Add coffee from photo",
+  "@stockAddFromPhoto": {
+    "description": "Tooltip of the small camera button above the Add coffee button."
+  },
+  "scanTitle": "Check the label",
+  "@scanTitle": {
+    "description": "Title of the review screen after reading a label."
+  },
+  "scanReading": "Reading the label…",
+  "@scanReading": {
+    "description": "Shown while the label text is being read."
+  },
+  "scanHint": "Selected values go into the form. You can change everything before saving.",
+  "@scanHint": {
+    "description": "Hint above the review chips."
+  },
+  "scanAddSide": "Add another side",
+  "@scanAddSide": {
+    "description": "Button to photograph another side of the bag for reading."
+  },
+  "scanFill": "Fill the form",
+  "@scanFill": {
+    "description": "Primary button of the review screen."
+  },
+  "scanContinue": "Continue",
+  "@scanContinue": {
+    "description": "Primary button of the review screen when nothing was found."
+  },
+  "scanNothingTitle": "No label text found",
+  "@scanNothingTitle": {
+    "description": "Empty state title when the label has no readable text."
+  },
+  "scanNothingMessage": "Try a sharp photo, close to the label, in good light — or fill the form by hand.",
+  "@scanNothingMessage": {
+    "description": "Empty state message when no text was found."
+  },
+  "scanFailedTitle": "Can’t read this photo",
+  "@scanFailedTitle": {
+    "description": "Empty state title when text recognition failed."
+  },
+  "scanFailedMessage": "You can fill the form by hand.",
+  "@scanFailedMessage": {
+    "description": "Empty state message when text recognition failed."
+  },
+  "scanAllText": "All text read",
+  "@scanAllText": {
+    "description": "Expandable section with every line read from the label."
+  },
+  "scanAddToNotes": "Add this text to the notes",
+  "@scanAddToNotes": {
+    "description": "Switch: append the text read to the coffee notes."
+  },
+  "scanReplaces": "Already filled: a selected value replaces it",
+  "@scanReplaces": {
+    "description": "Helper under a single-value field that already has a value."
+  },
+  "scanAdds": "Selected values are added",
+  "@scanAdds": {
+    "description": "Helper under a multi-value field that already has values."
+  },
+  "scanNewValue": "New value",
+  "@scanNewValue": {
+    "description": "Semantic label of a chip that would create a new custom value."
   }
 }

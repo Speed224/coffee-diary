@@ -1,0 +1,90 @@
+[
+ [
+  {
+   "text": "Tostadores del Sur",
+   "left": 0.365,
+   "top": 0.05,
+   "width": 0.27,
+   "height": 0.03
+  },
+  {
+   "text": "La Esperanza",
+   "left": 0.29,
+   "top": 0.1,
+   "width": 0.42,
+   "height": 0.07
+  },
+  {
+   "text": "Café de especialidad",
+   "left": 0.375,
+   "top": 0.19,
+   "width": 0.25,
+   "height": 0.025
+  },
+  {
+   "text": "340 g",
+   "left": 0.475,
+   "top": 0.235,
+   "width": 0.05,
+   "height": 0.02
+  }
+ ],
+ [
+  {
+   "text": "Origen: Colombia",
+   "left": 0.4,
+   "top": 0.05,
+   "width": 0.2,
+   "height": 0.025
+  },
+  {
+   "text": "Departamento: Huila",
+   "left": 0.3812,
+   "top": 0.095,
+   "width": 0.2375,
+   "height": 0.025
+  },
+  {
+   "text": "Finca: El Paraiso",
+   "left": 0.3937,
+   "top": 0.14,
+   "width": 0.2125,
+   "height": 0.025
+  },
+  {
+   "text": "Proceso: Lavado",
+   "left": 0.4062,
+   "top": 0.185,
+   "width": 0.1875,
+   "height": 0.025
+  },
+  {
+   "text": "Variedad: Castillo",
+   "left": 0.3875,
+   "top": 0.23,
+   "width": 0.225,
+   "height": 0.025
+  },
+  {
+   "text": "Nivel de tueste: Medio",
+   "left": 0.3625,
+   "top": 0.275,
+   "width": 0.275,
+   "height": 0.025
+  },
+  {
+   "text": "Notas: Chocolate con leche, naranja y panela",
+   "left": 0.225,
+   "top": 0.32,
+   "width": 0.55,
+   "height": 0.025
+  },
+  {
+   "text": "Altitud 1750 msnm",
+   "left": 0.3937,
+   "top": 0.365,
+   "width": 0.2125,
+   "height": 0.025
+  }
+ ]
+]

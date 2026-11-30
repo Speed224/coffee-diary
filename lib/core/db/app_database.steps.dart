@@ -1471,11 +1471,315 @@ i1.GeneratedColumn<String> _column_47(String aliasedName) =>
       $customConstraints:
           'NOT NULL REFERENCES ratings(brew_id)ON DELETE CASCADE',
     );
+
+final class Schema6 extends i0.VersionedSchema {
+  Schema6({required super.database}) : super(version: 6);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    settings,
+    catalogItems,
+    coffees,
+    coffeeCatalogItems,
+    lots,
+    brewMethods,
+    grinders,
+    recipes,
+    brews,
+    ratings,
+    ratingFlavorTags,
+    coffeeCatalogItemsItem,
+    lotsCoffee,
+    brewsLot,
+    brewsMethod,
+    brewsRecipe,
+    brewsGrinder,
+    recipesMethod,
+    recipesGrinder,
+    ratingFlavorTagsItem,
+  ];
+  late final Shape0 settings = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 catalogItems = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'catalog_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 coffees = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'coffees',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_48,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 coffeeCatalogItems = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'coffee_catalog_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      columns: [_column_13, _column_14],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 lots = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'lots',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_13,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 brewMethods = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'brew_methods',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 grinders = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'grinders',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_9,
+        _column_12,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 recipes = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'recipes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_29,
+        _column_9,
+        _column_22,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 brews = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'brews',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_21,
+        _column_35,
+        _column_36,
+        _column_22,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_12,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 ratings = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'ratings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      columns: [
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_12,
+        _column_3,
+        _column_4,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 ratingFlavorTags = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'rating_flavor_tags',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      columns: [_column_47, _column_14],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index coffeeCatalogItemsItem = i1.Index(
+    'coffee_catalog_items_item',
+    'CREATE INDEX coffee_catalog_items_item ON coffee_catalog_items (item_id)',
+  );
+  final i1.Index lotsCoffee = i1.Index(
+    'lots_coffee',
+    'CREATE INDEX lots_coffee ON lots (coffee_id)',
+  );
+  final i1.Index brewsLot = i1.Index(
+    'brews_lot',
+    'CREATE INDEX brews_lot ON brews (lot_id)',
+  );
+  final i1.Index brewsMethod = i1.Index(
+    'brews_method',
+    'CREATE INDEX brews_method ON brews (method_id)',
+  );
+  final i1.Index brewsRecipe = i1.Index(
+    'brews_recipe',
+    'CREATE INDEX brews_recipe ON brews (recipe_id)',
+  );
+  final i1.Index brewsGrinder = i1.Index(
+    'brews_grinder',
+    'CREATE INDEX brews_grinder ON brews (grinder_id)',
+  );
+  final i1.Index recipesMethod = i1.Index(
+    'recipes_method',
+    'CREATE INDEX recipes_method ON recipes (method_id)',
+  );
+  final i1.Index recipesGrinder = i1.Index(
+    'recipes_grinder',
+    'CREATE INDEX recipes_grinder ON recipes (grinder_id)',
+  );
+  final i1.Index ratingFlavorTagsItem = i1.Index(
+    'rating_flavor_tags_item',
+    'CREATE INDEX rating_flavor_tags_item ON rating_flavor_tags (item_id)',
+  );
+}
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get roaster =>
+      columnsByName['roaster']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get region =>
+      columnsByName['region']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get farm =>
+      columnsByName['farm']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get notes =>
+      columnsByName['notes']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get photoPath =>
+      columnsByName['photo_path']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_48(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'photo_path',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1499,6 +1803,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from4To5(migrator, schema);
         return 5;
+      case 5:
+        final schema = Schema6(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from5To6(migrator, schema);
+        return 6;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1510,11 +1819,13 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
     from4To5: from4To5,
+    from5To6: from5To6,
   ),
 );

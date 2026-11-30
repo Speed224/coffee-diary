@@ -1,9 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/catalog/catalog_chips.dart';
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/photos/photo_providers.dart';
+import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/coffees_repository.dart';
 
@@ -16,7 +21,7 @@ const _rowKinds = [
 ];
 
 /// What the coffee is: roaster, name, origin details, flavors and notes.
-class CoffeeHeader extends StatelessWidget {
+class CoffeeHeader extends ConsumerWidget {
   /// Shows [view].
   const CoffeeHeader({required this.view, super.key});
 
@@ -24,7 +29,7 @@ class CoffeeHeader extends StatelessWidget {
   final CoffeeView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final coffee = view.coffee;
@@ -39,6 +44,10 @@ class CoffeeHeader extends StatelessWidget {
       if (coffee.region != null) (l10n.fieldRegion, coffee.region!),
       if (coffee.farm != null) (l10n.fieldFarm, coffee.farm!),
     ];
+    final photoPath = coffee.photoPath;
+    final photo = photoPath == null
+        ? null
+        : ref.watch(photoStoreProvider).fileOf(photoPath);
     final flavors = view.items[CatalogKind.flavor] ?? const [];
     return Padding(
       padding: const EdgeInsets.all(Spacing.m),
@@ -46,6 +55,21 @@ class CoffeeHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Spacing.s,
         children: [
+          if (photo != null)
+            if (photo.existsSync())
+              PhotoField(
+                file: photo,
+                addLabel: l10n.photoAdd,
+                semanticLabel: l10n.photoSemantic,
+                onTap: () => context.push(AppRoutes.photo, extra: photo.path),
+              )
+            else
+              PhotoField(
+                file: null,
+                addLabel: l10n.photoUnavailable,
+                semanticLabel: l10n.photoUnavailable,
+                onTap: null,
+              ),
           Text(coffee.name, style: theme.textTheme.headlineSmall),
           for (final (label, value) in rows)
             Text.rich(

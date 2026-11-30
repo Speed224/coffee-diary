@@ -162,9 +162,9 @@ void main() {
 
     test('a newer version', () async {
       await expectRefused(
-        base()..['schemaVersion'] = 6,
+        base()..['schemaVersion'] = AppDatabase.latestSchemaVersion + 1,
         ImportProblem.newerVersion,
-        version: 6,
+        version: AppDatabase.latestSchemaVersion + 1,
       );
       await expectRefused(
         base()..['schemaVersion'] = 99,

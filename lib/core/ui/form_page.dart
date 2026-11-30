@@ -9,9 +9,16 @@ import 'tokens.dart';
 /// Lets fields that are not plain form inputs flag the page as edited.
 class FormPageController {
   VoidCallback? _onDirty;
+  bool _dirty = false;
+
+  /// Whether anything was edited since the page opened (false = pristine).
+  bool get dirty => _dirty;
 
   /// Marks the page as having unsaved changes.
-  void markDirty() => _onDirty?.call();
+  void markDirty() {
+    _dirty = true;
+    _onDirty?.call();
+  }
 }
 
 /// A full-screen form: app bar, scrolling fields and a handed Save button
@@ -86,6 +93,7 @@ class _FormPageState extends ConsumerState<FormPage> {
   }
 
   void _markDirty() {
+    widget.controller?._dirty = true;
     if (widget.guardDiscard && !_dirty && mounted) {
       setState(() => _dirty = true);
     }

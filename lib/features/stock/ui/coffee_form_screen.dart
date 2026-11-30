@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,32 +10,50 @@ import '../../../core/catalog/catalog_field.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/photos/photo_flow.dart';
+import '../../../core/photos/photo_providers.dart';
+import '../../../core/photos/photo_store.dart';
+import '../../../core/platform/photo_capture.dart';
+import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/photo_field.dart';
 import '../../../core/ui/section_header.dart';
+import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
 import 'widgets/lot_fields.dart';
 
+enum _PhotoAction { view, take, choose, read, remove }
+
 /// Creates a coffee (with an optional first bag) or edits [coffeeId].
+///
+/// With [startWith] (a new coffee) the form opens straight into that photo
+/// source, as the Stock camera button does.
 class CoffeeFormScreen extends ConsumerWidget {
-  const CoffeeFormScreen({this.coffeeId, super.key});
+  const CoffeeFormScreen({this.coffeeId, this.startWith, super.key});
 
   final String? coffeeId;
+
+  /// Capture to start right away; ignored when editing.
+  final PhotoSource? startWith;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = coffeeId;
-    if (id == null) return const _CoffeeForm();
+    if (id == null) return _CoffeeForm(startWith: startWith);
     final view = ref.watch(coffeeViewProvider(id)).value;
     return view == null ? Scaffold(appBar: AppBar()) : _CoffeeForm(view: view);
   }
 }
 
 class _CoffeeForm extends ConsumerStatefulWidget {
-  const _CoffeeForm({this.view});
+  const _CoffeeForm({this.view, this.startWith});
 
   /// The coffee being edited, or null to create one.
   final CoffeeView? view;
+
+  /// Photo source to open at once (new coffee only).
+  final PhotoSource? startWith;
 
   @override
   ConsumerState<_CoffeeForm> createState() => _CoffeeFormState();
@@ -50,12 +69,32 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
   late final _farm = TextEditingController(text: widget.view?.coffee.farm);
   late final _notes = TextEditingController(text: widget.view?.coffee.notes);
   LotFieldsController? _firstBag;
-  late final Map<CatalogKind, List<String>> _ids = {
+  late final PhotoStore _store = ref.read(photoStoreProvider);
+  late String? _photo = widget.view?.coffee.photoPath;
+
+  /// Photo paths created in this session (deleted unless saved).
+  final Set<String> _taken = {};
+
+  /// The raw capture of the last photo (read by the label, then deleted).
+  File? _original;
+  bool _saved = false;
+  late Map<CatalogKind, List<String>> _ids = {
     for (final kind in CatalogKind.values)
       kind: [
         for (final i in widget.view?.items[kind] ?? const <CatalogItem>[]) i.id,
       ],
   };
+
+  @override
+  void initState() {
+    super.initState();
+    final source = widget.startWith;
+    if (source != null && widget.view == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addPhoto(source, startedHere: true));
+      });
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -74,7 +113,142 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       c.dispose();
     }
     _firstBag?.dispose();
+    if (!_saved) {
+      for (final path in _taken) {
+        unawaited(_store.delete(path));
+      }
+    }
+    unawaited(deleteCapture(_original));
     super.dispose();
+  }
+
+  /// Fields that already have a value (the review does not preselect them).
+  Set<ScanField> get _filled {
+    final texts = {
+      ScanField.roaster: _roaster,
+      ScanField.name: _name,
+      ScanField.region: _region,
+      ScanField.farm: _farm,
+    };
+    return {
+      for (final f in ScanField.values)
+        if (f.kind != null
+            ? _ids[f.kind]!.isNotEmpty
+            : texts[f]!.text.trim().isNotEmpty)
+          f,
+    };
+  }
+
+  /// Drops a photo made in this session that nothing will reference.
+  void _forget(String? path) {
+    if (path != null && _taken.remove(path)) unawaited(_store.delete(path));
+  }
+
+  Future<void> _addPhoto(
+    PhotoSource? source, {
+    bool startedHere = false,
+  }) async {
+    final taken = await takePhoto(context, ref, source: source);
+    if (!mounted) {
+      await deleteCapture(taken?.original);
+      final orphan = taken?.photoPath;
+      if (orphan != null) unawaited(_store.delete(orphan));
+      return;
+    }
+    if (taken == null) {
+      // The Stock camera button opened an empty form: back out with it.
+      if (startedHere && !_page.dirty) context.pop();
+      return;
+    }
+    final path = taken.photoPath!;
+    final previous = _original;
+    setState(() {
+      _forget(_photo);
+      _photo = path;
+      _taken.add(path);
+      _original = taken.original;
+    });
+    unawaited(deleteCapture(previous));
+    _page.markDirty();
+    if (widget.view == null) await _readLabel();
+  }
+
+  Future<void> _readLabel() async {
+    final photo = _photo;
+    if (photo == null) return;
+    final prefill = await context.push<CoffeePrefill>(
+      AppRoutes.scan,
+      extra: ScanRequest(
+        images: [_original?.path ?? _store.fileOf(photo).path],
+        filled: _filled,
+      ),
+    );
+    if (prefill == null || !mounted) return;
+    setState(() {
+      for (final e in prefill.texts.entries) {
+        switch (e.key) {
+          case ScanField.roaster:
+            _roaster.text = e.value;
+          case ScanField.name:
+            _name.text = e.value;
+          case ScanField.region:
+            _region.text = e.value;
+          case ScanField.farm:
+            _farm.text = e.value;
+          default:
+            break;
+        }
+      }
+      _ids = mergeItemIds(_ids, prefill);
+      _notes.text = appendNotes(_notes.text, prefill.notes);
+    });
+    _page.markDirty();
+  }
+
+  Future<void> _photoTapped() async {
+    if (_photo == null) {
+      await _addPhoto(null);
+      return;
+    }
+    final l10n = context.l10n;
+    final picked = await showPickSheet<_PhotoAction>(
+      context: context,
+      title: l10n.photoSourceTitle,
+      options: _PhotoAction.values,
+      labelOf: (a) => switch (a) {
+        _PhotoAction.view => l10n.photoView,
+        _PhotoAction.take => l10n.photoTake,
+        _PhotoAction.choose => l10n.photoChoose,
+        _PhotoAction.read => l10n.photoReadLabel,
+        _PhotoAction.remove => l10n.photoRemove,
+      },
+      iconOf: (a) => switch (a) {
+        _PhotoAction.view => Icons.fullscreen,
+        _PhotoAction.take => Icons.photo_camera_outlined,
+        _PhotoAction.choose => Icons.photo_library_outlined,
+        _PhotoAction.read => Icons.document_scanner_outlined,
+        _PhotoAction.remove => Icons.delete_outline,
+      },
+    );
+    if (picked == null || !mounted) return;
+    switch (picked.value) {
+      case _PhotoAction.view:
+        unawaited(
+          context.push(AppRoutes.photo, extra: _store.fileOf(_photo!).path),
+        );
+      case _PhotoAction.take:
+        await _addPhoto(PhotoSource.camera);
+      case _PhotoAction.choose:
+        await _addPhoto(PhotoSource.gallery);
+      case _PhotoAction.read:
+        await _readLabel();
+      case _PhotoAction.remove:
+        setState(() {
+          _forget(_photo);
+          _photo = null;
+        });
+        _page.markDirty();
+    }
   }
 
   Future<void> _save() async {
@@ -86,15 +260,18 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       region: _region.text,
       farm: _farm.text,
       notes: _notes.text,
+      photoPath: _photo,
       itemIds: _ids,
     );
     final id = widget.view?.coffee.id;
     if (id == null) {
       final created = await repo.create(draft, firstLot: _firstBag?.toDraft());
+      _saved = true;
       if (!mounted) return;
       unawaited(router.pushReplacement(AppRoutes.coffee(created)));
     } else {
       await repo.update(id, draft);
+      _saved = true;
       if (!mounted) return;
       router.pop();
     }
@@ -119,6 +296,12 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       controller: _page,
       onSave: _save,
       children: [
+        PhotoField(
+          file: _photo == null ? null : _store.fileOf(_photo!),
+          addLabel: l10n.photoAdd,
+          semanticLabel: l10n.photoSemantic,
+          onTap: _photoTapped,
+        ),
         TextFormField(
           controller: _roaster,
           decoration: InputDecoration(labelText: l10n.fieldRoaster),

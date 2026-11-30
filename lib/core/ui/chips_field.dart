@@ -16,7 +16,9 @@ class ChipsField<T> extends StatelessWidget {
     required this.onChanged,
     required this.labelOf,
     this.iconOf,
+    this.semanticOf,
     this.multiple = false,
+    this.allowNone = false,
     this.iconOnly = false,
     this.locked = const {},
     this.helperText,
@@ -38,11 +40,20 @@ class ChipsField<T> extends StatelessWidget {
   /// Text of an option.
   final String Function(T) labelOf;
 
-  /// Optional icon of an option.
-  final IconData Function(T)? iconOf;
+  /// Optional icon of an option; may return null for a chip without avatar
+  /// (it then shows the checkmark when selected).
+  final IconData? Function(T)? iconOf;
+
+  /// Optional full semantic label of an option (e.g. a prefix for chips that
+  /// are only marked by an icon); null keeps the plain text.
+  final String? Function(T)? semanticOf;
 
   /// Several chips can be on.
   final bool multiple;
+
+  /// Single mode: tapping the selected chip clears the selection
+  /// (`onChanged({})`).
+  final bool allowNone;
 
   /// Show icons only (tooltip and semantics carry the text).
   final bool iconOnly;
@@ -58,23 +69,30 @@ class ChipsField<T> extends StatelessWidget {
       onChanged(on ? {...selected, option} : ({...selected}..remove(option)));
     } else if (on) {
       onChanged({option});
+    } else if (allowNone) {
+      onChanged({});
     }
   }
 
   Widget _chip(T option) {
     final text = labelOf(option);
-    final icon = iconOf == null ? null : Icon(iconOf!(option));
+    final data = iconOf?.call(option);
+    final icon = data == null ? null : Icon(data);
     final isOn = selected.contains(option) || locked.contains(option);
     final void Function(bool)? onSelected = locked.contains(option)
         ? null
         : (on) => _toggle(option, on);
     final Widget content = iconOnly
-        ? Icon(iconOf!(option), semanticLabel: text)
+        ? Icon(data, semanticLabel: text)
         : Text(text);
+    final extra = semanticOf?.call(option);
+    final Widget labelled = extra == null
+        ? content
+        : Semantics(label: extra, excludeSemantics: true, child: content);
     final avatar = iconOnly ? null : icon;
     return multiple
         ? FilterChip(
-            label: content,
+            label: labelled,
             avatar: avatar,
             tooltip: iconOnly ? text : null,
             selected: isOn,
@@ -82,7 +100,7 @@ class ChipsField<T> extends StatelessWidget {
             onSelected: onSelected,
           )
         : ChoiceChip(
-            label: content,
+            label: labelled,
             avatar: avatar,
             tooltip: iconOnly ? text : null,
             selected: isOn,

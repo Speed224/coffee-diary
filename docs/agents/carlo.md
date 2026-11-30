@@ -15,3 +15,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: Rule of thumb: when a schema bump lands in the same Unreleased cycle, replace the earlier Changed line rather than stacking versions.
 - 2026-11-30: M6 ☑ in ROADMAP; CHANGELOG Unreleased gained 9 export/import/backup Added lines and a Fixed line for bag dates before 2000. Technical details (own ZIP/CSV code, all-or-nothing import, CI integration test) stay out of CHANGELOG.
 - 2026-11-30: Kept the CHANGELOG user-facing; the user-supplied summary was used as the source, no code or spec was read.
+- 2026-11-30: M7 ☑ in ROADMAP; CHANGELOG Unreleased gained 9 photo/label Added lines, and the Changed line now says database v6 (v5 line replaced) plus the ~13 MB app size note.
+- 2026-11-30: Android no-internet permission is a technical fact; it was left out of CHANGELOG and belongs in ARCHITECTURE if not already there (Carlo does not edit it).

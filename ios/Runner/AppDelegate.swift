@@ -33,5 +33,7 @@ import UserNotifications
     ReminderNotifications.shared.register(
       messenger: engineBridge.applicationRegistrar.messenger())
     FilesChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
+    PhotosChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
+    OcrChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }

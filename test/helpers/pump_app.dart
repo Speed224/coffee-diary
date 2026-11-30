@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/core/backup/backup_providers.dart';
 import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/photos/photo_providers.dart';
+import 'package:coffee_diary/core/photos/photo_store.dart';
 import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
@@ -14,13 +18,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_reminder_scheduler.dart';
+import 'temp_dir.dart';
 import 'test_db.dart';
 
 /// Provider overrides every test needs: in-memory [db] and initial [settings].
-List<Override> testOverrides(AppDatabase db, AppSettings settings) => [
-  appDatabaseProvider.overrideWithValue(db),
-  initialSettingsProvider.overrideWithValue(settings),
-];
+List<Override> testOverrides(AppDatabase db, AppSettings settings) {
+  final root = createTestDir();
+  return [
+    appDatabaseProvider.overrideWithValue(db),
+    initialSettingsProvider.overrideWithValue(settings),
+    photoStoreProvider.overrideWithValue(PhotoStore(root)),
+    capturesDirProvider.overrideWithValue(Directory('${root.path}/captures')),
+  ];
+}
 
 /// Wraps [child] with theme, localizations and a [ProviderScope].
 ///

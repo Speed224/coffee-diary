@@ -149,20 +149,43 @@ class ExportTable<R extends DataClass> {
   }
 }
 
-/// A column that holds a relative photo path (M7 adds `coffees.photoPath`).
+/// A column that holds a relative photo path (ADR-0022). Export, import and
+/// the photo janitor all find photo columns through [photoColumns] only.
 class PhotoColumn {
   /// Creates the description.
-  const PhotoColumn(this.tableKey, this.column);
+  const PhotoColumn({required this.tableKey, required this.jsonKey});
 
   /// The `ExportTable.key`.
   final String tableKey;
 
   /// The JSON key of the column.
-  final String column;
+  final String jsonKey;
+
+  /// The registry entry of the table.
+  ExportTable get table => exportTableOf(tableKey);
+
+  /// The drift column on [db].
+  GeneratedColumn<String> column(AppDatabase db) =>
+      table.table(db).$columns.firstWhere((c) => jsonName(c.name) == jsonKey)
+          as GeneratedColumn<String>;
 }
 
-/// Columns that hold photo paths; empty until M7.
-const List<PhotoColumn> photoColumns = [];
+/// Columns that hold photo paths. A test fails when a drift column named
+/// `photo_path` is missing here.
+const List<PhotoColumn> photoColumns = [
+  PhotoColumn(tableKey: 'coffees', jsonKey: 'photoPath'),
+];
+
+/// The photo columns of [table].
+Iterable<PhotoColumn> photoColumnsOf(ExportTable table) =>
+    photoColumns.where((c) => c.tableKey == table.key);
+
+/// The non-null photo paths of [rows] of [table].
+Set<String> photoPathsOf(ExportTable table, Iterable<DataClass> rows) => {
+  for (final column in photoColumnsOf(table))
+    for (final row in rows)
+      if (table.rowJson(row)[column.jsonKey] case final String path) path,
+};
 
 /// Adds the fields every method has (the dose) to a method's field list; the
 /// app never stores a method without them.
