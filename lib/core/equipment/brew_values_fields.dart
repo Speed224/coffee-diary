@@ -56,7 +56,9 @@ class BrewValuesController extends ChangeNotifier {
     _grinderId = id;
     _grindClicks = null;
     _grindRpm = null;
-    _loaded = BrewValues(grindSetting: _loaded.grindSetting);
+    _loaded = BrewValues(
+      grindSetting: blankToNull(_texts[BrewField.grindSetting]!.text),
+    );
     notifyListeners();
   }
 

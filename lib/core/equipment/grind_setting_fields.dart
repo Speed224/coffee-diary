@@ -63,6 +63,7 @@ class GrindSettingFields extends ConsumerWidget {
         if (show.clicks)
           clicks == null
               ? _ValueNumberField(
+                  key: const ValueKey('clicks'),
                   label: l10n.grinderClicksTitle,
                   initial: controller.grindClicks,
                   decimals: 2,
@@ -80,6 +81,7 @@ class GrindSettingFields extends ConsumerWidget {
         if (show.rpm)
           rpm == null
               ? _ValueNumberField(
+                  key: const ValueKey('rpm'),
                   label: l10n.grinderRpmTitle,
                   initial: controller.grindRpm?.toDouble(),
                   decimals: 0,
@@ -113,6 +115,7 @@ class _ValueNumberField extends StatefulWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    super.key,
   });
 
   final String label;
@@ -129,12 +132,25 @@ class _ValueNumberFieldState extends State<_ValueNumberField> {
   // Created on first build so the number uses the app language.
   late final _text = _create();
 
-  TextEditingController _create() {
-    final initial = widget.initial;
-    final locale = Localizations.localeOf(context).toString();
-    return TextEditingController(
-      text: initial == null ? '' : NumberFormat('0.##', locale).format(initial),
-    )..addListener(() => widget.onChanged(parseDecimal(_text.text)));
+  String _format(double? v) => v == null
+      ? ''
+      : NumberFormat(
+          '0.##',
+          Localizations.localeOf(context).toString(),
+        ).format(v);
+
+  TextEditingController _create() =>
+      TextEditingController(text: _format(widget.initial))
+        ..addListener(() => widget.onChanged(parseDecimal(_text.text)));
+
+  @override
+  void didUpdateWidget(_ValueNumberField old) {
+    super.didUpdateWidget(old);
+    // A loaded value (recipe prefill) replaces what is typed; typing itself
+    // reports the parsed value back, which then equals the text.
+    if (widget.initial != parseDecimal(_text.text)) {
+      _text.text = _format(widget.initial);
+    }
   }
 
   @override

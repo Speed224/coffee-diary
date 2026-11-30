@@ -165,7 +165,7 @@ void main() {
   });
 
   test(
-    'v7: grinder with scales, recipe and brew with a grind setting',
+    'v7: grinder without scales, recipe and brew with a grind setting',
     () async {
       final (_, plan) = await readFixture('v7.json');
       expect(plan.sourceSchemaVersion, 7);

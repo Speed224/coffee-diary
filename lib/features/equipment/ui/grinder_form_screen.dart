@@ -68,35 +68,44 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
 
   bool _blank(TextEditingController c) => c.text.trim().isEmpty;
 
-  /// Both-or-neither, then max above min (shared by clicks and RPM).
-  String? _pairError(
-    AppLocalizations l10n,
-    TextEditingController min,
-    TextEditingController max,
-  ) {
-    if (_blank(min) != _blank(max)) return l10n.grinderRangeBoth;
-    final lo = parseDecimal(min.text), hi = parseDecimal(max.text);
-    if (lo != null && hi != null && hi <= lo) return l10n.grinderRangeOrder;
+  // Runs the shared rule on what is typed; null when it passes.
+  String? _scaleError(
+    AppLocalizations l10n, {
+    required bool clicks,
+    TextEditingController? only,
+  }) {
+    final anyClick = !_blank(_clickMin) || !_blank(_clickMax);
+    try {
+      checkGrinderScales(
+        clickMin: clicks ? _num(_clickMin) : null,
+        clickMax: clicks ? _num(_clickMax) : null,
+        clickStep: clicks && anyClick ? _step : null,
+        rpmMin: clicks ? null : _num(_rpmMin)?.round(),
+        rpmMax: clicks ? null : _num(_rpmMax)?.round(),
+      );
+    } on ArgumentError catch (e) {
+      // RangeError is an ArgumentError too.
+      final message = _message(l10n, e);
+      // "Multiple of 10" belongs to the field that is off, not to both.
+      final v = only == null ? null : _num(only);
+      final off = v == null || v.round() % rpmStep != 0;
+      return message == l10n.grinderRpmMultiple && !off ? null : message;
+    }
     return null;
   }
 
-  String? _clickMaxError(AppLocalizations l10n) {
-    final pair = _pairError(l10n, _clickMin, _clickMax);
-    if (pair != null) return pair;
-    final lo = parseDecimal(_clickMin.text), hi = parseDecimal(_clickMax.text);
-    if (lo == null || hi == null) return null;
-    final steps = (hi - lo) / _step;
-    if ((steps - steps.round()).abs() > 1e-6) {
+  String? _message(AppLocalizations l10n, ArgumentError e) {
+    final text = '${e.message}';
+    if (text.contains('all or none') || text.contains('both or none')) {
+      return l10n.grinderRangeBoth;
+    }
+    if (text.contains('not above min')) return l10n.grinderRangeOrder;
+    if (text.contains('whole number of steps')) {
       return l10n.grinderRangeSteps(_step);
     }
-    return steps.round() > maxClickSteps ? l10n.grinderRangeTooMany : null;
-  }
-
-  String? _multiple(AppLocalizations l10n, String text) {
-    final v = parseDecimal(text);
-    return v != null && v.round() % rpmStep != 0
-        ? l10n.grinderRpmMultiple
-        : null;
+    if (text.contains('too many steps')) return l10n.grinderRangeTooMany;
+    if (text.contains('multiple of')) return l10n.grinderRpmMultiple;
+    return null;
   }
 
   double? _num(TextEditingController c) => parseDecimal(c.text);
@@ -160,7 +169,7 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
             decimals: 2,
             min: minClicks,
             max: maxClicks,
-            extraValidator: (_) => _clickMaxError(l10n),
+            extraValidator: (_) => _scaleError(l10n, clicks: true),
           ),
         ),
         ChipsField<double>(
@@ -185,15 +194,16 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
             controller: _rpmMin,
             min: minRpm,
             max: maxRpm,
-            extraValidator: (t) => _multiple(l10n, t),
+            extraValidator: (_) =>
+                _scaleError(l10n, clicks: false, only: _rpmMin),
           ),
           NumberField(
             label: l10n.grinderRpmMax,
             controller: _rpmMax,
             min: minRpm,
             max: maxRpm,
-            extraValidator: (t) =>
-                _pairError(l10n, _rpmMin, _rpmMax) ?? _multiple(l10n, t),
+            extraValidator: (_) =>
+                _scaleError(l10n, clicks: false, only: _rpmMax),
           ),
         ),
       ],

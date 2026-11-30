@@ -29,7 +29,9 @@ void main() {
       expect(clicks.including(20), same(clicks));
       final wide = clicks.including(55);
       expect((wide.min, wide.max, wide.step), (0, 55, 1));
-      final low = const GrindScale(min: 2, max: 10, step: 0.5).including(1);
+      final off = const GrindScale(min: 0, max: 10, step: 1).including(12.3);
+      expect((off.min, off.max), (0, 13));
+      final low = const GrindScale(min: 2, max: 10, step: 0.5).including(1.2);
       expect((low.min, low.max, low.step), (1, 10, 0.5));
     });
   });

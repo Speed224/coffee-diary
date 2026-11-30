@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
 import 'brew_timeline.dart';
+import 'brew_timer_bar_parts.dart';
 import 'timer_action_button.dart';
 
 /// The brew timer bar pinned under the brew form (spec m4 §4.3).
@@ -158,61 +158,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     return null;
   }
 
-  // Text shown instead of the timeline while there is no mark to draw.
-  String? _caption(AppLocalizations l10n) {
-    final t = widget.timer;
-    if (t.bloomEnd != null || t.pours.isNotEmpty) return null;
-    if (t.status == TimerStatus.running) {
-      return t.nextAction == TimerAction.endBloom
-          ? l10n.timerPhaseBloom
-          : l10n.timerPhaseBrewing;
-    }
-    return l10n.timerTapToEdit;
-  }
-
-  // The segments of the marks so far; recomputed with the shown second.
-  List<TimingSegment> _segments() {
-    final t = widget.timer;
-    if (t.status != TimerStatus.running) return timingSegments(t.toTiming());
-    return timingSegments(
-      BrewTiming(
-        bloomEndMs: t.bloomEnd?.inMilliseconds,
-        pourMs: [for (final p in t.pours) p.inMilliseconds],
-      ),
-      nowMs: t.elapsed().inMilliseconds,
-    );
-  }
-
-  bool get _bloomOpen =>
-      widget.timer.status == TimerStatus.running &&
-      widget.timer.nextAction == TimerAction.endBloom;
-
-  // Tappable elapsed time that opens the edit-times page.
   Widget _editTimes(AppLocalizations l10n, Widget child, {double? minWidth}) =>
-      Semantics(
-        button: true,
-        label: l10n.timerEditTimes,
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: widget.onEditTimes,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: Sizes.minTouch,
-              minWidth: minWidth ?? 0,
-            ),
-            child: child,
-          ),
-        ),
-      );
-
-  Widget _frame(BuildContext context, Widget child) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: child,
-    );
-  }
+      timerEditTarget(l10n, widget.onEditTimes, child, minWidth: minWidth);
 
   Widget _compactBar(
     BuildContext context,
@@ -225,8 +172,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
       style: Theme.of(context).textTheme.headlineSmall
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-    final hasMarks = _caption(l10n) == null;
-    return _frame(
+    final hasMarks = timerCaption(l10n, widget.timer) == null;
+    return timerBarFrame(
       context,
       Stack(
         children: [
@@ -258,8 +205,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
               left: Spacing.m,
               right: Spacing.m,
               child: BrewTimeline(
-                segments: _segments(),
-                bloomOpen: _bloomOpen,
+                segments: timerSegments(widget.timer),
+                bloomOpen: timerBloomOpen(widget.timer),
                 captionVisible: false,
                 stripHeight: 3,
               ),
@@ -281,7 +228,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return _compactBar(context, l10n, secondary, running);
     }
-    final caption = _caption(l10n);
+    final caption = timerCaption(l10n, widget.timer);
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -292,7 +239,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ),
         ),
         if (caption == null)
-          BrewTimeline(segments: _segments(), bloomOpen: bloom)
+          BrewTimeline(segments: timerSegments(widget.timer), bloomOpen: bloom)
         else
           Text(
             caption,
@@ -304,7 +251,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ),
       ],
     );
-    return _frame(
+    return timerBarFrame(
       context,
       Column(
         mainAxisSize: MainAxisSize.min,

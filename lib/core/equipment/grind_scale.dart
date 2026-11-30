@@ -48,11 +48,13 @@ class GrindScale {
   }
 
   /// This scale widened to contain [value] (stored data outside the range);
-  /// same step. Returns this scale for null or a value inside.
+  /// same step, anchored at [min] and extended by whole steps. Returns this scale for null or a value inside.
   GrindScale including(double? value) {
     if (value == null || (value >= min && value <= max)) return this;
-    final lo = value < min ? _round2(value) : min;
-    final hi = value > max ? _round2(value) : max;
+    final down = value < min ? ((min - value) / step).ceil() : 0;
+    final up = value > max ? ((value - max) / step).ceil() : 0;
+    final lo = _round2(min - down * step);
+    final hi = _round2(max + up * step);
     return GrindScale(min: lo, max: hi, step: step);
   }
 }

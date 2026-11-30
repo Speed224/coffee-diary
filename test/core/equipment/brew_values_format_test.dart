@@ -121,24 +121,21 @@ void main() {
         grindRpm: 1200,
         grindSetting: 'fine',
       );
-      expect(grindValueText(en, v, 'en'), '24 clicks · 1200 rpm · fine');
+      expect(grindValueText(en, v), '24 clicks · 1200 rpm · fine');
+      expect(grindValueText(en, const BrewValues(grindClicks: 1)), '1 click');
       expect(
-        grindValueText(en, const BrewValues(grindClicks: 1), 'en'),
-        '1 click',
-      );
-      expect(
-        grindValueText(en, const BrewValues(grindClicks: 24.5), 'en'),
+        grindValueText(en, const BrewValues(grindClicks: 24.5)),
         '24.5 clicks',
       );
       expect(
-        grindValueText(it, const BrewValues(grindClicks: 24.5), 'it'),
+        grindValueText(it, const BrewValues(grindClicks: 24.5)),
         '24,5 scatti',
       );
       expect(
-        grindValueText(it, const BrewValues(grindRpm: 900), 'it'),
+        grindValueText(it, const BrewValues(grindRpm: 900)),
         '900 giri/min',
       );
-      expect(grindValueText(en, const BrewValues(doseGrams: 15), 'en'), isNull);
+      expect(grindValueText(en, const BrewValues(doseGrams: 15)), isNull);
     });
 
     test('feeds the field text and the summary', () {

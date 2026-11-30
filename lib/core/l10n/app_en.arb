@@ -441,10 +441,6 @@
   "@commonUndo": {
     "description": "Snackbar action."
   },
-  "commonDone": "Done",
-  "@commonDone": {
-    "description": "Button that confirms a multiple selection."
-  },
   "commonNotNow": "Not now",
   "@commonNotNow": {
     "description": "Button that dismisses a suggestion."

@@ -101,7 +101,7 @@ no rounding).
 - `checkBrewValues`: `grindClicks` finite, `minClicks..maxClicks`, ≤ 2 decimals; `grindRpm` `minRpm..maxRpm`.
   Not checked against any grinder scale (OF5). Error types as today.
 - `RecipeValues.values` and `BrewRow.values` (`core/brew/brew_timing.dart`) carry the two columns.
-- `grindValueText(AppLocalizations l10n, BrewValues v, String locale) → String?` in
+- `grindValueText(AppLocalizations l10n, BrewValues v) → String?` in
   `brew_values_format.dart`: `[unitClicks(clicks), unitRpm(rpm), grindSetting]` non-null parts joined by ` · `
   (e.g. `24 clicks · 1200 rpm`); `brewFieldValueText` uses it for `BrewInput.text`, so the detail, the
   recipe list and `brewValuesSummary` (`… · Comandante 24 clicks`) need no other change.

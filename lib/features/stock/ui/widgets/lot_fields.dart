@@ -35,6 +35,9 @@ class LotFieldsController extends ChangeNotifier {
       _purchaseDate = lot == null
           ? calendarDateUtc(today ?? DateTime.now())
           : lot.purchaseDate {
+    _priceSeen = price.text;
+    _perKgSeen = pricePerKg.text;
+    _weightSeen = weight.text;
     weight.addListener(_onWeight);
     price.addListener(_onPrice);
     pricePerKg.addListener(_onPerKg);
@@ -82,16 +85,23 @@ class LotFieldsController extends ChangeNotifier {
     _writing = true;
     target.text = _priceText(value, _locale) ?? '';
     _writing = false;
+    if (target == price) _priceSeen = target.text;
+    if (target == pricePerKg) _perKgSeen = target.text;
   }
 
+  // Last text seen per controller: selection and focus changes also notify.
+  late String _priceSeen, _perKgSeen, _weightSeen;
+
   void _onPrice() {
-    if (_writing) return;
+    if (_writing || price.text == _priceSeen) return;
+    _priceSeen = price.text;
     _perKgAnchor = false;
     _write(pricePerKg, math.pricePerKg(parseDecimal(price.text), weightGrams));
   }
 
   void _onPerKg() {
-    if (_writing) return;
+    if (_writing || pricePerKg.text == _perKgSeen) return;
+    _perKgSeen = pricePerKg.text;
     _perKgAnchor = true;
     _write(
       price,
@@ -100,6 +110,8 @@ class LotFieldsController extends ChangeNotifier {
   }
 
   void _onWeight() {
+    if (weight.text == _weightSeen) return;
+    _weightSeen = weight.text;
     if (_perKgAnchor) {
       // Per kg is kept; the price follows (kept as is until a weight exists).
       final perKg = parseDecimal(pricePerKg.text);
