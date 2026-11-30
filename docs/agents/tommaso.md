@@ -95,3 +95,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `BrewTimer` property test (300 seeds, `FakeBrewClock` wall jumps/set-backs) lives in `brew_timer_invariants_test.dart`; elapsed monotonicity is only asserted across consecutive running readings.
 - Do not create two `createTestDb()` in one widget test (drift warning); split per-DB assertions into separate tests.
 - `python str.index("    });\n")` also matches inside deeper-indented closers; check edits with `dart format` before running.
+
+## 2026-11-30 (Rita F1 long-time bar test)
+- Set text scale with `tester.platformDispatcher.textScaleFactorTestValue` after `BrewRig.pump` (reset via addTearDown).
+- Rendered sizes can be 47.999999999999986: compare 48 dp minimums with a 1e-6 tolerance.
+- Past 1 h: `clock.advance` + `tester.pump(duration)` in one jump is enough to reach the h:mm:ss display.

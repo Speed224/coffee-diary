@@ -37,6 +37,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Settings › Coffee lists: rename or delete your own origins, processes, roast levels, varieties and flavor notes.
 - Deleting a value used by coffees lets you pick a replacement or remove it from those coffees.
 - Duplicate names are refused, including names matching built-in values in your language.
+- Log a new brew from the Diary: choose method, bag and optional recipe, which fills in the values.
+- The bag picker shows grams left after the brew and warns when a brew overdraws the bag.
+- Big one-hand brew timer: Start, End bloom, Pour 1, 2…, Stop, with a smaller Stop beside it and Resume after Stop.
+- Accidental double taps on the timer are ignored.
+- The timer keeps running with the screen locked.
+- Screen stays on while timing, with vibration and click sound, all controlled in Settings.
+- Edit brew times afterwards or enter them manually, as m:ss or h:mm:ss (for example, cold brew).
+- Diary groups brews by day and shows method, dose, ratio and time.
+- Brew detail screen with edit (stored values are never dropped) and delete; deleting returns the grams to the bag.
+- When a bag runs out, one message appears with an Undo action.
+- Compact timer bar when the keyboard is open.
 
 ### Changed
-- Local database upgraded to version 3; existing data is migrated automatically.
+- Local database upgraded to version 4 with a tested migration; existing data is migrated automatically.
+
+### Fixed
+- Forms keep Save above the keyboard.
+- The keyboard can be dismissed by tapping outside a field or by scrolling, in all forms.

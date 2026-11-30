@@ -114,10 +114,17 @@ class HandedActionPair extends ConsumerWidget {
     // Outer to inner.
     final children = [
       cell(primary, 2),
-      ?(secondary == null ? null : cell(secondary!, 1)),
+      ?(secondary == null
+          ? null
+          : Directionality(textDirection: text, child: secondary!)),
       ?(inner == null
           ? null
-          : Directionality(textDirection: text, child: inner!)),
+          : Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Directionality(textDirection: text, child: inner!),
+              ),
+            )),
     ];
     return Directionality(
       textDirection: TextDirection.ltr,

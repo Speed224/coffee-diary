@@ -114,7 +114,7 @@ void main() {
       expect(i.right, closeTo(p.left - Spacing.m, 0.01));
     });
 
-    testWidgets('short space: primary gets twice the secondary share', (
+    testWidgets('short space: secondary keeps its size, primary shrinks', (
       tester,
     ) async {
       useTallView(tester, size: const Size(200, 400));
@@ -124,7 +124,7 @@ void main() {
           bottomNavigationBar: HandedActionArea(
             child: HandedActionPair(
               primary: SizedBox(key: _p, width: 400, height: 48),
-              secondary: SizedBox(key: _s, width: 400, height: 48),
+              secondary: SizedBox(key: _s, width: 48, height: 48),
               inner: SizedBox(key: inner, width: 40, height: 48),
             ),
           ),
@@ -133,10 +133,11 @@ void main() {
       expect(tester.takeException(), isNull);
       final p = tester.getRect(find.byKey(_p)).width;
       final s = tester.getRect(find.byKey(_s)).width;
-      expect(tester.getRect(find.byKey(inner)).width, 40);
-      expect(p, closeTo(2 * s, 0.01));
-      // 200 - 2*m padding - inner - 2 gaps.
-      expect(p + s, closeTo(200 - 2 * Spacing.m - 40 - 2 * Spacing.m, 0.01));
+      expect(tester.getRect(find.byKey(inner)).width, lessThan(40));
+      expect(s, 48);
+      // 200 - 2*m padding - secondary - inner - 2 gaps.
+      final i = tester.getRect(find.byKey(inner)).width;
+      expect(p + i, closeTo(200 - 2 * Spacing.m - 48 - 2 * Spacing.m, 0.01));
     });
   });
 }
