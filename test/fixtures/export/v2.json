@@ -1,0 +1,21 @@
+{
+"format": "coffee-diary",
+"schemaVersion": 2,
+"exportedAt": "2026-02-01T10:00:00.000Z",
+"appVersion": "0.0.2",
+"settings": {"handedness": "center"},
+"catalogItems": [
+  {"id": "origin:ET", "kind": "origin", "builtInKey": "ET", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"},
+  {"id": "custom-process-1", "kind": "process", "builtInKey": null, "label": "Frozen", "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+],
+"coffees": [
+  {"id": "coffee-1", "roaster": "Roasty", "name": "Yirgacheffe", "region": null, "farm": null, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:30:00.000Z"}
+],
+"coffeeCatalogItems": [
+  {"coffeeId": "coffee-1", "itemId": "origin:ET"},
+  {"coffeeId": "coffee-1", "itemId": "custom-process-1"}
+],
+"lots": [
+  {"id": "lot-1", "coffeeId": "coffee-1", "weightGrams": 250, "roastDate": "2026-01-20T00:00:00.000Z", "purchaseDate": null, "price": 12.5, "lowStockThresholdGrams": null, "archived": false, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+]
+}

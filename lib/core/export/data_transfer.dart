@@ -1,0 +1,184 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import '../brew/brews_repository.dart';
+import '../catalog/catalog_repository.dart';
+import '../db/app_database.dart';
+import '../l10n/l10n.dart';
+import '../platform/file_transfer.dart';
+import '../settings/app_settings.dart';
+import '../stock/depletion.dart';
+import '../stock/lots_repository.dart';
+import 'brews_csv.dart';
+import 'export_names.dart';
+import 'export_writer.dart';
+import 'import_reader.dart';
+import 'importer.dart';
+import 'zip.dart';
+
+/// Where an export goes.
+enum ExportDestination {
+  /// The system share sheet.
+  share,
+
+  /// The system "save as" picker.
+  saveAs,
+}
+
+/// Builds exports and applies imports; the one orchestrator the screens and
+/// the automatic backup use (ADR-0018, ADR-0020, ADR-0021).
+class DataTransfer {
+  /// Creates the orchestrator. [tempDir] and [supportDir] come from
+  /// `path_provider` (overridden in tests); [now] is injectable.
+  DataTransfer({
+    required this._db,
+    required this._files,
+    required this._tempDir,
+    required this._supportDir,
+    required this._settings,
+    required this._cancelReminders,
+    required this._publishSettings,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final AppDatabase _db;
+  final FileTransfer _files;
+  final Future<Directory> Function() _tempDir;
+  final Future<Directory> Function() _supportDir;
+  final AppSettings Function() _settings;
+  final Future<void> Function() _cancelReminders;
+  final Future<void> Function(AppSettings) _publishSettings;
+  final DateTime Function() _now;
+
+  /// File name of the safety copy kept for Undo.
+  static const String snapshotName = 'before-import.zip';
+
+  /// Writes `data.json` and zips it into [dir]/[fileName] (default: the E3
+  /// backup name); the zip is assembled in a background isolate and moved
+  /// into place when complete. Returns the file.
+  Future<File> buildBackup({required Directory dir, String? fileName}) async {
+    await dir.create(recursive: true);
+    final name = fileName ?? backupFileName(_now());
+    final json = File('${dir.path}/$name.json');
+    final part = File('${dir.path}/$name.part');
+    final target = File('${dir.path}/$name');
+    try {
+      await ExportWriter(_db, now: _now).writeDataJson(json, _settings());
+      await _zipInIsolate(json.path, part.path, _now().millisecondsSinceEpoch);
+      await part.rename(target.path);
+    } finally {
+      for (final f in [json, part]) {
+        if (f.existsSync()) await f.delete();
+      }
+    }
+    return target;
+  }
+
+  /// Writes every brew, oldest first, to a new CSV export file.
+  Future<File> buildBrewsCsv(AppLocalizations l10n) async {
+    final file = await newExportFile(brewsCsvFileName(_now()));
+    final brews = BrewsRepository(
+      _db,
+      DepletionService(LotsRepository(_db), _db, autoArchive: () => false),
+    );
+    final catalog = CatalogRepository(_db);
+    final entries = (await brews.watchDiary().first).reversed;
+    final coffeeItems = await catalog.itemsByOwner(CatalogLink.coffees);
+    final flavors = await catalog.itemsByOwner(CatalogLink.ratings);
+    final sink = file.openWrite();
+    try {
+      await writeBrewsCsv(sink, [
+        for (final e in entries)
+          BrewCsvRow(
+            entry: e,
+            coffeeItems: coffeeItems[e.coffee?.id] ?? const [],
+            flavors: flavors[e.brew.id] ?? const [],
+          ),
+      ], l10n);
+    } finally {
+      await sink.close();
+    }
+    return file;
+  }
+
+  /// Empties `<temp>/exports/` and returns `<temp>/exports/<fileName>` (not
+  /// created). The only code that prepares that directory: the share target
+  /// may still read the previous file until the next export starts.
+  Future<File> newExportFile(String fileName) async {
+    final dir = Directory('${(await _tempDir()).path}/exports');
+    if (dir.existsSync()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    return File('${dir.path}/$fileName');
+  }
+
+  /// Shares or saves [file]; true when shared, or when saved (false = the
+  /// user cancelled).
+  Future<bool> deliver(File file, ExportDestination to, String mimeType) async {
+    switch (to) {
+      case ExportDestination.share:
+        await _files.share(file, mimeType: mimeType);
+        return true;
+      case ExportDestination.saveAs:
+        return _files.saveAs(
+          file,
+          fileName: file.uri.pathSegments.last,
+          mimeType: mimeType,
+        );
+    }
+  }
+
+  /// Reads, migrates, normalizes and checks [file]; never writes.
+  Future<ImportPlan> readImport(File file) => ImportReader(_db).read(file);
+
+  Future<File> _snapshotFile() async =>
+      File('${(await _supportDir()).path}/safety/$snapshotName');
+
+  Importer get _importer => Importer(_db, cancelReminders: _cancelReminders);
+
+  /// Keeps a safety copy of the current data, then applies [plan]. The copy
+  /// replaces the previous one only when the import succeeds. A replace also
+  /// publishes the file's settings.
+  Future<void> applyImport(ImportPlan plan, ImportMode mode) async {
+    final target = await _snapshotFile();
+    final fresh = await buildBackup(
+      dir: target.parent,
+      fileName: '$snapshotName.new',
+    );
+    var applied = false;
+    try {
+      await _importer.apply(plan, mode);
+      applied = true;
+    } finally {
+      if (applied) {
+        await fresh.rename(target.path);
+      } else if (fresh.existsSync()) {
+        await fresh.delete();
+      }
+    }
+    if (mode == ImportMode.replace) await _publishSettings(plan.settings);
+  }
+
+  /// When the safety copy was made, or null when there is nothing to undo.
+  Future<DateTime?> snapshotDate() async {
+    final file = await _snapshotFile();
+    return file.existsSync() ? file.lastModifiedSync() : null;
+  }
+
+  /// Replaces the data with the safety copy, then deletes it.
+  Future<void> undoLastImport() async {
+    final file = await _snapshotFile();
+    if (!file.existsSync()) throw StateError('No import to undo');
+    final plan = await readImport(file);
+    await _importer.apply(plan, ImportMode.replace);
+    await _publishSettings(plan.settings);
+    await file.delete();
+  }
+}
+
+Future<void> _zipInIsolate(String jsonPath, String zipPath, int stampMs) =>
+    Isolate.run(() async {
+      final stamp = DateTime.fromMillisecondsSinceEpoch(stampMs);
+      final zip = await ZipWriter.create(File(zipPath), now: () => stamp);
+      await zip.addFile(dataJsonEntry, File(jsonPath));
+      await zip.close();
+    });
