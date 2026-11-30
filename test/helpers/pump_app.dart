@@ -96,3 +96,23 @@ Future<AppDatabase> pumpCoffeeDiary(
   await tester.pumpAndSettle();
   return database;
 }
+
+/// Makes the test surface [size] tall/wide enough for long forms and sheets;
+/// restored automatically when the test ends.
+void useTallView(
+  WidgetTester tester, {
+  Size size = const Size(800, 2400),
+  double pixelRatio = 1,
+}) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = pixelRatio;
+  addTearDown(tester.view.reset);
+}
+
+/// Taps destination [label] of the bottom navigation bar and settles.
+Future<void> tapNavDestination(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
+}

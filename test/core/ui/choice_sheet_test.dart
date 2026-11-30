@@ -1,0 +1,244 @@
+import 'package:coffee_diary/core/ui/choice_sheet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/pump_app.dart';
+
+/// Result holder so tests can read what the sheet returned.
+class _Out<T> {
+  T? value;
+  bool done = false;
+}
+
+Future<void> _openSingle(
+  WidgetTester tester,
+  _Out<({String value})?> out, {
+  List<String> options = const ['Alpha', 'Beta', 'Gamma'],
+  String selected = 'Alpha',
+  bool searchable = true,
+  Future<String> Function(String)? onCreate,
+}) async {
+  await pumpApp(
+    tester,
+    Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            out.value = await showChoiceSheet<String>(
+              context: context,
+              title: 'Pick one',
+              options: options,
+              selected: selected,
+              labelOf: (s) => s,
+              searchable: searchable,
+              onCreate: onCreate,
+            );
+            out.done = true;
+          },
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openMulti(
+  WidgetTester tester,
+  _Out<List<String>> out, {
+  List<String> selected = const ['Beta'],
+  Future<String> Function(String)? onCreate,
+}) async {
+  await pumpApp(
+    tester,
+    Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            out.value = await showMultiChoiceSheet<String>(
+              context: context,
+              title: 'Pick many',
+              options: const ['Alpha', 'Beta', 'Gamma'],
+              selected: selected,
+              labelOf: (s) => s,
+              searchable: true,
+              onCreate: onCreate,
+            );
+            out.done = true;
+          },
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('showChoiceSheet', () {
+    testWidgets('lists options and returns the tapped one', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      expect(find.text('Pick one'), findsOneWidget);
+      expect(find.byType(RadioListTile<String>), findsNWidgets(3));
+      await tester.tap(find.text('Gamma'));
+      await tester.pumpAndSettle();
+      expect(out.value?.value, 'Gamma');
+      expect(find.text('Pick one'), findsNothing);
+    });
+
+    testWidgets('dismissing returns null', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, isNull);
+    });
+
+    testWidgets('search filters the list, case-insensitively', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      await tester.enterText(find.byType(TextField), 'ET');
+      await tester.pumpAndSettle();
+      expect(find.text('Beta'), findsOneWidget);
+      expect(find.text('Alpha'), findsNothing);
+      expect(find.text('Gamma'), findsNothing);
+    });
+
+    testWidgets('no search field unless searchable', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out, searchable: false);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('no add tile without onCreate', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      await tester.enterText(find.byType(TextField), 'Zzz');
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.add), findsNothing);
+    });
+
+    testWidgets('add tile creates a custom value and returns it', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      final created = <String>[];
+      await _openSingle(
+        tester,
+        out,
+        onCreate: (text) async {
+          created.add(text);
+          return 'new:$text';
+        },
+      );
+      expect(find.byIcon(Icons.add), findsNothing); // nothing typed yet
+      await tester.enterText(find.byType(TextField), '  Delta ');
+      await tester.pumpAndSettle();
+      expect(find.text('Add “Delta”'), findsOneWidget);
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+      expect(created, ['Delta']);
+      expect(out.value?.value, 'new:Delta');
+    });
+
+    testWidgets('add tile is hidden on an exact match, any case', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), 'bETA');
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.add), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Bet');
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.add), findsOneWidget);
+    });
+
+    testWidgets('blank text offers no add tile', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.add), findsNothing);
+    });
+
+    testWidgets('an off-list selection is still shown', (tester) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out, selected: 'Custom');
+      expect(find.text('Custom'), findsOneWidget);
+    });
+  });
+
+  group('showMultiChoiceSheet', () {
+    testWidgets('select, deselect and Done returns the selection in order', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Gamma'));
+      await tester.tap(find.text('Beta'));
+      await tester.tap(find.text('Alpha'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(out.value, ['Alpha', 'Gamma']);
+    });
+
+    testWidgets('Done with no change returns the initial selection', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(out.value, ['Beta']);
+    });
+
+    testWidgets('deselecting everything returns an empty list', (tester) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Beta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(out.value, isEmpty);
+    });
+
+    testWidgets('dismiss returns null', (tester) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Gamma'));
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, isNull);
+    });
+
+    testWidgets('created value is selected and the sheet stays open', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), 'Delta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pick many'), findsOneWidget);
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.widgetWithText(CheckboxListTile, 'Delta'),
+            )
+            .value,
+        isTrue,
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(out.value, ['Beta', 'Delta']);
+    });
+  });
+}

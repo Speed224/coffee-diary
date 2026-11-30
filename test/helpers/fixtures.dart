@@ -1,3 +1,5 @@
+import 'package:coffee_diary/core/catalog/catalog_kind.dart';
+import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/utils/ids.dart';
 import 'package:drift/drift.dart';
@@ -78,6 +80,16 @@ class Fixtures {
         );
     return id;
   }
+
+  /// Links [coffeeId] to built-in catalog value [kind]/[key].
+  Future<void> linkBuiltIn(String coffeeId, CatalogKind kind, String key) => db
+      .into(db.coffeeCatalogItems)
+      .insert(
+        CoffeeCatalogItemsCompanion.insert(
+          coffeeId: coffeeId,
+          itemId: CatalogRepository.builtInId(kind, key),
+        ),
+      );
 
   /// Reads lot [id].
   Future<Lot> readLot(String id) =>

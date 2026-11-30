@@ -25,3 +25,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: Drift `DataClass` rows (`Lot`, `Brew`, ...) have const ctors and `toJson(serializer: exportSerializer)`; wrap in `jsonEncode/jsonDecode` to prove the wire format round-trips.
 - 2026-11-30: Time zone offsets (UTC+14/-12) cannot be faked in Dart tests; `calendarDateUtc` is tested via wall-clock edge hours instead.
 - 2026-11-30: Stock tests in `app_shell_test.dart` break when stock empty-state strings change; update them with the S2 screen work.
+- 2026-11-30: `tester.pageBack()` fails under the Italian locale (finds no back button); tap `find.byType(BackButton)` instead (`_back` in `stock_flow_test.dart`).
+- 2026-11-30: A `Form.onChanged`-driven `PopScope(canPop)` needs a `tester.pump()` after `enterText` before the back gesture, or no discard dialog shows.
+- 2026-11-30: Routes pushed above the shell leave `NavigationBar` offstage; use `skipOffstage: false` to find it. Search inside a sheet with `find.descendant(of: find.byType(BottomSheet), ...)`.
+- 2026-11-30: `useTallView` and `tapNavDestination` live in `test/helpers/pump_app.dart`; `Fixtures.linkBuiltIn` links a coffee to a built-in catalog value. IT nav label for Stock is "Scorte".
+- 2026-11-30: Never run `dart fix --apply` here (auto-mode blocked it); fix import order by hand (flutter_test before material_ui).
