@@ -81,3 +81,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A SnackBar is still sliding in after `pump(400ms)` (Undo at y=684 on a 640 view): use `pumpAndSettle` before tapping its action.
 - `Form.validate()` needs a `tester.pump()` before the error text is findable; `999:00` is a valid duration (minutes, 16.6 h), the clock regex allows 3 digits only.
 - When another agent's WIP breaks lib/ compilation: `git archive HEAD | tar -x` into the scratchpad, copy the gitignored generated files, run `flutter gen-l10n`, copy `test/`, and run there.
+
+## 2026-11-30 (M4 T1 flow/phone tests)
+- `test/helpers/brew_ui.dart` (`BrewRig.pump`, `tapTimer`, `runV60`, `pick`, `inPicker`, `mockPlatformChannel`) is the shared harness for brew flows; `pumpCoffeeDiary` now takes `overrides` (fake `brewClockProvider`/`keepAwakeProvider`).
+- `tapTimer` advances the fake clock BEFORE tapping, so `brewedAt` equals `rig.startedAt` (clock after the Start tap), not the clock's initial value.
+- On the Android test platform every Material tap (FAB, pickers) plays `SystemSound.click`: call `platform.clear()` right before timer taps when counting sounds; timer buttons use `enableFeedback: false`.
+- The shell FAB text "New brew" stays findable after the form opens only if offstage routes are included; assert the form with `find.byType(BrewFormScreen)` instead of its title text.
+- `scrollUntilVisible` stops once a lazy-list child is merely built (cache extent), so drag further before asserting geometry against the FAB; several auto-archived bags in one save are unreachable through the UI (only covered in `depletion_prompt_test`).
