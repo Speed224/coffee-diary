@@ -34,7 +34,7 @@ Field rules:
 - Validation (in forms and repositories, no SQL CHECKs):
   - `weightGrams` 1–100000.
   - `lowStockThresholdGrams` 0–5000 (`null` = settings default; `0` = no low alert).
-  - `price` ≥ 0.
+  - `price` finite, 0 ≤ price ≤ 1,000,000 (review fix 2026-11-30: non-finite values break JSON export).
   - `name` non-blank.
 
 ### 2.2 Database, migration, CI — `lib/core/db/`
@@ -270,7 +270,7 @@ Every file stays ≤ 300 lines, so widgets are split out into `widgets/`.
   and the `LotFields` widget. It is used by **both** forms:
   - Weight: `NumberField`, suffix g, 1–100000.
   - Roast date and purchase date (default: today): `DateField`s.
-  - Price: `NumberField`, 2 decimals, min 0.
+  - Price: `NumberField`, 2 decimals, min 0, max 1,000,000.
   - Low-stock threshold: optional, 0–5000. Its hint is `fieldLowStockHint(settings default)`.
   - Notes.
 - `lot_form_screen.dart` (new: `coffeeId`; edit: `lotId`):
@@ -403,6 +403,9 @@ becomes "Add coffee". AC:
 - Rita's checklist passes. The owner tests on a device before merge.
 
 **Deferred** (not M2):
+- M4: when a brew save auto-archives several lots, show ONE SnackBar with a count and a single Undo (review L4).
+- M6: imported dates before the DateField's `firstDate` must not assert — clamp or relax `firstDate` (review L6).
+- Later: error state for stock/detail/form streams instead of a blank screen (review L5).
 - Coffee photo (M7).
 - Renaming and deleting custom catalog values (M3 generic scaffold).
 - Mapping custom origins to an ISO code (M10).
