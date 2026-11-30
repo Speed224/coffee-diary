@@ -216,6 +216,19 @@ void main() {
       expect(changes.single!.isUtc, isTrue);
     });
 
+    testWidgets('a stored date before 2000 opens the picker (L6)', (
+      tester,
+    ) async {
+      final changes = <DateTime?>[];
+      await pumpField(tester, changes, value: DateTime.utc(1998, 5, 20));
+      await tester.tap(find.byType(PickerField));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(changes, isEmpty);
+    });
+
     testWidgets('cancelling the picker reports nothing', (tester) async {
       final changes = <DateTime?>[];
       await pumpField(tester, changes);

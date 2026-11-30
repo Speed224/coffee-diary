@@ -33,6 +33,23 @@ void main() {
     }
   });
 
+  test('every csvColumn key is non-empty in EN and IT', () {
+    final keys = RegExp(r'(\w+)\{')
+        .allMatches(
+          (_arb('app_en.arb')['csvColumn']! as String).split('select,').last,
+        )
+        .map((m) => m.group(1)!)
+        .where((k) => k != 'other')
+        .toList();
+    expect(keys.length, greaterThan(25));
+    for (final locale in const [Locale('en'), Locale('it')]) {
+      final l10n = lookupAppLocalizations(locale);
+      for (final k in keys) {
+        expect(l10n.csvColumn(k).trim(), isNotEmpty, reason: '$locale $k');
+      }
+    }
+  });
+
   test('supported locales include en and it', () {
     expect(
       AppLocalizations.supportedLocales.map((l) => l.languageCode),
