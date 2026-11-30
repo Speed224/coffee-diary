@@ -12,15 +12,18 @@ import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
+import 'widgets/rating_section.dart';
 
-enum _BrewAction { delete }
+enum _BrewAction { edit, removeRating, delete }
 
-/// Everything stored about one brew; edit from the FAB, delete from the menu.
+/// Everything stored about one brew; rate from the FAB, edit or delete from
+/// the menu.
 class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
@@ -48,6 +51,37 @@ class BrewDetailScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _removeRating(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final repo = ref.read(ratingsRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: l10n.ratingRemoveTitle,
+      confirmLabel: l10n.ratingRemove,
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await repo.delete(brewId);
+    } on Exception {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.commonSaveError)));
+    }
+  }
+
+  void _onAction(BuildContext context, WidgetRef ref, _BrewAction action) {
+    switch (action) {
+      case _BrewAction.edit:
+        context.push(AppRoutes.brewEdit(brewId));
+      case _BrewAction.removeRating:
+        _removeRating(context, ref);
+      case _BrewAction.delete:
+        _delete(context, ref);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -55,14 +89,27 @@ class BrewDetailScreen extends ConsumerWidget {
       if (next.hasValue && next.value == null) leaveMissing(context);
     });
     final entry = ref.watch(brewEntryProvider(brewId)).value;
-    if (entry == null) return Scaffold(appBar: AppBar());
+    final ratingState = ref.watch(ratingEntryProvider(brewId));
+    if (entry == null || !ratingState.hasValue) {
+      return Scaffold(appBar: AppBar());
+    }
+    final rating = ratingState.value;
     return Scaffold(
       appBar: AppBar(
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
           PopupMenuButton<_BrewAction>(
-            onSelected: (_) => _delete(context, ref),
+            onSelected: (a) => _onAction(context, ref, a),
             itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _BrewAction.edit,
+                child: Text(l10n.brewEdit),
+              ),
+              if (rating != null)
+                PopupMenuItem(
+                  value: _BrewAction.removeRating,
+                  child: Text(l10n.ratingRemove),
+                ),
               PopupMenuItem(
                 value: _BrewAction.delete,
                 child: Text(l10n.commonDelete),
@@ -73,13 +120,16 @@ class BrewDetailScreen extends ConsumerWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
-        children: _rows(context, entry),
+        children: [
+          ..._rows(context, entry),
+          RatingSection(rating: rating),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
-        onPressed: () => context.push(AppRoutes.brewEdit(brewId)),
-        icon: const Icon(Icons.edit_outlined),
-        label: Text(l10n.brewEdit),
+        onPressed: () => context.push(AppRoutes.brewRate(brewId)),
+        icon: Icon(rating == null ? Icons.star_outline : Icons.edit_outlined),
+        label: Text(rating == null ? l10n.ratingRate : l10n.ratingEdit),
       ),
       floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );

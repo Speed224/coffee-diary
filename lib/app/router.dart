@@ -12,6 +12,7 @@ import '../features/equipment/ui/method_form_screen.dart';
 import '../features/equipment/ui/methods_screen.dart';
 import '../features/equipment/ui/recipe_form_screen.dart';
 import '../features/equipment/ui/recipes_screen.dart';
+import '../features/rating/ui/rating_screen.dart';
 import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
@@ -178,6 +179,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/brews/:brewId/edit',
         builder: (context, state) =>
             BrewFormScreen(brewId: state.pathParameters['brewId']),
+      ),
+      GoRoute(
+        path: '/brews/:brewId/rate',
+        builder: (context, state) =>
+            RatingScreen(brewId: state.pathParameters['brewId']!),
       ),
       // Equipment and catalog screens. `new` stays before the `:id` routes.
       GoRoute(

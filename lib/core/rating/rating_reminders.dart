@@ -138,7 +138,15 @@ class RatingReminders {
       if (_handled.contains(id)) continue;
       present.add(id);
       final due = e.brew.createdAt.add(delay);
-      if (!due.isAfter(now)) continue;
+      if (!due.isAfter(now)) {
+        // The delay changed and the new time has passed: drop the old one.
+        // An unchanged time that came due is settled below.
+        if (_scheduled[id] case final old? when old.due != due) {
+          _scheduled.remove(id);
+          _cancel(id);
+        }
+        continue;
+      }
       final next = _Scheduled(
         due: due,
         title: l10n.reminderTitle,

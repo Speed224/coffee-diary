@@ -17,6 +17,7 @@ import '../../../core/equipment/method_field.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
+import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
@@ -233,14 +234,23 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
       notes: _notes.text,
     );
     final stored = _stored;
+    // Asked for after the first reminder-enabled brew; read before awaiting.
+    final scheduler = ref.read(reminderSchedulerProvider);
+    final askPermission =
+        stored == null && ref.read(settingsProvider).ratingReminderMinutes > 0;
     final DepletionResult depletion;
     if (stored == null) {
       depletion = (await repo.create(draft, brewedAt: _startedAt)).depletion;
     } else {
       depletion = await repo.update(stored.id, draft);
     }
-    if (!mounted) return;
+    if (!mounted) {
+      if (askPermission) unawaited(scheduler.request());
+      return;
+    }
     await resolveDepletion(context, ref, depletion);
+    // Not awaited: the system prompt must not delay closing the form (R12).
+    if (askPermission) unawaited(scheduler.request());
     if (mounted) context.pop();
   }
 
