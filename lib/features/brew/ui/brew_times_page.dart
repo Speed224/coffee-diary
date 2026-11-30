@@ -68,10 +68,10 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
   // A mark must be after zero (or the bloom) and before the total.
   String? _checkMark(AppLocalizations l10n, Duration d, {Duration? after}) {
     final total = _total.duration;
-    if (total == null || total <= Duration.zero) {
-      return l10n.validationTotalNeeded;
+    // A missing total is reported once, on the Total field.
+    if (total != null && total > Duration.zero && d >= total) {
+      return l10n.validationTimeBeforeTotal;
     }
-    if (d >= total) return l10n.validationTimeBeforeTotal;
     if (after != null && d <= after) return l10n.validationTimeAfterBloom;
     if (d <= Duration.zero) {
       return l10n.validationMin(formatBrewDuration(const Duration(seconds: 1)));
@@ -124,6 +124,17 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
     _page.markDirty();
   }
 
+  // `+m:ss` of the first segment matching [at], null when none.
+  String? _split(
+    List<TimingSegment> segments,
+    bool Function(TimingSegment) at,
+  ) {
+    final seg = segments.where(at).firstOrNull;
+    return seg == null
+        ? null
+        : formatBrewDuration(Duration(milliseconds: seg.endMs - seg.startMs));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -134,15 +145,49 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
       controller: _page,
       onSave: _save,
       children: [
-        DurationField(
-          label: l10n.brewTotalTime,
-          controller: _total,
-          validator: (d) => _checkTotal(l10n, d),
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            _total,
+            _bloom,
+            for (final p in _pours) p.controller,
+          ]),
+          builder: (context, _) => _fields(l10n, phases),
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).pop(const BrewTiming()),
+            child: Text(l10n.brewClearTimes),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fields(AppLocalizations l10n, TimerPhases phases) {
+    final segments = timingSegments(_timing());
+    String? split(int? ms, SegmentEnd kind) => ms == null
+        ? null
+        : _split(segments, (s) => s.kind == kind && s.endMs == ms);
+    String? tail() {
+      final text = _split(segments, (s) => s.kind == SegmentEnd.end);
+      return text == null ? null : l10n.brewSplitAfterLast(text);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Spacing.m,
+      children: [
         if (phases.bloom)
           DurationField(
             label: l10n.brewBloomEnd,
             controller: _bloom,
+            icon: Icons.local_florist_outlined,
+            accent: true,
+            helperText: _helper(
+              l10n,
+              split(_bloom.duration?.inMilliseconds, SegmentEnd.bloom),
+            ),
             validator: (d) => _checkBloom(l10n, d),
           ),
         if (phases.pours) ...[
@@ -157,6 +202,13 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
                     label: l10n.brewPourN(i + 1),
                     controller: pour.controller,
                     required: true,
+                    helperText: _helper(
+                      l10n,
+                      split(
+                        pour.controller.duration?.inMilliseconds,
+                        SegmentEnd.pour,
+                      ),
+                    ),
                     validator: (d) => _checkPour(l10n, pour, d),
                   ),
                 ),
@@ -177,14 +229,16 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
               ),
             ),
         ],
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).pop(const BrewTiming()),
-            child: Text(l10n.brewClearTimes),
-          ),
+        DurationField(
+          label: l10n.brewTotalTime,
+          controller: _total,
+          helperText: tail(),
+          validator: (d) => _checkTotal(l10n, d),
         ),
       ],
     );
   }
 }
+
+String? _helper(AppLocalizations l10n, String? time) =>
+    time == null ? null : l10n.brewSplit(time);

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
+import 'brew_timeline.dart';
 import 'timer_action_button.dart';
 
 /// The brew timer bar pinned under the brew form (spec m4 §4.3).
@@ -156,20 +158,34 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     return null;
   }
 
-  String _caption(AppLocalizations l10n) {
+  // Text shown instead of the timeline while there is no mark to draw.
+  String? _caption(AppLocalizations l10n) {
     final t = widget.timer;
+    if (t.bloomEnd != null || t.pours.isNotEmpty) return null;
     if (t.status == TimerStatus.running) {
       return t.nextAction == TimerAction.endBloom
           ? l10n.timerPhaseBloom
           : l10n.timerPhaseBrewing;
     }
-    final marks = [
-      if (t.bloomEnd != null) l10n.brewBloomAt(formatBrewDuration(t.bloomEnd!)),
-      for (var i = 0; i < t.pours.length; i++)
-        l10n.brewPourAt(i + 1, formatBrewDuration(t.pours[i])),
-    ];
-    return marks.isEmpty ? l10n.timerTapToEdit : marks.join(' · ');
+    return l10n.timerTapToEdit;
   }
+
+  // The segments of the marks so far; recomputed with the shown second.
+  List<TimingSegment> _segments() {
+    final t = widget.timer;
+    if (t.status != TimerStatus.running) return timingSegments(t.toTiming());
+    return timingSegments(
+      BrewTiming(
+        bloomEndMs: t.bloomEnd?.inMilliseconds,
+        pourMs: [for (final p in t.pours) p.inMilliseconds],
+      ),
+      nowMs: t.elapsed().inMilliseconds,
+    );
+  }
+
+  bool get _bloomOpen =>
+      widget.timer.status == TimerStatus.running &&
+      widget.timer.nextAction == TimerAction.endBloom;
 
   // Tappable elapsed time that opens the edit-times page.
   Widget _editTimes(AppLocalizations l10n, Widget child, {double? minWidth}) =>
@@ -209,29 +225,46 @@ class _BrewTimerBarState extends State<BrewTimerBar>
       style: Theme.of(context).textTheme.headlineSmall
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
+    final hasMarks = _caption(l10n) == null;
     return _frame(
       context,
-      HandedActionArea(
-        dense: true,
-        child: HandedActionPair(
-          inner: running
-              ? time
-              : _editTimes(l10n, Center(widthFactor: 1, child: time)),
-          primary: timerActionButton(
-            context,
-            _pill(l10n),
-            big: true,
-            compact: true,
+      Stack(
+        children: [
+          HandedActionArea(
+            dense: true,
+            child: HandedActionPair(
+              inner: running
+                  ? time
+                  : _editTimes(l10n, Center(widthFactor: 1, child: time)),
+              primary: timerActionButton(
+                context,
+                _pill(l10n),
+                big: true,
+                compact: true,
+              ),
+              secondary: secondary == null
+                  ? null
+                  : timerActionButton(
+                      context,
+                      secondary,
+                      big: false,
+                      compact: true,
+                    ),
+            ),
           ),
-          secondary: secondary == null
-              ? null
-              : timerActionButton(
-                  context,
-                  secondary,
-                  big: false,
-                  compact: true,
-                ),
-        ),
+          if (hasMarks)
+            Positioned(
+              top: 1,
+              left: Spacing.m,
+              right: Spacing.m,
+              child: BrewTimeline(
+                segments: _segments(),
+                bloomOpen: _bloomOpen,
+                captionVisible: false,
+                stripHeight: 3,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -248,6 +281,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return _compactBar(context, l10n, secondary, running);
     }
+    final caption = _caption(l10n);
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -257,14 +291,17 @@ class _BrewTimerBarState extends State<BrewTimerBar>
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        Text(
-          _caption(l10n),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: bloom ? scheme.tertiary : scheme.onSurfaceVariant,
+        if (caption == null)
+          BrewTimeline(segments: _segments(), bloomOpen: bloom)
+        else
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: bloom ? scheme.tertiary : scheme.onSurfaceVariant,
+            ),
           ),
-        ),
       ],
     );
     return _frame(

@@ -239,7 +239,7 @@ void main() {
       expect(double.parse(rig.fieldText('Water')), 300);
       expect(rig.fieldText('Notes'), 'Sweet and clean');
       expect(find.text('2:05'), findsOneWidget);
-      expect(find.text('Bloom 0:30 · Pour 1 1:15 · Pour 2 1:45'), findsOne);
+      expect(find.text('Pour 1 +0:45 · Pour 2 +0:30 · End +0:20'), findsOne);
       // Stored, not running: Resume is not offered after a load.
       expect(rig.button('Resume'), findsNothing);
       expect(rig.button('Start'), findsNothing);

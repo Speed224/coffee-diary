@@ -404,7 +404,7 @@ void main() {
       expect(find.text('Pour 2 at'), findsNothing);
       expect(rig.fieldText('Pour 1 at'), '1:00');
       await tapSave(tester);
-      expect(find.text('Bloom 0:40 · Pour 1 1:00'), findsOneWidget);
+      expect(find.textContaining('Pour 1 +0:20'), findsOneWidget);
       await rig.save();
 
       final brew = await rig.onlyBrew();
