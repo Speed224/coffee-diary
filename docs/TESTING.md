@@ -73,15 +73,32 @@ Photos and label reading (M7):
   and failed imports must leave no file behind.
 
 Statistics (M8):
-- Data tests use `statsFixture()` in `test/helpers/fixtures.dart` (3 coffees, a custom origin and a coffee
+- Data tests use `statsFixture()` in `test/helpers/stats_fixture.dart` (3 coffees, a custom origin and a coffee
   without one, roasters differing only in case, priced/unpriced bags, a bag-less brew, rated/unrated,
-  timed/untimed, brews exactly at `from` (in) and `to` (out)) and a batch generator for 10,000 brews (< 1 s per
-  query on CI; the same generator makes the 2,000+-brew backup for the device check).
+  timed/untimed, brews exactly at `from` (in) and `to` (out)) and the batch generator `seedBulkBrews()` in
+  `test/helpers/stats_bulk.dart` for 10,000 brews (< 1 s per query on CI; the same generator makes the
+  2,000+-brew backup for the device check, see below).
 - "Now" is always injected (`nowProvider` override / `now:` argument); period edges are asserted to be local
   midnight, which covers DST without changing the test time zone. Quartiles are checked against a Dart
   nearest-rank reference for n = 1, 2, 3, 4, 5, 8.
-- Range queries carry a query-plan test: `EXPLAIN QUERY PLAN` must mention `brews_brewed_at`.
+- Range queries carry a query-plan test on the **real** statements: a drift `QueryInterceptor` records every
+  SELECT the repository sends, and each one touching `brews` is run again under `EXPLAIN QUERY PLAN`, which must
+  mention `brews_brewed_at`. Never copy the SQL into the test.
 - Painters (`BarChart`, `RangeBar`) have no goldens: pure layout helpers (`niceCeil`, `labelStride`,
   `barRects`) are unit tested and bars are checked through their semantics nodes (walk the `SemanticsNode`
   tree; `find.bySemanticsLabel` does not see painter nodes). Kit widgets pump through
   `test/helpers/pump_kit.dart` in light and dark, EN and IT, 360x640, text scale 1.3.
+- Screen tests open the real app on the Stats tab with `openStats()` (`test/helpers/stats_ui.dart`: fixed "now",
+  locale, theme, text scale, extra overrides; `barLabels`, `barCenter`, `statsScroll`, `chipSelected`,
+  `scrollStatsTo`). Use `scrollStatsTo` before tapping inside the list: a widget at the very edge of the list is
+  under the period bar and the navigation bar (the tap misses with only a warning). Failing streams are
+  simulated by overriding `statsRepositoryProvider` with a `StatsRepository` subclass; a slow methods list by
+  overriding `brewMethodsProvider` with a gated stream.
+- Regression tests for review findings live in `stats_regression_test.dart`: switching the period keeps scroll,
+  group chip and metric; Brews gridlines are whole numbers; load errors show `commonLoadError`; no "No timed
+  brews" hint while methods load.
+- Backup for the device check (spec section 7), 2,000+ brews ending today, for the last 12 weeks and months to
+  have data:
+  `STATS_BACKUP_OUT=/absolute/path/stats.zip STATS_BACKUP_BREWS=2500 flutter test test/tool/stats_backup_test.dart`
+  (`STATS_BACKUP_BREWS` defaults to 2500). Import the ZIP in Settings > Data (replace). Without
+  `STATS_BACKUP_OUT` the file only checks the generator on 60 brews.

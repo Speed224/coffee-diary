@@ -155,3 +155,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Label helpers need no widget tree: `lookupAppLocalizations(Locale)` + `initializeDateFormatting('en'/'it')` in `setUpAll`.
 - Hand-written migration tests go in their own file (`migration_v6_v7_test.dart`), `import 'package:drift/drift.dart' hide isNotNull, isNull`; `schema.rawDatabase.execute` seeds the old schema.
 - Importing `flutter_localizations` next to `material_ui` clashes on `GlobalMaterialLocalizations`; use the `material_ui` one only.
+
+## 2026-11-30 (M8 T2 screen tests)
+- `test/helpers/stats_ui.dart`: `openStats` (real app on the Stats tab, fixed now, locale/theme/text scale/overrides), `barLabels`/`barCenter` (semantics of the painter bars), `scrollStatsTo`. A widget at the very edge of the list sits under the period bar and nav bar: the tap only warns and misses; use `Scrollable.ensureVisible(alignment: 0.4)`.
+- Painter text is not findable: assert chart gridlines through the `BarChart` widget (`integer`, `values`) and `niceCeil`, and bars through semantics nodes (filter nodes without `\n`, the card node merges the title).
+- Query-plan tests: `AppDatabase(NativeDatabase.memory().interceptWith(QueryInterceptor))` records the repository's real SELECTs; set `driftRuntimeOptions.dontWarnAboutMultipleDatabases` for the second DB. `interceptWith` needs `ApplyInterceptor` from drift.dart.
+- A failing widget test that leaves things pending can make `flutter test` hang until killed (about 100 s); run with `timeout`, and kill only your own PIDs.
+- Scroll regressions need frame-by-frame checks: `pump(16ms)` after the tap and print `maxScrollExtent`/`pixels`; the offset clamps for one frame when cards collapse while loading and never comes back.

@@ -1,13 +1,20 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/utils/ids.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptor,
+        QueryExecutor,
+        QueryInterceptor,
+        Variable,
+        driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
+import '../../../helpers/stats_bulk.dart';
 import '../../../helpers/test_db.dart';
 
 void main() {
@@ -182,61 +189,54 @@ void main() {
       edges: [for (var m = 0; m <= 12; m++) DateTime(2026, 1 + m)],
     );
 
-    Future<void> seed() async {
-      final c = await fx.coffee(roaster: 'R');
-      final l = await fx.lot(c, price: 10);
-      await fx.linkBuiltIn(c, CatalogKind.origin, 'ET');
-      await db.batch((b) {
-        for (var i = 0; i < 10000; i++) {
-          final at = DateTime.utc(2025, 12, 1).add(Duration(hours: i));
-          b.customStatement(
-            'INSERT INTO brews (id, lot_id, method_id, dose_grams, '
-            'total_time_ms, pour_marks_ms, brewed_at, created_at, updated_at) '
-            "VALUES (?, ?, 'method:v60', 15.0, ?, '', ?, ?, ?)",
-            [
-              newId(),
-              l,
-              90000 + i % 60000,
-              at.toIso8601String(), // dates are ISO-8601 text (ADR-0007)
-              fixtureTime.toIso8601String(),
-              fixtureTime.toIso8601String(),
-            ],
-          );
-        }
-      });
-    }
+    Future<void> seed() => seedBulkBrews(db, 10000);
 
-    test('queries use brews_brewed_at', () async {
-      await seed();
-      final plans = <String>[];
-      for (final sql in [
-        'SELECT COUNT(*) FROM brews b LEFT JOIN lots l ON l.id = b.lot_id '
-            'WHERE b.brewed_at >= ?1 AND b.brewed_at < ?2',
-        'WITH bk(i, s, e) AS (VALUES (?, ?, ?)) SELECT bk.i, COUNT(b.id) '
-            'FROM bk LEFT JOIN brews b ON b.brewed_at >= bk.s '
-            'AND b.brewed_at < bk.e GROUP BY bk.i',
-      ]) {
-        final rows = await db
-            .customSelect(
-              'EXPLAIN QUERY PLAN $sql',
-              variables: sql.contains('?1')
-                  ? [
-                      Variable<DateTime>(big.from.toUtc()),
-                      Variable<DateTime>(big.to.toUtc()),
-                    ]
-                  : [
-                      const Variable<int>(0),
-                      Variable<DateTime>(big.from.toUtc()),
-                      Variable<DateTime>(big.to.toUtc()),
-                    ],
+    test(
+      'every brews statement of the repository uses brews_brewed_at',
+      () async {
+        // A second database next to the group's one is intended here.
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        addTearDown(
+          () => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false,
+        );
+        final log = <({String sql, List<Object?> args})>[];
+        final spy = AppDatabase(
+          NativeDatabase.memory().interceptWith(_Spy(log)),
+        );
+        addTearDown(spy.close);
+        await seedBulkBrews(spy, 2000);
+        log.clear();
+        final r = StatsRepository(spy);
+        await r.watchFirstBrewAt().first;
+        await r.watchTotals(big).first;
+        for (final g in StatsGroup.values) {
+          await r.watchGroups(g, big).first;
+        }
+        await r
+            .watchGroups(StatsGroup.origin, big, originId: 'origin:ET')
+            .first;
+        await r.watchConsumption(big).first;
+        await r.watchBrewTimes(big).first;
+        await r.watchBagsBought(big).first;
+        final onBrews = log
+            .where(
+              (e) => e.sql.contains('brews') && !e.sql.startsWith('EXPLAIN'),
             )
-            .get();
-        plans.add(rows.map((r) => r.read<String>('detail')).join('\n'));
-      }
-      for (final p in plans) {
-        expect(p, contains('brews_brewed_at'));
-      }
-    });
+            .toList();
+        // first-brew, totals, 4 groups + origin filter, consumption, times.
+        expect(onBrews.length, greaterThanOrEqualTo(8));
+        for (final e in onBrews) {
+          final rows = await spy
+              .customSelect(
+                'EXPLAIN QUERY PLAN ${e.sql}',
+                variables: [for (final a in e.args) _variable(a)],
+              )
+              .get();
+          final plan = rows.map((x) => x.read<String>('detail')).join('\n');
+          expect(plan, contains('brews_brewed_at'), reason: e.sql);
+        }
+      },
+    );
 
     test('every query is fast', () async {
       await seed();
@@ -284,3 +284,28 @@ void main() {
     expect(out.map((s) => s.key), ['d', 'c', 'a', 'b']);
   });
 }
+
+/// Records every SELECT sent to the database.
+class _Spy extends QueryInterceptor {
+  _Spy(this.log);
+
+  final List<({String sql, List<Object?> args})> log;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor e,
+    String statement,
+    List<Object?> args,
+  ) {
+    log.add((sql: statement, args: args));
+    return e.runSelect(statement, args);
+  }
+}
+
+Variable<Object> _variable(Object? a) => switch (a) {
+  null => const Variable<Object>(null),
+  int() => Variable<int>(a),
+  double() => Variable<double>(a),
+  String() => Variable<String>(a),
+  _ => throw ArgumentError('Unexpected argument $a'),
+};
