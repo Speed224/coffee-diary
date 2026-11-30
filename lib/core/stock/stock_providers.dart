@@ -16,6 +16,11 @@ final lotStocksProvider = StreamProvider<List<LotStock>>(
   (ref) => ref.watch(lotsRepositoryProvider).watchAll(),
 );
 
+/// Every bag with its coffee (unsorted; the bag picker orders them).
+final lotChoicesProvider = StreamProvider<List<LotChoice>>(
+  (ref) => ref.watch(lotsRepositoryProvider).watchChoices(),
+);
+
 /// Bags that are not archived (the brew lot picker uses these).
 final activeLotStocksProvider = Provider<AsyncValue<List<LotStock>>>(
   (ref) => ref

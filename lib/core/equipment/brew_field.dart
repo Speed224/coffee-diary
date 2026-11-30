@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../db/csv_list_converter.dart';
+
 /// How a [BrewField] is entered.
 enum BrewInput {
   /// A weight in grams.
@@ -115,28 +117,37 @@ class BrewFieldSetConverter extends TypeConverter<Set<BrewField>, String>
   /// Creates the converter.
   const BrewFieldSetConverter();
 
-  static Set<BrewField> _parse(Iterable<Object?> names) {
-    final wanted = names.whereType<String>().toSet();
-    return {
+  static const CsvListCodec<BrewField> _codec = CsvListCodec<BrewField>(
+    parse: _parse,
+    format: _name,
+    toJsonItem: _name,
+  );
+
+  static BrewField? _parse(Object? item) =>
+      item is String ? BrewField.values.asNameMap()[item] : null;
+
+  static String _name(BrewField f) => f.name;
+
+  /// Enum order, no duplicates.
+  static List<BrewField> _ordered(Iterable<BrewField> fields) {
+    final wanted = fields.toSet();
+    return [
       for (final f in BrewField.values)
-        if (wanted.contains(f.name)) f,
-    };
+        if (wanted.contains(f)) f,
+    ];
   }
 
-  static List<String> _names(Set<BrewField> fields) => [
-    for (final f in BrewField.values)
-      if (fields.contains(f)) f.name,
-  ];
+  @override
+  Set<BrewField> fromSql(String fromDb) =>
+      _ordered(_codec.fromSql(fromDb)).toSet();
 
   @override
-  Set<BrewField> fromSql(String fromDb) => _parse(fromDb.split(','));
+  String toSql(Set<BrewField> value) => _codec.toSql(_ordered(value));
 
   @override
-  String toSql(Set<BrewField> value) => _names(value).join(',');
+  Set<BrewField> fromJson(List<Object?> json) =>
+      _ordered(_codec.fromJson(json)).toSet();
 
   @override
-  Set<BrewField> fromJson(List<Object?> json) => _parse(json);
-
-  @override
-  List<Object?> toJson(Set<BrewField> value) => _names(value);
+  List<Object?> toJson(Set<BrewField> value) => _codec.toJson(_ordered(value));
 }
