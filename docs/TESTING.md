@@ -102,3 +102,24 @@ Statistics (M8):
   `STATS_BACKUP_OUT=/absolute/path/stats.zip STATS_BACKUP_BREWS=2500 flutter test test/tool/stats_backup_test.dart`
   (`STATS_BACKUP_BREWS` defaults to 2500). Import the ZIP in Settings > Data (replace). Without
   `STATS_BACKUP_OUT` the file only checks the generator on 60 brews.
+## Lean suite (owner, 2026-11-30)
+
+The suite had ~2000 tests; the owner finds that far too many for this app. **Target: about 500 tests
+in total, full suite under ~4 minutes.** Every agent follows these rules when adding tests.
+
+- **Keep** (always): data-integrity tests (export/import round trip, migrations, stock math, timer
+  state machine, parsers such as the OCR label parser, import validation); per screen one happy path
+  plus the key edge cases (data loss, discard guard, Save reachable with the keyboard open at 360 dp);
+  one localization/theme smoke test overall.
+- **One combination:** do not multiply tests over EN/IT x light/dark x handedness unless the test is
+  about l10n, theme or handedness itself. Pick one (EN, light) and cover the rest by the smoke test.
+- **No duplicates:** the same behaviour is asserted in one place only (repository, widget or flow,
+  not all three).
+- **Table-driven:** many near-identical cases become one test looping over a table, or a few
+  representative cases. Property-style tests use a handful of seeds (about 10), not hundreds.
+- **Do not test** trivial getters, generated code, pixel/size micro-assertions, or the wording of
+  every string.
+- New feature budget: a handful of tests per feature (one flow + edge cases + its data-integrity
+  case). If a new test pushes the count up, merge or drop an older, weaker one.
+- Count with `flutter test --reporter=json | grep -c '"type":"testDone"'` (includes one
+  "loading" entry per file).

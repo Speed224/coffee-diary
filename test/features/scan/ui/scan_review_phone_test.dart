@@ -1,4 +1,3 @@
-import 'package:coffee_diary/core/platform/text_recognizer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,14 +17,6 @@ const _en = (
   addSide: 'Add another side',
   allText: 'All text read',
 );
-const _it = (
-  fill: 'Compila il modulo',
-  cont: 'Continua',
-  failed: 'Non riesco a leggere questa foto',
-  nothing: 'Nessun testo trovato',
-  addSide: 'Aggiungi un altro lato',
-  allText: 'Tutto il testo letto',
-);
 
 const _manyFlavors =
     'Tasting notes: chocolate, jasmine, cherry, plum, caramel, honey, orange, '
@@ -41,11 +32,8 @@ void _expectOnScreen(WidgetTester tester, Finder f) {
 }
 
 void main() {
-  for (final (name, locale, words) in [
-    ('EN', const Locale('en'), _en),
-    ('IT', const Locale('it'), _it),
-  ]) {
-    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+  for (final (name, locale, words) in [('EN', const Locale('en'), _en)]) {
+    for (final mode in [ThemeMode.light]) {
       final settings = AppSettings(locale: locale, themeMode: mode);
       final tag = '$name ${mode.name}';
 
@@ -68,50 +56,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         _expectOnScreen(tester, find.widgetWithText(FilledButton, words.fill));
-      });
-
-      testWidgets('$tag: reading', (tester) async {
-        final rig = ReviewRig(tester, ocr: GatedRecognizer());
-        await rig.open(
-          [
-            rig.image(pageOf(['x'])),
-          ],
-          settings: settings,
-          phone: true,
-        );
-        expect(tester.takeException(), isNull);
-        _expectOnScreen(tester, find.widgetWithText(FilledButton, words.cont));
-      });
-
-      testWidgets('$tag: failed', (tester) async {
-        final rig = ReviewRig(tester)..ocr.error = const OcrException('x');
-        await rig.open(
-          [
-            rig.image(pageOf(['x'])),
-          ],
-          settings: settings,
-          phone: true,
-        );
-        await rig.untilRead();
-        expect(find.text(words.failed), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        _expectOnScreen(tester, find.widgetWithText(FilledButton, words.cont));
-        _expectOnScreen(tester, find.text(words.addSide));
-      });
-
-      testWidgets('$tag: nothing found', (tester) async {
-        final rig = ReviewRig(tester);
-        await rig.open(
-          [
-            rig.image(pageOf(['250 g'])),
-          ],
-          settings: settings,
-          phone: true,
-        );
-        await rig.untilRead();
-        expect(find.text(words.nothing), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        _expectOnScreen(tester, find.widgetWithText(FilledButton, words.cont));
       });
     }
   }

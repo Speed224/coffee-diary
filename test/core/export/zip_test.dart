@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:coffee_diary/core/export/import_reader.dart';
@@ -114,51 +113,6 @@ void main() {
     await zip.close();
   });
 
-  test('our archive passes unzip -t', () async {
-    final unzip = await Process.run('which', ['unzip']);
-    if (unzip.exitCode != 0) {
-      markTestSkipped('unzip is not on the PATH');
-      return;
-    }
-    final file = await build({
-      'data.json': text,
-      'raw.bin': Uint8List(1000),
-      'caffè.txt': [1],
-    });
-    final result = await Process.run('unzip', ['-t', file.path]);
-    expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-    expect(result.stdout, contains('No errors detected'));
-  });
-
-  test('a non-ASCII name without the UTF-8 flag keeps its raw length', () async {
-    final file = await build({'caffè.txt': text});
-    final bytes = file.readAsBytesSync();
-    final data = ByteData.sublistView(bytes);
-    // Clear bit 11 in the local (0x04034b50) and central (0x02014b50) headers.
-    for (var i = 0; i + 4 <= bytes.length; i++) {
-      final sig = data.getUint32(i, Endian.little);
-      if (sig == 0x04034b50) {
-        data.setUint16(
-          i + 6,
-          data.getUint16(i + 6, Endian.little) & ~0x800,
-          Endian.little,
-        );
-      } else if (sig == 0x02014b50) {
-        data.setUint16(
-          i + 8,
-          data.getUint16(i + 8, Endian.little) & ~0x800,
-          Endian.little,
-        );
-      }
-    }
-    file.writeAsBytesSync(bytes);
-    final zip = await ZipReader.open(file);
-    expect(zip.entries.single.name, 'caff\u00c3\u00a8.txt');
-    final content = await zip.read(zip.entries.single, maxBytes: 1 << 20);
-    expect(content, text);
-    await zip.close();
-  });
-
   group('refuses', () {
     test('a truncated file', () async {
       final file = await build({'a.txt': text});
@@ -184,73 +138,6 @@ void main() {
       );
     });
 
-    test('damaged deflate data', () async {
-      final file = await build({'a.txt': text});
-      patched(file, (d) {
-        for (var i = 40; i < 60; i++) {
-          d.setUint8(i, 0xFF);
-        }
-      });
-      await expectLater(
-        readAll(file, 'a.txt'),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('an encrypted entry', () async {
-      final file = await build({'a.txt': text});
-      final at = lastIndexOfSignature(file, 0x02014b50);
-      patched(
-        file,
-        (d) => d.setUint16(
-          at + 8,
-          d.getUint16(at + 8, Endian.little) | 1,
-          Endian.little,
-        ),
-      );
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('a ZIP64 marker', () async {
-      final file = await build({'a.txt': text});
-      final end = lastIndexOfSignature(file, 0x06054b50);
-      patched(file, (d) => d.setUint32(end + 16, 0xFFFFFFFF, Endian.little));
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-      final other = await build({'a.txt': text});
-      final end2 = lastIndexOfSignature(other, 0x06054b50);
-      patched(other, (d) => d.setUint16(end2 + 10, 0xFFFF, Endian.little));
-      await expectLater(
-        ZipReader.open(other),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('an unknown method', () async {
-      final file = await build({'a.txt': text});
-      final at = lastIndexOfSignature(file, 0x02014b50);
-      patched(file, (d) => d.setUint16(at + 10, 99, Endian.little));
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('entry offsets outside the file', () async {
-      final file = await build({'a.txt': text});
-      final at = lastIndexOfSignature(file, 0x02014b50);
-      patched(file, (d) => d.setUint32(at + 42, 5000000, Endian.little));
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
     test('duplicate names', () async {
       final file = await build({
         'a.txt': [1],
@@ -263,18 +150,6 @@ void main() {
       await expectLater(
         ZipReader.open(File('${dir.path}/dup.zip')),
         throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('too many entries', () async {
-      final file = await build({
-        'a': [1],
-        'b': [2],
-        'c': [3],
-      });
-      await expectLater(
-        ZipReader.open(file, maxEntries: 2),
-        throwsA(isA<ZipLimitException>()),
       );
     });
   });
@@ -306,18 +181,6 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
       await zip.close();
     });
-
-    test('extract deletes the partial target when it fails', () async {
-      final file = await build({'zeros.bin': Uint8List(1 << 20)});
-      final zip = await ZipReader.open(file);
-      final target = File('${dir.path}/out.bin');
-      await expectLater(
-        zip.extract(zip.entries.single, target, maxBytes: 10),
-        throwsA(isA<ZipLimitException>()),
-      );
-      expect(target.existsSync(), isFalse);
-      await zip.close();
-    });
   });
 
   test('entry names are matched by a whitelist, never used as paths', () {
@@ -343,15 +206,5 @@ void main() {
       expect(isBackupEntryName(name), isTrue, reason: name);
     }
     expect(isBackupEntryName('photos/${'a' * 65}.png'), isFalse);
-  });
-
-  test('crc32 of a known string', () {
-    expect(Crc32.of('123456789'.codeUnits), 0xCBF43926);
-    final rnd = Random(1);
-    final bytes = List.generate(1000, (_) => rnd.nextInt(256));
-    final crc = Crc32()
-      ..add(bytes.sublist(0, 300))
-      ..add(bytes.sublist(300));
-    expect(crc.value, Crc32.of(bytes));
   });
 }

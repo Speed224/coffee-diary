@@ -106,38 +106,6 @@ void main() {
   });
 
   group('FormPage saving', () {
-    testWidgets('dragging the form dismisses the keyboard', (tester) async {
-      usePhoneView(tester);
-      await _open(
-        tester,
-        (_) => FormPage(
-          title: 'Form',
-          onSave: () async {},
-          children: [
-            _field(),
-            for (var i = 0; i < 20; i++) const SizedBox(height: 80),
-          ],
-        ),
-      );
-      expect(
-        tester
-            .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
-            .keyboardDismissBehavior,
-        ScrollViewKeyboardDismissBehavior.onDrag,
-      );
-      await tester.showKeyboard(find.byType(TextFormField));
-      await tester.pump();
-      final focus = FocusManager.instance;
-      expect(focus.primaryFocus?.hasFocus, isTrue);
-      expect(tester.testTextInput.isVisible, isTrue);
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -150),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.testTextInput.isVisible, isFalse);
-    });
-
     testWidgets('an Exception in onSave resets saving and shows a snackbar', (
       tester,
     ) async {
@@ -159,24 +127,6 @@ void main() {
       expect(tester.takeException(), isNull);
       await _tapSave(tester); // can retry
       expect(calls, 2);
-    });
-
-    testWidgets('Save is disabled while onSave is running', (tester) async {
-      final gate = Completer<void>();
-      await _open(
-        tester,
-        (_) => FormPage(
-          title: 'Form',
-          onSave: () => gate.future,
-          children: [_field()],
-        ),
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pump();
-      expect(_saveEnabled(tester), isFalse);
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(_saveEnabled(tester), isTrue);
     });
   });
 
@@ -200,13 +150,6 @@ void main() {
       ],
     );
 
-    testWidgets('no prompt when nothing changed', (tester) async {
-      await _open(tester, guarded);
-      await _back(tester);
-      expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('Guarded'), findsNothing);
-    });
-
     testWidgets('typing makes back ask; Keep editing stays, Discard leaves', (
       tester,
     ) async {
@@ -223,28 +166,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Guarded'), findsNothing);
       expect(find.text('open'), findsOneWidget);
-    });
-
-    testWidgets('controller.markDirty also makes back ask', (tester) async {
-      final controller = FormPageController();
-      await _open(tester, (c) => guarded(c, controller: controller));
-      await tester.tap(find.text('external edit'));
-      await tester.pump();
-      await _back(tester);
-      expect(find.text('Discard changes?'), findsOneWidget);
-    });
-
-    testWidgets('without guardDiscard edits never prompt', (tester) async {
-      await _open(
-        tester,
-        (_) =>
-            FormPage(title: 'Free', onSave: () async {}, children: [_field()]),
-      );
-      await tester.enterText(find.byType(TextFormField), 'x');
-      await tester.pump();
-      await _back(tester);
-      expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('Free'), findsNothing);
     });
 
     testWidgets('onSave popping the page does not prompt', (tester) async {
@@ -296,17 +217,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(await _tapSaveCatching(tester), [isA<RangeError>()]); // retry
       expect(calls, 2);
-    });
-
-    testWidgets('an Error on a clean form leaves it clean', (tester) async {
-      await _open(
-        tester,
-        (c) => guarded(c, onSave: () async => throw StateError('x')),
-      );
-      expect(await _tapSaveCatching(tester), [isA<StateError>()]);
-      expect(_saveEnabled(tester), isTrue);
-      await _back(tester);
-      expect(find.text('Discard changes?'), findsNothing);
     });
   });
 }

@@ -96,22 +96,6 @@ void main() {
     expect(await tester.runAsync(() => store.exists(coffee.photoPath)), isTrue);
   });
 
-  testWidgets('cancelled capture from Stock stays on Stock, no file', (
-    tester,
-  ) async {
-    await open(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(Scaffold).first),
-    );
-    final store = container.read(photoStoreProvider);
-    await _tap(tester, find.byTooltip('Add coffee from photo'));
-    await _tap(tester, find.text('Choose from gallery'));
-
-    expect(capture.sources, [PhotoSource.gallery]);
-    expect(find.text('New coffee'), findsNothing);
-    expect(photoFileNames(store), isEmpty);
-  });
-
   testWidgets('discarding a new coffee leaves no photo file', (tester) async {
     capture.script.add(original);
     await open(tester);
@@ -140,16 +124,5 @@ void main() {
     expect(find.text('Camera access is off'), findsOneWidget);
     await _tap(tester, find.text('Open Settings'));
     expect(capture.settingsOpened, 1);
-  });
-
-  testWidgets('unreadable text shows the failed state', (tester) async {
-    capture.script.add(original);
-    ocr.error = const OcrException('failed');
-    await open(tester);
-    await _tap(tester, find.byTooltip('Add coffee from photo'));
-    await _pickGallery(tester);
-    expect(find.text('Can’t read this photo'), findsOneWidget);
-    await _tap(tester, find.text('Continue'));
-    expect(find.text('New coffee'), findsOneWidget);
   });
 }

@@ -42,15 +42,6 @@ void main() {
     BackupState state = const BackupState(location: _place, auto: true),
   }) => pumpData(t, db: db, state: state, openPage: false);
 
-  testWidgets('a start without edits writes nothing, even after 2 minutes', (
-    t,
-  ) async {
-    final rig = await pumpAuto(t, createTestDb());
-    await t.pump(BackupService.debounce * 2);
-    expect(rig.files.writes, isEmpty);
-    expect(rig.store.state.pending, isFalse);
-  });
-
   testWidgets('an edit is written 2 minutes later, not before', (t) async {
     final db = createTestDb();
     final rig = await pumpAuto(t, db);
@@ -92,32 +83,6 @@ void main() {
     await _resume(t);
     await t.pump(BackupService.debounce * 2);
     expect(rig.files.writes, hasLength(1));
-  });
-
-  testWidgets('leaving with nothing pending writes nothing', (t) async {
-    final rig = await pumpAuto(t, createTestDb());
-    await _hide(t);
-    await t.runAsync(() => Future<void>.delayed(Duration.zero));
-    await _resume(t);
-    expect(rig.files.writes, isEmpty);
-    expect(rig.files.background, isEmpty);
-  });
-
-  testWidgets('automatic backup off: edits and leaving write nothing', (
-    t,
-  ) async {
-    final db = createTestDb();
-    final rig = await pumpAuto(
-      t,
-      db,
-      state: const BackupState(location: _place),
-    );
-    await _edit(t, db);
-    await _hide(t);
-    await _resume(t);
-    await t.pump(BackupService.debounce * 2);
-    expect(rig.files.writes, isEmpty);
-    expect(rig.store.state.pending, isTrue);
   });
 
   testWidgets('killed with a pending edit: the next start writes it', (

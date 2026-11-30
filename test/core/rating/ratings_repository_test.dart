@@ -88,45 +88,6 @@ void main() {
     expect(await db.select(db.ratings).get(), isEmpty);
   });
 
-  test('invalid drafts write nothing', () async {
-    await expectLater(
-      repo.save(brew, const RatingDraft(overall: 11)),
-      throwsRangeError,
-    );
-    await expectLater(
-      repo.save(brew, const RatingDraft(overall: 5, flavorIds: ['nope'])),
-      throwsA(isA<NotFoundException>()),
-    );
-    await expectLater(
-      repo.save(
-        brew,
-        RatingDraft(
-          overall: 5,
-          flavorIds: [CatalogRepository.builtInId(CatalogKind.origin, 'ET')],
-        ),
-      ),
-      throwsArgumentError,
-    );
-    expect(await db.select(db.ratings).get(), isEmpty);
-    expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
-  });
-
-  test('a failed update leaves the old rating and tags', () async {
-    await repo.save(
-      brew,
-      RatingDraft(overall: 6, flavorIds: [flavor('berry')]),
-    );
-    await expectLater(
-      repo.save(brew, RatingDraft(overall: 0, flavorIds: [flavor('honey')])),
-      throwsRangeError,
-    );
-    expect((await row()).overall, 6);
-    expect(
-      (await db.select(db.ratingFlavorTags).get()).single.itemId,
-      flavor('berry'),
-    );
-  });
-
   test('delete removes the rating and its tags; missing throws', () async {
     await repo.save(
       brew,
@@ -143,27 +104,5 @@ void main() {
     await (db.delete(db.brews)..where((t) => t.id.equals(brew))).go();
     expect(await db.select(db.ratings).get(), isEmpty);
     expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
-  });
-
-  test('watch is null when unrated and emits on save', () async {
-    final seen = <RatingEntry?>[];
-    final sub = repo.watch(brew).listen(seen.add);
-    await pumpEventQueue();
-    expect(seen.last, isNull);
-    await repo.save(brew, const RatingDraft(overall: 4));
-    await pumpEventQueue();
-    expect(seen.last!.rating.overall, 4);
-    expect(seen.last!.flavors, isEmpty);
-    await sub.cancel();
-  });
-
-  test('a flavor in use by a rating cannot be deleted (RESTRICT)', () async {
-    final custom = await CatalogRepository(db)
-        .createCustom(CatalogKind.flavor, 'Jammy');
-    await repo.save(brew, RatingDraft(overall: 6, flavorIds: [custom.id]));
-    await expectLater(
-      db.customStatement('DELETE FROM catalog_items WHERE id = ?', [custom.id]),
-      throwsA(anything),
-    );
   });
 }

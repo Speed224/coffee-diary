@@ -1,8 +1,6 @@
 import 'package:coffee_diary/core/rating/rating.dart';
-import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,9 +33,8 @@ class _Host extends StatefulWidget {
     this.initial,
     this.clearable = false,
     this.readOnly = false,
-    this.height,
     this.onValue,
-  });
+  }) : height = null;
 
   final int? initial;
   final bool clearable;
@@ -124,13 +121,6 @@ void main() {
       );
     });
 
-    testWidgets('the large variant is taller', (tester) async {
-      usePhoneView(tester);
-      await pumpApp(tester, const _Host(height: Sizes.scoreBarLarge));
-      expect(_bar(tester).height, Sizes.scoreBarLarge);
-      expect(Sizes.scoreBarLarge, greaterThan(Sizes.minTouch));
-    });
-
     testWidgets('tapping anywhere in a segment column sets that segment', (
       tester,
     ) async {
@@ -152,27 +142,6 @@ void main() {
       await _tap(tester, Offset(r.right - 1, r.center.dy));
       expect(seen, 10);
       expect(_filled(tester), 10);
-    });
-
-    testWidgets('segments up to the value are filled', (tester) async {
-      usePhoneView(tester);
-      await pumpApp(tester, const _Host(initial: 4));
-      expect(_filled(tester), 4);
-      await _tap(tester, _segment(tester, 9));
-      await tester.pump();
-      expect(_filled(tester), 9);
-    });
-
-    testWidgets('a tap gives one haptic tick, repeating it none', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final haptics = _Haptics()..install();
-      await pumpApp(tester, const _Host());
-      await _tap(tester, _segment(tester, 4));
-      expect(haptics.ticks, 1);
-      await _tap(tester, _segment(tester, 4));
-      expect(haptics.ticks, 1, reason: 'same value, not clearable: no change');
     });
 
     testWidgets('a drag sweeps and ticks once per changed value', (
@@ -198,31 +167,6 @@ void main() {
       expect(haptics.ticks, seen.length);
       expect(_filled(tester), 6);
     });
-
-    testWidgets('dragging back down lowers the value', (tester) async {
-      usePhoneView(tester);
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(initial: 8, onValue: seen.add));
-      final gesture = await tester.startGesture(_segment(tester, 8));
-      await gesture.moveTo(_segment(tester, 5));
-      await tester.pump();
-      await gesture.up();
-      expect(seen.last, 5);
-    });
-
-    testWidgets('dragging past either end clamps to 1 and 10', (tester) async {
-      usePhoneView(tester);
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(onValue: seen.add));
-      final gesture = await tester.startGesture(_segment(tester, 5));
-      await gesture.moveTo(Offset(_bar(tester).right + 40, _bar(tester).top));
-      await tester.pump();
-      expect(seen.last, 10);
-      await gesture.moveTo(Offset(_bar(tester).left - 40, _bar(tester).top));
-      await tester.pump();
-      expect(seen.last, 1);
-      await gesture.up();
-    });
   });
 
   group('clearable', () {
@@ -241,30 +185,6 @@ void main() {
       await _tap(tester, _segment(tester, 6));
       expect(seen, [null, 6]);
     });
-
-    testWidgets('tapping a different segment changes, not clears', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final seen = <int?>[];
-      await pumpApp(
-        tester,
-        _Host(initial: 6, clearable: true, onValue: seen.add),
-      );
-      await _tap(tester, _segment(tester, 3));
-      expect(seen, [3]);
-    });
-
-    testWidgets('a bar that is not clearable keeps its value on re-tap', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(initial: 6, onValue: seen.add));
-      await _tap(tester, _segment(tester, 6));
-      expect(seen, isEmpty);
-      expect(_filled(tester), 6);
-    });
   });
 
   group('read-only', () {
@@ -279,18 +199,6 @@ void main() {
       await tester.pump();
       expect(_filled(tester), 5);
       expect(haptics.ticks, 0);
-    });
-
-    testWidgets('semantics: not a slider, no actions', (tester) async {
-      usePhoneView(tester);
-      final handle = tester.ensureSemantics();
-      await pumpApp(tester, const _Host(initial: 5, readOnly: true));
-      final node = tester.getSemantics(find.bySemanticsLabel('Aroma'));
-      final data = node.getSemanticsData();
-      expect(data.hasAction(SemanticsAction.increase), isFalse);
-      expect(data.hasAction(SemanticsAction.decrease), isFalse);
-      expect(data.value, '5/10');
-      handle.dispose();
     });
   });
 
@@ -317,63 +225,6 @@ void main() {
       expect(seen, [6, 5, 4]);
       handle.dispose();
     });
-
-    testWidgets('clamps at 1 and 10', (tester) async {
-      usePhoneView(tester);
-      final handle = tester.ensureSemantics();
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(initial: 10, onValue: seen.add));
-      tester.semantics.increase(find.semantics.byLabel('Aroma'));
-      await tester.pump();
-      expect(seen, isEmpty, reason: 'already at 10: no change');
-      handle.dispose();
-    });
-
-    testWidgets('no value: no value text, and decrease does nothing', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final handle = tester.ensureSemantics();
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(onValue: seen.add));
-      final data = tester
-          .getSemantics(find.bySemanticsLabel('Aroma'))
-          .getSemanticsData();
-      expect(data.value, isEmpty);
-      expect(data.increasedValue, isEmpty);
-      expect(data.decreasedValue, isEmpty);
-      tester.semantics.decrease(find.semantics.byLabel('Aroma'));
-      await tester.pump();
-      expect(seen, isEmpty);
-      handle.dispose();
-    });
-
-    testWidgets('the segment numbers are hidden from semantics', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final handle = tester.ensureSemantics();
-      await pumpApp(tester, const _Host(initial: 5));
-      expect(find.bySemanticsLabel('7'), findsNothing);
-      handle.dispose();
-    });
-
-    testWidgets('clearable bar announces the hint, Italian too', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final handle = tester.ensureSemantics();
-      await pumpApp(
-        tester,
-        const _Host(initial: 5, clearable: true),
-        locale: const Locale('it'),
-      );
-      final data = tester
-          .getSemantics(find.bySemanticsLabel('Aroma'))
-          .getSemanticsData();
-      expect(data.hint, 'Tocca di nuovo il voto scelto per toglierlo');
-      handle.dispose();
-    });
   });
 
   group('ScoreField', () {
@@ -395,41 +246,6 @@ void main() {
       onValue: onValue,
     );
 
-    testWidgets('shows the label and "–" or "n/10"', (tester) async {
-      usePhoneView(tester);
-      await pumpApp(tester, field());
-      expect(find.text('Aroma'), findsOneWidget);
-      expect(find.text('–'), findsOneWidget);
-      await _tap(tester, _segment(tester, 8));
-      await tester.pump();
-      expect(find.text('8/10'), findsOneWidget);
-      expect(find.text('–'), findsNothing);
-    });
-
-    testWidgets('the large variant has a bigger value text and bar', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final db = await pumpApp(tester, field(initial: 8));
-      final small = tester.getSize(find.text('8/10')).height;
-      final smallBar = _bar(tester).height;
-      await pumpApp(tester, field(initial: 8, large: true), db: db);
-      expect(tester.getSize(find.text('8/10')).height, greaterThan(small));
-      expect(_bar(tester).height, greaterThan(smallBar));
-      expect(_bar(tester).height, Sizes.scoreBarLarge);
-    });
-
-    testWidgets('no validator error before the first interaction', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      await pumpApp(
-        tester,
-        field(validator: (v) => v == null ? 'Need it' : null),
-      );
-      expect(find.text('Need it'), findsNothing);
-    });
-
     testWidgets('an error shows after the first interaction and clears', (
       tester,
     ) async {
@@ -449,96 +265,11 @@ void main() {
       await tester.pump();
       expect(find.text('Need it'), findsNothing);
     });
-
-    testWidgets('Form.validate shows the error without interaction', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final key = GlobalKey<FormState>();
-      await pumpApp(
-        tester,
-        field(formKey: key, validator: (v) => v == null ? 'Need it' : null),
-      );
-      expect(key.currentState!.validate(), isFalse);
-      await tester.pump();
-      expect(find.text('Need it'), findsOneWidget);
-    });
-
-    testWidgets('a value changed from outside does not make the Form dirty', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      var formChanges = 0;
-      final key = GlobalKey<_FieldHostState>();
-      await pumpApp(
-        tester,
-        _FieldHost(
-          key: key,
-          initial: 3,
-          validator: (v) => v == null ? 'Need it' : null,
-          onFormChanged: () => formChanges++,
-        ),
-      );
-      key.currentState!.setOutside(9);
-      await tester.pump();
-      expect(find.text('9/10'), findsOneWidget);
-      expect(formChanges, 0);
-      expect(find.text('Need it'), findsNothing);
-      // A real tap does notify the Form.
-      await _tap(tester, _segment(tester, 2));
-      await tester.pump();
-      expect(formChanges, 1);
-    });
-
-    testWidgets('outside change to null: validator sees it', (tester) async {
-      usePhoneView(tester);
-      final key = GlobalKey<_FieldHostState>();
-      final form = GlobalKey<FormState>();
-      await pumpApp(
-        tester,
-        _FieldHost(
-          key: key,
-          formKey: form,
-          initial: 3,
-          validator: (v) => v == null ? 'Need it' : null,
-        ),
-      );
-      key.currentState!.setOutside(null);
-      await tester.pump();
-      expect(form.currentState!.validate(), isFalse);
-    });
-
-    testWidgets('Italian: label and the "n/10" text, no overflow', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      await pumpApp(tester, field(initial: 7), locale: const Locale('it'));
-      expect(find.text('7/10'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('dark theme builds, filled segments use the secondary color', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      await pumpApp(
-        tester,
-        field(initial: 4, large: true),
-        settings: const AppSettings(themeMode: ThemeMode.dark),
-      );
-      expect(
-        Theme.of(tester.element(find.byType(ScoreBar))).brightness,
-        Brightness.dark,
-      );
-      expect(_filled(tester), 4);
-      expect(tester.takeException(), isNull);
-    });
   });
 }
 
 class _FieldHost extends StatefulWidget {
   const _FieldHost({
-    super.key,
     this.initial,
     this.clearable = false,
     this.large = false,

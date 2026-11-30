@@ -3,11 +3,9 @@ import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_method_config.dart';
-import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/equipment/method_icon.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
-import 'package:coffee_diary/core/equipment/recipes_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';
@@ -56,23 +54,6 @@ void main() {
         expect(row.updatedAt, builtInTimestamp);
       }
     });
-
-    test('does not overwrite an edited built-in', () async {
-      await repo.setArchived('method:v60', true);
-      await repo.update(
-        'method:v60',
-        const MethodDraft(
-          icon: MethodIcon.cold,
-          fields: {BrewField.dose},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      await repo.seedBuiltIns();
-      final m = await get('method:v60');
-      expect(m.archived, isTrue);
-      expect(m.fields, {BrewField.dose});
-      expect(m.icon, 'cold');
-    });
   });
 
   group('create', () {
@@ -94,38 +75,6 @@ void main() {
       expect(m.archived, isFalse);
       expect(m.createdAt, t);
       expect(m.updatedAt, t);
-    });
-
-    test('keeps the preferred basis when its field is shown', () async {
-      final id = await custom(
-        fields: {BrewField.water, BrewField.beverage},
-        basis: RatioBasis.beverage,
-      );
-      expect((await get(id)).ratioBasis, RatioBasis.beverage);
-    });
-
-    test('blank or missing name is an ArgumentError', () async {
-      await expectLater(repo.create(MethodDraft.initial), throwsArgumentError);
-      await expectLater(
-        repo.create(
-          const MethodDraft(
-            name: '   ',
-            icon: MethodIcon.cup,
-            fields: {},
-            ratioBasis: RatioBasis.water,
-          ),
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        await db.select(db.brewMethods).get(),
-        hasLength(BuiltInMethod.values.length),
-      );
-    });
-
-    test('empty fields still gets dose', () async {
-      final id = await custom(fields: {});
-      expect((await get(id)).fields, {BrewField.dose});
     });
   });
 
@@ -149,31 +98,6 @@ void main() {
       expect(m.updatedAt, t);
     });
 
-    test('update normalizes the basis for the new fields', () async {
-      await repo.update(
-        'method:v60',
-        const MethodDraft(
-          icon: MethodIcon.pourOver,
-          fields: {BrewField.beverage},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      expect((await get('method:v60')).ratioBasis, RatioBasis.beverage);
-    });
-
-    test('hide and show bump updatedAt only', () async {
-      final before = await get('method:moka');
-      await repo.setArchived('method:moka', true);
-      var m = await get('method:moka');
-      expect(m.archived, isTrue);
-      expect(m.updatedAt, t);
-      expect(m.fields, before.fields);
-      expect(m.name, isNull);
-      await repo.setArchived('method:moka', false);
-      m = await get('method:moka');
-      expect(m.archived, isFalse);
-    });
-
     test('reset restores defaults and keeps archived', () async {
       await repo.setArchived('method:espresso', true);
       await repo.update('method:espresso', draft);
@@ -185,16 +109,6 @@ void main() {
       expect(m.archived, isTrue);
       expect(m.name, isNull);
       expect(m.updatedAt, t);
-    });
-
-    test('reset of a visible built-in keeps it visible', () async {
-      await repo.resetBuiltIn('method:hoop');
-      expect((await get('method:hoop')).archived, isFalse);
-    });
-
-    test('reset of a custom method is an ArgumentError', () async {
-      final id = await custom();
-      await expectLater(repo.resetBuiltIn(id), throwsArgumentError);
     });
 
     test('built-ins cannot be deleted', () async {
@@ -235,115 +149,9 @@ void main() {
         isNot(anyElement(isA<BrewMethod>().having((m) => m.id, 'id', id))),
       );
     });
-
-    test('update of an unknown id writes nothing', () async {
-      final before = (await db.select(db.brewMethods).get()).length;
-      await expectLater(
-        repo.update(
-          'nope',
-          const MethodDraft(
-            name: 'X',
-            icon: MethodIcon.cup,
-            fields: {BrewField.dose},
-            ratioBasis: RatioBasis.water,
-          ),
-        ),
-        throwsA(isA<NotFoundException>()),
-      );
-      expect((await db.select(db.brewMethods).get()).length, before);
-    });
-  });
-
-  group('always-on fields', () {
-    test('every always-on field is forced on create and update', () async {
-      expect(BrewField.alwaysOnFields, isNotEmpty);
-      final id = await repo.create(
-        const MethodDraft(
-          name: 'M',
-          icon: MethodIcon.cup,
-          fields: {},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      expect((await get(id)).fields, containsAll(BrewField.alwaysOnFields));
-      await repo.update(
-        id,
-        const MethodDraft(
-          name: 'M',
-          icon: MethodIcon.cup,
-          fields: {BrewField.water},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      expect((await get(id)).fields, {
-        ...BrewField.alwaysOnFields,
-        BrewField.water,
-      });
-      await repo.update(
-        'method:espresso',
-        const MethodDraft(
-          icon: MethodIcon.cup,
-          fields: {},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      expect(
-        (await get('method:espresso')).fields,
-        containsAll(BrewField.alwaysOnFields),
-      );
-    });
   });
 
   group('custom edits', () {
-    test('update renames, trims and rejects blank', () async {
-      final id = await custom();
-      await repo.update(
-        id,
-        const MethodDraft(
-          name: ' Renamed ',
-          icon: MethodIcon.drop,
-          fields: {BrewField.water, BrewField.pours},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      final m = await get(id);
-      expect(m.name, 'Renamed');
-      expect(m.icon, 'drop');
-      expect(m.fields, {BrewField.dose, BrewField.water, BrewField.pours});
-      expect(m.updatedAt, t);
-      await expectLater(
-        repo.update(
-          id,
-          const MethodDraft(
-            name: ' ',
-            icon: MethodIcon.cup,
-            fields: {},
-            ratioBasis: RatioBasis.water,
-          ),
-        ),
-        throwsArgumentError,
-      );
-      expect((await get(id)).name, 'Renamed');
-    });
-
-    test('updatedAt bumps on each write', () async {
-      var clock = t;
-      final r = MethodsRepository(db, now: () => clock);
-      final id = await r.create(
-        const MethodDraft(
-          name: 'A',
-          icon: MethodIcon.cup,
-          fields: {BrewField.water},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      clock = t.add(const Duration(hours: 1));
-      await r.setArchived(id, true);
-      final m = await get(id);
-      expect(m.createdAt, t);
-      expect(m.updatedAt, clock);
-    });
-
     test('delete cascades its recipes and spares other methods', () async {
       final fx = Fixtures(db);
       final id = await custom();
@@ -358,48 +166,5 @@ void main() {
       expect(left.map((r) => r.name).toSet(), {'c', 'd'});
       expect(left.map((r) => r.id), contains(kept));
     });
-
-    test('delete cascades recipes created through the repository', () async {
-      final id = await custom();
-      await RecipesRepository(db).create(
-        RecipeDraft(
-          methodId: id,
-          name: 'r',
-          values: const BrewValues(doseGrams: 15),
-        ),
-      );
-      await repo.delete(id);
-      expect(await db.select(db.recipes).get(), isEmpty);
-    });
-  });
-
-  test('watchAll emits hidden methods too and updates on change', () async {
-    final seen = <int>[];
-    final sub = repo.watchAll().listen((l) => seen.add(l.length));
-    await pumpEventQueue();
-    await repo.setArchived('method:v60', true);
-    await custom();
-    await pumpEventQueue();
-    expect(seen.first, BuiltInMethod.values.length);
-    expect(seen.last, BuiltInMethod.values.length + 1);
-    await sub.cancel();
-  });
-
-  test('BrewMethodConfig helpers', () async {
-    final v60 = await get('method:v60');
-    expect(v60.isBuiltIn, isTrue);
-    expect(v60.hasBloom, isTrue);
-    expect(v60.hasPours, isTrue);
-    expect(v60.valueFields, [
-      BrewField.dose,
-      BrewField.water,
-      BrewField.temperature,
-      BrewField.grinder,
-      BrewField.grindSetting,
-    ]);
-    expect(v60.methodIcon, MethodIcon.pourOver);
-    final moka = await get('method:moka');
-    expect(moka.hasBloom, isFalse);
-    expect(moka.hasPours, isFalse);
   });
 }

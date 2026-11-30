@@ -1,7 +1,6 @@
 import 'package:coffee_diary/core/utils/dates.dart';
 import 'package:coffee_diary/core/utils/ids.dart';
 import 'package:coffee_diary/core/utils/numbers.dart';
-import 'package:coffee_diary/core/utils/text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -14,20 +13,9 @@ void main() {
         expect(newId(), matches(re));
       }
     });
-
-    test('1000 ids are unique', () {
-      expect({for (var i = 0; i < 1000; i++) newId()}, hasLength(1000));
-    });
   });
 
   group('parseDecimal', () {
-    test('overflowing or non-finite text is null', () {
-      expect(parseDecimal('9' * 400), isNull);
-      expect(parseDecimal('${'9' * 400},5'), isNull);
-      expect(parseDecimal('Infinity'), isNull);
-      expect(parseDecimal('NaN'), isNull);
-    });
-
     test('accepts comma and dot', () {
       expect(parseDecimal('12,5'), 12.5);
       expect(parseDecimal('12.5'), 12.5);
@@ -56,15 +44,6 @@ void main() {
       expect(calendarDateUtc(DateTime(2026, 3, 1)), DateTime.utc(2026, 3, 1));
       expect(calendarDateUtc(DateTime(2026, 12, 31, 23, 30)).isUtc, isTrue);
     });
-
-    test('UTC+14 and UTC-12 wall-clock dates are not shifted', () {
-      // Wall clock 2026-03-01 00:30 in UTC+14 is 2026-02-28 10:30Z; the
-      // calendar date of the wall clock is still 1 March.
-      final wall14 = DateTime(2026, 3, 1, 0, 30);
-      final wallMinus12 = DateTime(2026, 3, 1, 23, 30);
-      expect(calendarDateUtc(wall14), DateTime.utc(2026, 3, 1));
-      expect(calendarDateUtc(wallMinus12), DateTime.utc(2026, 3, 1));
-    });
   });
 
   group('daysSince', () {
@@ -74,26 +53,5 @@ void main() {
       expect(daysSince(DateTime.utc(2026, 3, 9), now: now), 1);
       expect(daysSince(DateTime.utc(2026, 2, 28), now: now), 10);
     });
-
-    test('late evening still counts the same day', () {
-      expect(
-        daysSince(
-          DateTime.utc(2026, 3, 10),
-          now: DateTime(2026, 3, 10, 23, 59),
-        ),
-        0,
-      );
-    });
-
-    test('future dates clamp to 0', () {
-      expect(daysSince(DateTime.utc(2026, 4), now: now), 0);
-    });
-  });
-
-  test('blankToNull trims and nulls blanks', () {
-    expect(blankToNull(null), isNull);
-    expect(blankToNull('  '), isNull);
-    expect(blankToNull(''), isNull);
-    expect(blankToNull('  a b '), 'a b');
   });
 }
