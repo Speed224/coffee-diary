@@ -13,3 +13,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30: M4 ☑ in ROADMAP; CHANGELOG Unreleased gained 11 brew Added lines, a Changed line for database v4, and a new Fixed section (keyboard/Save fixes for all forms).
 - 2026-11-30: M5 ☑ in ROADMAP; CHANGELOG Unreleased Added gained 10 rating/reminder lines, Changed now says database v5 (v4 line replaced since v4 never shipped), and Fixed gained a section-header alignment line.
 - 2026-11-30: Rule of thumb: when a schema bump lands in the same Unreleased cycle, replace the earlier Changed line rather than stacking versions.
+- 2026-11-30: M6 ☑ in ROADMAP; CHANGELOG Unreleased gained 9 export/import/backup Added lines and a Fixed line for bag dates before 2000. Technical details (own ZIP/CSV code, all-or-nothing import, CI integration test) stay out of CHANGELOG.
+- 2026-11-30: Kept the CHANGELOG user-facing; the user-supplied summary was used as the source, no code or spec was read.

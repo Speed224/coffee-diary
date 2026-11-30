@@ -58,6 +58,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Tapping the reminder notification opens the rating.
 - Notification permission is requested after your first brew.
 - Settings shows "Notifications are off" with a shortcut to fix it.
+- Settings › Data › Backup & export: export everything as a ZIP you can re-import, or your brews as CSV for spreadsheets.
+- Exports go through the share sheet or "Save to…".
+- Restore from a backup with Merge (keeps your settings) or Replace (asks first).
+- Restore shows a summary of what the file contains before anything changes.
+- Undo right after an import, or later from the Data page (asks first, and the undo can itself be undone).
+- Clear messages when a backup file is damaged, comes from a newer app version or is inconsistent.
+- Automatic backup to a folder or file you choose (iCloud Drive, Google Drive and similar), saved 2 minutes after changes and when you leave the app.
+- Automatic backup status is shown in Settings and turns red if the chosen location stops working.
 
 ### Changed
 - Local database upgraded to version 5 with a tested migration; existing data is migrated automatically.
@@ -66,3 +74,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Forms keep Save above the keyboard.
 - The keyboard can be dismissed by tapping outside a field or by scrolling, in all forms.
 - Section headers are aligned consistently across all screens.
+- Bag dates before 2000 can be edited.
