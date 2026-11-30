@@ -53,3 +53,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A sheet's search `TextField` clashes with form fields: scope with `find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField))`.
 - Pick-sheet tests: assert no `Radio`/`RadioListTile<T>` and that a null option is `(value: null)`, not a dismissal (tap the barrier at `Offset(10,10)`).
 - Don't compare EN/IT labels where Italian equals English (Dose); use clearly different ones (Yield/Resa).
+
+## 2026-11-30 (M3 T1 flow/phone tests)
+- Shared flow helpers live in `test/helpers/equipment_ui.dart` (`goTo` pushes any route on the real router, `rowAction(title, action)` opens a row menu, `tapPicker`, `typeInto` = enterText+pump, `tapSave`, `goBack`); `goTo` leaves the shell on the Diary tab, so `goBack` then `tapNavDestination` works.
+- `flutter test` can hang for minutes after the first failing test in a file; run with `-r expanded` into a scratchpad log, kill with `pkill -f flutter_tester`, and fix the failure rather than waiting. Filter one test with `--plain-name`.
+- Coffee detail renders catalog values as one rich line ("Process: Washed"), so assert `find.text('Process: Washed', findRichText: true)`; the stock list hides coffees without a lot (default In stock filter), so add `fx.lot` before looking for one.
+- Confirm buttons share text with the menu item ("Reset to defaults", "Delete"): scope them with `find.descendant(of: find.byType(AlertDialog), ...)`.
+- Hidden-field drop on recipe save: switch method away and back to prove values survive in the form, then save on the other method and assert the DB column is null.
