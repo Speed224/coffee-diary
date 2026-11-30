@@ -134,33 +134,106 @@ void main() {
   });
 
   test('Brew', () {
-    final row = Brew(
+    final full = Brew(
       id: 'b1',
       lotId: 'l1',
+      methodId: 'method:v60',
+      recipeId: 'r1',
       doseGrams: 18.2,
+      waterGrams: 300,
+      beverageGrams: 40.5,
+      waterTempC: 93,
+      grinderId: 'g1',
+      grindSetting: '14',
+      totalTimeMs: 180000,
+      bloomEndMs: 40000,
+      pourMarksMs: const [70000, 110000],
+      notes: 'Sweet',
       brewedAt: t1,
       createdAt: t1,
       updatedAt: t2,
     );
-    final json = row.toJson(serializer: exportSerializer);
+    final json = full.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
-      'id', 'lotId', 'doseGrams', 'brewedAt', 'createdAt', 'updatedAt', //
+      'id', 'lotId', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
+      'beverageGrams', 'waterTempC', 'grinderId', 'grindSetting', //
+      'totalTimeMs', 'bloomEndMs', 'pourMarksMs', 'notes', 'brewedAt', //
+      'createdAt', 'updatedAt', //
     });
     expectIso(json['brewedAt']);
-    expect(Brew.fromJson(wire(json), serializer: exportSerializer), row);
-    final orphan = Brew(
+    expect(json['pourMarksMs'], [70000, 110000]);
+    final back = Brew.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.toJson(serializer: exportSerializer), json);
+    expect(back.pourMarksMs, [70000, 110000]);
+    expect(back.methodId, 'method:v60');
+
+    final bare = Brew(
       id: 'b2',
+      methodId: 'method:v60',
       doseGrams: 15,
+      pourMarksMs: const [],
       brewedAt: t1,
       createdAt: t1,
       updatedAt: t2,
     );
-    final orphanJson = orphan.toJson(serializer: exportSerializer);
-    expect(orphanJson['lotId'], isNull);
-    expect(
-      Brew.fromJson(wire(orphanJson), serializer: exportSerializer),
-      orphan,
+    final bareJson = bare.toJson(serializer: exportSerializer);
+    expect(bareJson['lotId'], isNull);
+    expect(bareJson['pourMarksMs'], isEmpty);
+    final bareBack = Brew.fromJson(
+      wire(bareJson),
+      serializer: exportSerializer,
     );
+    expect(bareBack.pourMarksMs, isEmpty);
+    expect(bareBack.lotId, isNull);
+  });
+
+  test(
+    'Brew pourMarksMs: JSON list of ints, round-trips through a text file',
+    () {
+      for (final marks in [
+        const <int>[],
+        const [1],
+        [for (var i = 1; i <= 30; i++) i * 1000],
+      ]) {
+        final row = Brew(
+          id: 'b',
+          methodId: 'method:v60',
+          doseGrams: 15,
+          pourMarksMs: marks,
+          brewedAt: t1,
+          createdAt: t1,
+          updatedAt: t2,
+        );
+        final json = row.toJson(serializer: exportSerializer);
+        expect(json['pourMarksMs'], isA<List<Object?>>());
+        expect(json['pourMarksMs'], marks);
+        final text = jsonEncode(json);
+        final back = Brew.fromJson(
+          jsonDecode(text) as Map<String, Object?>,
+          serializer: exportSerializer,
+        );
+        expect(back.pourMarksMs, marks);
+        expect(jsonEncode(back.toJson(serializer: exportSerializer)), text);
+      }
+    },
+  );
+
+  test('Brew import drops junk pour marks and sorts the rest', () {
+    final row = Brew(
+      id: 'b',
+      methodId: 'method:v60',
+      doseGrams: 15,
+      pourMarksMs: const [1],
+      brewedAt: t1,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = {
+      ...row.toJson(serializer: exportSerializer),
+      'pourMarksMs': [90, 'x', null, 30],
+    };
+    final back = Brew.fromJson(wire(json), serializer: exportSerializer);
+    expect(back.pourMarksMs, [30, 90]);
   });
 
   test('Grinder', () {

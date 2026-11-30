@@ -34,13 +34,20 @@ bool crossedDepletion(double before, double after) => before > 0 && after <= 0;
 /// A bag with the grams used by its brews.
 class LotStock {
   /// Creates a bag-with-usage value.
-  const LotStock({required this.lot, required this.usedGrams});
+  const LotStock({
+    required this.lot,
+    required this.usedGrams,
+    this.lastBrewedAt,
+  });
 
   /// The bag.
   final Lot lot;
 
   /// Sum of the doses of the brews that used this bag.
   final double usedGrams;
+
+  /// When a brew last used this bag (UTC); null when never used.
+  final DateTime? lastBrewedAt;
 
   /// Grams left, rounded to 0.1 g; negative when overdrawn.
   double get remainingGrams => roundGrams(lot.weightGrams - usedGrams);
@@ -53,3 +60,24 @@ class LotStock {
   StockStatus statusWith(int defaultGrams) =>
       stockStatusOf(remainingGrams, thresholdWith(defaultGrams));
 }
+
+/// A bag with its coffee, as the bag picker lists it.
+class LotChoice {
+  /// Creates a choice.
+  const LotChoice({required this.stock, required this.coffee});
+
+  /// The bag with its usage.
+  final LotStock stock;
+
+  /// The coffee of the bag.
+  final Coffee coffee;
+}
+
+/// Grams left in [s] after a brew of [dose] grams.
+///
+/// [counted] is the dose this brew already used from the same bag (editing).
+double remainingAfterBrew(
+  LotStock s, {
+  required double dose,
+  double counted = 0,
+}) => roundGrams(s.remainingGrams + counted - dose);

@@ -1,0 +1,53 @@
+import 'package:intl/intl.dart';
+
+import '../equipment/brew_field.dart';
+import '../equipment/brew_values.dart';
+import '../equipment/brew_values_format.dart';
+import '../equipment/method_labels.dart';
+import '../l10n/l10n.dart';
+import '../utils/durations.dart';
+import 'brew_timing.dart';
+import 'brews_repository.dart';
+
+/// Heading of a diary day: Today, Yesterday, else the date.
+///
+/// [local] is a local date-time; [now] defaults to the current time.
+String diaryDayLabel(
+  AppLocalizations l10n,
+  String locale,
+  DateTime local, {
+  DateTime? now,
+}) {
+  final current = now ?? DateTime.now();
+  // UTC dates make the day difference immune to daylight-saving shifts.
+  final today = DateTime.utc(current.year, current.month, current.day);
+  final day = DateTime.utc(local.year, local.month, local.day);
+  return switch (today.difference(day).inDays) {
+    0 => l10n.diaryToday,
+    1 => l10n.diaryYesterday,
+    _ => DateFormat.yMMMEd(locale).format(local),
+  };
+}
+
+/// The ratio of a brew on its method's basis, or null when not computable.
+double? brewEntryRatio(BrewEntry e) => brewRatio(
+  e.brew.values,
+  effectiveRatioBasis(e.method.fields, e.method.ratioBasis),
+);
+
+/// Title of a brew row: the coffee name, or the method when there is no bag.
+String brewTitle(AppLocalizations l10n, BrewEntry e) =>
+    e.coffee?.name ?? methodLabel(l10n, e.method);
+
+/// Subtitle of a brew row: method (when the title is the coffee), dose, ratio
+/// and total time, joined with ` · `.
+String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
+  final ratio = brewEntryRatio(e);
+  final total = e.brew.totalTimeMs;
+  return [
+    if (e.coffee != null) methodLabel(l10n, e.method),
+    l10n.unitGramsDecimal(e.brew.doseGrams),
+    if (ratio != null) brewRatioText(l10n, ratio),
+    if (total != null) formatBrewDuration(Duration(milliseconds: total)),
+  ].join(' · ');
+}

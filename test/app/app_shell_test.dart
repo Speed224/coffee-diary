@@ -3,6 +3,7 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,11 +104,20 @@ void main() {
       });
     }
 
-    testWidgets('tapping it shows the coming-soon snackbar', (tester) async {
+    testWidgets('tapping it opens the brew form', (tester) async {
       await pumpCoffeeDiary(tester);
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump();
-      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pumpAndSettle();
+      // The real form (title in its app bar, Method field), not a stub.
+      expect(find.byType(BrewFormScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('New brew'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Method'), findsOneWidget);
     });
   });
 

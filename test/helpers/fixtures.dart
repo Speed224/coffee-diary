@@ -65,7 +65,25 @@ class Fixtures {
   }
 
   /// Inserts a brew using [dose] grams of [lotId]; returns its id.
-  Future<String> brew(String lotId, double dose) async {
+  ///
+  /// Raw insert: nothing is validated. [methodId] defaults to the seeded V60.
+  Future<String> brew(
+    String? lotId,
+    double dose, {
+    String methodId = 'method:v60',
+    String? recipeId,
+    String? grinderId,
+    double? water,
+    double? beverage,
+    int? tempC,
+    String? grindSetting,
+    String? notes,
+    DateTime? brewedAt,
+    int? totalTimeMs,
+    int? bloomEndMs,
+    List<int> pourMarksMs = const [],
+    DateTime? createdAt,
+  }) async {
     final id = newId();
     await db
         .into(db.brews)
@@ -73,10 +91,21 @@ class Fixtures {
           BrewsCompanion.insert(
             id: id,
             lotId: Value(lotId),
+            methodId: methodId,
+            recipeId: Value(recipeId),
+            grinderId: Value(grinderId),
             doseGrams: dose,
-            brewedAt: fixtureTime,
-            createdAt: fixtureTime,
-            updatedAt: fixtureTime,
+            waterGrams: Value(water),
+            beverageGrams: Value(beverage),
+            waterTempC: Value(tempC),
+            grindSetting: Value(grindSetting),
+            notes: Value(notes),
+            totalTimeMs: Value(totalTimeMs),
+            bloomEndMs: Value(bloomEndMs),
+            pourMarksMs: Value(pourMarksMs),
+            brewedAt: brewedAt ?? fixtureTime,
+            createdAt: createdAt ?? fixtureTime,
+            updatedAt: createdAt ?? fixtureTime,
           ),
         );
     return id;

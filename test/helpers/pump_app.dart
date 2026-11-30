@@ -80,16 +80,18 @@ Future<AppDatabase> pumpApp(
 
 /// Pumps the real [CoffeeDiaryApp] (router, shell, tabs) on an in-memory DB.
 ///
-/// Returns the DB so tests can reload persisted settings from it.
+/// Returns the DB so tests can reload persisted settings from it. [overrides]
+/// are added after the standard ones (fake clock, fake keep-awake, ...).
 Future<AppDatabase> pumpCoffeeDiary(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(),
   AppDatabase? db,
+  List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: testOverrides(database, settings),
+      overrides: [...testOverrides(database, settings), ...overrides],
       child: const CoffeeDiaryApp(),
     ),
   );

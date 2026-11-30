@@ -10,3 +10,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-29: Hygiene: all agent files are under 30 lines. Duplicates to merge in the owners' files: the delegates rule (Arturo, Tommaso, Sergio). Stable facts to move to docs/ by their owners: the l10n delegates rule and the codegen-committed decision (Rita's open item, belongs in CONVENTIONS).
 - 2026-11-30: M3 ☑ in ROADMAP; CHANGELOG Unreleased gained 9 Equipment/Coffee-lists Added lines plus a Changed line for database v3.
 - 2026-11-30: ROADMAP has one line noting M4–M11 specs are ready as drafts in docs/specs/ (no per-milestone column exists).
+- 2026-11-30: M4 ☑ in ROADMAP; CHANGELOG Unreleased gained 11 brew Added lines, a Changed line for database v4, and a new Fixed section (keyboard/Save fixes for all forms).

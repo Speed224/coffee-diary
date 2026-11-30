@@ -19,8 +19,10 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 Planned, each introduced with its milestone and justified in the PR:
 `image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7), `archive` (ZIP export),
 `share_plus` (share card/export), `file_selector` (import, cloud folder backup),
-`flutter_local_notifications` (rating reminder), `wakelock_plus` (timer keep-awake).
+`flutter_local_notifications` (rating reminder).
 CSV is written by our own small encoder (no dependency).
+Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`);
+timer haptics and sound come from `flutter/services` (`HapticFeedback`, `SystemSound.click`).
 
 ## Source layout (feature-first)
 
@@ -35,6 +37,9 @@ lib/
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
     equipment/          # brew fields, built-in methods, methods/grinders/recipes repos, pickers,
                         # brew value fields — shared by equipment and brew (ADR-0011)
+    brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
+                        # stats, export, share (ADR-0013)
+    platform/           # small platform channels (keep-awake, ADR-0014)
     export/             # export/import (JSON + ZIP + CSV); exportSerializer (ADR-0010)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
@@ -43,7 +48,7 @@ lib/
   features/
     stock/              # coffees, lots          (F2)
     equipment/          # methods, grinders, recipes (F3)
-    brew/               # brew form, timer       (F4)
+    brew/               # diary, brew form, timer (ui/timer/) (F4)
     rating/             # rating + reminder      (F5)
     scan/               # OCR                    (F7)
     stats/              # statistics + map       (F8, F10)
@@ -60,7 +65,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings` and link tables (`coffee_catalog_items`, `brew_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **3** (M3).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **4** (M4).
 
 | Table | Key fields |
 |---|---|
@@ -71,8 +76,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **3** (M3)
 | `grinders` | name, notes, archived |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, notes |
-| `brews` | lotId (nullable, → lots restrict), doseGrams, brewedAt *(M2 skeleton, ADR-0009)*; M4 adds methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, notes, photoPath |
-| `brew_marks` | brewId, atMs, kind (`bloomEnd` \| `pour`) |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). ADR-0009, ADR-0013 |
 | `ratings` | brewId (1:1), overall, aroma, acidity, body, sweetness, aftertaste (1–10, nullable except overall), notes |
 | `brew_flavor_tags` | brewId, itemId → catalog_items (kind `flavor`) (M5) |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -99,8 +103,17 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **3** (M3)
   release's defaults (content check; `archived` and `updatedAt` ignored, since hide/show and reset bump it).
 - Ratio is computed — `water / dose` or `beverage / dose` per the method's `ratioBasis` — not stored.
 - **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
-  the UI suggests archive/hide. Recipes cascade with their method. Pickers show active items plus the
-  current selection, even if archived or hidden.
+  the UI suggests archive/hide. Recipes cascade with their method. Methods and grinders used by brews
+  throw `InUseException`. Deleting a recipe unlinks its brews (`recipeId = null`) and bumps their
+  `updatedAt` in the same transaction (the FK `SET NULL` is only the backstop). Pickers show active items
+  plus the current selection, even if archived or hidden.
+- **Brew timing** (ADR-0013): times are ms from the start, stored on the brew row (`totalTimeMs`,
+  `bloomEndMs`, `pourMarksMs`; no marks table). `checkBrewTiming` (`core/brew/brew_timing.dart`) is the
+  only place the invariants live (total ≤ 48 h, marks inside the total, pours ascending and distinct,
+  ≤ 30, any mark needs a total). A running timer's elapsed time = max(monotonic, wall clock).
+- **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
+  update keeps the method's fields and phases plus every one the brew already has a value for.
+- `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
@@ -118,13 +131,13 @@ photos/<uuid>.jpg
 ```json
 {
   "format": "coffee-diary",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "exportedAt": "2026-11-29T20:00:00Z",
   "appVersion": "0.1.0",
   "settings": {},
   "catalogItems": [], "coffees": [], "coffeeCatalogItems": [], "lots": [],
   "grinders": [], "brewMethods": [], "recipes": [],
-  "brews": [], "brewMarks": [], "ratings": [], "brewFlavorTags": []
+  "brews": [], "ratings": [], "brewFlavorTags": []
 }
 ```
 
@@ -134,6 +147,8 @@ photos/<uuid>.jpg
   `brews`; field lists in [specs/m2-stock.md](specs/m2-stock.md#27-export-implications-adr-0010).
   M3 adds `grinders`, `brewMethods` (built-ins included; `fields` is a JSON array of `BrewField` names in
   enum order) and `recipes`; field lists in [specs/m3-equipment.md](specs/m3-equipment.md#26-export-adr-0010).
+  M4 completes `brews` (`pourMarksMs` is a JSON array of ints; no `brewMarks` array, ADR-0013); field list in
+  [specs/m4-brew.md](specs/m4-brew.md#28-export-adr-0010).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
 - `photoPath` in export is relative (`photos/<uuid>.jpg`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010); the importer migrates older

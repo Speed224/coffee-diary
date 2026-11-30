@@ -67,3 +67,36 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `setArchived` on a missing id silently writes nothing (no NotFoundException); only update/reset/delete use `_get`.
 - Derive always-on expectations from `BrewField.alwaysOnFields` instead of hard-coding Dose.
 - Unknown `?methodId=` fallback is asserted via `sortMethods(...)` first active, not a hard-coded method name.
+
+## 2026-11-30 (M4 T1 data/unit part)
+- `test/helpers/fake_keep_awake.dart` (`FakeKeepAwake extends KeepAwake`, `calls`, `isOn`); `Fixtures.brew` now takes water/beverage/tempC/grindSetting/notes.
+- BrewTimer guard: every test step needs >= 500 ms between accepted taps, and with pours the pill never becomes Stop, so end runs with `stop()` (not `primary()`); elapsed after Resume includes the stopped gap.
+- B11 tests need a method with every field (`fx.method(fields: BrewField.values.toSet())`); the seeded V60 drops beverage etc. on create, so it cannot hold "stored extras".
+- Records holding Lists compare by identity: assert `pourMs` apart from the tuple.
+- `schemaAt(n).rawDatabase.execute(sql, [params])` seeds raw v3 rows, then `migrateAndValidate` and use the real repositories on the result.
+
+## 2026-11-30 (M4 D1 kit widget tests)
+- `FilledButton.icon`/`.tonalIcon` are private subclasses: `find.byType(FilledButton)` misses them, use `find.bySubtype<FilledButton>()`; `enableFeedback` is only readable via `.style?.enableFeedback`.
+- Timer-bar tests: `FakeBrewClock.advance` plus `tester.pump(by)` drives the ticker; never `pumpAndSettle` while running (ticker never settles). "No rebuild inside one second" is asserted with `identical(tester.widget<Text>(...), before)`.
+- A SnackBar is still sliding in after `pump(400ms)` (Undo at y=684 on a 640 view): use `pumpAndSettle` before tapping its action.
+- `Form.validate()` needs a `tester.pump()` before the error text is findable; `999:00` is a valid duration (minutes, 16.6 h), the clock regex allows 3 digits only.
+- When another agent's WIP breaks lib/ compilation: `git archive HEAD | tar -x` into the scratchpad, copy the gitignored generated files, run `flutter gen-l10n`, copy `test/`, and run there.
+
+## 2026-11-30 (M4 T1 flow/phone tests)
+- `test/helpers/brew_ui.dart` (`BrewRig.pump`, `tapTimer`, `runV60`, `pick`, `inPicker`, `mockPlatformChannel`) is the shared harness for brew flows; `pumpCoffeeDiary` now takes `overrides` (fake `brewClockProvider`/`keepAwakeProvider`).
+- `tapTimer` advances the fake clock BEFORE tapping, so `brewedAt` equals `rig.startedAt` (clock after the Start tap), not the clock's initial value.
+- On the Android test platform every Material tap (FAB, pickers) plays `SystemSound.click`: call `platform.clear()` right before timer taps when counting sounds; timer buttons use `enableFeedback: false`.
+- The shell FAB text "New brew" stays findable after the form opens only if offstage routes are included; assert the form with `find.byType(BrewFormScreen)` instead of its title text.
+- `scrollUntilVisible` stops once a lazy-list child is merely built (cache extent), so drag further before asserting geometry against the FAB; several auto-archived bags in one save are unreachable through the UI (only covered in `depletion_prompt_test`).
+
+## 2026-11-30 (M4 post-review tests)
+- An `Error` thrown by `FormPage.onSave` is rethrown after the `finally`, so it never reaches `tester.takeException()`; capture it with `runZonedGuarded(() => tapSave, ...)`.
+- Compact bar (keyboard open): the secondary is an icon-only `IconButton` with a tooltip, so find it with `find.byTooltip(label)`, not `rig.button(label)`.
+- `BrewTimer` property test (300 seeds, `FakeBrewClock` wall jumps/set-backs) lives in `brew_timer_invariants_test.dart`; elapsed monotonicity is only asserted across consecutive running readings.
+- Do not create two `createTestDb()` in one widget test (drift warning); split per-DB assertions into separate tests.
+- `python str.index("    });\n")` also matches inside deeper-indented closers; check edits with `dart format` before running.
+
+## 2026-11-30 (Rita F1 long-time bar test)
+- Set text scale with `tester.platformDispatcher.textScaleFactorTestValue` after `BrewRig.pump` (reset via addTearDown).
+- Rendered sizes can be 47.999999999999986: compare 48 dp minimums with a 1e-6 tolerance.
+- Past 1 h: `clock.advance` + `tester.pump(duration)` in one jump is enough to reach the h:mm:ss display.

@@ -84,13 +84,18 @@ class GrindersRepository {
     await (_db.delete(_db.grinders)..where((t) => t.id.equals(id))).go();
   });
 
-  // M4 adds the brews clause here.
   Future<bool> _inUse(String id) async {
     final recipe =
         await (_db.select(_db.recipes)
               ..where((t) => t.grinderId.equals(id))
               ..limit(1))
             .get();
-    return recipe.isNotEmpty;
+    if (recipe.isNotEmpty) return true;
+    final brew =
+        await (_db.select(_db.brews)
+              ..where((t) => t.grinderId.equals(id))
+              ..limit(1))
+            .get();
+    return brew.isNotEmpty;
   }
 }

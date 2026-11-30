@@ -14,7 +14,8 @@ class FormPageController {
   void markDirty() => _onDirty?.call();
 }
 
-/// A full-screen form: app bar, scrolling fields and a handed Save button.
+/// A full-screen form: app bar, scrolling fields and a handed Save button
+/// (or a custom bottom area, see [actions]).
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -29,6 +30,7 @@ class FormPage extends ConsumerStatefulWidget {
     required this.children,
     this.guardDiscard = false,
     this.controller,
+    this.actions,
     super.key,
   });
 
@@ -46,6 +48,12 @@ class FormPage extends ConsumerStatefulWidget {
 
   /// Optional handle to flag edits made outside text fields.
   final FormPageController? controller;
+
+  /// Replaces the bottom Save area (e.g. the brew timer bar).
+  ///
+  /// Null keeps the handed Save button. `save` is null while saving and runs
+  /// the same validate, saving and error path as that button.
+  final Widget Function(BuildContext context, VoidCallback? save)? actions;
 
   @override
   ConsumerState<FormPage> createState() => _FormPageState();
@@ -92,16 +100,24 @@ class _FormPageState extends ConsumerState<FormPage> {
       _saving = true;
       _dirty = false; // so onSave can pop without the discard prompt
     });
+    var done = false;
     try {
       await widget.onSave();
+      done = true;
     } on Exception {
-      if (!mounted) return;
-      setState(() => _dirty = wasDirty);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      if (mounted) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      // Any failure (also an Error) restores the guard and re-enables Save.
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          if (!done) _dirty = wasDirty;
+        });
+      }
     }
   }
 
@@ -125,23 +141,38 @@ class _FormPageState extends ConsumerState<FormPage> {
     },
     child: Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: Form(
-        key: _formKey,
-        onChanged: _markDirty,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Spacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Spacing.m,
-            children: widget.children,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: Form(
+          key: _formKey,
+          onChanged: _markDirty,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(Spacing.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Spacing.m,
+              children: widget.children,
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(context.l10n.commonSave),
+      // Scaffold never lifts the bottom bar above the keyboard, so pad it by
+      // the inset. The body is sized by max(bar height, inset): no double
+      // resize, and snackbars still float above the bar.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
+        child: widget.actions != null
+            ? widget.actions!(context, _saving ? null : _save)
+            : HandedActionArea(
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(context.l10n.commonSave),
+                ),
+              ),
       ),
     ),
   );

@@ -7,6 +7,8 @@ import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
 import '../equipment/methods_repository.dart';
 import 'app_database.steps.dart';
+import 'built_ins.dart';
+import 'pour_marks_converter.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
@@ -50,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +74,35 @@ class AppDatabase extends _$AppDatabase {
         await m.create(schema.recipes);
         await m.create(schema.recipesMethod);
         await m.create(schema.recipesGrinder);
+      },
+      from3To4: (m, schema) async {
+        // No brew exists before M4 except in tests; the transformer only
+        // keeps the rebuild from failing on a stray row.
+        await m.alterTable(
+          TableMigration(
+            schema.brews,
+            columnTransformer: {
+              schema.brews.methodId: Constant<String>(
+                builtInId('method', 'v60'),
+              ),
+            },
+            newColumns: [
+              schema.brews.recipeId,
+              schema.brews.waterGrams,
+              schema.brews.beverageGrams,
+              schema.brews.waterTempC,
+              schema.brews.grinderId,
+              schema.brews.grindSetting,
+              schema.brews.totalTimeMs,
+              schema.brews.bloomEndMs,
+              schema.brews.pourMarksMs,
+              schema.brews.notes,
+            ],
+          ),
+        );
+        await m.create(schema.brewsMethod);
+        await m.create(schema.brewsRecipe);
+        await m.create(schema.brewsGrinder);
       },
     ),
     beforeOpen: (details) async {

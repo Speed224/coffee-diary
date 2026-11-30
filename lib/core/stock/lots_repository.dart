@@ -56,20 +56,44 @@ class LotsRepository {
 
   DateTime get _utcNow => _now().toUtc();
 
-  /// Streams every bag with its used grams, from one joined query.
-  Stream<List<LotStock>> watchAll() {
+  /// The one query behind [watchAll] and [watchChoices]: each bag with its
+  /// used grams and last brew time, and its coffee when [withCoffee].
+  ({
+    JoinedSelectStatement<HasResultSet, dynamic> query,
+    LotStock Function(TypedResult row) read,
+  })
+  _stockQuery({bool withCoffee = false}) {
     final used = _db.brews.doseGrams.sum();
+    final last = _db.brews.brewedAt.max();
     final query = _db.select(_db.lots).join([
       leftOuterJoin(_db.brews, _db.brews.lotId.equalsExp(_db.lots.id)),
-    ])..addColumns([used]);
+      if (withCoffee)
+        innerJoin(_db.coffees, _db.coffees.id.equalsExp(_db.lots.coffeeId)),
+    ])..addColumns([used, last]);
     query.groupBy([_db.lots.id]);
-    return query.watch().map(
+    return (
+      query: query,
+      read: (row) => LotStock(
+        lot: row.readTable(_db.lots),
+        usedGrams: row.read(used) ?? 0,
+        lastBrewedAt: row.read(last),
+      ),
+    );
+  }
+
+  /// Streams every bag with its used grams, from one joined query.
+  Stream<List<LotStock>> watchAll() {
+    final q = _stockQuery();
+    return q.query.watch().map((rows) => [for (final r in rows) q.read(r)]);
+  }
+
+  /// Streams every bag with its coffee, for the bag picker (unsorted).
+  Stream<List<LotChoice>> watchChoices() {
+    final q = _stockQuery(withCoffee: true);
+    return q.query.watch().map(
       (rows) => [
-        for (final row in rows)
-          LotStock(
-            lot: row.readTable(_db.lots),
-            usedGrams: row.read(used) ?? 0,
-          ),
+        for (final r in rows)
+          LotChoice(stock: q.read(r), coffee: r.readTable(_db.coffees)),
       ],
     );
   }

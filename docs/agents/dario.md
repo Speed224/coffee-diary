@@ -27,3 +27,23 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `BrewValuesController` keeps a `Map<BrewField, TextEditingController>` built from `isNumeric`/`input`, so no per-field switch is needed; `amountOf` drives `load`.
 - With `iconOf`, tiles use `controlAffinity: trailing` so the icon leads and the radio/checkbox sits at the end.
 - Auto-mode blocked writing a probe test under test/ (Tommaso's area); widget behaviour of the new kit is untested by me, flagged to the coordinator.
+- 2026-11-30 (M4 D1): `HandedActionPair` wraps cells in `Directionality(ltr)` for the physical order but restores the text direction inside each cell.
+- `DurationController.duration` returns the stored `initial` while the text is unchanged, so edit pages keep sub-second marks.
+- A timer-style `Ticker` starts in `initState` only when already running; `setState` from a listener runs on the timer's own taps, never in `initState`.
+- Probing a kit widget: copy a scratch test under `test/`, run, delete; a bare `TextField` in `FormPage` children needs no Material, but outside a Scaffold it does.
+- In `Row` the secondary button comes first for right/center, so tests must tap by text or icon, never `FilledButton.first`.
+
+
+## 2026-11-30
+- Bars pinned above the keyboard must read `MediaQuery.viewInsetsOf` and shrink to one row (BrewTimerBar compact, 72 dp); never hide a running timer.
+- `HandedActionArea(dense: true)` halves vertical padding for compact bars.
+- Two `switch (field.input)` exist by design: controls (BrewValuesFields) and text (brewFieldValueText); documented in DESIGN.md.
+
+## 2026-11-30
+- Scaffold shrinks `body` above the keyboard but never lifts `bottomNavigationBar`: keep primary action areas in the body Column.
+- iOS number/decimal pads have no Done key: always dismiss on outside tap and scroll drag in the kit.
+- Widget tests must fake `tester.view.viewInsets` (with a 360x640 view) to catch keyboard-occlusion bugs.
+- 2026-11-30 (M4 fixes): In a `Row(mainAxisSize.min)` each `Flexible` child gets a share of the space, not the leftovers: give the big action a higher flex (2 vs 1) and put non-action widgets (elapsed time) unflexed via `HandedActionPair(inner)`.
+- 2026-11-30 (M4 fixes): Keyboard-only layouts need a test with `view.viewInsets` plus the same bottom Padding FormPage uses; Scaffold alone does not lift `bottomNavigationBar`. Mutation-test it (remove the Flexible) to prove it fails.
+- 2026-11-30 (M4 fixes): FormPage `_save` restores `_dirty`/`_saving` in `finally` unless the save completed, so an Error (not just Exception) keeps the discard guard.
+- 2026-11-30 (M4 fixes): Unit formatting lives in `brewFieldValueText`; `brewValuesSummary` and detail screens go through it.

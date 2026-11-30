@@ -184,6 +184,12 @@ class MethodsRepository {
     await (_db.delete(_db.brewMethods)..where((t) => t.id.equals(id))).go();
   });
 
-  // M4 adds the brews clause here.
-  Future<bool> _inUse(String id) async => false;
+  Future<bool> _inUse(String id) async {
+    final brew =
+        await (_db.select(_db.brews)
+              ..where((t) => t.methodId.equals(id))
+              ..limit(1))
+            .get();
+    return brew.isNotEmpty;
+  }
 }
