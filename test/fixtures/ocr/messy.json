@@ -1,0 +1,93 @@
+[
+ [
+  {
+   "text": "SUNRISE ROASTERS",
+   "left": 0.38,
+   "top": 0.05,
+   "width": 0.24,
+   "height": 0.03,
+   "confidence": 0.9
+  },
+  {
+   "text": "MORNING",
+   "left": 0.395,
+   "top": 0.1,
+   "width": 0.21,
+   "height": 0.06,
+   "confidence": 0.92
+  },
+  {
+   "text": "GLORY",
+   "left": 0.425,
+   "top": 0.168,
+   "width": 0.15,
+   "height": 0.06,
+   "confidence": 0.9
+  },
+  {
+   "text": "ETHIOPLA",
+   "left": 0.42,
+   "top": 0.248,
+   "width": 0.16,
+   "height": 0.04,
+   "confidence": 0.7
+  },
+  {
+   "text": "250G",
+   "left": 0.48,
+   "top": 0.308,
+   "width": 0.04,
+   "height": 0.02
+  }
+ ],
+ [
+  {
+   "text": "ORIGIN: ETHIOPLA",
+   "left": 0.42,
+   "top": 0.05,
+   "width": 0.16,
+   "height": 0.02,
+   "confidence": 0.6
+  },
+  {
+   "text": "REGION: SIDAMO",
+   "left": 0.43,
+   "top": 0.09,
+   "width": 0.14,
+   "height": 0.02,
+   "confidence": 0.45
+  },
+  {
+   "text": "PROCESS: HONEY",
+   "left": 0.43,
+   "top": 0.13,
+   "width": 0.14,
+   "height": 0.02,
+   "confidence": 0.9
+  },
+  {
+   "text": "VARIETY: SL 28",
+   "left": 0.43,
+   "top": 0.17,
+   "width": 0.14,
+   "height": 0.02,
+   "confidence": 0.9
+  },
+  {
+   "text": "ROASTED IN USA",
+   "left": 0.43,
+   "top": 0.21,
+   "width": 0.14,
+   "height": 0.02,
+   "confidence": 0.9
+  },
+  {
+   "text": "NOTES: HONEY, CARAMEL, PLUM",
+   "left": 0.365,
+   "top": 0.25,
+   "width": 0.27,
+   "height": 0.02,
+   "confidence": 0.9
+  }
+ ]
+]

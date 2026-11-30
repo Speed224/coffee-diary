@@ -66,9 +66,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Clear messages when a backup file is damaged, comes from a newer app version or is inconsistent.
 - Automatic backup to a folder or file you choose (iCloud Drive, Google Drive and similar), saved 2 minutes after changes and when you leave the app.
 - Automatic backup status is shown in Settings and turns red if the chosen location stops working.
+- Take or choose a photo of a coffee bag, up to 3 sides per coffee.
+- For a new coffee, the app reads the bag label on your phone, without internet, and proposes roaster, name, origin, process, roast, varieties and flavor notes as chips you accept or reject.
+- Suggestions fill only empty fields, and nothing is saved until you tap Save.
+- Camera button above "Add coffee" on the Stock tab, placed according to your handedness.
+- Photo thumbnails on Stock cards and a photo on the coffee page, with a full-screen viewer and pinch zoom.
+- Photos are stored without location or camera data.
+- Photos are included in the ZIP backup and restored on import.
+- If camera access is denied, a shortcut opens the settings to turn it on.
 
 ### Changed
-- Local database upgraded to version 5 with a tested migration; existing data is migrated automatically.
+- Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.
+- The app grows by about 13 MB for the offline text recognizer.
 
 ### Fixed
 - Forms keep Save above the keyboard.

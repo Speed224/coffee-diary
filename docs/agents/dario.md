@@ -61,3 +61,11 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A new ARB block is easiest as one script emitting EN (`@` metadata, placeholders) and IT (no metadata) together; ICU apostrophes are written as the typographic one in both files.
 - DateField floor: year 2000 unless the stored value is earlier (imports can carry any date); never clamp stored data.
 - `ImportProblem` maps 1:1 to the `importError*` strings; the screen switches over the enum once (exhaustive).
+
+## 2026-11-30 (M7 D1)
+- `Image.file` with a missing file only reaches `errorBuilder` after real I/O: in tests loop `tester.runAsync(delay)` + `pump`.
+- Word lists: never blind-`replace` a token across a file (it also hit `roasterWords`); keywords of another field (`rosterei`, `roaster`) break fixtures, so run `test/features/scan` after each list edit.
+- A bare word that is also a country (ES `jamaica` = hibiscus) must not be a flavor alias.
+- Kit viewer close tooltip uses `MaterialLocalizations.closeButtonTooltip`, so no new string is needed.
+- Stage a single DESIGN.md hunk when another agent has uncommitted edits in it: build the staged blob from HEAD plus your block and `git update-index --cacheinfo`.
+- 2026-11-30: PhotoField with null onTap is an inert placeholder; handedness mappings belong in HandedLayout.

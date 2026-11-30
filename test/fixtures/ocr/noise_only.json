@@ -1,0 +1,46 @@
+[
+ [
+  {
+   "text": "NET WT 250 G",
+   "left": 0.425,
+   "top": 0.05,
+   "width": 0.15,
+   "height": 0.025
+  },
+  {
+   "text": "BEST BEFORE 12/2027",
+   "left": 0.3812,
+   "top": 0.095,
+   "width": 0.2375,
+   "height": 0.025
+  },
+  {
+   "text": "LOT 4521",
+   "left": 0.45,
+   "top": 0.14,
+   "width": 0.1,
+   "height": 0.025
+  },
+  {
+   "text": "1850 MASL",
+   "left": 0.4437,
+   "top": 0.185,
+   "width": 0.1125,
+   "height": 0.025
+  },
+  {
+   "text": "www.example.com",
+   "left": 0.4062,
+   "top": 0.23,
+   "width": 0.1875,
+   "height": 0.025
+  },
+  {
+   "text": "07/11/2026",
+   "left": 0.4375,
+   "top": 0.275,
+   "width": 0.125,
+   "height": 0.025
+  }
+ ]
+]

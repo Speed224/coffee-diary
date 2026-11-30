@@ -15,12 +15,12 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
 | IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>` | Merge-safe import/export (ADR-0008) |
-| App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build) and app-support dir (import snapshot, `backup_state.json`). ADR-0019 |
+| App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build, `captures/` photo originals), app-support dir (import snapshot, `backup_state.json`) and documents dir (`photos/`). ADR-0019, ADR-0022 |
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
 | Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019 |
+| Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
+| OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). Release manifest has no `INTERNET`; ML Kit datatransport scheduler components and `ACCESS_NETWORK_STATE` stay (inert). ADR-0023 |
 
-Planned, each introduced with its milestone and justified in the PR:
-`image_picker` (photos), `google_mlkit_text_recognition` (OCR, F7).
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`);
@@ -44,7 +44,10 @@ lib/
     rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
                         # stats, export, share (ADR-0015, ADR-0017)
     platform/           # small platform channels (keep-awake ADR-0014, reminder_scheduler.dart ADR-0017,
-                        # file_transfer.dart = coffee_diary/files ADR-0019)
+                        # file_transfer.dart = coffee_diary/files ADR-0019, photo_capture.dart =
+                        # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023;
+                        # ocr_page.dart = OcrLine/OcrPage, pure Dart, re-exported by text_recognizer.dart)
+    photos/             # PhotoStore, PhotoJanitor, photo providers, photo flow (takePhoto) (ADR-0022)
     export/             # export table registry, data.json writer, ZIP, CSV, export steps, import reader/
                         # normalizer/checks/importer, DataTransfer; exportSerializer
                         # (ADR-0010, ADR-0018, ADR-0020)
@@ -58,7 +61,8 @@ lib/
     equipment/          # methods, grinders, recipes (F3)
     brew/               # diary, brew form, timer (ui/timer/) (F4)
     rating/             # rating screen, reminder host (F5)
-    scan/               # OCR                    (F7)
+    scan/               # label reading: word lists, lexicon (+ buildLabelLexicon), parser, service
+                        # (data/); review screen (ui/) (F7, ADR-0024)
     stats/              # statistics + map       (F8, F10)
     share/              # share card             (F9)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
@@ -75,12 +79,12 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **6** (M7).
 
 | Table | Key fields |
 |---|---|
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes (photoPath arrives in M7) |
+| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived |
@@ -148,8 +152,18 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **5** (M5)
 - **Device-local state** (backup location/grant, last backup, pending flag) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
   golden rule 4.
-- **Photo files** (M7) are immutable and uuid-named; `photoPath` is relative (`photos/<name>`) in the DB and
-  in the export.
+- **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
+  relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
+  removed photo is deleted only **after the commit** and only when no row references it and no open form has
+  it pinned; a sweep at start and after every import removes orphans, `photos/.staging-*/` and
+  `<temp>/captures/*`. `photoColumns` (`core/export/export_tables.dart`) is the one list of photo columns
+  (export, import, janitor); a new photo column = one entry. Stored photos: long edge 1600 px, JPEG q85,
+  upright, no metadata (no GPS, camera model or date). Capture originals live only in
+  `<temp>/captures/` (Android `cacheDir/captures`, the only directory the channel accepts).
+- **Label reading** (ADR-0024) = catalog lexicon (every item, built-in labels in every locale, the user's
+  roasters) + word lists as data (`features/scan/data/label_keywords.dart`, `label_aliases*.dart`, tested) +
+  a scored review of chips. The parser is pure Dart (no Flutter/l10n/drift import) and runs in an isolate;
+  it has no `switch` over catalog keys or languages. Nothing is saved without the coffee form's Save.
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
@@ -161,13 +175,13 @@ User export: ZIP file `coffee-diary-YYYYMMDD-HHmm.zip` (local time); automatic b
 
 ```
 data.json
-photos/<uuid>.jpg      # M7; stored, not deflated
+photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not deflated, sorted by name
 ```
 
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":5,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":6,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -194,7 +208,16 @@ photos/<uuid>.jpg      # M7; stored, not deflated
   `ratingFlavorTags`, reminders not exported ([m5](specs/m5-rating.md#28-export-adr-0010)).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
   Device-local backup state is not exported (ADR-0021).
-- `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export (M7).
+- `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export. A ZIP carries `photos/<name>`
+  entries (after `data.json`) for every photo column value whose file exists; a missing file is exported as
+  `photoPath: null`. A bare `data.json` carries no photos: on replace its photo paths import as `null`; on merge
+  a row the file wins keeps the device row's photo paths (new rows get `null`), so a merge never drops a device
+  photo. On import a ZIP photo must match the name
+  whitelist (`invalidData`), exist (`brokenReference`), be ≤ `maxPhotoBytes` (`tooLarge`) and start with
+  JPEG/PNG magic bytes (`invalidData`); photos are staged in `<documents>/photos/.staging-<epochMs>/` before
+  the transaction and moved into place after the commit (an existing same-name file is kept). M7 fields:
+  `coffees.photoPath` ([m7 §2.4](specs/m7-photo-ocr.md));
+  `exportSteps[5]` is identity. CSV has no photo column.
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -214,6 +237,9 @@ photos/<uuid>.jpg      # M7; stored, not deflated
 ## Offline policy
 Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
 (fonts are bundled). The map uses bundled geodata (ADR-0027, supersedes ADR-0004).
+OCR runs on the device (bundled ML Kit on Android, Vision on iOS; works in airplane mode and without Google
+Play services). The Android **release** build has **no `INTERNET` permission** (main manifest
+`tools:node="remove"`; checked with `aapt2 dump permissions`, ADR-0023); adding one needs a new ADR.
 Reminders are local notifications scheduled on the device; no push service.
 Backups go through the OS file providers (iCloud Drive, Google Drive, device storage); the app never calls a
 cloud API and holds no account or key (ADR-0021).

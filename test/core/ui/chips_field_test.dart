@@ -39,6 +39,26 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('semanticOf adds a semantic label to a chip', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: ChipsField<String>(
+          label: 'Pick',
+          options: const ['a', 'b'],
+          selected: const {},
+          onChanged: (_) {},
+          labelOf: (s) => 'Label $s',
+          semanticOf: (s) => s == 'a' ? 'New: Label a' : null,
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('New: Label a'), findsOneWidget);
+    expect(find.bySemanticsLabel('Label b'), findsOneWidget);
+    handle.dispose();
+  });
+  _allowNoneTests();
   testWidgets('single mode: tap selects only the tapped option', (
     tester,
   ) async {
@@ -135,5 +155,41 @@ void main() {
     await _pump(tester, selected: {'a'}, log: [], iconOf: (_) => Icons.star);
     expect(find.text('Label a'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNWidgets(3));
+  });
+}
+
+void _allowNoneTests() {
+  testWidgets('allowNone: tapping the selected single chip clears it', (
+    tester,
+  ) async {
+    final log = <Set<String>>[];
+    var current = {'a'};
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => ChipsField<String>(
+            label: 'Pick',
+            options: const ['a', 'b'],
+            selected: current,
+            allowNone: true,
+            iconOf: (s) => s == 'b' ? Icons.add : null,
+            labelOf: (s) => 'Label $s',
+            onChanged: (v) {
+              log.add(v);
+              setState(() => current = v);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Label a'));
+    await tester.pump();
+    expect(log.single, isEmpty);
+    await tester.tap(find.text('Label b'));
+    await tester.pump();
+    expect(log.last, {'b'});
+    // The chip with an icon keeps it; the other has no avatar.
+    expect(find.byIcon(Icons.add), findsOneWidget);
   });
 }

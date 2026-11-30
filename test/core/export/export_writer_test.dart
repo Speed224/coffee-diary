@@ -40,7 +40,7 @@ void main() {
       final lines = text.split('\n');
       expect(
         lines[0],
-        '{"format":"coffee-diary","schemaVersion":5,'
+        '{"format":"coffee-diary","schemaVersion":6,'
         '"exportedAt":"2026-03-01T12:30:45.678Z","appVersion":"$appVersion",',
       );
       expect(

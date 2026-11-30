@@ -5,6 +5,7 @@ import '../brew/brews_repository.dart';
 import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../photos/photo_janitor.dart';
 import '../platform/file_transfer.dart';
 import '../settings/app_settings.dart';
 import '../stock/depletion.dart';
@@ -33,6 +34,7 @@ class DataTransfer {
   /// `path_provider` (overridden in tests); [now] is injectable.
   DataTransfer({
     required this._db,
+    required this._janitor,
     required this._files,
     required this._tempDir,
     required this._supportDir,
@@ -43,6 +45,7 @@ class DataTransfer {
   }) : _now = now ?? DateTime.now;
 
   final AppDatabase _db;
+  final PhotoJanitor _janitor;
   final FileTransfer _files;
   final Future<Directory> Function() _tempDir;
   final Future<Directory> Function() _supportDir;
@@ -54,7 +57,8 @@ class DataTransfer {
   /// File name of the safety copy kept for Undo.
   static const String snapshotName = 'before-import.zip';
 
-  /// Writes `data.json` and zips it into [dir]/[fileName] (default: the E3
+  /// Writes `data.json` and zips it, with the photo files it references
+  /// (stored, not compressed: they are JPEGs already), into [dir]/[fileName] (default: the E3
   /// backup name); the zip is assembled in a background isolate and moved
   /// into place when complete. Returns the file.
   Future<File> buildBackup({required Directory dir, String? fileName}) async {
@@ -64,8 +68,14 @@ class DataTransfer {
     final part = File('${dir.path}/$name.part');
     final target = File('${dir.path}/$name');
     try {
-      await ExportWriter(_db, now: _now).writeDataJson(json, _settings());
-      await _zipInIsolate(json.path, part.path, _now().millisecondsSinceEpoch);
+      final written = await ExportWriter(
+        _db,
+        photos: _janitor.store,
+        now: _now,
+      ).write(json, _settings());
+      await _zipInIsolate(json.path, part.path, _now().millisecondsSinceEpoch, [
+        for (final p in written.photos) (p, _janitor.store.fileOf(p).path),
+      ]);
       await part.rename(target.path);
     } finally {
       for (final f in [json, part]) {
@@ -144,7 +154,8 @@ class DataTransfer {
   Future<File> _snapshotFile() async =>
       File('${(await _supportDir()).path}/safety/$snapshotName');
 
-  Importer get _importer => Importer(_db, cancelReminders: _cancelReminders);
+  Importer get _importer =>
+      Importer(_db, cancelReminders: _cancelReminders, janitor: _janitor);
 
   /// Keeps a safety copy of the current data, then applies [plan]. The copy
   /// replaces the previous one only when the import succeeds. A replace also
@@ -185,10 +196,17 @@ class DataTransfer {
   }
 }
 
-Future<void> _zipInIsolate(String jsonPath, String zipPath, int stampMs) =>
-    Isolate.run(() async {
-      final stamp = DateTime.fromMillisecondsSinceEpoch(stampMs);
-      final zip = await ZipWriter.create(File(zipPath), now: () => stamp);
-      await zip.addFile(dataJsonEntry, File(jsonPath));
-      await zip.close();
-    });
+Future<void> _zipInIsolate(
+  String jsonPath,
+  String zipPath,
+  int stampMs,
+  List<(String name, String path)> photos,
+) => Isolate.run(() async {
+  final stamp = DateTime.fromMillisecondsSinceEpoch(stampMs);
+  final zip = await ZipWriter.create(File(zipPath), now: () => stamp);
+  await zip.addFile(dataJsonEntry, File(jsonPath));
+  for (final (name, path) in photos) {
+    await zip.addFile(name, File(path), deflate: false);
+  }
+  await zip.close();
+});

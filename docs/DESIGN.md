@@ -78,6 +78,27 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
+- **Coffee photo and label reading** (M7, spec m7 §5; kit widgets `PhotoField`, `PhotoThumb`, `PhotoViewerPage`
+  are listed under Component kit):
+  - **Stock tab:** a small secondary FAB (camera icon, tooltip "Add coffee from photo") stacked **above** the
+    "Add coffee" FAB on the same handed side (`_ShellAction.secondary` in `app/app_shell.dart`, distinct
+    `heroTag`s); the Stock list's bottom padding clears both FABs so the last card stays visible.
+  - **Coffee form:** the first child is the photo area (4:3, full width, ≤ 220 dp). Empty → tap asks camera or
+    gallery (pick sheet); with a photo → a pick sheet menu: View photo, Take a photo, Choose from gallery, Read
+    the label, Remove photo. A new coffee's first photo opens the review at once; on a saved coffee a new
+    photo only changes the photo.
+  - **Review "Check the label"** (`features/scan/ui/scan_review_screen.dart`, full-screen dialog, close = skip):
+    a sides row (thumbnails + "Add another side" while fewer than 3), a hint line, then one `ChipsField` per
+    field in form order (chips selectable/deselectable with `allowNone`; new values carry a + icon, never
+    preselected; a helper line on fields the form already has), then a collapsed "All text read" with the
+    "Add this text to the notes" switch (off). The primary **Fill the form** sits in `HandedActionArea`;
+    empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
+    Scrollable at 360×640 with 12 flavor chips.
+  - **Coffee detail:** the photo on top only when the coffee has one (tap → full-screen viewer, black in both
+    themes, pinch zoom); no placeholder. **Stock cards:** a small `PhotoThumb` as the leading tile when the
+    coffee has a photo. Brew screens and pickers show no photo.
+  - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
+    problems are SnackBars.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -159,6 +180,26 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
   label; a chip with an icon shows no checkmark. Colors come from the chip theme (scheme roles), so light and
   dark follow the theme; not visually verified on device.
+  `allowNone` (single mode): tapping the selected chip calls `onChanged({})` (the review uses it so a proposed
+  value can be rejected); `iconOf` may return null for a chip with no avatar (it then shows the checkmark), the
+  review gives only "new value" chips the `Icons.add` avatar.
+- `photo_field.dart` (M7): `PhotoField(file, addLabel, semanticLabel, onTap)` is the photo area of the coffee form
+  and detail: 4:3, full width, at most 220 dp, `Radii.card` corners, image decoded at display size
+  (`cacheWidth` = width x pixel ratio). No file, or an unreadable one, shows `surfaceContainerHigh` with a camera
+  icon and `addLabel`. The whole area is one tap target (semantic button).
+- `photo_thumb.dart` (M7): `PhotoThumb(file, size = 56, onTap?, semanticLabel?)` is the small square picture (Stock
+  card leading, review sides row). With `onTap` the hit area is at least 48 dp even if `size` is smaller; a missing
+  file shows a neutral icon box.
+- `photo_viewer_page.dart` (M7): `PhotoViewerPage(file, semanticLabel?)` is the full-screen viewer: black in both
+  themes, `InteractiveViewer` 1x-5x, double tap toggles 2.5x / reset, close button top-start in the safe area (its
+  tooltip is the Material "Close" string, so it follows the device language). Images are decoded at screen size.
+- Photo strings (`photo*`, `stockAddFromPhoto`, `scan*` in the ARB files): friendly and short; the camera-denied
+  dialog says what to do (Settings or gallery), the "nothing found" empty state says how to get a better photo.
+  The label word lists are data in `features/scan/data/label_*.dart` (EN, IT, ES, PT, FR, DE), not ARB strings:
+  `fieldKeywords` (field headings), `boilerplateWords` (marketing, weight, legal, storage text that is never a
+  name; add a word there when a bag line wrongly becomes a roaster or coffee name), `originNegativePhrases`,
+  `roasterWords`, and the per-key aliases (origins and demonyms, process, roast, variety, flavor notes). Add
+  words in natural spelling (folded on load); `label_data_test.dart` guards keys and cross-field clashes.
 - Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
   (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);

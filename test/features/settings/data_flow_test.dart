@@ -359,8 +359,10 @@ void main() {
             where: null,
           ),
           'newerVersion': (
-            content: () => base()..['schemaVersion'] = 6,
-            message: 'This backup comes from a newer version of Coffee Diary (data version 6). Update the app, then try again.',
+            content: () =>
+                base()..['schemaVersion'] = AppDatabase.latestSchemaVersion + 1,
+            message:
+                'This backup comes from a newer version of Coffee Diary (data version ${AppDatabase.latestSchemaVersion + 1}). Update the app, then try again.',
             where: null,
           ),
           'tooLarge': (

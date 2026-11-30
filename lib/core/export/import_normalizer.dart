@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../photos/photo_store.dart';
 import '../settings/app_settings.dart';
 import '../utils/text.dart';
 import 'export_tables.dart';
@@ -13,6 +14,8 @@ import 'import_exception.dart';
 /// - date-time columns become UTC ISO text; date-only columns the UTC
 ///   midnight of their UTC date;
 /// - optional text columns without a converter: trimmed, blank becomes null;
+/// - photo columns ([photoColumns]): a bare `data.json` carries no photos, so
+///   they become null; in a ZIP ([keepPhotos]) a value must be a photo path;
 /// - per-column hooks of the table ([ExportTable.columnNormalizers]).
 ///
 /// Throws [ImportException] (`invalidData`) for a row that is not an object
@@ -21,8 +24,9 @@ Map<String, dynamic> normalizeRow(
   AppDatabase db,
   ExportTable table,
   Object? raw,
-  int index,
-) {
+  int index, {
+  bool keepPhotos = false,
+}) {
   if (raw is! Map) {
     throw ImportException(
       ImportProblem.invalidData,
@@ -34,13 +38,16 @@ Map<String, dynamic> normalizeRow(
     for (final e in raw.entries) '${e.key}': e.value,
   };
   final dateOnly = dateOnlyColumns[table.key] ?? const <String>{};
+  final photos = {for (final c in photoColumnsOf(table)) c.jsonKey};
   for (final column in table.table(db).$columns) {
     final name = jsonName(column.name);
     if (!json.containsKey(name)) continue;
     final custom = table.columnNormalizers[name];
     final value = json[name];
     try {
-      if (custom != null) {
+      if (photos.contains(name)) {
+        json[name] = keepPhotos ? _photoPath(value) : null;
+      } else if (custom != null) {
         json[name] = custom(value);
       } else if (column.type == DriftSqlType.dateTime) {
         json[name] = _date(value, dateOnly: dateOnly.contains(name));
@@ -59,6 +66,13 @@ Map<String, dynamic> normalizeRow(
     }
   }
   return json;
+}
+
+/// A photo path as stored: null, or a string of the photo shape.
+String? _photoPath(Object? value) {
+  if (value == null) return null;
+  if (value is String && PhotoStore.pathPattern.hasMatch(value)) return value;
+  throw FormatException('bad photo path', value);
 }
 
 /// The key of a row for error messages: its primary key, else `#index`.

@@ -18,6 +18,11 @@ already on GitHub's Ubuntu runner: `aapt2`, `zipalign`, `apksigner`; `readelf` f
    ML Kit's datatransport; without `INTERNET` nothing can be sent; removing it would make Android 14+
    JobScheduler throw when the library schedules its job), `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
    (androidx.core). Anything else found on the first build is reviewed by Arturo before it is listed.
+   *2026-11-30 note (M7 review, coordinator decision):* `ACCESS_NETWORK_STATE` comes with datatransport's
+   `JobInfoSchedulerService` and `AlarmManagerSchedulerBroadcastReceiver`, which also stay in the release
+   manifest (removing them risks crashes inside ML Kit). Its allowlist reason must say so: "ML Kit
+   datatransport scheduler; inert — no `INTERNET`, nothing can upload (ADR-0023 note)". The gate checks
+   permissions, not components; the no-`INTERNET` rule is what keeps this inert.
 2. **Size:** an APK is larger than its line in `tool/release/size_budget.txt` (`<abi> <max bytes>  # reason`).
    Budgets start at the `1.0.0-rc.1` size rounded up to the next MiB + 2 MiB. Raising a budget is a reviewed
    change with the measured cause in the PR (rule 3).

@@ -47,4 +47,8 @@ abstract final class Sizes {
 
   /// Bottom list padding so the FAB never covers the last row (56 + 16 + 16).
   static const double fabClearance = 88;
+
+  /// Same, for a list with a small FAB stacked above the main one
+  /// (88 + 40 + 16).
+  static const double fabStackClearance = 144;
 }
