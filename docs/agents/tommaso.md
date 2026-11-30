@@ -46,3 +46,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Drift data classes compare `Set` fields by identity: assert `row.fields` separately, never `expect(row, equalsOtherRow)` when a Set is inside (the export `Recipe`/`Grinder` ones are fine).
 - `Fixtures` now has `grinder`, `method`, `recipe`, `link`, `readCoffee`, `linksOf`; use them instead of repositories when setting up preconditions.
 - Duplicate-vs-built-in-label checks are form (UI) logic, not repository: the repo only checks other customs of the same kind.
+
+## 2026-11-30 (M3 T1 kit/widget tests)
+- `pumpApp` ends in `pumpAndSettle`, which never returns with a spinner on screen: for loading states use `tester.pumpWidget(testApp(...))` plus `pump()`.
+- `pump_app.dart` imports the real app/router, so any widget test fails to compile while lib/ is mid-edit by another agent; pure unit tests (labels, format) still run alone.
+- A sheet's search `TextField` clashes with form fields: scope with `find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField))`.
+- Pick-sheet tests: assert no `Radio`/`RadioListTile<T>` and that a null option is `(value: null)`, not a dismissal (tap the barrier at `Offset(10,10)`).
+- Don't compare EN/IT labels where Italian equals English (Dose); use clearly different ones (Yield/Resa).

@@ -336,4 +336,123 @@ void main() {
       expect(errorInSheet(), findsNothing);
     });
   });
+
+  group('showPickSheet and iconOf', () {
+    Future<void> openPick(
+      WidgetTester tester,
+      _Out<({String? value})?> out, {
+      IconData Function(String?)? iconOf,
+    }) async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                out.value = await showPickSheet<String?>(
+                  context: context,
+                  title: 'Pick one',
+                  options: const [null, 'Alpha', 'Beta'],
+                  labelOf: (s) => s ?? 'Nothing',
+                  iconOf: iconOf,
+                );
+                out.done = true;
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('has no radios and returns the pick', (tester) async {
+      final out = _Out<({String? value})?>();
+      await openPick(tester, out);
+      expect(find.byType(Radio<String?>), findsNothing);
+      expect(find.byType(RadioListTile<String?>), findsNothing);
+      expect(find.text('Alpha'), findsOneWidget);
+      await tester.tap(find.text('Beta'));
+      await tester.pumpAndSettle();
+      expect(out.value!.value, 'Beta');
+    });
+
+    testWidgets('the null option is a real pick, not a dismissal', (
+      tester,
+    ) async {
+      final out = _Out<({String? value})?>();
+      await openPick(tester, out);
+      await tester.tap(find.text('Nothing'));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, isNotNull);
+      expect(out.value!.value, isNull);
+    });
+
+    testWidgets('dismissing returns null', (tester) async {
+      final out = _Out<({String? value})?>();
+      await openPick(tester, out);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, isNull);
+    });
+
+    testWidgets('iconOf renders an icon per option in a pick sheet', (
+      tester,
+    ) async {
+      await openPick(
+        tester,
+        _Out<({String? value})?>(),
+        iconOf: (s) => s == null ? Icons.block : Icons.star,
+      );
+      expect(find.byIcon(Icons.star), findsNWidgets(2));
+      expect(find.byIcon(Icons.block), findsOneWidget);
+    });
+
+    testWidgets('iconOf renders in single and multi sheets', (tester) async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                TextButton(
+                  onPressed: () => showChoiceSheet<String>(
+                    context: context,
+                    title: 'Single',
+                    options: const ['A', 'B'],
+                    selected: 'A',
+                    labelOf: (s) => s,
+                    iconOf: (_) => Icons.star,
+                  ),
+                  child: const Text('single'),
+                ),
+                TextButton(
+                  onPressed: () => showMultiChoiceSheet<String>(
+                    context: context,
+                    title: 'Multi',
+                    options: const ['A', 'B'],
+                    selected: const ['A'],
+                    labelOf: (s) => s,
+                    iconOf: (_) => Icons.favorite,
+                  ),
+                  child: const Text('multi'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('single'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.star), findsNWidgets(2));
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('multi'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.favorite), findsNWidgets(2));
+    });
+  });
 }

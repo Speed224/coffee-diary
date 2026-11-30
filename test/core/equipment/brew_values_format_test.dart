@@ -1,0 +1,100 @@
+import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/brew_values.dart';
+import 'package:coffee_diary/core/equipment/brew_values_format.dart';
+import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
+  final it = lookupAppLocalizations(const Locale('it'));
+
+  group('brewValuesSummary', () {
+    const espresso = BrewValues(
+      doseGrams: 18,
+      beverageGrams: 36,
+      waterTempC: 93,
+      grindSetting: '15',
+    );
+
+    test('EN full line with ratio and grinder', () {
+      expect(
+        brewValuesSummary(
+          en,
+          espresso,
+          basis: RatioBasis.beverage,
+          grinderLabel: 'Niche',
+        ),
+        '18 g · 36 g · 1:2 · 93 °C · Niche 15',
+      );
+    });
+
+    test('EN without grinder or basis', () {
+      expect(brewValuesSummary(en, espresso), '18 g · 36 g · 93 °C · 15');
+    });
+
+    test('ratio is rounded to one decimal (250/15 -> 1:16.7)', () {
+      expect(
+        brewValuesSummary(
+          en,
+          const BrewValues(doseGrams: 15, waterGrams: 250),
+          basis: RatioBasis.water,
+        ),
+        '15 g · 250 g · 1:16.7',
+      );
+    });
+
+    test('IT uses decimal commas', () {
+      expect(
+        brewValuesSummary(
+          it,
+          const BrewValues(doseGrams: 15.5, waterGrams: 250),
+          basis: RatioBasis.water,
+        ),
+        '15,5 g · 250 g · 1:16,1',
+      );
+      expect(
+        brewValuesSummary(
+          it,
+          const BrewValues(doseGrams: 15, waterGrams: 250),
+          basis: RatioBasis.water,
+        ),
+        contains('1:16,7'),
+      );
+    });
+
+    test('missing parts are skipped; empty values give an empty string', () {
+      expect(brewValuesSummary(en, const BrewValues()), '');
+      expect(brewValuesSummary(en, const BrewValues(doseGrams: 18)), '18 g');
+    });
+
+    test('no ratio when the basis amount is missing', () {
+      expect(
+        brewValuesSummary(
+          en,
+          const BrewValues(doseGrams: 18),
+          basis: RatioBasis.water,
+        ),
+        '18 g',
+      );
+    });
+
+    test('grinder alone, and blank grind setting is ignored', () {
+      expect(
+        brewValuesSummary(
+          en,
+          const BrewValues(doseGrams: 18, grindSetting: '  '),
+          grinderLabel: 'Niche',
+        ),
+        '18 g · Niche',
+      );
+      expect(
+        brewValuesSummary(
+          en,
+          const BrewValues(doseGrams: 18, grindSetting: '12'),
+        ),
+        '18 g · 12',
+      );
+    });
+  });
+}
