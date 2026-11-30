@@ -8,7 +8,20 @@ import 'chart_style.dart';
 
 /// Rounds [v] up to a "nice" axis maximum: 1, 2, 2.5 or 5 times a power of
 /// ten (or 10 x). Zero and negative values give 1.
-double niceCeil(double v) {
+///
+/// With [integer] the result is even and at least 2 (then 20, 50, 100...), so
+/// the middle gridline (max / 2) is a whole number too.
+double niceCeil(double v, {bool integer = false}) {
+  if (integer) {
+    // Small counts: the next even number (max / 2 stays whole).
+    if (v <= 10) return math.max(2, (v / 2).ceil() * 2).toDouble();
+    final exp = (math.log(v) / math.ln10).floor();
+    final base = math.pow(10, exp).toDouble();
+    for (final step in const [1.0, 2.0, 5.0, 10.0]) {
+      if (v / base <= step + 1e-9) return step * base;
+    }
+    return 10 * base;
+  }
   if (v <= 0) return 1;
   final exp = (math.log(v) / math.ln10).floor();
   final base = math.pow(10, exp).toDouble();
@@ -64,6 +77,7 @@ class BarChart extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.formatValue,
+    this.integer = false,
     this.height = 160,
     super.key,
   }) : assert(values.length == axisLabels.length),
@@ -87,6 +101,9 @@ class BarChart extends StatelessWidget {
   /// Formats a gridline value (already localized).
   final String Function(double) formatValue;
 
+  /// Whole-number values (counts): gridlines are whole numbers.
+  final bool integer;
+
   /// Total height in dp, axis labels included.
   final double height;
 
@@ -104,6 +121,7 @@ class BarChart extends StatelessWidget {
             values: values,
             axisLabels: axisLabels,
             formatValue: formatValue,
+            integer: integer,
           );
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -129,6 +147,14 @@ class BarChart extends StatelessWidget {
   }
 }
 
+/// Size of [text] in the chart label style; the painter is disposed.
+Size _measure(ChartStyle style, String text) {
+  final p = style.measure(text);
+  final size = p.size;
+  p.dispose();
+  return size;
+}
+
 /// Everything the painter and the tap handler share.
 class _Geometry {
   _Geometry._({
@@ -146,14 +172,15 @@ class _Geometry {
     required List<double> values,
     required List<String> axisLabels,
     required String Function(double) formatValue,
+    required bool integer,
   }) {
     final peak = values.fold<double>(0, math.max);
-    final max = niceCeil(peak);
+    final max = niceCeil(peak, integer: integer);
     final valueLabels = [0.0, max / 2, max].map(formatValue).toList();
     final valueWidth = valueLabels
-        .map((t) => style.measure(t).width)
+        .map((t) => _measure(style, t).width)
         .fold<double>(0, math.max);
-    final labelHeight = style.measure('0').height;
+    final labelHeight = _measure(style, '0').height;
     final left = valueWidth + Spacing.s;
     // Half a line of room above the top gridline label.
     final top = labelHeight / 2;
@@ -166,7 +193,7 @@ class _Geometry {
     );
     final slot = values.isEmpty ? 0.0 : plot.width / values.length;
     final maxLabel = axisLabels
-        .map((t) => style.measure(t).width)
+        .map((t) => _measure(style, t).width)
         .fold<double>(0, math.max);
     return _Geometry._(
       plot: plot,
@@ -234,6 +261,7 @@ class _BarPainter extends CustomPainter {
         canvas,
         Offset(plot.left - Spacing.s - text.width, gridYs[i] - text.height / 2),
       );
+      text.dispose();
     }
     final rects = barRects(plot.size, values, g.max);
     const radius = Radius.circular(Radii.field / 3);
@@ -257,6 +285,7 @@ class _BarPainter extends CustomPainter {
           .clamp(0.0, math.max(0.0, size.width - text.width))
           .toDouble();
       text.paint(canvas, Offset(x, plot.bottom + Spacing.xs));
+      text.dispose();
     }
   }
 

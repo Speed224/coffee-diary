@@ -72,6 +72,7 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
         semanticLabels: [for (var i = 0; i < buckets.length; i++) describe(i)],
         selected: selected,
         onSelect: (i) => setState(() => _selected = i),
+        integer: !grams,
         formatValue: (v) =>
             grams ? formatMass(l10n, v) : formatCount(locale, v.round()),
       ),

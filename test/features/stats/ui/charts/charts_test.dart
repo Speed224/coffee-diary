@@ -42,6 +42,19 @@ List<SemanticsNode> barNodes(WidgetTester tester) {
 
 void main() {
   group('pure helpers', () {
+    test('niceCeil integer mode gives whole gridlines', () {
+      for (var n = 0; n <= 200; n++) {
+        final max = niceCeil(n.toDouble(), integer: true);
+        expect(max >= n && max >= 2, isTrue, reason: '$n');
+        for (final v in [0, max / 2, max]) {
+          expect(v, v.roundToDouble(), reason: '$n -> $max');
+        }
+      }
+      expect(niceCeil(1, integer: true), 2);
+      expect(niceCeil(3, integer: true), 4);
+      expect(niceCeil(21, integer: true), 50);
+    });
+
     test('niceCeil', () {
       expect(niceCeil(0), 1);
       expect(niceCeil(-3), 1);
