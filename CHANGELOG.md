@@ -5,6 +5,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.6] - 2026-12-02
+
+### Added
+- Google Drive backup is now an explicit entry in Settings, with its own status row.
+- Edit and share a coffee or bag straight from list rows and from long-press menus.
+- New share card: rounded, with a bigger photo, icon buttons and a "Save to Gallery" action.
+- Add bag recognizes coffees you already have and prefills roast date, weight and price.
+- Website link in About.
+
+### Changed
+- Popup menus are rounded.
+- Save is hidden while you type, so the keyboard has room.
+- Navigation buttons are centred when handedness is set to centre.
+- Tabs switch without the button animation.
+- Origins map reworked: framed, tappable on the first tap, tappable countries are coloured, larger, with filters.
+- Stock shows at most five bags per coffee, oldest first.
+- SnackBars dismiss automatically.
+- Coffee detail opens faster.
+- Release files have readable names (phone, old phone, emulator, Google Play).
+
+### Fixed
+- Share card no longer produces a blank or black image.
+- The splash screen follows the app theme on Android 13 and later.
+
 ## [1.0.0-rc.5] - 2026-12-01
 
 ### Added
