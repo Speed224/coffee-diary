@@ -88,6 +88,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Share card: "Share…" opens the system share sheet, "Save to…" opens the file picker; both create a 1080×1350 PNG.
 - Long share cards shrink the text to fit, so nothing is cut off.
 - Share cards are created on the fly and never stored; they work offline.
+- Origins card on the Stats tab with the top 3 countries and an "Open map" action.
+- Origins map, fully offline: countries are coloured on a green scale by the number of brews made with their coffees.
+- Small countries with brews show a dot, so they can be seen and tapped.
+- Origins map supports pinch and double-tap zoom.
+- Tap a country on the map to see its coffees, and tap a coffee to open its detail.
+- Origins map page lists countries by brews, your own origins (not on the map) and coffees with unknown origin.
+- The Origins map uses the same period selector as Stats.
+- Natural Earth map data is credited in the app's licences.
 
 ### Changed
 - iOS asks for photo-add permission with a clear explanation when you save a share card to Photos.
@@ -101,6 +109,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The keyboard can be dismissed by tapping outside a field or by scrolling, in all forms.
 - Section headers are aligned consistently across all screens.
 - Bag dates before 2000 can be edited.
+- Stats Consumption metric and Average group choices stay selected while you scroll and switch period.
 
 ### Owner feedback (F1)
 - Bottom navigation follows your handedness, so Diary sits next to your thumb.

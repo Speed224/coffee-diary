@@ -98,3 +98,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Fixed-size card in a test: set `tester.view` to 400x500 at dpr 1 and `Align(topLeft)`; `pumpKit` (328 wide) is too narrow.
 - Worst-case chip counts are the mapper's job (+N chip is just a label); the widget only clips lines and shrinks.
 - Local stub of a type owned by another agent: check it was replaced before committing, never `git add` it.
+## 2026-12-01 (M10 D1)
+- Painter semantics need `textDirection` on `SemanticsProperties` (assert on any label); `WorldMapPainter` takes it from `Directionality`.
+- `InteractiveViewer` does not clamp a programmatically set controller value: clamp the double-tap translation to `-size * (scale - 1)`.
+- Dot rule `side * pxPerUnit < 6` needs a fixture country small enough at the test's fit (328 dp / 400 units): size test shapes from the rule, not by eye.
+- A kit test that imports `pump_kit` compiles the whole app via `pump_app`: a teammate's half-written router breaks it transiently; retry before debugging.
+- Test with `node.flagsCollection.isButton` (`hasFlag` is deprecated); `foundation.dart` and `semantics.dart` are not re-exported by `material_ui`.

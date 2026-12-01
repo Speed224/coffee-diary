@@ -2031,5 +2031,135 @@
         "type": "String"
       }
     }
+  },
+  "mapTitle": "Origins",
+  "@mapTitle": {
+    "description": "Title of the origins card and map page."
+  },
+  "mapOpen": "Open map",
+  "@mapOpen": {
+    "description": "Button on the origins card."
+  },
+  "mapTopItem": "{country} {count}",
+  "@mapTopItem": {
+    "description": "One item of the top origins line; the card joins up to 3 with a middle dot.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPreviewSemantics": "Map of origins. {top}. Opens the map",
+  "@mapPreviewSemantics": {
+    "description": "Screen reader label of the origins card.",
+    "placeholders": {
+      "top": {
+        "type": "String"
+      }
+    }
+  },
+  "mapNoOrigins": "No origins in this period",
+  "@mapNoOrigins": {
+    "description": "Empty hint of the origins card."
+  },
+  "mapLegendTitle": "Brews",
+  "@mapLegendTitle": {
+    "description": "Caption of the map colour legend."
+  },
+  "mapLegendSemantics": "Colour scale: lighter 1 brew, darker 100 or more",
+  "@mapLegendSemantics": {
+    "description": "Screen reader label of the map legend."
+  },
+  "mapAttribution": "Map data: Natural Earth. Borders are approximate.",
+  "@mapAttribution": {
+    "description": "Credit caption under the map."
+  },
+  "mapCountries": "Countries",
+  "@mapCountries": {
+    "description": "Section header of the country rows."
+  },
+  "mapCoffeeCount": "{count, plural, =1{1 coffee} other{{count} coffees}}",
+  "@mapCoffeeCount": {
+    "description": "Number of coffees of a country row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOtherOrigins": "Other origins",
+  "@mapOtherOrigins": {
+    "description": "Section header of custom origins."
+  },
+  "mapOtherOriginsHint": "Added by you, not on the map",
+  "@mapOtherOriginsHint": {
+    "description": "Hint under the other origins header."
+  },
+  "mapUnknownOrigin": "Unknown origin",
+  "@mapUnknownOrigin": {
+    "description": "Row for coffees without origin."
+  },
+  "mapSheetTitle": "{country} · {brews}",
+  "@mapSheetTitle": {
+    "description": "Title of the sheet listing the coffees of a country; brews is a statsBrewCount text.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "brews": {
+        "type": "String"
+      }
+    }
+  },
+  "mapCoffeeLabel": "{name} — {brews} · {score}",
+  "@mapCoffeeLabel": {
+    "description": "Coffee row in the country sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brews": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "mapCoffeeLabelUnrated": "{name} — {brews}",
+  "@mapCoffeeLabelUnrated": {
+    "description": "Coffee row in the country sheet when never rated.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brews": {
+        "type": "String"
+      }
+    }
+  },
+  "mapNoBrewsFrom": "No brews from {country} in this period",
+  "@mapNoBrewsFrom": {
+    "description": "SnackBar when a coffee country has no brews in the period.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "mapCountrySemantics": "{country}, {brews}",
+  "@mapCountrySemantics": {
+    "description": "Screen reader label of a country on the map.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "brews": {
+        "type": "String"
+      }
+    }
   }
 }

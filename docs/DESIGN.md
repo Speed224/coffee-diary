@@ -362,3 +362,21 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
   `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
+### Origins map (M10, `lib/features/stats/ui/map/`, spec m10 §4.1, ADR-0026/0027/0028)
+- **Colours** only through `ChartStyle`: `mapLand` = `surfaceContainerHighest`, `mapBorder` = `outlineVariant`,
+  `mapScale` = five greens `lerp(AppColors.mapFew, AppColors.mapMany, 0 .. 1 in quarters)` (explicit greens, not
+  seed-derived; more brews = darker in both themes; shade 1 vs land >= 1.3, selection vs every shade >= 2, pinned by
+  `test/core/ui/map_colors_test.dart`), `mapSelected` = `onSurface` (ink, 2 dp outline), `mapDotOutline` = `surface`. No hex.
+  Countries without brews are plain land; steps 1-2, 3-9, 10-29, 30-99, 100+ come from `mapScaleSteps`.
+- **Dots:** a country with brews whose bounding box is under 6 dp at the current zoom also gets a 4 dp dot at its
+  anchor (class colour, `mapDotOutline` ring); the dot is tapped with 12 dp of extra slop. `WorldMapPainter.dotsAt`
+  is the one rule for paint and hit testing; dots shrink away as the user zooms in.
+- **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders 0.5 dp, selection 2 dp.
+- **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): pinch/drag
+  1x-8x, **double-tap zooms 2.5x at the tap point, double-tap again resets** (one hand); taps resolve through
+  `WorldMap.hitTest`. The single tap waits for the double-tap window (about 300 ms).
+- **Semantics:** one button node per country with brews (24 dp at its anchor, `mapCountrySemantics`, `selected`);
+  the list under the map is the full accessible reading.
+- **`MapLegend`**: caption "Brews" plus five swatches with ranges, wrapping at large text; one label
+  (`mapLegendSemantics`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
+- **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) under the legend on the map page.

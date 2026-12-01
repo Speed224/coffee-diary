@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/database_provider.dart';
 import '../../../core/utils/clock.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
+import '../data/world_map.dart';
 
 /// The stats repository on the app database.
 final statsRepositoryProvider = Provider<StatsRepository>(
@@ -25,6 +28,35 @@ final statsPeriodProvider =
     NotifierProvider<StatsPeriodController, StatsPeriod>(
       StatsPeriodController.new,
     );
+
+/// The Consumption card's metric chip; kept while the card is unmounted.
+class StatsMetricController extends Notifier<StatsMetric> {
+  @override
+  StatsMetric build() => StatsMetric.grams;
+
+  /// Chooses [metric].
+  void select(StatsMetric metric) => state = metric;
+}
+
+/// The chosen Consumption [StatsMetric]; forgotten when the app closes.
+final statsMetricProvider =
+    NotifierProvider<StatsMetricController, StatsMetric>(
+      StatsMetricController.new,
+    );
+
+/// The Average card's group chip; kept while the card is unmounted.
+class StatsGroupController extends Notifier<StatsGroup> {
+  @override
+  StatsGroup build() => StatsGroup.coffee;
+
+  /// Chooses [group].
+  void select(StatsGroup group) => state = group;
+}
+
+/// The chosen Average [StatsGroup]; forgotten when the app closes.
+final statsGroupProvider = NotifierProvider<StatsGroupController, StatsGroup>(
+  StatsGroupController.new,
+);
 
 /// The time of the oldest brew; null while there is none.
 final firstBrewAtProvider = StreamProvider<DateTime?>(
@@ -56,6 +88,12 @@ final statsRangeProvider = Provider.autoDispose
             ),
           );
     });
+
+/// Watches [statsRangeProvider] for the locale's first day of the week.
+AsyncValue<StatsRange?> watchStatsRange(WidgetRef ref, BuildContext context) {
+  final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+  return ref.watch(statsRangeProvider(index == 0 ? 7 : index));
+}
 
 /// Totals of a range (always one row).
 final statsTotalsProvider = StreamProvider.autoDispose
@@ -92,3 +130,8 @@ final bagsBoughtProvider = StreamProvider.autoDispose
     .family<BagsBought, StatsRange>(
       (ref, range) => ref.watch(statsRepositoryProvider).watchBagsBought(range),
     );
+
+/// The decoded world map; decoded once per app run.
+final worldMapProvider = FutureProvider<WorldMap>(
+  (ref) async => WorldMap.decode(await rootBundle.load(worldMapAsset)),
+);

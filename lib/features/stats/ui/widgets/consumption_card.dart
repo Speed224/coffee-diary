@@ -25,7 +25,6 @@ class ConsumptionCard extends ConsumerStatefulWidget {
 }
 
 class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
-  StatsMetric _metric = StatsMetric.grams;
   int? _selected;
   final _buckets = KeepLast<List<BucketStat>, StatsRange>();
 
@@ -38,6 +37,7 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final metric = ref.watch(statsMetricProvider);
     final locale = Localizations.localeOf(context).toString();
     final buckets = _buckets(
       ref.watch(consumptionProvider(widget.range)),
@@ -49,9 +49,9 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
     final switcher = ChipsField<StatsMetric>(
       label: l10n.statsShow,
       options: StatsMetric.values,
-      selected: {_metric},
+      selected: {metric},
       labelOf: (m) => l10n.statsMetric(m.name),
-      onChanged: (s) => setState(() => _metric = s.first),
+      onChanged: (s) => ref.read(statsMetricProvider.notifier).select(s.first),
     );
     if (buckets == null || buckets.isEmpty) {
       return StatsCard(title: title, header: switcher, child: const SizedBox());
@@ -65,7 +65,7 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
       0,
       buckets.length - 1,
     );
-    final grams = _metric == StatsMetric.grams;
+    final grams = metric == StatsMetric.grams;
     return StatsCard(
       title: title,
       subtitle: describe(selected),

@@ -150,3 +150,17 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Two `pumpCoffeeDiary` calls in one test create two databases (drift warning, flaky); one rig per test.
 - macOS `sed -i` needs `''`; use python for multi-line edits.
 - Opening a screen from a test: `unawaited(GoRouter.of(ctx).push(...))` then `pumpAndSettle`.
+- 2026-11-30 (M10 S1): Build tools under `tool/` may import the app's pure-Dart lib files via `package:coffee_diary/...` (shared `pointInRings`), so hit testing and anchor validation use one implementation; keep Flutter imports (`registerMapLicense`) in a separate file so the tool stays Flutter-free.
+- 2026-11-30 (M10 S1): The dot rule needs no format flag: dots come from the runtime bbox size, so the asset has only ISO, anchor and rings; anchor validity is checked with the same even-odd test as the hit test (holes included, so ZA never anchors in Lesotho).
+- 2026-11-30 (M10 S1): Worktree-isolated bash refuses compound commands that mention git-like words or heredocs; split into plain commands and use the Write tool for files. Full `flutter test` is very slow when other agents run tests: run it in the background to a scratchpad file.
+- 2026-12-01 (M10 S2 WIP): Where I am: S1 committed; S2 written (origin_rows.dart, origins_card.dart, origins_map_screen.dart, router, stats_screen) and analyze is clean; row tap opens the sheet in test/features/stats/ui/origins_map_screen_test.dart.
+- What's left: the map tap on a country (KE/ET anchor) in that test does not open the sheet or SnackBar (debug why); then the full suite, learnings, final commit.
+- Gotcha found: `ref.read(autoDisposeProvider.future)` is disposed while loading; hold a `ref.listenManual` subscription while awaiting.
+- 2026-12-01 (M10 S2): A widget with `onDoubleTap` delays the tap by 300 ms and `pumpAndSettle` does not advance a lone timer: `pump(400ms)` after `tapAt` on the map.
+- 2026-12-01 (M10 S2): Override `worldMapProvider` in widget tests (`overrideWith((ref) async => world)`); the real `rootBundle` load never settles and `pumpAndSettle` hangs on the spinner.
+- 2026-12-01 (M10 S2): `ref.read(autoDisposeProvider.future)` can be disposed while loading; hold `ref.listenManual` while awaiting. Rebase ARB conflicts: take upstream, then re-add the other branch's keys with a small JSON script.
+## 2026-12-01 (M10 Rita finding 1: map hit test)
+- Rita: slop-only dot priority stole taps from large shaded neighbours (14/47 anchors wrong at 360 dp 1x). A small-target slop must never beat a containing target the user can see as meaningful; always probe ALL anchors with everything shaded at 1x and zoomed before handing off.
+- Hit order lives in one place: `WorldMap.hitTest` (drawn-dot radius, shaded containing, slop dot, any containing) and the UI wiring in the pure top-level `originsMapHit`, so tests call exactly what `_tap` calls.
+- Residual at 360 dp 1x: UG/HN/CU anchors sit under a neighbour's drawn dot (RW/SV/JM); rule 1 wins there by design, zoom resolves it.
+- Concurrent agents in one worktree: a failing "loading ..." test or a stray analyze issue can be another agent's half-written file; rerun before chasing it.

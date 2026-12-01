@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/theme.dart';
+
 /// Colors and text styles of every chart: the only place charts read them.
 ///
 /// All values come from the theme's [ColorScheme] and [TextTheme], so light
@@ -15,12 +17,18 @@ class ChartStyle {
     required this.tick,
     required this.label,
     required this.textScaler,
+    required this.mapLand,
+    required this.mapBorder,
+    required this.mapScale,
+    required this.mapSelected,
+    required this.mapDotOutline,
   });
 
   /// Reads the style from the nearest [Theme] and [MediaQuery].
   factory ChartStyle.of(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final colors = theme.extension<AppColors>()!;
     return ChartStyle(
       bar: scheme.secondary,
       barSelected: scheme.tertiary,
@@ -32,6 +40,14 @@ class ChartStyle {
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
       textScaler: MediaQuery.textScalerOf(context),
+      mapLand: scheme.surfaceContainerHighest,
+      mapBorder: scheme.outlineVariant,
+      mapScale: [
+        for (var i = 0; i < 5; i++)
+          Color.lerp(colors.mapFew, colors.mapMany, i / 4)!,
+      ],
+      mapSelected: scheme.onSurface,
+      mapDotOutline: scheme.surface,
     );
   }
 
@@ -55,6 +71,21 @@ class ChartStyle {
 
   /// The user's text scale, for text drawn by a painter.
   final TextScaler textScaler;
+
+  /// Land of the origins map (countries without brews).
+  final Color mapLand;
+
+  /// Country borders of the origins map.
+  final Color mapBorder;
+
+  /// The five shades of the origins map, lightest (1 step) to darkest.
+  final List<Color> mapScale;
+
+  /// Outline of the selected country.
+  final Color mapSelected;
+
+  /// Thin ring around the dot of a small country.
+  final Color mapDotOutline;
 
   /// Measures [text] drawn with [label] and [textScaler].
   TextPainter measure(String text) => TextPainter(
