@@ -441,6 +441,15 @@
   "@commonUndo": {
     "description": "Snackbar action."
   },
+  "commonShowMore": "Show {count} more",
+  "@commonShowMore": {
+    "description": "Row that expands a capped list (e.g. bags of a coffee) to show the hidden items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "commonNotNow": "Not now",
   "@commonNotNow": {
     "description": "Button that dismisses a suggestion."

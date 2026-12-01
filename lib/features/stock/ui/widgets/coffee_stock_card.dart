@@ -5,6 +5,7 @@ import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
+import '../../../../core/ui/capped_list.dart';
 import '../../../../core/ui/photo_thumb.dart';
 import '../../../../core/ui/record_actions.dart';
 import '../../../../core/ui/tokens.dart';
@@ -88,12 +89,18 @@ class CoffeeStockCard extends ConsumerWidget {
                   ),
                 )
               else
-                for (final lot in stock.active)
-                  LotTile(
-                    stock: lot,
-                    threshold: lot.thresholdWith(defaultThreshold),
-                    compact: true,
-                  ),
+                CappedList(
+                  dense: true,
+                  itemCount: stock.active.length,
+                  itemBuilder: (context, i) {
+                    final lot = stock.active[i];
+                    return LotTile(
+                      stock: lot,
+                      threshold: lot.thresholdWith(defaultThreshold),
+                      compact: true,
+                    );
+                  },
+                ),
             ],
           ),
         ),

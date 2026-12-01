@@ -92,6 +92,7 @@
   "commonSave": "Salva",
   "commonDelete": "Elimina",
   "commonUndo": "Annulla",
+  "commonShowMore": "Mostra altri ({count})",
   "commonNotNow": "Non ora",
   "statsUnknownMethod": "Metodo sconosciuto",
   "commonNotSet": "Non impostato",

@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
+import '../../../core/ui/capped_list.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/record_actions.dart';
@@ -94,11 +95,17 @@ class CoffeeDetailScreen extends ConsumerWidget {
             ),
           if (stock.active.isNotEmpty) ...[
             SectionHeader(l10n.coffeeBags),
-            for (final s in stock.active) tile(s),
+            CappedList(
+              itemCount: stock.active.length,
+              itemBuilder: (_, i) => tile(stock.active[i]),
+            ),
           ],
           if (stock.archived.isNotEmpty) ...[
             SectionHeader(l10n.coffeeArchivedBags),
-            for (final s in stock.archived) tile(s),
+            CappedList(
+              itemCount: stock.archived.length,
+              itemBuilder: (_, i) => tile(stock.archived[i]),
+            ),
           ],
         ],
       ),
