@@ -84,7 +84,7 @@ class GoogleAuthChannel(private val activity: Activity, messenger: BinaryMesseng
             .addOnSuccessListener { auth: AuthorizationResult ->
                 val intent = auth.pendingIntent
                 when {
-                    !auth.hasResolution() -> result.success(auth.accessToken)
+                    !auth.hasResolution() -> result.success(grant(auth))
                     !interactive || intent == null -> result.error("needsUser", null, null)
                     pending != null -> result.error("busy", "Authorization in progress", null)
                     else -> {
@@ -113,12 +113,19 @@ class GoogleAuthChannel(private val activity: Activity, messenger: BinaryMesseng
             return true
         }
         try {
-            result.success(client.getAuthorizationResultFromIntent(data).accessToken)
-        } catch (e: ApiException) {
+            result.success(grant(client.getAuthorizationResultFromIntent(data)))
+        } catch (e: Exception) {
+            // ApiException maps to its code; anything else (null data, parcel) is `failed`.
             fail(result, e)
         }
         return true
     }
+
+    /** The token and the account Play services authorized (asked for again on silent calls). */
+    private fun grant(auth: AuthorizationResult): Map<String, String?> = mapOf(
+        "token" to auth.accessToken,
+        "account" to auth.toGoogleSignInAccount()?.account?.name,
+    )
 
     private fun fail(result: MethodChannel.Result, e: Exception) {
         val code = when ((e as? ApiException)?.statusCode) {

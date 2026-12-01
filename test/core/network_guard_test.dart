@@ -10,8 +10,10 @@ void main() {
         if (f is File &&
             f.path.endsWith('.dart') &&
             !f.path.endsWith('core/backup/drive_backup.dart') &&
-            RegExp(r'HttpClient\(|package:http/|Socket\.connect|WebSocket')
-                .hasMatch(f.readAsStringSync()))
+            RegExp(
+              r'HttpClient\(|package:http/|Socket\.connect|WebSocket|SecureSocket|'
+              r'RawSocket|RawDatagramSocket|NetworkImage|Image\.network',
+            ).hasMatch(f.readAsStringSync()))
           f.path,
     ];
     expect(offenders, isEmpty);

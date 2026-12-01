@@ -72,6 +72,20 @@ void main() {
   });
 
   test(
+    're-picking the same account keeps the grant; another revokes it',
+    () async {
+      await service.start();
+      auth.account = 'a@example.com';
+      await service.chooseLocation(BackupTarget.drive);
+      await service.chooseLocation(BackupTarget.drive);
+      expect(auth.revoked, isEmpty);
+      auth.account = 'b@example.com';
+      await service.chooseLocation(BackupTarget.drive);
+      expect(auth.revoked, ['a@example.com']);
+    },
+  );
+
+  test(
     'offline waits: pending and auto stay, the next change retries',
     () async {
       await service.start();

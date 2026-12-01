@@ -34,4 +34,15 @@ void main() {
       l10n.backupErrorUnavailable,
     );
   });
+
+  test('offline turns red once the last backup is over 7 days old', () {
+    final now = DateTime.utc(2026, 12, 10);
+    BackupState since(int days) => BackupState(
+      location: drive,
+      lastError: BackupError.offline,
+      lastSuccessAt: now.subtract(Duration(days: days)),
+    );
+    expect(since(6).failingAt(now), isFalse);
+    expect(since(8).failingAt(now), isTrue);
+  });
 }

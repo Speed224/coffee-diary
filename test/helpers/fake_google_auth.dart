@@ -8,6 +8,9 @@ class FakeGoogleAuth implements GoogleAuth {
   /// Tokens handed out in order; `tok` once empty.
   final List<String> tokens = [];
 
+  /// The account each grant reports (null: Play services did not say).
+  String? account;
+
   /// Set to make [driveToken] throw this failure.
   GoogleAuthFailure? failure;
 
@@ -27,14 +30,17 @@ class FakeGoogleAuth implements GoogleAuth {
   Future<bool> isAvailable() async => available;
 
   @override
-  Future<String?> driveToken({
+  Future<DriveGrant?> driveToken({
     required bool interactive,
     String? account,
   }) async {
     requests.add('$interactive:$account');
     if (failure case final f?) throw GoogleAuthException(f);
     if (interactive && cancel) return null;
-    return tokens.isEmpty ? 'tok' : tokens.removeAt(0);
+    return DriveGrant(
+      tokens.isEmpty ? 'tok' : tokens.removeAt(0),
+      account: this.account,
+    );
   }
 
   @override

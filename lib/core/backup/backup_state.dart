@@ -82,9 +82,21 @@ class BackupState {
   /// Whether a backup is being written now (memory only, not saved).
   final bool running;
 
-  /// Whether the last attempt failed in a way to show as an error (red);
-  /// waiting for the network is not one.
-  bool get failing => lastError != null && lastError != BackupError.offline;
+  /// How long waiting for the network stays neutral before it is an error.
+  static const Duration offlineGrace = Duration(days: 7);
+
+  /// Whether the last attempt failed in a way to show as an error (red) at
+  /// [now]: waiting for the network is not one, until the last backup is
+  /// older than [offlineGrace]. The one rule for every red status.
+  bool failingAt(DateTime now) => switch (lastError) {
+    null => false,
+    BackupError.offline =>
+      lastSuccessAt != null && now.difference(lastSuccessAt!) > offlineGrace,
+    _ => true,
+  };
+
+  /// [failingAt] now.
+  bool get failing => failingAt(DateTime.now());
 
   /// The JSON form (everything but [running]).
   Map<String, Object?> toJson() => {

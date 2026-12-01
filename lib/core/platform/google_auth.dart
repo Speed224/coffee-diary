@@ -31,17 +31,29 @@ class GoogleAuthException implements Exception {
   String toString() => 'GoogleAuthException(${failure.name})';
 }
 
+/// A `drive.file` access token and the account Play services authorized.
+class DriveGrant {
+  /// Creates a grant.
+  const DriveGrant(this.token, {this.account});
+
+  /// The short-lived access token (never stored).
+  final String token;
+
+  /// The authorized account's email; null when Play services did not say.
+  final String? account;
+}
+
 /// `drive.file` authorization through Google Play services (ADR-0037).
 /// No token is stored by the app: Play services caches the grant.
 abstract interface class GoogleAuth {
   /// Google Play services present (Android). False on iOS (missing plugin).
   Future<bool> isAvailable();
 
-  /// A `drive.file` access token for [account] (email; null = let the user
+  /// A `drive.file` grant for [account] (email; null = let the user
   /// choose). [interactive]: may show account choice/consent; returns null
   /// when the user cancels. Non-interactive never shows UI: it throws
   /// `needsUser` instead.
-  Future<String?> driveToken({required bool interactive, String? account});
+  Future<DriveGrant?> driveToken({required bool interactive, String? account});
 
   /// Drops a token the API rejected (401) from Play services' cache.
   Future<void> clearToken(String token);
@@ -88,11 +100,22 @@ class ChannelGoogleAuth implements GoogleAuth {
   }
 
   @override
-  Future<String?> driveToken({required bool interactive, String? account}) =>
-      _invoke<String>('driveToken', {
-        'interactive': interactive,
-        'account': account,
-      });
+  Future<DriveGrant?> driveToken({
+    required bool interactive,
+    String? account,
+  }) async {
+    final map = await _invoke<Map<Object?, Object?>>('driveToken', {
+      'interactive': interactive,
+      'account': account,
+    });
+    if (map == null) return null;
+    final token = map['token'];
+    final authorized = map['account'];
+    if (token is! String) {
+      throw const GoogleAuthException(GoogleAuthFailure.failed);
+    }
+    return DriveGrant(token, account: authorized is String ? authorized : null);
+  }
 
   @override
   Future<void> clearToken(String token) =>

@@ -144,7 +144,7 @@ Mapping:
 
 ### 3.2 Android — `GoogleAuthChannel.kt` (new, ≲ 150 lines)
 - Registered in `MainActivity.configureFlutterEngine` and disposed in `cleanUpFlutterEngine`, like the other
-  channels. `onActivityResult` claims request code `4731` (`REQUEST_AUTHORIZE`). Add it to the `claimed`
+  channels. `onActivityResult` claims request code `4741` (`REQUEST_AUTHORIZE`; 4731 is PhotosChannel's). Add it to the `claimed`
   chain.
 - `isAvailable` → `GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
   ConnectionResult.SUCCESS`.
@@ -154,7 +154,7 @@ Mapping:
     `Identity.getAuthorizationClient(activity).authorize(req)`.
   - On success without a resolution → reply the `accessToken`.
   - Resolution needed:
-    - Interactive → `activity.startIntentSenderForResult(pendingIntent.intentSender, 4731, null, 0, 0, 0,
+    - Interactive → `activity.startIntentSenderForResult(pendingIntent.intentSender, 4741, null, 0, 0, 0,
       null)`. On the result, `RESULT_OK` → `getAuthorizationResultFromIntent(data).accessToken`;
       cancelled → `null`.
     - Not interactive → error `needsUser`.
@@ -207,7 +207,11 @@ class DriveBackup {
   | Update file | `PATCH <up>/files/{fileId}?uploadType=resumable&fields=id`, same headers, body `{}` → `Location` → `PUT` as above |
 - **`choose`**:
   - `token = driveToken(interactive: true)`; null → return null.
-  - Get the email (about), then find the folder or create it.
+  - The account is the one Play services authorized (`AuthorizationResult.toGoogleSignInAccount()?.account`,
+    returned by the channel with the token); `about` is only a fallback when it is null. Then find the folder
+    or create it.
+  - Switching to another Google account: Play services may silently reuse the account already granted, so
+    **Disconnect Google Drive first**, then choose Google Drive again (owner device check).
   - Return `BackupLocation(ref: DriveRef(email, folderId).ref, label: 'Google Drive · <email> › Coffee Diary')`.
     The label is a brand and an address, so it is not translated.
   - `BackupService` then writes once (as today).
@@ -297,8 +301,9 @@ Strings (Dario, D1; EN template + IT; "Coffee Diary" and "Google Drive" are neve
 - **S1 Sergio — Android platform, manifest, telemetry block (spike first).** §2, §3. Spike: §10 steps 1–4 on a
   release build before writing the Dart client. AC:
   - The §10 checks pass and their output is pasted into the PR.
-  - `flutter build apk --release --split-per-abi` succeeds; the arm64 APK grows < 150 KB against F1 (bytes in
-    the PR).
+  - `flutter build apk --release --split-per-abi` succeeds; the arm64 APK delta against F1 is in the PR.
+    Measured +279,709 B (play-services-auth + dart:io's HTTP client), accepted by the coordinator 2026-12-01
+    instead of the original < 150 KB.
   - `flutter build ios --simulator --no-codesign` succeeds.
 - **D1 Dario — strings and status colour.** §7 strings EN + IT; DESIGN note "offline status is neutral, not
   red". AC: gen-l10n clean; IT complete.
@@ -398,7 +403,8 @@ Set `A=dev.speed224.coffeediary` and `APK=build/app/outputs/flutter-apk/app-arm6
 
 ## 11. Definition of done and owner verification
 - CI green; `flutter analyze` 0; `dart format` clean. No new pub package; one Gradle line.
-- §10 outputs in the PR. The arm64 APK delta is under 150 KB. Export and round-trip tests are unchanged
+- §10 outputs in the PR. The arm64 APK delta is +279,709 B or less (accepted by the
+  coordinator 2026-12-01; originally < 150 KB). Export and round-trip tests are unchanged
   (nothing new exported).
 - Doc updates (§12) applied on the branch.
 - Coordinator device check: the S3 ACs on the emulator, plus on the iOS simulator: the folder picker opens

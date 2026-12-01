@@ -160,7 +160,12 @@ F1 test). It creates its own folder, which has the same name.
   answer Q2, 2026-12-01).
 
 ## Consequences
-- Size: Android arm64 grows ≈ 66 KB plus a few KB of Dart. iOS does not change.
+- Size: Android arm64 grows **+279,709 B** (measured F2: dex +78 KB for play-services-auth, `libapp.so`
+  +192 KB for dart:io's HTTP client, previously tree-shaken), **accepted by the coordinator 2026-12-01**.
+  iOS does not change.
+- Account: the silent call asks for the account Play services authorized (`toGoogleSignInAccount()`), not
+  Drive's `about` email (fallback only). Switching accounts: Disconnect first, then choose Google Drive again
+  (Play services may otherwise reuse the granted account).
 - The release app has `INTERNET` again. O16 now rests on the pin block plus gate 1b, not on the missing
   permission. PRODUCT O16 changes wording (owner approval).
 - A Google Cloud project becomes part of the release setup. Every new signing key (release, Play App

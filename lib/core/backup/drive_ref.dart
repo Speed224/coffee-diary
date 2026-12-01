@@ -25,6 +25,13 @@ class DriveRef {
   /// The backup file; null until the first upload.
   final String? fileId;
 
+  /// Whether refs [a] and [b] are both Drive refs of the same account
+  /// (re-picking it must not revoke the grant just given).
+  static bool sameAccount(String a, String b) {
+    final account = parse(a)?.account;
+    return account != null && account == parse(b)?.account;
+  }
+
   /// The string form.
   String get ref => Uri(
     scheme: 'gdrive',

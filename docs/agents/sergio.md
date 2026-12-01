@@ -187,3 +187,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - First `HttpClient` use in an app pulls dart:io's whole HTTP stack into `libapp.so` (+~190 KB arm64; it was tree-shaken). Measure APK deltas against a baseline built from a temp `git worktree` and diff `unzip -lv` per entry; split APK sizes move in 16 KB steps.
 - Check request codes before using a spec's number (4731 was PhotosChannel's); re-picking the same Drive account must not revoke the fresh grant via "release old location".
 - zsh does not word-split `$ADB` with flags: use a tiny wrapper script (`adbe`) and a uiautomator tap-by-label script to drive the emulator.
+## 2026-12-01 (F2 review fixes, Rita 4/5)
+- Timeouts on uploads scale with size (max(floor, bytes / slowest rate)); a stalled body or a TLS handshake failure is `failed`, not "offline" (offline must never mean "wait forever"). A neutral state needs an escalation rule (offline > 7 days → red) in ONE place (`BackupState.failingAt`).
+- Identity for silent re-auth comes from the authorizer (Play services' account), never from the API's own answer; bound retries also on "same token again".
+- Every release-safety invariant that lives in Android XML gets a static Dart test (manifest + NSC); guard regexes list every socket/image-network API, not just HttpClient.
+- Rules used twice (sameAccount, forget/disconnect texts) become one named helper at once; split >300-line files with `part` to keep privates private.

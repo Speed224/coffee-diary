@@ -41,6 +41,9 @@ class FakeDriveServer {
   /// Bearer tokens seen, in order.
   final List<String?> auth = [];
 
+  /// How long the upload (PUT) answer waits: a slow network.
+  Duration putDelay = Duration.zero;
+
   /// Error answers for the next requests: (status, Drive reason or null).
   final List<(int, String?)> failNext = [];
 
@@ -50,11 +53,17 @@ class FakeDriveServer {
   String get _base => 'http://127.0.0.1:${_server.port}';
 
   /// A client pointed at this server.
-  DriveBackup client(GoogleAuth auth) => DriveBackup(
+  DriveBackup client(
+    GoogleAuth auth, {
+    Duration minUploadTime = const Duration(seconds: 5),
+    int uploadBytesPerSecond = 32 * 1024,
+  }) => DriveBackup(
     auth: auth,
     apiBase: Uri.parse('$_base/drive/v3'),
     uploadBase: Uri.parse('$_base/upload/drive/v3'),
     timeout: const Duration(seconds: 5),
+    minUploadTime: minUploadTime,
+    uploadBytesPerSecond: uploadBytesPerSecond,
   );
 
   /// Adds an item; returns its id.
@@ -122,6 +131,7 @@ class FakeDriveServer {
         res.headers.set('location', '$_base/upload/session/$session');
         return json(const {});
       case ('PUT', _) when path.startsWith('/upload/session/'):
+        await Future<void>.delayed(putDelay);
         final (target, meta) = _sessions.remove(id)!;
         final fileId =
             target ??

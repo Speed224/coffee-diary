@@ -118,13 +118,9 @@ class BackupService {
     final picked = await _choose(target);
     if (picked == null) return _state;
     final old = _state.location;
-    // Re-picking Drive with the same account must not revoke the new grant.
-    final sameAccount =
-        old != null &&
-        DriveRef.parse(old.ref)?.account ==
-            DriveRef.parse(picked.ref)?.account &&
-        DriveBackup.owns(old);
-    if (old != null && old.ref != picked.ref && !sameAccount) {
+    if (old != null &&
+        old.ref != picked.ref &&
+        !DriveRef.sameAccount(old.ref, picked.ref)) {
       await _safe(_release(old));
     }
     _timer?.cancel();

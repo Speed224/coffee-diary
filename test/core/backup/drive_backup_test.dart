@@ -118,6 +118,32 @@ void main() {
     expect((await write(at)).status, BackupWriteStatus.unavailable);
     expect(auth.cleared, ['old', 'a', 'b']);
     expect(server.log, hasLength(2));
+
+    // Play services handing back the rejected token: no pointless retry.
+    auth.tokens
+      ..clear()
+      ..addAll(['same', 'same']);
+    server.failNext.add((401, null));
+    expect((await write(at)).status, BackupWriteStatus.failed);
+  });
+
+  test('the upload limit scales with size; a stalled body is failed', () async {
+    final at = await choose();
+    server.putDelay = const Duration(milliseconds: 600);
+    // 5 bytes at 1 MB/s: the 100 ms floor applies and the body times out.
+    drive = server.client(
+      auth,
+      minUploadTime: const Duration(milliseconds: 100),
+      uploadBytesPerSecond: 1 << 20,
+    );
+    expect((await write(at)).status, BackupWriteStatus.failed);
+    // 5 bytes at 1 B/s: 5 s allowed, so the slow upload completes.
+    drive = server.client(
+      auth,
+      minUploadTime: const Duration(milliseconds: 100),
+      uploadBytesPerSecond: 1,
+    );
+    expect((await write(at)).status, BackupWriteStatus.ok);
   });
 
   test('auth and network failures map to unavailable and offline', () async {

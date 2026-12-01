@@ -56,9 +56,7 @@ List<Widget> backupSection(
       ),
       ActionTile(
         icon: Icons.link_off,
-        title: DriveBackup.owns(location)
-            ? l10n.backupDisconnectDrive
-            : l10n.backupForget,
+        title: forgetTexts(l10n, location).title,
         onTap: () => forget(context, ref),
       ),
     ],
@@ -157,18 +155,26 @@ Future<void> backUpNow(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// Title and message of "stop using this location": Drive says Disconnect.
+({String title, String message}) forgetTexts(
+  AppLocalizations l10n,
+  BackupLocation? at,
+) => DriveBackup.owns(at)
+    ? (
+        title: l10n.backupDisconnectDrive,
+        message: l10n.backupDisconnectDriveMessage,
+      )
+    : (title: l10n.backupForget, message: l10n.backupForgetMessage);
+
 Future<void> forget(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final service = ref.read(backupServiceProvider);
-  final drive = DriveBackup.owns(service.state.location);
-  final title = drive ? l10n.backupDisconnectDrive : l10n.backupForget;
+  final texts = forgetTexts(l10n, service.state.location);
   final ok = await showConfirmDialog(
     context: context,
-    title: title,
-    message: drive
-        ? l10n.backupDisconnectDriveMessage
-        : l10n.backupForgetMessage,
-    confirmLabel: title,
+    title: texts.title,
+    message: texts.message,
+    confirmLabel: texts.title,
   );
   if (!ok || !context.mounted) return;
   await guarded(context, service.forgetLocation, message: l10n.commonSaveError);
