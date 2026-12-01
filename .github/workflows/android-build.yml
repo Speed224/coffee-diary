@@ -58,15 +58,10 @@ jobs:
           set -euo pipefail
           # Gradle treats an empty variable as set: leave all four unset when unsigned.
           [ -n "$CD_KEYSTORE_PATH" ] || unset CD_KEYSTORE_PATH CD_KEYSTORE_PASSWORD CD_KEY_ALIAS CD_KEY_PASSWORD
-          # Retry: the sqlite3 build hook downloads a prebuilt library from GitHub, which sometimes fails
-          # transiently (HTTP 618 "jwt:expired").
-          for attempt in 1 2 3; do
-            flutter build apk --release --split-per-abi \
-              --android-project-arg=force-version-code-ignoring-abi=true \
-              --split-debug-info=build/symbols && break
-            [ "$attempt" -lt 3 ] || exit 1
-            echo "Build failed (attempt $attempt), retrying in 30 s"; sleep 30
-          done
+          # SQLite is compiled from third_party/sqlite by the sqlite3 build hook: no download, no retry.
+          flutter build apk --release --split-per-abi \
+            --android-project-arg=force-version-code-ignoring-abi=true \
+            --split-debug-info=build/symbols
       - name: Build the app bundle
         if: inputs.signed
         env:
@@ -76,11 +71,7 @@ jobs:
           CD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            flutter build appbundle --release --split-debug-info=build/symbols && break
-            [ "$attempt" -lt 3 ] || exit 1
-            echo "Build failed (attempt $attempt), retrying in 30 s"; sleep 30
-          done
+          flutter build appbundle --release --split-debug-info=build/symbols
       - name: Verify the app bundle certificate
         if: inputs.signed
         env:

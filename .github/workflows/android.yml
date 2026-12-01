@@ -9,6 +9,7 @@ on:
       - pubspec.yaml
       - pubspec.lock
       - assets/**
+      - third_party/**
       - tool/release/**
       - .github/workflows/**
   push:

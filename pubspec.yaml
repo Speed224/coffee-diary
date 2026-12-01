@@ -29,6 +29,16 @@ dev_dependencies:
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
 
+# Build SQLite from the vendored amalgamation instead of letting the sqlite3
+# build hook download prebuilt binaries from GitHub (flaky in CI, needs
+# network). Same default compile-time options as the prebuilt binaries.
+# Source, version and update steps: third_party/sqlite/README.md.
+hooks:
+  user_defines:
+    sqlite3:
+      source: source
+      path: third_party/sqlite/sqlite3.c
+
 flutter:
   generate: true
   uses-material-design: true
