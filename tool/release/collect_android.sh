@@ -35,5 +35,5 @@ if [ -d build/symbols ]; then
   [ ! -f "$mapping" ] || (cd "$(dirname "$mapping")" && zip -q "$sym" mapping.txt)
 fi
 
-[ ! -f build/demo/coffee-diary-demo.zip ] || cp build/demo/coffee-diary-demo.zip "$out/demo-data-coffee-diary.zip"
+[ ! -f build/demo/demo-data-coffee-diary.zip ] || cp build/demo/demo-data-coffee-diary.zip "$out/"
 ls -l "$out"

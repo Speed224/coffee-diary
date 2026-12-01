@@ -1,6 +1,6 @@
 // Builds the demo backup attached to every release (m11 section 4.3).
 //
-//   DEMO_OUT=build/demo/coffee-diary-demo.zip \
+//   DEMO_OUT=build/demo/demo-data-coffee-diary.zip \
 //     flutter test test/tool/demo_data_test.dart
 //
 // The file comes from the real backup writer, so it follows every schema
