@@ -208,3 +208,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Navigation actions run inside `runEntityAction`, so `ctx.push` is awaited until the route pops: harmless, but a delete that must leave the screen pops with the screen's context (the menu's context may be gone after the row disappears).
 - `Feedback.forLongPress` sends `HapticFeedback.vibrate` with null arguments: mocks of `SystemChannels.platform` must accept `String?`.
 - Feature-level action lists (`coffeeActions`, `lotActions` in `stock/ui/stock_actions.dart`) are shared by the list card and the detail screen instead of private enums + switch per screen.
+## 2026-12-01 (owner feedback 2: share capture, website link)
+- A capture after a theme switch caught chip borders still animating from the old theme (Material `Chip` animates its side): key a captured subtree per option set (`ObjectKey(options)`) so it starts at its final state. Dump both PNGs from a test and Read them to see such diffs.
+- `FitTextHeight` resets its fit on every rebuild: reuse the identical widget instance (cached `_card`) so busy-state `setState` does not restart it, and report readiness through a `ValueNotifier` + `ValueListenableBuilder` instead of `setState`.
+- Pixel sanity check for captures: dominant color must equal the card background and >= 1% of pixels must differ; real `toImage` in a widget test needs a loop of `runAsync(delay)` + `pump()` (the capture awaits two `endOfFrame`s).
+- Opening a URL needs no `<queries>`: `startActivity` is not a package query; catch `ActivityNotFoundException` and answer false. `flutter build apk` can fail on a stale `GeneratedPluginRegistrant` (integration_test) after another agent's run: just rebuild.
+- Scratchpad is shared with other agents: prefix log names (`sergio-...`) and identify my own `flutter_tester` by parent PID before killing it.
