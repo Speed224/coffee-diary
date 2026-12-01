@@ -439,5 +439,13 @@
   "scanAddBag": "Aggiungi sacchetto",
   "scanDifferentCoffee": "È un caffè diverso",
   "scanUsePhoto": "Usa questa foto per questo caffè",
-  "scanBag": "Sacchetto"
+  "scanBag": "Sacchetto",
+  "shareCardDark": "Card scura",
+  "shareCardSave": "Salva",
+  "shareCardSaveTitle": "Salva la card",
+  "shareCardSaveGallery": "Galleria",
+  "shareCardSaveChoose": "Scegli posizione…",
+  "shareCardSavedGallery": "Salvata in Galleria",
+  "shareCardGalleryUnsupported": "Questa versione di Android non salva in Galleria: scegli una posizione.",
+  "shareCardGalleryDenied": "Consenti a Coffee Diary di aggiungere foto nelle Impostazioni."
 }

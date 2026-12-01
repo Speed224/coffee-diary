@@ -2,13 +2,18 @@ package dev.speed224.coffeediary
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -59,6 +64,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             when (call.method) {
                 "share" -> share(call, result)
                 "saveAs" -> saveAs(call, result)
+                "saveImageToGallery" -> saveImageToGallery(call, result)
                 "openFile" -> openFile(result)
                 "chooseBackupLocation" -> chooseBackupLocation(call, result)
                 "writeBackup" -> writeBackup(call, result)
@@ -121,6 +127,49 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             .setType(call.argument<String>("mimeType") ?: "application/octet-stream")
             .putExtra(Intent.EXTRA_TITLE, call.argument<String>("fileName") ?: file.name)
         launch(REQUEST_SAVE, intent, result, file)
+    }
+
+    /**
+     * Adds a PNG to Pictures/<album> through MediaStore: no permission on API 29+. Older
+     * versions would need WRITE_EXTERNAL_STORAGE, so they answer "unsupported" and Dart offers
+     * the "save as" picker instead.
+     */
+    private fun saveImageToGallery(call: MethodCall, result: MethodChannel.Result) {
+        val bytes = call.argument<ByteArray>("bytes") ?: return bad(result)
+        val fileName = call.argument<String>("fileName") ?: return bad(result)
+        val album = call.argument<String>("album") ?: DEFAULT_FOLDER
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return result.success("unsupported")
+        background(result) {
+            insertPng(bytes, fileName, album)
+            "saved"
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun insertPng(bytes: ByteArray, fileName: String, album: String) {
+        val resolver = activity.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/$album",
+            )
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = resolver.insert(collection, values)
+            ?: throw IOException("MediaStore refused the image")
+        try {
+            val out = resolver.openOutputStream(uri) ?: throw FileNotFoundException(uri.toString())
+            out.use { it.write(bytes) }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
     }
 
     private fun openFile(result: MethodChannel.Result) {

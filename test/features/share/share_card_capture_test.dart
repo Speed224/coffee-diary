@@ -69,6 +69,8 @@ void main() {
 
     test('a card with content on its background is fine', () {
       expect(shareCardLooksBroken(image(paper, 300), 30, paper), isFalse);
+      // A large photo may outnumber the card background.
+      expect(shareCardLooksBroken(image(paper, 700), 30, paper), isFalse);
     });
 
     test('all black, transparent or bare background is broken', () {

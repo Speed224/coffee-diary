@@ -366,18 +366,29 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ribbon. `paintCoffeeMark(canvas, size, CoffeeMarkColors, {fill})` is pure (M11's tool calls it);
   `CoffeeMarkColors.of(scheme)` follows the theme, `brandLight`/`brandDark` carry paper, `mono` is for the themed icon.
   Brand hex values live only in `BrandColors` (`theme.dart`). The ribbon is the **only decorative red** in the app.
-- **`ShareCard`** (`features/share/ui/share_card.dart`): fixed `shareCardSize` 360 x 450 (4:5), captured at
-  `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked), its own `Material`
-  (chips need one), `MediaQuery.withNoTextScaling`, padding `Spacing.l`.
-  Anatomy: photo band 48 dp (`shareCardPhoto`) (optional, `Radii.card`, cover) -> body in `FitTextHeight` (kit: full width, text scale 1.0 -> 0.7 in 0.05 steps until it fits, scaling only below that; settles over a few frames) -> footer
-  (hairline, `CoffeeMark` 18 + app name). Body: icon circle + eyebrow (circle only without photo), title (2 lines,
-  `headlineSmall` w600) with the score (`displayMedium`, `displaySmall` with photo, "/10") on the right, subtitle, up to 3 lines, neutral recipe
-  chips, taste line, green flavor chips (`StatusTone.positive`), italic notes (4 lines, 2 with photo, quote icon in `tertiary`).
-  Caps: one line per row, "..." everywhere; with a photo the body is compact (4 dp spacing) and chips are `StatusChip(dense: true)`; the realistic full card
-  (3 lines, 6+6 chips, 2 note lines) fits at text scale 0.8 with photo (Roboto), higher without; beyond 0.7 it
-  scales, never overflows. The origin line (flag) uses `bodyLarge`.
-- Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
-  `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
+- **`ShareCard`** (`features/share/ui/share_card.dart`, body in `share_card_body.dart`): fixed `shareCardSize` 360 x 450
+  (4:5), captured at `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked) and
+  `MediaQuery.withNoTextScaling`. The image is a neutral backdrop (`outlineVariant` of the picked theme,
+  `shareCardMargin` = `Spacing.m`) with the card inside: a `Material` in `surface` with the app's card shape
+  (`Radii.card`), so it reads as a rounded card in any chat (owner feedback 2026-12-01).
+  **With a photo** (full-bleed at the top, `BoxFit.cover`, centered crop, never stretched): the text keeps its natural
+  height and the band takes all the rest, never less than `shareCardPhotoMinFraction` (1/3) of the card; only then
+  `FitTextHeight(shrinkWrap: true)` shrinks the text. The body is compact there: 4 dp rows, `displaySmall` score,
+  the roaster on the eyebrow line, the recipe as one " · " line instead of chips, notes 1 line. **Without a photo**:
+  icon circle + eyebrow, the body in a filling `FitTextHeight` (text scale 1.0 -> 0.7 in 0.05 steps, scaling only
+  below that), notes 3 lines. Footer: hairline (`Spacing.s`), `CoffeeMark` 18 + app name.
+  Body: title (2 lines, `headlineSmall` w600) with the score ("/10") on the right, subtitle, up to 3 lines, neutral
+  recipe chips, taste line, green flavor chips (`StatusTone.positive`, `dense`), italic notes (quote icon in `tertiary`).
+  Fit with Roboto: the realistic full brew card (3 lines, 6 recipe + 6 flavor chips, notes) fits at text scale 0.8 with
+  photo (band at its minimum) and 0.7 without; a short coffee card keeps scale 1.0 with a larger band.
+- **Preview:** the exact image (what you see is what is exported) on a lifted frame (outline + elevation shadow), so a
+  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle in the app bar
+  (`IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save (tonal) in a `HandedActionPair`; Save opens
+  `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
+  "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
+  Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.
+- Tokens: `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
+  `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}", "Salvata in Galleria").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
 ### App icon and splash (M11, ADR-0031, spec m11 §2)
 - **Mark:** the `CoffeeMark` (ink cup, cherry-red ribbon) on warm paper, rendered by `tool/brand` through the

@@ -21,8 +21,8 @@ class ShareCardCaptureException implements Exception {
 /// PNG bytes of the `RepaintBoundary` under [key], at 1080 x 1350 (ADR-0030).
 ///
 /// Waits two frames so the capture sees a painted, settled card, then checks
-/// the pixels: a capture whose main color is not [background] or that is
-/// (almost) a single color is a broken raster (an all-black or transparent
+/// the pixels: a capture where the card [background] is (almost) missing or
+/// is (almost) the only color is a broken raster (an all-black or transparent
 /// image). It is retried once after two more frames; a second broken capture
 /// throws instead of sharing a broken image.
 Future<Uint8List> captureShareCard(
@@ -62,9 +62,10 @@ Future<Uint8List> captureShareCard(
   }
 }
 
-/// Whether raw RGBA pixels ([width] px per row) are not a real card: the most
-/// common color is not the card [background] (black or transparent raster), or
-/// less than 1 % of the pixels differ from it (nothing drawn on it).
+/// Whether raw RGBA pixels ([width] px per row) are not a real card: less than
+/// 5 % of them are the card [background] (black or transparent raster; a
+/// photo and the backdrop may outnumber it, so it need not be the most common
+/// color), or less than 1 % differ from it (nothing drawn on it).
 ///
 /// Samples every third pixel in both directions; a channel may differ by 2.
 bool shareCardLooksBroken(ByteData rgba, int width, Color background) {
@@ -82,17 +83,10 @@ bool shareCardLooksBroken(ByteData rgba, int width, Color background) {
   if (samples == 0) return true;
   final bg = _rgba(background);
   var onBackground = 0;
-  var mostCommon = 0;
-  var mostCommonPixel = 0;
   counts.forEach((pixel, n) {
     if (_near(pixel, bg)) onBackground += n;
-    if (n > mostCommon) {
-      mostCommon = n;
-      mostCommonPixel = pixel;
-    }
   });
-  if (!_near(mostCommonPixel, bg)) return true;
-  return samples - onBackground < samples / 100;
+  return onBackground < samples / 20 || samples - onBackground < samples / 100;
 }
 
 int _rgba(Color c) =>

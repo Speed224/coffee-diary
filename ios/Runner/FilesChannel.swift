@@ -1,4 +1,5 @@
 import Flutter
+import Photos
 import UIKit
 import UniformTypeIdentifiers
 
@@ -32,6 +33,9 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     case "saveAs":
       guard let path = args?["path"] as? String else { return bad(result) }
       saveAs(URL(fileURLWithPath: path), fileName: args?["fileName"] as? String, result)
+    case "saveImageToGallery":
+      guard let data = args?["bytes"] as? FlutterStandardTypedData else { return bad(result) }
+      saveImageToGallery(data.data, result)
     case "openFile":
       present(
         UIDocumentPickerViewController(forOpeningContentTypes: [.zip, .json], asCopy: true),
@@ -77,6 +81,27 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Adds a PNG to the photo library with add-only access
+  /// (NSPhotoLibraryAddUsageDescription); "denied" when the user refused it.
+  private func saveImageToGallery(_ data: Data, _ result: @escaping FlutterResult) {
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else {
+        return DispatchQueue.main.async { result("denied") }
+      }
+      PHPhotoLibrary.shared().performChanges({
+        PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+      }) { ok, error in
+        DispatchQueue.main.async {
+          if ok {
+            result("saved")
+          } else {
+            result(FlutterError(code: "io", message: error?.localizedDescription, details: nil))
+          }
+        }
+      }
     }
   }
 

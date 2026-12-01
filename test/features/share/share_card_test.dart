@@ -77,6 +77,32 @@ void main() {
     expect(find.textContaining('Sweet and long'), findsNothing);
   });
 
+  testWidgets('the photo band takes the room the text leaves, down to a '
+      'third of the card', (tester) async {
+    double band() => tester.getSize(find.byType(Image)).height;
+    final cardHeight = shareCardSize.height - 2 * shareCardMargin;
+    await _pump(
+      tester,
+      const ShareCardData(
+        icon: Icons.coffee_outlined,
+        eyebrow: 'Tosta',
+        title: 'Kenya',
+        photoPath: 'p',
+      ),
+      const ShareCardOptions(brightness: Brightness.light),
+    );
+    await tester.pumpAndSettle();
+    expect(band(), greaterThan(cardHeight / 2));
+    await _pump(
+      tester,
+      worst,
+      const ShareCardOptions(brightness: Brightness.light),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(band(), closeTo(cardHeight / 3, 0.5));
+  });
+
   testWidgets('minimal card: title and footer only', (tester) async {
     await _pump(
       tester,

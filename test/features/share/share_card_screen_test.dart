@@ -79,8 +79,18 @@ Future<void> _open(WidgetTester tester, _Rig rig, {bool coffee = false}) async {
   await tester.pumpAndSettle();
 }
 
-Finder _button(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(FilledButton));
+Finder _button(String tooltip) => find.ancestor(
+  of: find.byTooltip(tooltip),
+  matching: find.byType(IconButton),
+);
+
+/// Opens the Save menu and picks [option].
+Future<void> _saveVia(WidgetTester tester, String option) async {
+  await tester.tap(find.byTooltip('Save'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(option));
+  await untilIdle(tester);
+}
 
 void main() {
   testWidgets('share and save send a PNG from exports/, with no overflow', (
@@ -90,13 +100,14 @@ void main() {
     await _open(tester, rig);
     expect(find.text('Share card'), findsOneWidget);
     expect(find.byType(ShareCard), findsOneWidget);
-    // Right-handed: Save to... sits left of the primary Share....
+    // Icon-only controls; right-handed: Save sits left of the primary Share.
+    expect(find.text('Share…'), findsNothing);
     expect(
-      tester.getTopLeft(find.text('Save to…')).dx,
-      lessThan(tester.getTopLeft(find.text('Share…')).dx),
+      tester.getTopLeft(find.byTooltip('Save')).dx,
+      lessThan(tester.getTopLeft(find.byTooltip('Share…')).dx),
     );
 
-    await tester.tap(find.text('Share…'));
+    await tester.tap(find.byTooltip('Share…'));
     await untilIdle(tester);
     expect(rig.files.shared, hasLength(1));
     final shared = rig.files.shared.single;
@@ -104,11 +115,33 @@ void main() {
     expect(shared.path, endsWith('.png'));
     expect(shared.readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
 
-    await tester.tap(find.text('Save to…'));
-    await untilIdle(tester);
+    await _saveVia(tester, 'Choose location…');
     expect(rig.files.saved.single, endsWith('.png'));
     expect(find.text('File saved'), findsOneWidget);
+    expect(rig.files.gallery, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Save > Gallery adds the PNG to the gallery; Android 8-9 falls '
+      'back to the picker', (tester) async {
+    final rig = await _pump(tester);
+    await _open(tester, rig);
+    await _saveVia(tester, 'Gallery');
+    final saved = rig.files.gallery.single;
+    expect(saved.bytes.sublist(1, 4), 'PNG'.codeUnits);
+    expect(saved.fileName, endsWith('.png'));
+    expect(saved.album, 'Coffee Diary');
+    expect(find.text('Saved to Gallery'), findsOneWidget);
+    expect(rig.files.saved, isEmpty);
+
+    rig.files.galleryResult = GallerySaveStatus.unsupported;
+    // The SnackBar covers the actions.
+    ScaffoldMessenger.of(tester.element(find.byType(ShareCard)))
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await _saveVia(tester, 'Gallery');
+    expect(rig.files.saved.single, endsWith('.png'));
+    expect(rig.files.gallery, hasLength(2));
   });
 
   testWidgets('a theme switch gates Share until the card settles; a tap in '
@@ -119,14 +152,15 @@ void main() {
       tester,
       () => find.byType(SwitchListTile).evaluate().length == 2,
     );
-    await tester.tap(find.text('Dark'));
+    await tester.tap(find.byTooltip('Dark card'));
     await tester.pump();
-    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNull);
+    expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNull);
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(_button('Dark card')).isSelected, isTrue);
 
-    await tester.tap(find.text('Light'));
-    await tester.tap(find.text('Share…'));
+    await tester.tap(find.byTooltip('Dark card'));
+    await tester.tap(find.byTooltip('Share…'));
     await untilIdle(tester);
     expect(find.text('Couldn’t create the image. Try again.'), findsNothing);
     final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -150,8 +184,7 @@ void main() {
     final rig = await _pump(tester, brewNotes: null);
     await _open(tester, rig);
     expect(find.byType(SwitchListTile), findsNothing);
-    expect(find.text('Light'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
+    expect(find.byTooltip('Dark card'), findsOneWidget);
   });
 
   testWidgets('photo and notes switches turn the parts off', (tester) async {
@@ -179,8 +212,8 @@ void main() {
     );
     await _open(tester, rig, coffee: true);
     expect(
-      tester.getTopLeft(find.text('Share…')).dx,
-      lessThan(tester.getTopLeft(find.text('Save to…')).dx),
+      tester.getTopLeft(find.byTooltip('Share…')).dx,
+      lessThan(tester.getTopLeft(find.byTooltip('Save')).dx),
     );
   });
 
@@ -190,10 +223,10 @@ void main() {
     final rig = await _pump(tester);
     await _open(tester, rig);
     rig.files.deliverError = Exception('boom');
-    await tester.tap(find.text('Share…'));
+    await tester.tap(find.byTooltip('Share…'));
     await untilIdle(tester);
     expect(find.text('Couldn’t create the image. Try again.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNotNull);
   });
 
   testWidgets('a missing brew closes the screen with a message', (

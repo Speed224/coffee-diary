@@ -2289,5 +2289,37 @@
   "scanBag": "Bag",
   "@scanBag": {
     "description": "Review row of the bag values read (roast date, weight, price)."
+  },
+  "shareCardDark": "Dark card",
+  "@shareCardDark": {
+    "description": "Tooltip and label of the sun/moon toggle on the share card preview (selected = dark card)."
+  },
+  "shareCardSave": "Save",
+  "@shareCardSave": {
+    "description": "Tooltip of the Save icon on the share card preview; opens the destination menu."
+  },
+  "shareCardSaveTitle": "Save the card",
+  "@shareCardSaveTitle": {
+    "description": "Title of the share card save menu."
+  },
+  "shareCardSaveGallery": "Gallery",
+  "@shareCardSaveGallery": {
+    "description": "Save menu option: add the image to the photo gallery."
+  },
+  "shareCardSaveChoose": "Choose location…",
+  "@shareCardSaveChoose": {
+    "description": "Save menu option: the system Save to… picker."
+  },
+  "shareCardSavedGallery": "Saved to Gallery",
+  "@shareCardSavedGallery": {
+    "description": "SnackBar after saving the share card to the gallery."
+  },
+  "shareCardGalleryUnsupported": "This Android version can’t save to the Gallery: choose a location.",
+  "@shareCardGalleryUnsupported": {
+    "description": "SnackBar on Android 8–9 before the Save to… picker opens instead."
+  },
+  "shareCardGalleryDenied": "Allow Coffee Diary to add photos in Settings.",
+  "@shareCardGalleryDenied": {
+    "description": "SnackBar when iOS photo library access was refused."
   }
 }

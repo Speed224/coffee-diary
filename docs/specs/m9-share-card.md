@@ -33,7 +33,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | SC9 | **Language and formats** = the app's (EN/IT), date like "30 Nov 2026" in the locale, grams/°C as in the app. |
 | SC10 | **Footer** "Coffee Diary" with the app mark is always present; no link, no user name. |
 | SC11 | **File name** `coffee-diary-card-YYYYMMDD-HHmm.png` (local time, same stamp as E3). |
-| SC12 | **Save to the photo gallery** happens through the share sheet (iOS "Save Image", Android "Photos"); "Save to…" is the system file picker (Files, Drive, Downloads). iOS asks once for "add to photos" permission the first time "Save Image" is used. |
+| SC12 | **Save** (icon) offers **Gallery** (adds the PNG to Photos directly: Android MediaStore Pictures/Coffee Diary on API 29+, no permission; Android 8-9 show a message and open the picker; iOS add-only access, asked once) or **Choose location…** (the system file picker: Files, Drive, Downloads). Owner feedback 2026-12-01. |
 | SC13 | **Brand mark** (also the future app icon, M11): an espresso-ink cup whose body is a soft pill shape, with a small cherry-red bookmark ribbon hanging from the rim ("coffee" + "diary"). The mark is the only place where red is decoration. |
 
 ## 1. Dependencies and permissions
