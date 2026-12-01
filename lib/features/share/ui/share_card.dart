@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/coffee_mark.dart';
+import '../../../core/ui/fit_text_height.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/theme.dart';
 import '../../../core/ui/tokens.dart';
@@ -67,21 +68,16 @@ class ShareCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: Spacing.m),
+                    const SizedBox(height: Spacing.s),
                   ],
                   Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topLeft,
-                      child: SizedBox(
-                        width: shareCardSize.width - 2 * Spacing.l,
-                        child: _Body(
-                          data: data,
-                          showIcon: !showPhoto,
-                          showNotes: options.notes,
-                          compact: showPhoto,
-                          notesLines: showPhoto ? 2 : 4,
-                        ),
+                    child: FitTextHeight(
+                      child: _Body(
+                        data: data,
+                        showIcon: !showPhoto,
+                        showNotes: options.notes,
+                        compact: showPhoto,
+                        notesLines: showPhoto ? 2 : 4,
                       ),
                     ),
                   ),
@@ -249,14 +245,11 @@ class _Chips extends StatelessWidget {
   final StatusTone tone;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    // The card is an image, not touchable: chips drop the 48 dp tap target.
-    data: Theme.of(context)
-        .copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
-    child: Wrap(
-      spacing: Spacing.xs,
-      children: [for (final l in labels) StatusChip(label: l, tone: tone)],
-    ),
+  Widget build(BuildContext context) => Wrap(
+    spacing: Spacing.xs,
+    children: [
+      for (final l in labels) StatusChip(label: l, tone: tone, dense: true),
+    ],
   );
 }
 

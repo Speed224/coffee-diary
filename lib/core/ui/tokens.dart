@@ -53,7 +53,7 @@ abstract final class Sizes {
   static const double fabStackClearance = 144;
 
   /// Height of the photo band on the share card.
-  static const double shareCardPhoto = 64;
+  static const double shareCardPhoto = 48;
 
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;
