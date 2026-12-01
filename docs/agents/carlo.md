@@ -28,3 +28,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01: M11 ◐ in ROADMAP with the owner's open items under the table; CHANGELOG Unreleased gained icon/splash, About and portrait-only lines plus one signed-release Changed line. Store texts and gate details stayed out (user-facing rule).
 - 2026-12-01: RELEASING.md §2 now uses the real secret and variable names, checked against release.yml and android-build.yml; base64 is piped through `tr -d '\n'`. Open for the owner or Sergio: `.env.example` uses `op://coffee-diary-keystore/...` item names and an `op://` CD_KEYSTORE_PATH, which do not match §1.
 - 2026-12-01: Source was the coordinator's M11 brief plus the workflow and script files. Carlo does not run tests or builds.
+- 2026-12-01: F2 (Google Drive backup) noted in ROADMAP under the table, as F1 was; the "F2" ID already names M2 Stock in the table, so future readers may confuse them. Consider a distinct ID (e.g. "F2-Drive") at the next owner feedback round.
+- 2026-12-01: CHANGELOG Unreleased Added gained 5 Drive backup lines (kept the "Google Drive backup (F2)" lead); no Changed line since F2 has no schema change; the INTERNET permission and ML Kit telemetry pin are technical and were left out (belong in ARCHITECTURE if not there).
+- 2026-12-01: Used the user-supplied F2 summary as the source; spec and code were not read.

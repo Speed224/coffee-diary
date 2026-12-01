@@ -1,6 +1,6 @@
 # ADR-0021: Automatic backup — one rolling file at a user-chosen location, written after changes
 
-- Status: Accepted · 2026-11-30 (to be implemented in M6). Backup location part superseded by ADR-0036 (F1).
+- Status: Accepted · 2026-11-30 (to be implemented in M6). Backup location part superseded by ADR-0036 (F1). No-account principle superseded for the Drive option by ADR-0037.
 - **Supersedes ADR-0006** (keeps its principle: the export ZIP through the OS file picker, no account, no
   SDK, no API key; refines "folder" and "debounced or on a schedule").
 - Uses ADR-0019 (`coffee_diary/files`) for the location and the write.

@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     private var photos: PhotosChannel? = null
     private var ocr: OcrChannel? = null
     private var timerCues: TimerCuesChannel? = null
+    private var googleAuth: GoogleAuthChannel? = null
 
     private var recreated = false
 
@@ -43,6 +44,7 @@ class MainActivity : FlutterActivity() {
         photos = PhotosChannel(this, messenger)
         ocr = OcrChannel(messenger)
         timerCues = TimerCuesChannel(this, messenger)
+        googleAuth = GoogleAuthChannel(this, messenger)
         val channel = ReminderChannel(this, messenger)
         reminders = channel
         // Cold start: the notification that launched the activity.
@@ -64,6 +66,8 @@ class MainActivity : FlutterActivity() {
         ocr = null
         timerCues?.dispose()
         timerCues = null
+        googleAuth?.dispose()
+        googleAuth = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -86,7 +90,8 @@ class MainActivity : FlutterActivity() {
     @Deprecated("FlutterActivity is not a ComponentActivity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val claimed = files?.onActivityResult(requestCode, resultCode, data) == true ||
-            photos?.onActivityResult(requestCode, resultCode, data) == true
+            photos?.onActivityResult(requestCode, resultCode, data) == true ||
+            googleAuth?.onActivityResult(requestCode, resultCode, data) == true
         if (claimed) return
         super.onActivityResult(requestCode, resultCode, data)
     }

@@ -62,6 +62,8 @@ android {
 dependencies {
     // Bundled Latin text recognition model: works offline, without Play services (ADR-0023).
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Drive backup authorization (ADR-0037)
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
 }
 
 kotlin {

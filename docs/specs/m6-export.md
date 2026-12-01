@@ -407,7 +407,7 @@ final fileTransferProvider = Provider<FileTransfer>((ref) => const ChannelFileTr
   the task) / `endBackgroundTask`.
 
 ## 4. Automatic backup — `lib/core/backup/` (ADR-0021, Sergio)
-> Backup location changed in F1 (ADR-0036, spec f1 §4.9): `BackupTarget` drive/folder, tree refs on Android.
+> Backup location changed in F1 (ADR-0036, spec f1 §4.9): `BackupTarget` drive/folder, tree refs on Android. Drive option changed in F2 (ADR-0037).
 
 ### 4.1 State — `backup_state.dart`
 ```dart

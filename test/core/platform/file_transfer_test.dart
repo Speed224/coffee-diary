@@ -67,30 +67,7 @@ void main() {
     );
     expect(location!.ref, 'content://x');
     expect(location.label, 'Drive · a.zip');
-    expect(calls.single.arguments, {
-      'fileName': 'a.zip',
-      'folderName': 'F',
-      'target': 'folder',
-    });
-
-    calls.clear();
-    await transfer.chooseBackupLocation(
-      fileName: 'a.zip',
-      folderName: 'F',
-      target: BackupTarget.drive,
-    );
-    expect((calls.single.arguments as Map)['target'], 'drive');
-  });
-
-  test('backupTargets maps names, always has folder', () async {
-    reply = (_) => ['drive', 'folder', 'unknown'];
-    expect(await transfer.backupTargets(), BackupTarget.values.toSet());
-    reply = (_) => ['drive'];
-    expect(await transfer.backupTargets(), BackupTarget.values.toSet());
-    reply = (_) => <Object?>[];
-    expect(await transfer.backupTargets(), {BackupTarget.folder});
-    reply = (_) => throw MissingPluginException();
-    expect(await transfer.backupTargets(), {BackupTarget.folder});
+    expect(calls.single.arguments, {'fileName': 'a.zip', 'folderName': 'F'});
   });
 
   test('notPersistable becomes BackupLocationRejected', () async {

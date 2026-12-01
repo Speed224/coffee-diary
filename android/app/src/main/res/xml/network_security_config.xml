@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-0037: blocks Java-stack HTTPS to *.googleapis.com from this app (ML Kit datatransport telemetry).
+     The pin matches no certificate. Dart's HttpClient (Drive backup) does not read this file. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <domain-config tools:ignore="MissingBackupPin">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <pin-set>
+            <pin digest="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

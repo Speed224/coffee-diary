@@ -3,7 +3,7 @@
 Owner: **Arturo** · Branch `feat/f1-owner-feedback` (off `main` **after M7 and M8 are merged**) ·
 ADR-0008 (catalog), ADR-0011 (methods as data), ADR-0013 (timing), ADR-0014 (keep-awake; feedback part
 superseded), ADR-0019/0021 (files channel, backup), ADR-0020 (import), **ADR-0034** (timer cues channel),
-**ADR-0035** (grinder scales, schema **v8**), **ADR-0036** (backup location: Drive option, app folder).
+**ADR-0035** (grinder scales, schema **v8**), **ADR-0036** (backup location: Drive option, app folder). Drive option changed in F2 (ADR-0037).
 
 Source: the owner tested M6 on his Android phone (Nothing Phone (2a) "A142", Android 16, system touch sounds
 **off**) and asked for items 1–9 below, then item OF13 (backup location). The M5 rating reminder (his item 10)

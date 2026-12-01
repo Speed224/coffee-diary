@@ -20,11 +20,9 @@ import java.util.concurrent.Executors
 
 private const val REQUEST_SAVE = 4721
 private const val REQUEST_OPEN = 4722
-private const val REQUEST_CHOOSE = 4723
+// 4723 was the F1 single-document Drive choice (replaced by ADR-0037).
 private const val REQUEST_CHOOSE_TREE = 4724
 
-/** Google Drive's documents provider (ADR-0036); it has no tree support, only single documents. */
-private const val DRIVE_AUTHORITY = "com.google.android.apps.docs.storage"
 private const val DEFAULT_FOLDER = "Coffee Diary"
 
 /** Mirrors `maxDataJsonBytes` (32 MiB) of the Dart import reader, plus room for photos. */
@@ -62,7 +60,6 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 "share" -> share(call, result)
                 "saveAs" -> saveAs(call, result)
                 "openFile" -> openFile(result)
-                "backupTargets" -> result.success(backupTargets())
                 "chooseBackupLocation" -> chooseBackupLocation(call, result)
                 "writeBackup" -> writeBackup(call, result)
                 "releaseBackupLocation" -> {
@@ -122,50 +119,20 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
         launch(REQUEST_OPEN, intent, result, null)
     }
 
-    /** `drive` only when Google Drive's provider is installed (declared in `<queries>`); always `folder`. */
-    private fun backupTargets(): List<String> {
-        val drive = try {
-            activity.packageManager.resolveContentProvider(DRIVE_AUTHORITY, 0) != null
-        } catch (e: Exception) {
-            false
-        }
-        return if (drive) listOf("drive", "folder") else listOf("folder")
-    }
-
     private val persistFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
         Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
         Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
 
     /**
-     * `target: drive` is a single document (Drive cannot grant folders); `target: folder` is a tree grant in
-     * which the "Coffee Diary" folder and the file are created on the result (ADR-0036).
+     * A tree grant in which the "Coffee Diary" folder and the file are created on the result (ADR-0036).
+     * Google Drive goes through the Drive API instead (ADR-0037).
      */
     private fun chooseBackupLocation(call: MethodCall, result: MethodChannel.Result) {
         val fileName = call.argument<String>("fileName") ?: "coffee-diary-backup.zip"
         val folderName = call.argument<String>("folderName") ?: DEFAULT_FOLDER
-        if (call.argument<String>("target") == "drive") {
-            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/zip")
-                .putExtra(Intent.EXTRA_TITLE, fileName)
-                .addFlags(persistFlags)
-            // Spike (ADR-0036): Drive's root id is not readable by apps (the provider is protected) and is
-            // per account, so only a current Drive document is a usable hint.
-            lastDrive()?.let {
-                intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, it)
-            }
-            launch(REQUEST_CHOOSE, intent, result, null)
-        } else {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(persistFlags)
-            launch(REQUEST_CHOOSE_TREE, intent, result, null, fileName, folderName)
-        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(persistFlags)
+        launch(REQUEST_CHOOSE_TREE, intent, result, null, fileName, folderName)
     }
-
-    private val prefs get() = activity.getSharedPreferences("coffee_diary_files", Activity.MODE_PRIVATE)
-
-    /** The Drive document chosen last time (device-local hint for where the picker should open). */
-    private fun lastDrive(): Uri? = prefs.getString("lastDriveRef", null)
-        ?.let { Uri.parse(it) }?.takeIf { it.authority == DRIVE_AUTHORITY }
 
     private fun launch(
         code: Int,
@@ -213,7 +180,6 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 }
                 target.path
             }
-            REQUEST_CHOOSE -> chosen(uri, data, request.result)
             REQUEST_CHOOSE_TREE -> chosenTree(uri, data, request.fileName!!, request.folderName!!, request.result)
         }
         return true
@@ -229,25 +195,6 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private fun providerLabel(uri: Uri): String? = activity.packageManager
         .resolveContentProvider(uri.authority ?: "", 0)
         ?.loadLabel(activity.packageManager)?.toString()
-
-    private fun chosen(uri: Uri, data: Intent, result: MethodChannel.Result) {
-        try {
-            takeGrant(uri, data)
-        } catch (e: SecurityException) {
-            return result.error("notPersistable", e.message, null)
-        }
-        val provider = activity.packageManager
-            .resolveContentProvider(uri.authority ?: "", 0)
-            ?.loadLabel(activity.packageManager)?.toString()
-        val name = displayName(uri) ?: uri.lastPathSegment ?: ""
-        if (uri.authority == DRIVE_AUTHORITY) prefs.edit().putString("lastDriveRef", uri.toString()).apply()
-        result.success(
-            mapOf(
-                "ref" to uri.toString(),
-                "label" to if (provider.isNullOrEmpty()) name else "$provider · $name",
-            ),
-        )
-    }
 
     /** Tree result: grant, then make sure the folder and file exist; the stored ref is the tree URI. */
     private fun chosenTree(

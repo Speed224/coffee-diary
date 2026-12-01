@@ -206,7 +206,7 @@ class SettingsScreen extends ConsumerWidget {
               backup,
               Localizations.localeOf(context).toLanguageTag(),
             ),
-            error: backup.lastError != null,
+            error: backup.failing,
             navigates: true,
             onTap: () => context.push(AppRoutes.data),
           ),

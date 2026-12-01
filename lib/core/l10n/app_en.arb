@@ -1804,7 +1804,7 @@
   "@backupTargetFolder": {
     "description": "Backup location option: a folder picked with the system file picker."
   },
-  "backupTargetDriveHint": "One backup file. To keep it in a folder, tap New folder, name it Coffee Diary and save inside.",
+  "backupTargetDriveHint": "Google account, needs internet. Backups go to a Coffee Diary folder in your Drive.",
   "@backupTargetDriveHint": {
     "description": "Hint under the Google Drive option."
   },
@@ -1812,7 +1812,7 @@
   "@backupTargetFolderHint": {
     "description": "Hint under the folder option."
   },
-  "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive. A Coffee Diary folder is created inside.",
+  "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive or Google Drive. A Coffee Diary folder is created inside.",
   "@backupLocationHintIos": {
     "description": "Subtitle of the backup location row on iOS before a choice."
   },
@@ -2181,5 +2181,37 @@
   "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
   "@aboutPrivacyBody": {
     "description": "Privacy page text; paragraphs separated by a blank line."
+  },
+  "backupErrorOffline": "Waiting for internet. The backup runs when you’re online.",
+  "@backupErrorOffline": {
+    "description": "Backup status when Google Drive could not be reached (neutral, not an error)."
+  },
+  "backupErrorDriveAccess": "Google Drive access was removed. Choose Google Drive again to reconnect.",
+  "@backupErrorDriveAccess": {
+    "description": "Backup status when the Drive grant is gone."
+  },
+  "backupErrorStorageFull": "No space left at the backup location. Free some space; it will be retried.",
+  "@backupErrorStorageFull": {
+    "description": "Backup status when the location is full."
+  },
+  "backupDriveOffline": "No internet connection. Connect and try again.",
+  "@backupDriveOffline": {
+    "description": "SnackBar: Google Drive needs the network."
+  },
+  "backupDriveNotSetUp": "Google sign-in isn’t set up for this version of the app.",
+  "@backupDriveNotSetUp": {
+    "description": "SnackBar: no OAuth client for this build (wrong signing key)."
+  },
+  "backupDriveUnavailable": "Google Drive needs Google Play services on this phone.",
+  "@backupDriveUnavailable": {
+    "description": "SnackBar: no Google Play services."
+  },
+  "backupDisconnectDrive": "Disconnect Google Drive",
+  "@backupDisconnectDrive": {
+    "description": "Row and dialog title that stops using Google Drive and revokes access."
+  },
+  "backupDisconnectDriveMessage": "Automatic backup stops and the app’s access to your Drive is removed. The backup file stays in Drive.",
+  "@backupDisconnectDriveMessage": {
+    "description": "Message of the Disconnect Google Drive dialog."
   }
 }
