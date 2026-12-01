@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,10 +8,12 @@ import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
 import '../../../../core/ui/capped_list.dart';
+import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/photo_thumb.dart';
 import '../../../../core/ui/record_actions.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/stock_overview.dart';
+import 'coffee_header.dart';
 import 'lot_tile.dart';
 
 /// A coffee in the stock list: name, roaster, origin and its active bags.
@@ -43,6 +47,16 @@ class CoffeeStockCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final photoPath = stock.view.coffee.photoPath;
+    final photo = photoPath == null
+        ? null
+        : ref.watch(photoStoreProvider).fileOf(photoPath);
+    // Decode the detail's photo while the card is on screen, so opening the
+    // coffee shows it in the first frame (cached after the first call).
+    if (photo != null) {
+      unawaited(
+        PhotoField.precache(context, photo, CoffeeHeader.photoWidth(context)),
+      );
+    }
     final theme = Theme.of(context);
     final coffee = stock.view.coffee;
     final origins = stock.view.items[CatalogKind.origin] ?? const [];
@@ -64,11 +78,7 @@ class CoffeeStockCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ListTile(
-                leading: photoPath == null
-                    ? null
-                    : PhotoThumb(
-                        file: ref.watch(photoStoreProvider).fileOf(photoPath),
-                      ),
+                leading: photo == null ? null : PhotoThumb(file: photo),
                 title: Text(coffee.name, style: theme.textTheme.titleMedium),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
                 trailing: actions.isEmpty

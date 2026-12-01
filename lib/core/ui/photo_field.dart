@@ -21,6 +21,20 @@ class PhotoField extends StatelessWidget {
   /// Tallest the area gets, in dp.
   static const double maxHeight = 220;
 
+  /// The decoded-at-display-size image of [file] in an area [width] dp wide;
+  /// [precache] uses the same key, so a precached photo shows at once.
+  static ImageProvider imageOf(File file, double width, double dpr) =>
+      ResizeImage.resizeIfNeeded((width * dpr).round(), null, FileImage(file));
+
+  /// Starts decoding [file] for an area [width] dp wide (e.g. the detail
+  /// photo of a list row), so opening the detail does not wait for it.
+  static Future<void> precache(BuildContext context, File file, double width) =>
+      precacheImage(
+        imageOf(file, width, MediaQuery.devicePixelRatioOf(context)),
+        context,
+        onError: (_, _) {},
+      );
+
   /// The picture, or null for none.
   final File? file;
 
@@ -67,10 +81,9 @@ class PhotoField extends StatelessWidget {
         );
         final image = file == null
             ? empty()
-            : Image.file(
-                file!,
+            : Image(
+                image: imageOf(file!, width, dpr),
                 fit: BoxFit.cover,
-                cacheWidth: (width * dpr).round(),
                 errorBuilder: (_, _, _) => empty(),
               );
         return Semantics(

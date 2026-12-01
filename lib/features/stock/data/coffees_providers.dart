@@ -18,6 +18,12 @@ final coffeeViewsProvider = StreamProvider<List<CoffeeView>>(
 );
 
 /// One coffee by id; `null` data once it is deleted.
-final coffeeViewProvider = StreamProvider.family<CoffeeView?, String>(
-  (ref, id) => ref.watch(coffeesRepositoryProvider).watch(id),
+///
+/// Read from [coffeeViewsProvider], which the Stock list keeps loaded, so a
+/// detail opened from the list has its data in the first frame instead of
+/// waiting for a query of its own.
+final coffeeViewProvider = Provider.family<AsyncValue<CoffeeView?>, String>(
+  (ref, id) => ref
+      .watch(coffeeViewsProvider)
+      .whenData((all) => all.where((v) => v.coffee.id == id).firstOrNull),
 );
