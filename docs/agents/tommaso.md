@@ -173,3 +173,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Matrix loops (locale x theme x handedness, seeds 0..300, per-language tables) inflate counts silently: count `testDone` events, not `test(` calls.
 - A fresh git worktree cannot download the sqlite3 native asset in the sandbox: copy `.dart_tool/hooks_runner/shared` from the main checkout.
 - When mass-deleting tests, drop empty `for` loops, unused helpers and imports (`dart fix --apply test`, then `flutter analyze`).
+
+## 2026-12-01 (lean suite, second pass)
+- 1167 -> 511 tests, 88 s -> 57 s. A name-based remover (balanced-paren scan, first string literal) is far safer than hand edits; remove by unique substrings, since the first match wins ("Italian" hit the wrong test).
+- Never regex-remove empty `group(...)` across a whole file with `.*?` and `re.S`: it spans several groups and wipes tests. Detect groups by balanced parens and remove those with no `test(`/`testWidgets(`/`for (` in the body.
+- After removing tests, groups keep dead setUp/helpers: run the group sweep, then `dart fix --apply test`, then delete unused declarations until `flutter analyze` is clean.
+- Per-file counts need the json `suite` event (suiteID -> path); testStart `url` points at widget_tester for testWidgets.
+- Rebase can drop tests silently: the Drive-target picker test lives in `test/features/settings/data_flow_test.dart` now.

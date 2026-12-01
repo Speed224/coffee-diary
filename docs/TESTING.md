@@ -124,6 +124,10 @@ in total, full suite under ~4 minutes.** Every agent follows these rules when ad
 - Count with `flutter test --reporter=json | grep -c '"type":"testDone"'` (includes one
   "loading" entry per file).
 
+Second lean pass (2026-12-01): 1167 -> about 510 tests, full suite about 55 s. Untouched on purpose: round trip,
+migrations, real-label fixtures, release keep rules. Property tests run 2 seeds; EN/IT x theme x handedness
+matrices are one combination each. Count includes the Drive-target picker test in `data_flow_test`.
+
 Owner feedback (F1):
 - `FakeTimerCues` (`test/helpers/`) is in `testOverrides` and records `(cue, vibrate, sound)`; only
   `timer_cues_test` talks to a mocked `coffee_diary/timer_cues` channel. `FakeFileTransfer` scripts backup

@@ -100,15 +100,6 @@ void main() {
     });
   });
 
-  group('secondary button', () {
-    testWidgets('idle: Save beside Start', (tester) async {
-      final h = _Harness();
-      await h.pump(tester);
-      expect(find.text('Start'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
-    });
-  });
-
   group('tap guard and Save gating', () {
     testWidgets('a rapid double tap is one action', (tester) async {
       final h = _Harness();

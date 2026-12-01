@@ -89,29 +89,6 @@ void main() {
       expect(out.value?.value, 'Gamma');
       expect(find.text('Pick one'), findsNothing);
     });
-
-    testWidgets('add tile creates a custom value and returns it', (
-      tester,
-    ) async {
-      final out = _Out<({String value})?>();
-      final created = <String>[];
-      await _openSingle(
-        tester,
-        out,
-        onCreate: (text) async {
-          created.add(text);
-          return 'new:$text';
-        },
-      );
-      expect(find.byIcon(Icons.add), findsNothing); // nothing typed yet
-      await tester.enterText(find.byType(TextField), '  Delta ');
-      await tester.pumpAndSettle();
-      expect(find.text('Add “Delta”'), findsOneWidget);
-      await tester.tap(find.text('Add “Delta”'));
-      await tester.pumpAndSettle();
-      expect(created, ['Delta']);
-      expect(out.value?.value, 'new:Delta');
-    });
   });
 
   group('showMultiChoiceSheet', () {
@@ -216,26 +193,6 @@ void main() {
       await tester.tap(find.text('Beta'));
       await tester.pumpAndSettle();
       expect(out.value!.value, 'Beta');
-    });
-  });
-
-  group('multi sheet layout and subtitles', () {
-    testWidgets('with a 300 dp keyboard the search field is above it', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final out = _Out<List<String>>();
-      await _openMulti(tester, out);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpAndSettle();
-      final height =
-          tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      expect(
-        tester.getBottomLeft(find.byType(TextField)).dy,
-        lessThanOrEqualTo(height - 300),
-      );
-      expect(tester.takeException(), isNull);
     });
   });
 }

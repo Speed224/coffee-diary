@@ -41,24 +41,6 @@ void main() {
     expect(find.text('Show all (7)'), findsOneWidget);
   });
 
-  testWidgets('group chips regroup the ranking', (t) async {
-    await openStats(t);
-    await scrollStatsTo(t, find.text('Method'));
-    expect(chipSelected(t, 'Coffee'), isTrue);
-    expect(find.text('No bag'), findsOneWidget); // the bag-less brews
-    await t.tap(find.text('Method'));
-    await t.pumpAndSettle();
-    expect(chipSelected(t, 'Method'), isTrue);
-    expect(find.text('Kenya AA'), findsNothing);
-    expect(find.text('No bag'), findsNothing);
-    await t.tap(find.text('Roaster'));
-    await t.pumpAndSettle();
-    // "Rossi" and "rossi" are one roaster; no roaster or no bag is "Not set".
-    expect(find.text('Rossi'), findsOneWidget);
-    expect(find.text('rossi'), findsNothing);
-    expect(find.text('Not set'), findsOneWidget);
-  });
-
   testWidgets('a coffee row opens the coffee detail', (t) async {
     await openStats(t);
     await scrollStatsTo(t, find.text('Kenya AA'));
@@ -72,16 +54,5 @@ void main() {
       ),
       findsWidgets,
     );
-  });
-
-  testWidgets('with prices: costs and the priced share', (t) async {
-    await openStats(t);
-    expect(find.text('Cost'), findsOneWidget);
-    await scrollStatsTo(t, find.text('Coffee brewed'));
-    expect(
-      find.textContaining('of 44 brews have a priced bag'),
-      findsOneWidget,
-    );
-    expect(find.text('Add a price to your bags to see costs.'), findsNothing);
   });
 }

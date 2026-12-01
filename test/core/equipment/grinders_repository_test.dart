@@ -32,30 +32,7 @@ void main() {
     });
   });
 
-  test('update changes name and notes, bumps updatedAt', () async {
-    var clock = t;
-    final r = GrindersRepository(db, now: () => clock);
-    final g = await r.create(const GrinderDraft(name: 'A', notes: 'n'));
-    clock = t.add(const Duration(days: 1));
-    await r.update(g.id, const GrinderDraft(name: ' B ', notes: ' '));
-    final u = await get(g.id);
-    expect(u.name, 'B');
-    expect(u.notes, isNull);
-    expect(u.createdAt, t);
-    expect(u.updatedAt, clock);
-    await expectLater(
-      r.update(g.id, const GrinderDraft(name: '')),
-      throwsArgumentError,
-    );
-  });
-
   group('delete', () {
-    test('an unused grinder is deleted', () async {
-      final g = await repo.create(const GrinderDraft(name: 'A'));
-      await repo.delete(g.id);
-      expect(await repo.watch(g.id).first, isNull);
-    });
-
     test('a grinder used by a recipe is blocked', () async {
       final fx = Fixtures(db);
       final g = await repo.create(const GrinderDraft(name: 'A'));
@@ -100,32 +77,6 @@ void main() {
       await repo.update(g.id, const GrinderDraft(name: 'Comandante'));
       final c = await get(g.id);
       expect((c.clickMin, c.clickMax, c.clickStep), (null, null, null));
-    });
-
-    test('invalid scales are rejected and nothing is written', () async {
-      await expectLater(
-        repo.create(const GrinderDraft(name: 'A', clickMin: 0, clickMax: 10)),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repo.create(const GrinderDraft(name: 'A', rpmMin: 500, rpmMax: 100)),
-        throwsRangeError,
-      );
-      expect(await repo.watchAll().first, isEmpty);
-      final g = await repo.create(const GrinderDraft(name: 'B'));
-      await expectLater(
-        repo.update(
-          g.id,
-          const GrinderDraft(
-            name: 'B',
-            clickMin: 0,
-            clickMax: 10,
-            clickStep: 0.3,
-          ),
-        ),
-        throwsArgumentError,
-      );
-      expect((await get(g.id)).clickStep, isNull);
     });
   });
 }

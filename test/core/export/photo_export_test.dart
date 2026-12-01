@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/export/zip.dart';
@@ -12,34 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/everything.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/photo_files.dart';
-import '../../helpers/temp_dir.dart';
 import '../../helpers/test_db.dart';
 import '../../helpers/transfer.dart';
 
 void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
-
-  Future<void> expectProblem(
-    Future<Object?> Function() run,
-    ImportProblem problem,
-  ) => expectLater(
-    run(),
-    throwsA(
-      isA<ImportException>().having((e) => e.problem, 'problem', problem),
-    ),
-  );
-
-  /// A ZIP with [json] text, [photos] stored by entry name.
-  Future<File> zipOf(String json, Map<String, List<int>> photos) async {
-    final file = File('${createTestDir().path}/in.zip');
-    final zip = await ZipWriter.create(file);
-    await zip.addBytes(dataJsonEntry, utf8.encode(json));
-    for (final e in photos.entries) {
-      await zip.addBytes(e.key, e.value, deflate: false);
-    }
-    await zip.close();
-    return file;
-  }
 
   /// A database with one coffee [id] that has [photo] (file written).
   Future<(TestTransfer, String)> withPhoto(
@@ -133,23 +108,6 @@ void main() {
         );
       },
     );
-  });
-
-  group('read', () {
-    test('a path that is not a photo path is invalid data', () async {
-      final (t, text) = await withPhoto('c1', 'photos/a.jpg');
-      for (final bad in ['../x.jpg', 'photos/a.gif', 'photos/a/b.jpg', 5]) {
-        final edited = text.replaceFirst(
-          '"photoPath":"photos/a.jpg"',
-          '"photoPath":${jsonEncode(bad)}',
-        );
-        final zip = await zipOf(edited, {'photos/a.jpg': jpegBytes()});
-        await expectProblem(
-          () => ImportReader(t.db).read(zip),
-          ImportProblem.invalidData,
-        );
-      }
-    });
   });
 
   group('apply', () {

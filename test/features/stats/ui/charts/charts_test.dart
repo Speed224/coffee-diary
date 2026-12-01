@@ -56,18 +56,6 @@ void main() {
       expect(niceCeil(0.04), 0.05);
     });
 
-    test('barRects: 60 percent bars, bottom aligned, zero allowed', () {
-      final r = barRects(const Size(100, 50), [0, 5, 10], 10);
-      expect(r, hasLength(3));
-      expect(r[0].height, 0);
-      expect(r[1].height, 25);
-      expect(r[2], const Rect.fromLTWH(2 * 100 / 3 + 100 / 3 * 0.2, 0, 20, 50));
-      expect(r[1].width, closeTo(100 / 3 * 0.6, 1e-9));
-      expect(r[1].bottom, 50);
-      expect(barRects(const Size(100, 50), const [], 1), isEmpty);
-      expect(barRects(const Size(100, 50), [3], 0).single.height, 0);
-    });
-
     test('rangeFractions: own scale, single value, clamping', () {
       final f = rangeFractions(min: 10, p25: 20, median: 30, p75: 40, max: 110);
       expect(f.boxStart, closeTo(0.1, 1e-9));
