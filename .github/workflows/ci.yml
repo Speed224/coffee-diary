@@ -28,6 +28,10 @@ jobs:
       - name: Version and store texts
         run: tool/release/check_version.sh
       - run: flutter pub get --enforce-lockfile
+      # The sqlite3 build hook compiles third_party/sqlite/sqlite3.c for the host
+      # (build_runner, drift_dev, flutter test) with the runner's clang.
+      - name: Host C compiler for the sqlite3 build hook
+        run: clang --version
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter gen-l10n
       - run: dart run build_runner build

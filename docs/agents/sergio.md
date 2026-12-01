@@ -176,3 +176,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Gate 1b reads the resource path from `aapt2 dump resources` (`res/8G.xml`, shrinker-renamed) after taking the `@0x7f...` id from the manifest xmltree; tested negative with a wrapper aapt2 that hides `networkSecurityConfig`.
 - Old split APKs carry ABI-offset versionCodes (2001...), so gate 4 fails on them by design; real builds use `force-version-code-ignoring-abi`.
 - The demo backup needed no `Fixtures` change (`linkBuiltIn`/`link` already cover origins); shellcheck is not installed locally, CI runs it.
+## 2026-12-01 (fix: sqlite3 hook download)
+- The sqlite3 hook's GitHub download (618 `jwt:expired`) is avoided with `hooks.user_defines.sqlite3: {source: source, path: third_party/sqlite/sqlite3.c}`: vendored amalgamation, same default defines, NDK adds `-Wl,-z,max-page-size=16384`. APK delta per ABI is about +/-20 KB.
+- Prove "no download" with a dead proxy (`https_proxy=http://127.0.0.1:9`, the hook honours it) plus `no_proxy=localhost,127.0.0.1,::1` (flutter_tester uses a loopback WebSocket), and a control run with the old pubspec that fails the same way CI did.
+- Linux host builds of the hook need `clang` on PATH (native_toolchain_c yields only clang for linux-on-linux); ubuntu-latest has it.
+- The NDK `llvm-readobj` on this Mac was replaced by a stub (`echo "readelf: error"`, 2026-12-01 16:03); gate 3 fails on every .so. Run the gates with `PATH=/opt/homebrew/opt/llvm/bin:$PATH`.
