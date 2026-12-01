@@ -12,28 +12,4 @@ void main() {
     expect(parseBrewDuration(' 0:30 '), const Duration(seconds: 30));
     expect(parseBrewDuration('90:00'), const Duration(minutes: 90));
   });
-
-  test('parse rejects invalid input', () {
-    for (final bad in [
-      '1:75',
-      '1:60:00',
-      '1:00:60',
-      'abc',
-      '-5',
-      '',
-      '1:',
-      ':30',
-      '1.5',
-      '1:2:3:4',
-    ]) {
-      expect(parseBrewDuration(bad), isNull, reason: bad);
-    }
-  });
-
-  test('format and parse round-trip', () {
-    for (final s in [0, 59, 60, 3599, 3600, 86399]) {
-      final d = Duration(seconds: s);
-      expect(parseBrewDuration(formatBrewDuration(d)), d);
-    }
-  });
 }

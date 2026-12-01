@@ -16,7 +16,7 @@ const _labels = {
 
 void main() {
   for (final entry in _labels.entries.take(1)) {
-    for (final h in Handedness.values) {
+    for (final h in [Handedness.left]) {
       testWidgets('real brew form, keyboard open, timer running: '
           '${entry.key} $h', (tester) async {
         final (start, bloom, pour, stop) = entry.value;

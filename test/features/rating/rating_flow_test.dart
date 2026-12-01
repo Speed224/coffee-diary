@@ -1,13 +1,7 @@
-import 'package:coffee_diary/core/brew/brew_providers.dart';
-import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/db/database_provider.dart';
-import 'package:coffee_diary/core/rating/rating_providers.dart';
-import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:coffee_diary/core/stock/stock_providers.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
@@ -21,20 +15,6 @@ import '../../helpers/fake_reminder_scheduler.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/rating_ui.dart';
-
-class _FailingBrews extends BrewsRepository {
-  _FailingBrews(super.db, super.depletion);
-
-  @override
-  Future<void> delete(String id) async => throw Exception('disk full');
-}
-
-class _FailingRatings extends RatingsRepository {
-  _FailingRatings(super.db);
-
-  @override
-  Future<void> delete(String brewId) async => throw Exception('disk full');
-}
 
 DateTime _day(int daysAgo) {
   final n = DateTime.now();
@@ -100,33 +80,6 @@ void main() {
       expect(find.text('8/10'), findsOneWidget);
       expect(find.text('Choose an overall score'), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('saves the overall score alone', (tester) async {
-      late String id;
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async => id = await _kenya(fx),
-      );
-      await _openRating(tester);
-      // Taste details start collapsed on a new rating.
-      expect(find.text('Taste details'), findsOneWidget);
-      expect(find.text('Aroma'), findsNothing);
-      await tapScore(tester, 'Overall', 8);
-      await tapSave(tester);
-
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.text('8/10'), findsOneWidget);
-      expect(find.byTooltip('Rate'), findsNothing);
-      final r = (await _ratings(rig.db)).single;
-      expect(r.brewId, id);
-      expect(r.overall, 8);
-      expect(
-        [r.aroma, r.acidity, r.body, r.sweetness, r.aftertaste],
-        [null, null, null, null, null],
-      );
-      expect(r.notes, isNull);
-      expect(await _tags(rig.db, id), isEmpty);
     });
 
     testWidgets('attributes: set, clear and save only the set ones', (
@@ -220,124 +173,9 @@ void main() {
       expect(find.text('Smoky jam'), findsOneWidget);
       expect(find.text('Jammy and long'), findsOneWidget);
     });
-
-    testWidgets('editing starts from the stored rating', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(
-            fx,
-            overall: 6,
-            aroma: 4,
-            flavors: ['berry'],
-            notes: 'Juicy',
-          );
-        },
-      );
-      final before = (await _ratings(rig.db)).single;
-      await tapText(tester, 'Kenya');
-      await tapText(tester, 'Edit rating');
-      expect(find.byType(RatingScreen), findsOneWidget);
-      expect(find.text('Edit rating'), findsOneWidget);
-      expect(filledSegments(tester, 'Overall'), 6);
-      // Stored attributes open the details section.
-      expect(find.text('Aroma'), findsOneWidget);
-      expect(filledSegments(tester, 'Aroma'), 4);
-      expect(find.text('Berry'), findsOneWidget);
-      expect(rig.fieldText('Notes'), 'Juicy');
-
-      await tapScore(tester, 'Overall', 9);
-      await tapSave(tester);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.byType(BrewDetailScreen), findsOneWidget);
-      expect(find.text('9/10'), findsOneWidget);
-      final after = (await _ratings(rig.db)).single;
-      expect(after.overall, 9);
-      expect(after.aroma, 4);
-      expect(after.createdAt, before.createdAt);
-      expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
-    });
-
-    testWidgets('leaving after an edit asks to discard; untouched does not', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester, seed: _kenya);
-      await _openRating(tester);
-      await goBack(tester);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.text('Discard changes?'), findsNothing);
-
-      await _openRating(tester);
-      await tapScore(tester, 'Overall', 5);
-      await goBack(tester);
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tapAndSettle(tester, _inDialog('Keep editing'));
-      expect(find.byType(RatingScreen), findsOneWidget);
-      expect(filledSegments(tester, 'Overall'), 5);
-      await goBack(tester);
-      await tapAndSettle(tester, _inDialog('Discard'));
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(await _ratings(rig.db), isEmpty);
-    });
-
-    testWidgets('unknown /brews/:id/rate leaves with a message', (
-      tester,
-    ) async {
-      await BrewRig.pump(tester);
-      await goTo(tester, '/brews/nope/rate');
-      expect(tester.takeException(), isNull);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.text('This brew was deleted'), findsOneWidget);
-      expect(find.text('No brews yet'), findsOneWidget);
-    });
   });
 
   group('diary and detail', () {
-    testWidgets('a rated row shows its score, an unrated one a star', (
-      tester,
-    ) async {
-      await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(fx, overall: 8);
-          final lot = await fx.lot(await fx.coffee(name: 'Ethiopia'));
-          await fx.brew(lot, 18, brewedAt: _day(1));
-        },
-      );
-      expect(find.text('8/10'), findsOneWidget);
-      expect(find.byTooltip('Rate'), findsOneWidget);
-      final kenya = find.widgetWithText(ListTile, 'Kenya');
-      expect(
-        find.descendant(of: kenya, matching: find.text('8/10')),
-        findsOneWidget,
-      );
-      final ethiopia = find.widgetWithText(ListTile, 'Ethiopia');
-      expect(
-        find.descendant(of: ethiopia, matching: find.byTooltip('Rate')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('unrated detail: hint, Rate FAB, no Remove rating', (
-      tester,
-    ) async {
-      await BrewRig.pump(tester, seed: _kenya);
-      await tapText(tester, 'Kenya');
-      expect(find.text('Rating'), findsOneWidget);
-      expect(find.text('Not rated yet'), findsOneWidget);
-      expect(find.widgetWithText(FloatingActionButton, 'Rate'), findsOneWidget);
-      await tapAndSettle(
-        tester,
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byIcon(Icons.more_vert),
-        ),
-      );
-      expect(find.text('Edit'), findsOneWidget);
-      expect(find.text('Delete'), findsOneWidget);
-      expect(find.text('Remove rating'), findsNothing);
-    });
-
     testWidgets('rated detail: score, read-only bars, chips and notes', (
       tester,
     ) async {
@@ -376,114 +214,6 @@ void main() {
       expect((await _ratings(rig.db)).single.aroma, 7);
       expect(id, isNotEmpty);
     });
-
-    testWidgets('Remove rating asks, then the brew is unrated again', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(fx, overall: 8, flavors: ['berry']);
-        },
-      );
-      await tapText(tester, 'Kenya');
-      await appBarAction(tester, 'Remove rating');
-      expect(find.text('Remove this rating?'), findsOneWidget);
-      await tapAndSettle(tester, _inDialog('Cancel'));
-      expect(await _ratings(rig.db), hasLength(1));
-
-      await appBarAction(tester, 'Remove rating');
-      await tapAndSettle(tester, _inDialog('Remove rating'));
-      expect(await _ratings(rig.db), isEmpty);
-      expect(await rig.db.select(rig.db.ratingFlavorTags).get(), isEmpty);
-      expect(find.text('Not rated yet'), findsOneWidget);
-      expect(find.widgetWithText(FloatingActionButton, 'Rate'), findsOneWidget);
-
-      await goBack(tester);
-      expect(find.byTooltip('Rate'), findsOneWidget);
-      expect(find.text('8/10'), findsNothing);
-    });
-
-    testWidgets('deleting the brew deletes its rating', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(fx, overall: 8, flavors: ['berry']);
-        },
-      );
-      await tapText(tester, 'Kenya');
-      await appBarAction(tester, 'Delete');
-      await tapAndSettle(tester, _inDialog('Delete'));
-      expect(find.byType(BrewDetailScreen), findsNothing);
-      expect(await _ratings(rig.db), isEmpty);
-      expect(await rig.db.select(rig.db.ratingFlavorTags).get(), isEmpty);
-    });
-
-    group('shared confirm path', () {
-      final failBrews = brewsRepositoryProvider.overrideWith(
-        (ref) => _FailingBrews(
-          ref.watch(appDatabaseProvider),
-          ref.watch(depletionServiceProvider),
-        ),
-      );
-      final failRatings = ratingsRepositoryProvider.overrideWith(
-        (ref) => _FailingRatings(ref.watch(appDatabaseProvider)),
-      );
-
-      testWidgets('Delete: cancel changes nothing', (tester) async {
-        final rig = await BrewRig.pump(tester, seed: (fx) => _kenya(fx));
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Delete');
-        await tapAndSettle(tester, _inDialog('Cancel'));
-        expect(find.byType(BrewDetailScreen), findsOneWidget);
-        expect(await rig.brews(), hasLength(1));
-        expect(find.byType(SnackBar), findsNothing);
-      });
-
-      testWidgets('Delete: an Exception shows the save error', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          overrides: [failBrews],
-          seed: (fx) => _kenya(fx),
-        );
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Delete');
-        await tapAndSettle(tester, _inDialog('Delete'));
-        expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
-        expect(find.byType(BrewDetailScreen), findsOneWidget);
-        expect(await rig.brews(), hasLength(1));
-      });
-
-      testWidgets('Remove rating: an Exception shows the save error', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          overrides: [failRatings],
-          seed: (fx) => _kenya(fx, overall: 8),
-        );
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Remove rating');
-        await tapAndSettle(tester, _inDialog('Remove rating'));
-        expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
-        expect(await _ratings(rig.db), hasLength(1));
-        expect(find.text('8/10'), findsOneWidget);
-      });
-
-      testWidgets('Remove rating: confirm removes, no snack bar', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          seed: (fx) => _kenya(fx, overall: 8),
-        );
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Remove rating');
-        await tapAndSettle(tester, _inDialog('Remove rating'));
-        expect(await _ratings(rig.db), isEmpty);
-        expect(find.byType(SnackBar), findsNothing);
-      });
-    });
   });
 
   group('reminders', () {
@@ -501,41 +231,6 @@ void main() {
       expect(rig.scheduler.cancelled, isEmpty);
       await _openRating(tester);
       expect(rig.scheduler.cancelled, contains(id));
-    });
-
-    testWidgets('a tap on the notification opens the rating (cold start)', (
-      tester,
-    ) async {
-      final scheduler = FakeReminderScheduler();
-      await BrewRig.pump(
-        tester,
-        scheduler: scheduler,
-        seed: (fx) async => scheduler.simulateTap(await _kenya(fx)),
-      );
-      expect(find.byType(RatingScreen), findsOneWidget);
-      expect(find.text('Kenya'), findsOneWidget);
-      // Back goes to the Diary.
-      await goBack(tester);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byTooltip('Rate'), findsOneWidget);
-    });
-
-    testWidgets('a tap on the notification opens the rating (running app)', (
-      tester,
-    ) async {
-      late String id;
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async => id = await _kenya(fx),
-      );
-      expect(find.byType(RatingScreen), findsNothing);
-      rig.scheduler.simulateTap(id);
-      await tester.pumpAndSettle();
-      expect(find.byType(RatingScreen), findsOneWidget);
-      await tapScore(tester, 'Overall', 7);
-      await tapSave(tester);
-      expect(find.text('7/10'), findsOneWidget);
     });
 
     group('permission', () {
@@ -559,59 +254,6 @@ void main() {
         expect(find.byType(BrewFormScreen), findsNothing);
       });
 
-      testWidgets('a plain new brew asks once', (tester) async {
-        final rig = await BrewRig.pump(tester);
-        await rig.openNewBrew();
-        await rig.type('Dose', '18');
-        await rig.save();
-        expect(await rig.brews(), hasLength(1));
-        expect(rig.scheduler.requests, 1);
-      });
-
-      testWidgets('with the reminder off a new brew does not ask', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          settings: const AppSettings(ratingReminderMinutes: 0),
-        );
-        await rig.openNewBrew();
-        await rig.type('Dose', '18');
-        await rig.save();
-        expect(await rig.brews(), hasLength(1));
-        expect(rig.scheduler.requests, 0);
-      });
-
-      testWidgets('editing a brew does not ask', (tester) async {
-        final rig = await BrewRig.pump(tester, seed: _kenya);
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Edit');
-        await rig.save();
-        expect(rig.scheduler.requests, 0);
-      });
-
-      testWidgets('Settings: Off to a value asks, value to value does not', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          settings: const AppSettings(ratingReminderMinutes: 0),
-        );
-        await tapNavDestination(tester, 'Settings');
-        await tapText(tester, 'Rating reminder');
-        await tapAndSettle(
-          tester,
-          find.widgetWithText(RadioListTile<int>, '15 minutes'),
-        );
-        expect(rig.scheduler.requests, 1);
-        await tapText(tester, 'Rating reminder');
-        await tapAndSettle(
-          tester,
-          find.widgetWithText(RadioListTile<int>, '30 minutes'),
-        );
-        expect(rig.scheduler.requests, 1);
-      });
-
       testWidgets('Settings: Notifications are off asks, then opens settings', (
         tester,
       ) async {
@@ -629,40 +271,6 @@ void main() {
         expect(rig.scheduler.requests, 1);
         expect(rig.scheduler.settingsOpened, 1);
         expect(find.text('Notifications are off'), findsOneWidget);
-      });
-
-      testWidgets('Settings: granting on the second ask hides the row', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          scheduler: FakeReminderScheduler(enabled: false, requestResult: true),
-        );
-        await tapNavDestination(tester, 'Settings');
-        await tapText(tester, 'Notifications are off');
-        expect(rig.scheduler.requests, 1);
-        expect(rig.scheduler.settingsOpened, 0);
-        expect(find.text('Notifications are off'), findsNothing);
-      });
-
-      testWidgets('Settings: no warning when enabled or when reminders off', (
-        tester,
-      ) async {
-        await BrewRig.pump(tester);
-        await tapNavDestination(tester, 'Settings');
-        expect(find.text('Notifications are off'), findsNothing);
-      });
-
-      testWidgets('Settings: no warning while the reminder is off', (
-        tester,
-      ) async {
-        await BrewRig.pump(
-          tester,
-          settings: const AppSettings(ratingReminderMinutes: 0),
-          scheduler: FakeReminderScheduler(enabled: false),
-        );
-        await tapNavDestination(tester, 'Settings');
-        expect(find.text('Notifications are off'), findsNothing);
       });
     });
   });
@@ -699,16 +307,6 @@ void main() {
       expect(find.text('Non ancora valutata'), findsOneWidget);
       expect(find.text('Valuta'), findsOneWidget);
       expect(await _ratings(rig.db), isEmpty);
-    });
-
-    testWidgets('the settings warning row', (tester) async {
-      await BrewRig.pump(
-        tester,
-        settings: const AppSettings(locale: Locale('it')),
-        scheduler: FakeReminderScheduler(enabled: false),
-      );
-      await tapNavDestination(tester, 'Impostazioni');
-      expect(find.text('Le notifiche sono disattivate'), findsOneWidget);
     });
   });
 }

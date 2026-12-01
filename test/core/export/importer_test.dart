@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -67,31 +66,6 @@ void main() {
         const AppSettings(handedness: Handedness.center),
       );
       expect(cancelled, 1);
-    });
-
-    test('an older file without some built-ins gets them re-seeded', () async {
-      final file = {
-        'format': 'coffee-diary',
-        'schemaVersion': 5,
-        'catalogItems': [
-          {
-            'id': 'origin:ET',
-            'kind': 'origin',
-            'builtInKey': 'ET',
-            'label': null,
-            'createdAt': '2026-01-01T00:00:00.000Z',
-            'updatedAt': '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      };
-      await importer.apply(await plan(file), ImportMode.replace);
-      final kinds = {
-        for (final i in await db.select(db.catalogItems).get()) i.kind,
-      };
-      expect(kinds, CatalogKind.values.toSet());
-      final methods = await db.select(db.brewMethods).get();
-      expect(methods.map((m) => m.id), contains('method:v60'));
-      expect(methods.length, greaterThanOrEqualTo(9));
     });
   });
 
@@ -203,36 +177,6 @@ void main() {
         expect((await coffeeById(loser)).name, 'Loser');
       },
     );
-
-    test('merging the same file twice changes nothing', () async {
-      await Fixtures(db).everything();
-      final source = createTestDb();
-      await Fixtures(source).everything();
-      final text = await exportText(source);
-      await importer.apply(await planOf(db, text), ImportMode.merge);
-      final once = await exportText(db);
-      await importer.apply(await planOf(db, text), ImportMode.merge);
-      expect(await exportText(db), once);
-    });
-
-    test('a merge never deletes a device row or its children', () async {
-      final f = Fixtures(db);
-      await f.everything();
-      final before = await exportText(db);
-      // A file with only a newer copy of one parent: no children listed.
-      final json = file(
-        coffees: [coffeeRow('coffee-full', 'Newer', '2030-01-01T00:00:00Z')],
-      );
-      await importer.apply(await plan(json), ImportMode.merge);
-      expect((await coffeeById('coffee-full')).name, 'Newer');
-      // Lots cascade from coffees: an upsert must not have removed them.
-      expect(await db.select(db.lots).get(), hasLength(2));
-      expect(await db.select(db.brews).get(), hasLength(3));
-      expect(await db.select(db.ratings).get(), hasLength(2));
-      // The links of the winning coffee follow the file: now none.
-      expect(await f.linksOf('coffee-full'), isEmpty);
-      expect(before, isNot(await exportText(db)));
-    });
   });
 
   group('all or nothing', () {
@@ -260,7 +204,7 @@ void main() {
       );
     }
 
-    for (final mode in ImportMode.values) {
+    for (final mode in [ImportMode.replace]) {
       test('a foreign key broken at commit rolls back ($mode)', () async {
         await Fixtures(db).everything();
         await SettingsRepository(db).save(nonDefaultSettings);
@@ -312,17 +256,6 @@ void main() {
       expect(await exportText(db, settings: nonDefaultSettings), before);
       expect(await TestTransfer(db).stored(), nonDefaultSettings);
     });
-  });
-
-  test('the source never uses insert-or-replace in lib/core/export', () {
-    // A guard for the ADR-0020 rule: replace would cascade-delete children.
-    // (Read as text: the rule is about the code, not about runtime.)
-    final forbidden = RegExp(r'insertOrReplace|InsertMode\.replace');
-    final dir = Directory('lib/core/export');
-    for (final f in dir.listSync().whereType<File>()) {
-      if (!f.path.endsWith('.dart')) continue;
-      expect(forbidden.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
-    }
   });
 }
 

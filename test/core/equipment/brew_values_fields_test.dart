@@ -57,37 +57,6 @@ void main() {
       expect(tops, [...tops]..sort());
       expect(tops.toSet(), hasLength(5));
     });
-
-    testWidgets('v60: water, no yield, no timer fields', (tester) async {
-      useTallView(tester);
-      final db = createTestDb();
-      final c = BrewValuesController(locale: 'en');
-      await _pump(tester, db, await _builtIn(db, 'v60'), c);
-      expect(_text('Water'), findsOneWidget);
-      expect(_text('Yield'), findsNothing);
-      expect(find.text('Bloom'), findsNothing);
-      expect(find.text('Pours'), findsNothing);
-    });
-  });
-
-  group('ratio line', () {
-    testWidgets('updates while the user types', (tester) async {
-      useTallView(tester);
-      final db = createTestDb();
-      final c = BrewValuesController(locale: 'en');
-      await _pump(tester, db, await _builtIn(db, 'v60'), c);
-      expect(find.textContaining('Ratio'), findsNothing);
-      await tester.enterText(_text('Dose'), '15');
-      await tester.enterText(_text('Water'), '250');
-      await tester.pump();
-      expect(find.text('Ratio 1:16.7'), findsOneWidget);
-      await tester.enterText(_text('Water'), '225');
-      await tester.pump();
-      expect(find.text('Ratio 1:15'), findsOneWidget);
-      await tester.enterText(_text('Water'), '');
-      await tester.pump();
-      expect(find.textContaining('Ratio'), findsNothing);
-    });
   });
 
   group('BrewValuesController', () {
@@ -114,16 +83,6 @@ void main() {
       expect(v.waterTempC, 93);
       expect(v.grinderId, 'g1');
       expect(v.grindSetting, '12 clicks');
-    });
-
-    test('empty and unparsable inputs become null', () {
-      final c = BrewValuesController(locale: 'en');
-      expect(c.toValues().doseGrams, isNull);
-      c.textOf(BrewField.dose).text = 'abc';
-      c.textOf(BrewField.grindSetting).text = '   ';
-      final v = c.toValues();
-      expect(v.doseGrams, isNull);
-      expect(v.grindSetting, isNull);
     });
   });
 

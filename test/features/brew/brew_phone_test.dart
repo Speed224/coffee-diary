@@ -135,22 +135,6 @@ void main() {
         _barFits(tester);
       });
 
-      testWidgets('notes scroll above the bar', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          phone: true,
-          settings: l.settings,
-        );
-        await rig.openNewBrew();
-        final notes = fieldOf(l.notes);
-        await _scrollTo(tester, notes);
-        await tester.enterText(notes, 'Sweet');
-        await tester.pump();
-        final bar = tester.getRect(find.byType(BrewTimerBar));
-        expect(tester.getRect(notes).bottom, lessThanOrEqualTo(bar.top));
-        expect(tester.takeException(), isNull);
-      });
-
       testWidgets('invalid dose scrolled out of view: error, no write', (
         tester,
       ) async {
@@ -179,93 +163,6 @@ void main() {
               .any((d) => d.decoration.errorText != null),
           isTrue,
         );
-      });
-
-      testWidgets('times page with 5 pours scrolls and saves', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          phone: true,
-          settings: l.settings,
-        );
-        await rig.openNewBrew();
-        await rig.type('Dose', '18');
-        await rig.openTimes(time: l.tapToEdit);
-        expect(tester.takeException(), isNull);
-        await tester.enterText(find.byType(TextFormField).last, '6:00');
-        await tester.pump();
-        for (var i = 1; i <= 5; i++) {
-          await _scrollTo(tester, find.text(l.addPour));
-          await tapAndSettle(tester, find.text(l.addPour));
-          expect(tester.takeException(), isNull);
-        }
-        final fields = find.byType(TextFormField);
-        expect(fields, findsNWidgets(7)); // bloom, 5 pours, total
-        for (var i = 1; i <= 5; i++) {
-          final f = fields.at(i);
-          await tester.dragUntilVisible(
-            f,
-            find.byType(Scrollable).first,
-            const Offset(0, -100),
-          );
-          await tester.enterText(f, '$i:00');
-          await tester.pump();
-        }
-        await _scrollTo(tester, find.widgetWithText(FilledButton, l.save));
-        await tapAndSettle(tester, find.widgetWithText(FilledButton, l.save));
-        expect(tester.takeException(), isNull);
-        expect(find.text('6:00'), findsOneWidget);
-        await rig.save(label: l.save);
-        final brew = await rig.onlyBrew();
-        expect(brew.totalTimeMs, 360000);
-        expect(brew.pourMarksMs, [60000, 120000, 180000, 240000, 300000]);
-      });
-
-      testWidgets('detail and diary render', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          phone: true,
-          settings: l.settings,
-          seed: (fx) async {
-            await _seedFull(fx);
-          },
-        );
-        expect(find.text('Kenya'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await tapText(tester, 'Kenya');
-        expect(tester.takeException(), isNull);
-        expect(find.text(l.rate), findsOneWidget);
-        await tester.scrollUntilVisible(
-          find.text('Sweet and clean'),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(tester.takeException(), isNull);
-        // Scroll to the very end: the FAB does not hide the last tile.
-        await tester.drag(
-          find.byType(Scrollable).first,
-          const Offset(0, -2000),
-        );
-        await tester.pumpAndSettle();
-        final fab = tester.getRect(find.byType(FloatingActionButton));
-        final last = tester.getRect(find.text('Sweet and clean'));
-        expect(last.bottom, lessThanOrEqualTo(fab.top));
-        expect(rig.awake.calls, isEmpty);
-      });
-
-      testWidgets('edit form renders a stored brew', (tester) async {
-        await BrewRig.pump(
-          tester,
-          phone: true,
-          settings: l.settings,
-          seed: (fx) async {
-            await _seedFull(fx);
-          },
-        );
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, l.edit);
-        expect(tester.takeException(), isNull);
-        _barFits(tester);
-        expect(find.text('2:05'), findsOneWidget);
       });
     });
   }

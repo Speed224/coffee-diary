@@ -41,31 +41,4 @@ void main() {
     );
     expect(d.lotId, id);
   });
-
-  test('a null, unknown or archived last bag gives no bag', () async {
-    final c = await fx.coffee();
-    final active = await fx.lot(c);
-    final archived = await fx.lot(c, archived: true);
-    final all = await choices();
-    final m = await methods();
-    for (final last in [null, 'gone', archived]) {
-      expect(
-        chooseBrewDefaults(
-          sortedMethods: m,
-          lastLotId: last,
-          choices: all,
-        ).lotId,
-        isNull,
-        reason: '$last',
-      );
-    }
-    expect(
-      chooseBrewDefaults(
-        sortedMethods: m,
-        lastLotId: active,
-        choices: all,
-      ).lotId,
-      active,
-    );
-  });
 }

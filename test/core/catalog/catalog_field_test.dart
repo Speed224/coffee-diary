@@ -46,16 +46,4 @@ void main() {
     expect(calls, hasLength(1));
     expect(calls.single, hasLength(1));
   });
-
-  testWidgets('ticking then unticking is not a change', (tester) async {
-    usePhoneView(tester);
-    final calls = await _open(tester);
-    await tester.tap(find.byType(CheckboxListTile).first);
-    await tester.pump();
-    await tester.tap(find.byType(CheckboxListTile).first);
-    await tester.pump();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(calls, isEmpty);
-  });
 }

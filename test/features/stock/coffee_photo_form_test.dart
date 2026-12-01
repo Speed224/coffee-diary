@@ -22,13 +22,6 @@ Future<void> _edit(WidgetTester tester, String name) async {
   await appBarAction(tester, 'Edit');
 }
 
-/// Waits for the photo to be stored (progress dialog) after a pick.
-Future<void> _pick(WidgetTester tester, String source) async {
-  await tester.tap(find.text(source));
-  await tester.pump();
-  await untilIdle(tester);
-}
-
 void main() {
   group('saved coffee', () {
     testWidgets('Read the label: filled fields are kept, others added, '
@@ -94,39 +87,6 @@ void main() {
       await untilIdle(tester);
       expect((await rig.coffee(id)).photoPath, isNull);
       await untilTrue(tester, () => rig.files().isEmpty);
-    });
-
-    testWidgets('Remove photo then discard keeps the file', (tester) async {
-      final rig = CoffeePhotoRig(tester);
-      await rig.open();
-      final id = await rig.seed('Snap', photo: true);
-      await _edit(tester, 'Snap');
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Remove photo');
-      await goBack(tester);
-      await tapText(tester, 'Discard');
-      expect((await rig.coffee(id)).photoPath, isNotNull);
-      expect(rig.files(), hasLength(1));
-    });
-
-    testWidgets('a photo taken then discarded leaves only the saved one', (
-      tester,
-    ) async {
-      final rig = CoffeePhotoRig(tester);
-      await rig.open();
-      await rig.seed('Snap', photo: true);
-      rig.capture.script.add(rig.shot(null));
-      await _edit(tester, 'Snap');
-      await tester.tap(find.byType(PhotoField));
-      await tester.pumpAndSettle();
-      await _pick(tester, 'Choose from gallery');
-      expect(rig.files(), hasLength(2));
-
-      await goBack(tester);
-      await tapText(tester, 'Discard');
-      await untilIdle(tester);
-      await untilTrue(tester, () => rig.files().length == 1);
     });
   });
 

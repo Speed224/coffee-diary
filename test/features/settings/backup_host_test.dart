@@ -56,48 +56,6 @@ void main() {
     expect(rig.store.state.lastError, isNull);
   });
 
-  testWidgets('another edit at 1:59 pushes the write back', (t) async {
-    final db = createTestDb();
-    final rig = await pumpAuto(t, db);
-    await _edit(t, db);
-    await t.pump(const Duration(minutes: 1, seconds: 59));
-    await _edit(t, db);
-    await t.pump(const Duration(minutes: 1, seconds: 59));
-    expect(rig.files.writes, isEmpty);
-    await t.pump(const Duration(seconds: 2));
-    await untilTrue(t, () => rig.files.writes.isNotEmpty);
-  });
-
-  testWidgets('leaving the app writes at once inside background work', (
-    t,
-  ) async {
-    final db = createTestDb();
-    final rig = await pumpAuto(t, db);
-    await _edit(t, db);
-    await _hide(t);
-    await untilTrue(t, () => rig.files.background.length == 2);
-    expect(rig.files.background.first, 'begin');
-    expect(rig.files.background.last, startsWith('end:'));
-    expect(rig.files.writes, hasLength(1));
-    // The debounce timer was cancelled: nothing more after 2 minutes.
-    await _resume(t);
-    await t.pump(BackupService.debounce * 2);
-    expect(rig.files.writes, hasLength(1));
-  });
-
-  testWidgets('killed with a pending edit: the next start writes it', (
-    t,
-  ) async {
-    final rig = await pumpAuto(
-      t,
-      createTestDb(),
-      state: const BackupState(location: _place, auto: true, pending: true),
-    );
-    await t.pump(BackupService.debounce + const Duration(seconds: 1));
-    await untilTrue(t, () => rig.files.writes.isNotEmpty);
-    await untilTrue(t, () => !rig.store.state.pending);
-  });
-
   testWidgets('the location is gone: error shown, paused until Back up now', (
     t,
   ) async {

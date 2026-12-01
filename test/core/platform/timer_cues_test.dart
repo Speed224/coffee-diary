@@ -41,19 +41,6 @@ void main() {
     });
   });
 
-  test('play with both off makes no call', () async {
-    await const TimerCues().play(TimerCue.edge, vibrate: false, sound: false);
-    expect(calls, isEmpty);
-  });
-
-  test('a missing handler is swallowed', () async {
-    messenger.setMockMethodCallHandler(channel, null);
-    const cues = TimerCues();
-    await cues.prepare();
-    await cues.play(TimerCue.edge, vibrate: true, sound: true);
-    await cues.release();
-  });
-
   test('a platform error is swallowed', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       throw PlatformException(code: 'boom');

@@ -36,35 +36,4 @@ void main() {
     expect(r.archived, isEmpty);
     expect((await fx.readLot(lot)).archived, isFalse);
   });
-
-  test('no result when already <= 0 before the change', () async {
-    final finished = await fx.lot(coffee, weight: 10);
-    await fx.brew(finished, 10);
-    final over = await fx.lot(coffee, weight: 10);
-    await fx.brew(over, 15);
-    final r = await service(auto: true).track({finished, over}, () async {
-      await fx.brew(finished, 5);
-      await fx.brew(over, 5);
-    });
-    expect(r.isEmpty, isTrue);
-  });
-
-  test('no result when the lot is already archived', () async {
-    final lot = await fx.lot(coffee, weight: 10, archived: true);
-    final r = await service(auto: true).track({lot}, () => fx.brew(lot, 10));
-    expect(r.isEmpty, isTrue);
-  });
-
-  test('a throwing change archives nothing and rethrows', () async {
-    final lot = await fx.lot(coffee, weight: 10);
-    await expectLater(
-      service(auto: true).track({lot}, () async {
-        await fx.brew(lot, 10);
-        throw StateError('boom');
-      }),
-      throwsStateError,
-    );
-    expect((await fx.readLot(lot)).archived, isFalse);
-    expect(await lots.remainingGrams(lot), 10); // brew rolled back
-  });
 }

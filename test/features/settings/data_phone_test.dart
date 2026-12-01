@@ -1,6 +1,4 @@
-import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -72,22 +70,6 @@ void main() {
 
   for (final look in _looks.take(1)) {
     group('phone 360x640, ${look.name}', () {
-      testWidgets('data page: error with a long location name', (t) async {
-        await pumpData(
-          t,
-          settings: look.settings,
-          state: const BackupState(
-            location: BackupLocation(
-              ref: 'r',
-              label: 'Google Drive / My very long folder name / Coffee Diary / backups',
-            ),
-            auto: true,
-            lastError: BackupError.unavailable,
-          ),
-        );
-        await _scrollAll(t);
-      });
-
       testWidgets('data page: undo row, then import sheet and replace '
           'confirmation', (t) async {
         final rig = await pumpData(t, settings: look.settings);

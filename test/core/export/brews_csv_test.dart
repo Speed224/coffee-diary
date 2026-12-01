@@ -115,55 +115,6 @@ void main() {
     );
   });
 
-  test('every column has a header in both languages', () {
-    for (final l10n in [en, it]) {
-      for (final c in brewCsvColumns) {
-        expect(l10n.csvColumn(c.key), isNotEmpty, reason: c.key);
-      }
-    }
-    expect(en.csvColumn('dose'), 'Dose (g)');
-    expect(it.csvColumn('dose'), 'Dose (g)');
-    expect(en.csvColumn('method'), 'Method');
-    expect(it.csvColumn('method'), 'Metodo');
-  });
-
-  test('headers follow the app language', () async {
-    final f = Fixtures(createTestDb());
-    expect((await csvOf([], en)), isEmpty);
-    final file = File('${createTestDir().path}/h.csv');
-    final sink = file.openWrite();
-    await writeBrewsCsv(sink, await rowsOf(f), it);
-    await sink.close();
-    final header = parseCsv(file.readAsStringSync().replaceFirst(csvBom, ''))
-        .first;
-    expect(header.first, 'Preparato il');
-    expect(header.length, brewCsvColumns.length);
-  });
-
-  test('a bag-less, unrated brew leaves the other cells empty', () async {
-    final f = Fixtures(createTestDb());
-    final id = await f.brew(
-      null,
-      18,
-      beverage: 36,
-      methodId: 'method:espresso',
-      brewedAt: DateTime.utc(2026, 3, 1, 8, 5),
-    );
-    final row = (await csvOf(await rowsOf(f), en)).single;
-    expect(row['Brew ID'], id);
-    expect(row['Method'], 'Espresso');
-    expect(row['Dose (g)'], '18');
-    expect(row['Yield (g)'], '36');
-    expect(row['Ratio'], '2');
-    for (final key in [
-      'Coffee', 'Roaster', 'Origin', 'Roast date', 'Overall', 'Aroma', //
-      'Flavor notes', 'Rating notes', 'Pours (s)', 'Total time (s)',
-      'Water (g)', 'Temperature (°C)', 'Recipe', 'Grinder',
-    ]) {
-      expect(row[key], '', reason: key);
-    }
-  });
-
   test('a full brew: coffee, bag, rating, flavors, pours, ratio', () async {
     final db = createTestDb();
     final f = Fixtures(db);

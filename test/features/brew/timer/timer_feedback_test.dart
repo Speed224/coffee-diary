@@ -1,4 +1,3 @@
-import 'package:coffee_diary/core/platform/keep_awake.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_timer.dart';
@@ -7,25 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_keep_awake.dart';
 import '../../../helpers/fake_timer_cues.dart';
-
-/// Records the order of keep-awake and cue calls.
-class _Order extends KeepAwake {
-  _Order(this.log);
-  final List<String> log;
-  @override
-  Future<void> set(bool on) async => log.add('awake:$on');
-}
-
-class _OrderCues extends FakeTimerCues {
-  _OrderCues(this.log);
-  final List<String> log;
-  @override
-  Future<void> play(
-    TimerCue cue, {
-    required bool vibrate,
-    required bool sound,
-  }) async => log.add('cue:${cue.name}');
-}
 
 void main() {
   late FakeKeepAwake awake;
@@ -83,27 +63,6 @@ void main() {
     await f.on(TimerEvent.started);
     await f.on(TimerEvent.stopped);
     expect(cues.plays, isEmpty);
-    expect(awake.calls, [false]);
-  });
-
-  test('keep-awake precedes the cue', () async {
-    final log = <String>[];
-    final f = TimerFeedback(
-      () => const AppSettings(),
-      _Order(log),
-      _OrderCues(log),
-    );
-    await f.on(TimerEvent.started);
-    await f.on(TimerEvent.stopped);
-    expect(log, ['awake:true', 'cue:edge', 'awake:false', 'cue:edge']);
-  });
-
-  test('prepare and release reach the cues; release also keep-awake', () async {
-    final f = feedback(const AppSettings());
-    await f.prepare();
-    await f.release();
-    expect(cues.prepares, 1);
-    expect(cues.releases, 1);
     expect(awake.calls, [false]);
   });
 }

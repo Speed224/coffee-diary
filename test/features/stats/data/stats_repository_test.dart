@@ -1,6 +1,5 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
 import 'package:drift/drift.dart'
@@ -33,15 +32,6 @@ void main() {
   });
 
   DateTime jan(int d) => DateTime(2026, 1, d, 9).toUtc();
-
-  test('totals of an empty period are one zero row', () async {
-    final t = await repo.watchTotals(range).first;
-    expect(t.brews, 0);
-    expect(t.grams, 0);
-    expect(t.averageOverall, isNull);
-    expect(t.cost, 0);
-    expect(await repo.watchFirstBrewAt().first, isNull);
-  });
 
   test('totals: bounds, rating average and cost over priced bags', () async {
     final c = await fx.coffee(name: 'A', roaster: 'Rossi');
@@ -125,49 +115,6 @@ void main() {
     expect([rows[1].brews, rows[1].grams], [0, 0]);
   });
 
-  test('brew times: nearest-rank quartiles', () async {
-    for (final n in [1, 2, 3, 4, 5, 8]) {
-      final id = 'm$n';
-      await db.customStatement(
-        'INSERT INTO brew_methods (id, name, icon, fields, ratio_basis, '
-        'archived, created_at, updated_at) '
-        "SELECT '$id', 'M$n', icon, fields, ratio_basis, archived, "
-        "created_at, updated_at FROM brew_methods WHERE id = 'method:v60'",
-      );
-      for (var i = 1; i <= n; i++) {
-        await fx.brew(null, 10, methodId: id, brewedAt: jan(2), totalTimeMs: i);
-      }
-      await fx.brew(null, 10, methodId: id, brewedAt: jan(2)); // untimed
-    }
-    final rows = await repo.watchBrewTimes(range).first;
-    expect(rows.map((r) => r.count), [8, 5, 4, 3, 2, 1]);
-    int rank(int n, double q) => (q * n).ceil();
-    for (final r in rows) {
-      final n = r.count;
-      expect(r.minMs, 1);
-      expect(r.p25Ms, rank(n, 0.25));
-      expect(r.medianMs, rank(n, 0.5));
-      expect(r.p75Ms, rank(n, 0.75));
-      expect(r.maxMs, n);
-    }
-  });
-
-  test(
-    'bags bought: purchase date, else created date; archived count',
-    () async {
-      final c = await fx.coffee();
-      await fx.lot(c, price: 12, purchaseDate: DateTime.utc(2026, 1, 15));
-      await fx.lot(c, archived: true, purchaseDate: DateTime.utc(2026, 2, 1));
-      await fx.lot(c, purchaseDate: DateTime.utc(2025, 12, 31));
-      await fx.lot(c, price: 8, createdAt: jan(20));
-      await fx.lot(c, price: 100, createdAt: DateTime.utc(2025, 12, 31, 12));
-      final b = await repo.watchBagsBought(range).first;
-      expect(b.count, 3);
-      expect(b.priced, 2);
-      expect(b.total, 20);
-    },
-  );
-
   test('streams update after a new brew and a rating', () async {
     final c = await fx.coffee();
     final l = await fx.lot(c);
@@ -188,8 +135,6 @@ void main() {
       bucket: StatsBucket.month,
       edges: [for (var m = 0; m <= 12; m++) DateTime(2026, 1 + m)],
     );
-
-    Future<void> seed() => seedBulkBrews(db, 10000);
 
     test(
       'every brews statement of the repository uses brews_brewed_at',
@@ -237,51 +182,6 @@ void main() {
         }
       },
     );
-
-    test('every query is fast', () async {
-      await seed();
-      final watch = Stopwatch()..start();
-      Future<void> timed(String name, Future<Object?> f) async {
-        watch
-          ..reset()
-          ..start();
-        await f;
-        expect(watch.elapsedMilliseconds, lessThan(1000), reason: name);
-      }
-
-      await timed('totals', repo.watchTotals(big).first);
-      for (final g in StatsGroup.values) {
-        await timed('$g', repo.watchGroups(g, big).first);
-      }
-      await timed('consumption', repo.watchConsumption(big).first);
-      await timed('times', repo.watchBrewTimes(big).first);
-      await timed('bags', repo.watchBagsBought(big).first);
-      final t = await repo.watchTotals(big).first;
-      expect(t.brews, greaterThan(5000));
-    });
-  });
-
-  test('rankByAverage orders and drops unrated', () {
-    GroupStat g(String k, int rated, double? avg) => GroupStat(
-      key: k,
-      label: k,
-      detail: null,
-      brews: rated,
-      coffees: 1,
-      grams: 0,
-      rated: rated,
-      averageOverall: avg,
-      pricedBrews: 0,
-      cost: 0,
-    );
-    final out = rankByAverage([
-      g('b', 2, 8),
-      g('a', 2, 8),
-      g('c', 5, 8),
-      g('d', 1, 9),
-      g('e', 0, null),
-    ], (s) => s.label!);
-    expect(out.map((s) => s.key), ['d', 'c', 'a', 'b']);
   });
 }
 

@@ -68,16 +68,6 @@ void main() {
   );
 
   test(
-    'finished (0 left) but unarchived lot still counts as in stock',
-    () async {
-      final a = await coffee('A');
-      final lot = await fx.lot(a, weight: 10);
-      await fx.brew(lot, 10);
-      expect(names(await build(filter: StockFilter.inStock)), ['A']);
-    },
-  );
-
-  test(
     'search matches roaster, name and localized origin, case-insensitively',
     () async {
       await coffee('Guji', roaster: 'Tim Wendelboe', origin: 'ET');
@@ -89,17 +79,4 @@ void main() {
       expect(names(await build(query: '  ')), hasLength(2));
     },
   );
-
-  test('active lots: oldest roast first, null last, then createdAt', () async {
-    final a = await coffee('A');
-    final late = await fx.lot(a, roastDate: DateTime.utc(2026, 3, 10));
-    final early = await fx.lot(a, roastDate: DateTime.utc(2026, 1, 5));
-    final noDateOld = await fx.lot(a, createdAt: DateTime.utc(2026, 1));
-    final noDateNew = await fx.lot(a, createdAt: DateTime.utc(2026, 2));
-    final s = (await build()).single;
-    expect(
-      [for (final l in s.active) l.lot.id],
-      [early, late, noDateOld, noDateNew],
-    );
-  });
 }

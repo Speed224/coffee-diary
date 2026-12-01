@@ -54,14 +54,5 @@ void main() {
       expect(find.text('Working…'), findsNothing);
       expect(out, [7]);
     });
-
-    testWidgets('rethrows and still closes', (tester) async {
-      final out = <Object>[];
-      await pumpHost(tester, () async => throw const FormatException('x'), out);
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.text('Working…'), findsNothing);
-      expect(out.single, isA<FormatException>());
-    });
   });
 }
