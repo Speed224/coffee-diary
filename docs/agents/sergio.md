@@ -156,3 +156,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01 (M10 S2 WIP): Where I am: S1 committed; S2 written (origin_rows.dart, origins_card.dart, origins_map_screen.dart, router, stats_screen) and analyze is clean; row tap opens the sheet in test/features/stats/ui/origins_map_screen_test.dart.
 - What's left: the map tap on a country (KE/ET anchor) in that test does not open the sheet or SnackBar (debug why); then the full suite, learnings, final commit.
 - Gotcha found: `ref.read(autoDisposeProvider.future)` is disposed while loading; hold a `ref.listenManual` subscription while awaiting.
+- 2026-12-01 (M10 S2): A widget with `onDoubleTap` delays the tap by 300 ms and `pumpAndSettle` does not advance a lone timer: `pump(400ms)` after `tapAt` on the map.
+- 2026-12-01 (M10 S2): Override `worldMapProvider` in widget tests (`overrideWith((ref) async => world)`); the real `rootBundle` load never settles and `pumpAndSettle` hangs on the spinner.
+- 2026-12-01 (M10 S2): `ref.read(autoDisposeProvider.future)` can be disposed while loading; hold `ref.listenManual` while awaiting. Rebase ARB conflicts: take upstream, then re-add the other branch's keys with a small JSON script.
