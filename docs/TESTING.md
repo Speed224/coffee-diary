@@ -134,6 +134,7 @@ Owner feedback (F1):
   `targets` and records `target`/`folderName`.
 - Generated assets have a byte test: `test/tool/timer_sounds_test.dart` regenerates the WAVs and compares them
   with the committed files (header, durations, peak).
+- Generated images: test content, size, PNG header and no-overflow; no goldens in CI (platform fonts).
 - Schema v8: drift migration v1..v7 → v8, fixture `v7.json`, round trip with grinder scales and clicks/RPM.
 
 Lean suite (owner rule 2026-11-30): about **500 tests in total**; per screen one happy path plus the key edges

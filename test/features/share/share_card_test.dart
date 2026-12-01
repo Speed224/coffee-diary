@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/features/share/data/share_card_data.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _tinyPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -25,7 +30,11 @@ Future<void> _pump(
       ),
       home: Align(
         alignment: Alignment.topLeft,
-        child: ShareCard(data: data, options: options),
+        child: ShareCard(
+          data: data,
+          options: options,
+          photo: data.hasPhoto ? MemoryImage(base64Decode(_tinyPng)) : null,
+        ),
       ),
     ),
   );
@@ -43,6 +52,7 @@ void main() {
     tasteLine: 'Aroma 8 · Body 7 · ${'y' * 60}',
     flavors: [for (var i = 0; i < 6; i++) 'Flavor $i', '+3'],
     notes: 'Sweet and long finish. ' * 30,
+    photoPath: 'p',
   );
 
   testWidgets('worst case: no overflow, fixed size, +3 chip, notes switch', (

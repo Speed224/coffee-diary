@@ -1,10 +1,11 @@
-import 'package:coffee_diary/core/l10n/l10n.dart';
-import 'package:coffee_diary/core/ui/coffee_mark.dart';
-import 'package:coffee_diary/core/ui/status_chip.dart';
-import 'package:coffee_diary/core/ui/theme.dart';
-import 'package:coffee_diary/core/ui/tokens.dart';
-import 'package:coffee_diary/features/share/data/share_card_data.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/coffee_mark.dart';
+import '../../../core/ui/status_chip.dart';
+import '../../../core/ui/theme.dart';
+import '../../../core/ui/tokens.dart';
+import '../data/share_card_data.dart';
 
 /// Logical size of the card (4:5).
 const Size shareCardSize = Size(360, 450);
@@ -78,6 +79,8 @@ class ShareCard extends StatelessWidget {
                           data: data,
                           showIcon: !showPhoto,
                           showNotes: options.notes,
+                          compact: showPhoto,
+                          notesLines: showPhoto ? 2 : 4,
                         ),
                       ),
                     ),
@@ -98,11 +101,17 @@ class _Body extends StatelessWidget {
     required this.data,
     required this.showIcon,
     required this.showNotes,
+    required this.notesLines,
+    required this.compact,
   });
 
   final ShareCardData data;
   final bool showIcon;
   final bool showNotes;
+  final int notesLines;
+
+  /// Photo cards: less vertical room, so a smaller score and tighter rows.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +126,7 @@ class _Body extends StatelessWidget {
     final score = data.score;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Spacing.s,
+      spacing: compact ? Spacing.xs : Spacing.s,
       children: [
         Row(
           spacing: Spacing.s,
@@ -131,7 +140,11 @@ class _Body extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: scheme.outlineVariant),
                 ),
-                child: Icon(data.icon, size: 18, color: scheme.secondary),
+                child: Icon(
+                  data.icon,
+                  size: Sizes.shareCardGlyph,
+                  color: scheme.secondary,
+                ),
               ),
             if (eyebrow != null)
               Expanded(
@@ -163,10 +176,11 @@ class _Body extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   text: '$score',
-                  style: text.displayMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: (compact ? text.displaySmall : text.displayMedium)
+                      ?.copyWith(
+                        color: scheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                   children: [
                     TextSpan(
                       text: context.l10n.shareCardOutOf,
@@ -184,12 +198,13 @@ class _Body extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: text.titleSmall?.merge(muted),
           ),
-        for (final line in data.lines)
+        for (final (i, line) in data.lines.indexed)
           Text(
             line,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium,
+            // The origin line starts with a flag emoji: a size up keeps it legible.
+            style: i == 0 ? text.bodyLarge : text.bodyMedium,
           ),
         if (data.recipe.isNotEmpty)
           _Chips(labels: data.recipe, tone: StatusTone.neutral),
@@ -207,11 +222,15 @@ class _Body extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Spacing.xs,
             children: [
-              Icon(Icons.format_quote, size: 16, color: scheme.tertiary),
+              Icon(
+                Icons.format_quote,
+                size: Sizes.shareCardGlyph,
+                color: scheme.tertiary,
+              ),
               Expanded(
                 child: Text(
                   notes,
-                  maxLines: 4,
+                  maxLines: notesLines,
                   overflow: TextOverflow.ellipsis,
                   style: text.bodyMedium?.copyWith(fontStyle: FontStyle.italic),
                 ),
@@ -230,9 +249,14 @@ class _Chips extends StatelessWidget {
   final StatusTone tone;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Spacing.xs,
-    children: [for (final l in labels) StatusChip(label: l, tone: tone)],
+  Widget build(BuildContext context) => Theme(
+    // The card is an image, not touchable: chips drop the 48 dp tap target.
+    data: Theme.of(context)
+        .copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    child: Wrap(
+      spacing: Spacing.xs,
+      children: [for (final l in labels) StatusChip(label: l, tone: tone)],
+    ),
   );
 }
 

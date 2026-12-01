@@ -53,11 +53,14 @@ abstract final class Sizes {
   static const double fabStackClearance = 144;
 
   /// Height of the photo band on the share card.
-  static const double shareCardPhoto = 132;
+  static const double shareCardPhoto = 64;
 
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;
 
   /// Side of the brand mark in the share card footer.
   static const double shareCardMark = 18;
+
+  /// Glyph inside the share card icon circle and before the notes quote.
+  static const double shareCardGlyph = 16;
 }

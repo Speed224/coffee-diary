@@ -29,10 +29,7 @@ class CoffeeMarkColors {
   );
 
   /// One color for every part (themed Android icon); only alpha matters.
-  static const mono = CoffeeMarkColors(
-    ink: Color(0xFF000000),
-    accent: Color(0xFF000000),
-  );
+  static const mono = CoffeeMarkColors(ink: Colors.black, accent: Colors.black);
 
   /// Cup and saucer color.
   final Color ink;

@@ -92,7 +92,7 @@ abstract final class BrandColors {
 }
 
 final ColorScheme _lightScheme =
-    ColorScheme.fromSeed(seedColor: const Color(0xFFA8323A)).copyWith(
+    ColorScheme.fromSeed(seedColor: BrandColors.red).copyWith(
       surface: BrandColors.paper,
       surfaceContainer: const Color(0xFFFFFDF9),
       onSurface: BrandColors.ink,

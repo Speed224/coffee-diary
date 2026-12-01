@@ -352,11 +352,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **`ShareCard`** (`features/share/ui/share_card.dart`): fixed `shareCardSize` 360 x 450 (4:5), captured at
   `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked), its own `Material`
   (chips need one), `MediaQuery.withNoTextScaling`, padding `Spacing.l`.
-  Anatomy: photo band 132 dp (optional, `Radii.card`, cover) -> body in `FittedBox(scaleDown, topLeft)` -> footer
+  Anatomy: photo band 64 dp (`shareCardPhoto`) (optional, `Radii.card`, cover) -> body in `FittedBox(scaleDown, topLeft)` -> footer
   (hairline, `CoffeeMark` 18 + app name). Body: icon circle + eyebrow (circle only without photo), title (2 lines,
-  `headlineSmall` w600) with the score (`displayMedium`, "/10") on the right, subtitle, up to 3 lines, neutral recipe
-  chips, taste line, green flavor chips (`StatusTone.positive`), italic notes (4 lines, quote icon in `tertiary`).
-  Caps: one line per row, "..." everywhere; too tall content shrinks, never overflows.
-- Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
+  `headlineSmall` w600) with the score (`displayMedium`, `displaySmall` with photo, "/10") on the right, subtitle, up to 3 lines, neutral recipe
+  chips, taste line, green flavor chips (`StatusTone.positive`), italic notes (4 lines, 2 with photo, quote icon in `tertiary`).
+  Caps: one line per row, "..." everywhere; with a photo the body is compact (4 dp spacing) and chips drop the 48 dp tap target; the realistic full card
+  (3 lines, 6+6 chips, 2 note lines) shrinks to ~0.8 with photo, ~0.9 without (Roboto); beyond that it shrinks
+  (FittedBox), never overflows. The origin line (flag) uses `bodyLarge`.
+- Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
   `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
