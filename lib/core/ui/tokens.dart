@@ -51,4 +51,13 @@ abstract final class Sizes {
   /// Same, for a list with a small FAB stacked above the main one
   /// (88 + 40 + 16).
   static const double fabStackClearance = 144;
+
+  /// Height of the photo band on the share card.
+  static const double shareCardPhoto = 132;
+
+  /// Diameter of the icon circle on the share card.
+  static const double shareCardIcon = 32;
+
+  /// Side of the brand mark in the share card footer.
+  static const double shareCardMark = 18;
 }

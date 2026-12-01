@@ -343,3 +343,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Tests (no goldens): `test/features/stats/ui/` at 360x640 in EN and IT, light and dark, text scale 1.3; bars are
   checked through semantics nodes (`find.bySemanticsLabel` does not see painter nodes: walk the `SemanticsNode`
   tree) and `test/helpers/pump_kit.dart`.
+
+## Share card and brand mark (M9, ADR-0030, ADR-0031)
+- **`CoffeeMark`** (`core/ui/coffee_mark.dart`): an espresso-ink cup with a soft pill body and a cherry-red bookmark
+  ribbon. `paintCoffeeMark(canvas, size, CoffeeMarkColors, {fill})` is pure (M11's tool calls it);
+  `CoffeeMarkColors.of(scheme)` follows the theme, `brandLight`/`brandDark` carry paper, `mono` is for the themed icon.
+  Brand hex values live only in `BrandColors` (`theme.dart`). The ribbon is the **only decorative red** in the app.
+- **`ShareCard`** (`features/share/ui/share_card.dart`): fixed `shareCardSize` 360 x 450 (4:5), captured at
+  `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked), its own `Material`
+  (chips need one), `MediaQuery.withNoTextScaling`, padding `Spacing.l`.
+  Anatomy: photo band 132 dp (optional, `Radii.card`, cover) -> body in `FittedBox(scaleDown, topLeft)` -> footer
+  (hairline, `CoffeeMark` 18 + app name). Body: icon circle + eyebrow (circle only without photo), title (2 lines,
+  `headlineSmall` w600) with the score (`displayMedium`, "/10") on the right, subtitle, up to 3 lines, neutral recipe
+  chips, taste line, green flavor chips (`StatusTone.positive`), italic notes (4 lines, quote icon in `tertiary`).
+  Caps: one line per row, "..." everywhere; too tall content shrinks, never overflows.
+- Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
+  `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
+- The preview is `Semantics(image)` around the card; the card itself is not interactive.

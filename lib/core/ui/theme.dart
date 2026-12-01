@@ -70,15 +70,36 @@ const _darkColors = AppColors(
   warningOutline: Color(0xFF8A6A2E),
 );
 
+/// The brand hex values: the only place they are written (theme and brand mark).
+abstract final class BrandColors {
+  /// Light paper.
+  static const Color paper = Color(0xFFFAF7F2);
+
+  /// Espresso ink on light paper.
+  static const Color ink = Color(0xFF2B1E18);
+
+  /// Cherry red on light paper.
+  static const Color red = Color(0xFFA8323A);
+
+  /// Night paper.
+  static const Color nightPaper = Color(0xFF16120F);
+
+  /// Cream ink on night paper.
+  static const Color nightInk = Color(0xFFF1E9E2);
+
+  /// Cherry red on night paper.
+  static const Color nightRed = Color(0xFFE0676D);
+}
+
 final ColorScheme _lightScheme =
     ColorScheme.fromSeed(seedColor: const Color(0xFFA8323A)).copyWith(
-      surface: const Color(0xFFFAF7F2),
+      surface: BrandColors.paper,
       surfaceContainer: const Color(0xFFFFFDF9),
-      onSurface: const Color(0xFF2B1E18),
+      onSurface: BrandColors.ink,
       onSurfaceVariant: const Color(0xFF8A7B72),
       outline: const Color(0xFFCDBFB5),
       outlineVariant: const Color(0xFFCDBFB5),
-      primary: const Color(0xFFA8323A),
+      primary: BrandColors.red,
       onPrimary: const Color(0xFFFAF7F2),
       tertiary: const Color(0xFF4D6B3F),
       secondary: const Color(0xFF5C463B),
@@ -89,13 +110,13 @@ final ColorScheme _darkScheme =
       seedColor: const Color(0xFFE0676D),
       brightness: Brightness.dark,
     ).copyWith(
-      surface: const Color(0xFF16120F),
+      surface: BrandColors.nightPaper,
       surfaceContainer: const Color(0xFF201A16),
-      onSurface: const Color(0xFFF1E9E2),
+      onSurface: BrandColors.nightInk,
       onSurfaceVariant: const Color(0xFF9C8D84),
       outline: const Color(0xFF4A3B33),
       outlineVariant: const Color(0xFF4A3B33),
-      primary: const Color(0xFFE0676D),
+      primary: BrandColors.nightRed,
       onPrimary: const Color(0xFF2A0C0E),
       tertiary: const Color(0xFFAFCB9F),
       secondary: const Color(0xFFD5C3B8),
