@@ -41,26 +41,33 @@ stay out of shell history. Run the commands from the repo folder, with `op` and 
 | secret | `ANDROID_KEY_ALIAS` | `coffee-diary` |
 | variable | `ANDROID_CERT_SHA256` | the public SHA-256 fingerprint, colon-separated hex |
 
+All five live in the protected GitHub **environment `release`** (not at repository level): only signed builds
+enter it (`android-build.yml`), and only `main` and `v*` tags may deploy to it, so a workflow run from any
+other branch never sees the signing key.
+
 Step by step:
 
+0. Create the environment once: repo Settings → Environments → New environment `release` →
+   Deployment branches and tags → "Selected branches and tags" → add branch `main` and tag pattern `v*`.
 1. Keystore (one line, so `base64 --decode` in `android-build.yml` reads it back):
    ```bash
-   op document get "Coffee Diary - Android keystore" | base64 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+   op document get "Coffee Diary - Android keystore" | base64 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64 --env release
    ```
 2. Passwords and alias:
    ```bash
-   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEYSTORE_PASSWORD
-   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEY_PASSWORD
-   gh secret set ANDROID_KEY_ALIAS --body coffee-diary
+   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEYSTORE_PASSWORD --env release
+   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEY_PASSWORD --env release
+   gh secret set ANDROID_KEY_ALIAS --env release --body coffee-diary
    ```
 3. Fingerprint variable (public, not a secret; the hex from §1 step 2):
    ```bash
-   gh variable set ANDROID_CERT_SHA256 --body "<SHA-256 fingerprint, colon-separated hex>"
+   gh variable set ANDROID_CERT_SHA256 --env release --body "<SHA-256 fingerprint, colon-separated hex>"
    ```
-4. Check the names: `gh secret list` and `gh variable list` (values are never shown).
+4. Check the names: `gh secret list --env release` and `gh variable list --env release` (values are never
+   shown).
 
-Web UI alternative: repo Settings → Secrets and variables → Actions. Paste each value from 1Password;
-the fingerprint goes under the Variables tab.
+Web UI alternative: repo Settings → Environments → `release` → Environment secrets / Environment variables.
+Paste each value from 1Password.
 
 Local signed builds read four environment variables (`android/app/build.gradle.kts`):
 `CD_KEYSTORE_PATH`, `CD_KEYSTORE_PASSWORD`, `CD_KEY_ALIAS`, `CD_KEY_PASSWORD`. Without `CD_KEYSTORE_PATH`
