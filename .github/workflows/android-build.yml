@@ -18,8 +18,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Signed builds run in the protected "release" environment (holds the
+    # signing secrets; deployment branches/tags restricted to main and v*).
+    environment: ${{ inputs.signed && 'release' || null }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Shellcheck
+        run: shellcheck tool/release/*.sh
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -62,8 +69,17 @@ jobs:
           CD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build appbundle --release --split-debug-info=build/symbols
-      - name: Shellcheck
-        run: shellcheck tool/release/*.sh
+      - name: Verify the app bundle certificate
+        if: inputs.signed
+        env:
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_CERT_SHA256:?ANDROID_CERT_SHA256 is required}"
+          want="$(echo "$ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          got="$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab \
+            | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
+          [ -n "$got" ] && [ "$got" = "$want" ] || { echo "AAB certificate does not match ANDROID_CERT_SHA256" >&2; exit 1; }
       - name: Release gates
         env:
           CHECK_SIGNATURE: ${{ inputs.signed && '1' || '' }}

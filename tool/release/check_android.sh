@@ -48,7 +48,7 @@ for apk in "$@"; do
 
   # 1. Permissions (declared and requested).
   perms="$("$aapt2" dump permissions "$apk" | sed -n \
-    -e "s/^uses-permission: name='\([^']*\)'.*/\1/p" \
+    -e "s/^uses-permission\(-sdk-23\)\{0,1\}: name='\([^']*\)'.*/\2/p" \
     -e "s/^permission: \(.*\)/\1/p" | sort -u)"
   for p in $perms; do
     echo "$allowed" | grep -qxF "$p" || bad 1 "$name" "permission not in android_permissions.txt: $p"
@@ -61,16 +61,28 @@ for apk in "$@"; do
     if [ -z "$ref" ]; then
       bad 1b "$name" "INTERNET without android:networkSecurityConfig"
     else
-      path="$("$aapt2" dump resources "$apk" | awk -v r="$ref" '
+      "$aapt2" dump resources "$apk" > "$tmp/resources.txt"
+      path="$(awk -v r="$ref" '
         $1 == "resource" && $2 == r { hit = 1; next }
-        hit && /\(file\)/ { print $3; exit }')"
+        hit && /\(file\)/ { print $3; exit }' "$tmp/resources.txt")"
       if [ -z "$path" ]; then
         bad 1b "$name" "cannot resolve resource $ref"
       else
         nsc="$("$aapt2" dump xmltree --file "$path" "$apk")"
-        echo "$nsc" | grep -q "T: 'googleapis.com'" || bad 1b "$name" "pin does not cover googleapis.com"
-        echo "$nsc" | grep -q 'includeSubdomains=true' || bad 1b "$name" "googleapis.com without includeSubdomains"
-        echo "$nsc" | grep -q "T: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='" || bad 1b "$name" "dummy pin missing"
+        # Scope to one <domain-config>: its googleapis.com <domain> must carry
+        # includeSubdomains=true and its own <pin-set> the dummy pin.
+        scope="$(echo "$nsc" | awk '
+          function flush() { if (g && sub_ok) s = s "S"; if (g && pin) s = s "P" }
+          /E: domain-config/ { flush(); g = 0; sub_ok = 0; pin = 0; sec = ""; next }
+          /E: domain / { sec = "d"; dsub = 0; next }
+          /E: pin-set/ { sec = "p"; next }
+          /E: / { if (sec == "d") sec = ""; }
+          sec == "d" && /includeSubdomains=true/ { dsub = 1 }
+          sec == "d" && /T: .googleapis\.com./ { g = 1; if (dsub) sub_ok = 1 }
+          sec == "p" && /T: .AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=./ { pin = 1 }
+          END { flush(); print s }')"
+        case "$scope" in *S*) ;; *) bad 1b "$name" "googleapis.com domain without includeSubdomains" ;; esac
+        case "$scope" in *P*) ;; *) bad 1b "$name" "dummy pin missing in the googleapis.com domain-config" ;; esac
         if echo "$nsc" | grep -qE 'overridePins|expiration'; then
           bad 1b "$name" "overridePins/expiration present"
         fi
@@ -94,7 +106,16 @@ for apk in "$@"; do
   for so in $(unzip -Z1 "$apk" 'lib/arm64-v8a/*.so' 'lib/x86_64/*.so' 2>/dev/null || true); do
     unzip -qo "$apk" "$so" -d "$dir"
     align_bad=""
-    for a in $("$readelf_bin" -lW "$dir/$so" | awk '$1 == "LOAD" { print $NF }'); do
+    if ! elf="$("$readelf_bin" -lW "$dir/$so" 2>&1)"; then
+      bad 3 "$name" "readelf failed on $so"
+      continue
+    fi
+    loads="$(echo "$elf" | awk '$1 == "LOAD" { print $NF }')"
+    if [ -z "$loads" ]; then
+      bad 3 "$name" "no LOAD segment found in $so"
+      continue
+    fi
+    for a in $loads; do
       [ "$((a))" -ge 16384 ] || align_bad="$a"
     done
     [ -z "$align_bad" ] || bad 3 "$name" "$so LOAD alignment below 0x4000"
