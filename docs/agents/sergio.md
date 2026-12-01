@@ -164,3 +164,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Hit order lives in one place: `WorldMap.hitTest` (drawn-dot radius, shaded containing, slop dot, any containing) and the UI wiring in the pure top-level `originsMapHit`, so tests call exactly what `_tap` calls.
 - Residual at 360 dp 1x: UG/HN/CU anchors sit under a neighbour's drawn dot (RW/SV/JM); rule 1 wins there by design, zoom resolves it.
 - Concurrent agents in one worktree: a failing "loading ..." test or a stray analyze issue can be another agent's half-written file; rerun before chasing it.
+
+- 2026-12-01 (M11 S1): ported brand assets from f9248ca by path only (lib/test/docs are stale there); png_writer reuses Crc32 from core/export/zip.dart; re-render gave byte-identical PNGs; old LaunchImage.imageset removed (storyboard uses LaunchMark/LaunchBackground).
