@@ -178,6 +178,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
   mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
+- `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
+  primary on the hand's edge and the secondary inside it, stacking (primary at the bottom, same edge) instead of
+  squeezing when the row does not fit, e.g. the scan match card and the map filters sheet at 360 dp in Italian.
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for

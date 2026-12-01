@@ -4,9 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/settings/app_settings.dart';
-import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/chips_field.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_repository.dart';
 import '../data/coffee_match.dart';
@@ -64,40 +63,24 @@ class _ScanMatchCardState extends ConsumerState<ScanMatchCard> {
   }
 
   /// Add bag on the hand's side, "different" beside it; stacked when narrow.
-  Widget _actions(AppLocalizations l10n, KnownCoffee? chosen) {
-    final hand = ref.watch(handednessProvider);
-    final add = FilledButton(
-      onPressed: chosen == null
-          ? null
-          : () => widget.onAddBag(
-              chosen,
-              usePhoto: _usePhoto && !chosen.hasPhoto,
-            ),
-      child: Text(l10n.scanAddBag),
-    );
-    final different = TextButton(
-      onPressed: () => setState(() => _hidden = true),
-      child: Text(l10n.scanDifferentCoffee),
-    );
-    // Physical sides: left-handed lays the row out right-to-left, so Add bag
-    // (last) sits at the left edge; stacked, it is at the bottom.
-    final center = hand == Handedness.center;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.s),
-      child: OverflowBar(
-        spacing: Spacing.s,
-        overflowSpacing: Spacing.s,
-        textDirection: hand == Handedness.left
-            ? TextDirection.rtl
-            : TextDirection.ltr,
-        alignment: center ? MainAxisAlignment.center : MainAxisAlignment.end,
-        overflowAlignment: center
-            ? OverflowBarAlignment.center
-            : OverflowBarAlignment.end,
-        children: [different, add],
+  Widget _actions(AppLocalizations l10n, KnownCoffee? chosen) => Padding(
+    padding: const EdgeInsets.only(bottom: Spacing.s),
+    child: HandedButtonBar(
+      primary: FilledButton(
+        onPressed: chosen == null
+            ? null
+            : () => widget.onAddBag(
+                chosen,
+                usePhoto: _usePhoto && !chosen.hasPhoto,
+              ),
+        child: Text(l10n.scanAddBag),
       ),
-    );
-  }
+      secondary: TextButton(
+        onPressed: () => setState(() => _hidden = true),
+        child: Text(l10n.scanDifferentCoffee),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

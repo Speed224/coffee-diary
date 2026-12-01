@@ -158,22 +158,17 @@ class MapFiltersSheet extends ConsumerWidget {
                 set(method: f.methodId, roaster: f.roaster, process: k),
             searchable: true,
           ),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: Spacing.s,
-            overflowAlignment: OverflowBarAlignment.end,
-            children: [
-              TextButton(
-                onPressed: f.count == 0
-                    ? null
-                    : () => views.setFilter(StatsFilter.none),
-                child: Text(l10n.mapFiltersClear),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(MaterialLocalizations.of(context).okButtonLabel),
-              ),
-            ],
+          HandedButtonBar(
+            secondary: TextButton(
+              onPressed: f.count == 0
+                  ? null
+                  : () => views.setFilter(StatsFilter.none),
+              child: Text(l10n.mapFiltersClear),
+            ),
+            primary: FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
           ),
         ],
       ),

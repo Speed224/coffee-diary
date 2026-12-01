@@ -162,3 +162,45 @@ class HandedActionPair extends ConsumerWidget {
     );
   }
 }
+
+/// A primary button with a [secondary] beside it, for cards and sheets.
+///
+/// The primary sits on the hand's edge (right, left or centered) with the
+/// secondary on its inner side; when the row does not fit (narrow cards,
+/// long labels, large text) the two stack with the primary at the bottom,
+/// aligned to the same edge. The physical order does not mirror in RTL.
+/// Unlike [HandedActionPair] it never squeezes a label: it wraps.
+class HandedButtonBar extends ConsumerWidget {
+  /// Creates the bar.
+  const HandedButtonBar({
+    required this.primary,
+    required this.secondary,
+    super.key,
+  });
+
+  /// The main action, on the hand's side.
+  final Widget primary;
+
+  /// The companion action, on the inner side.
+  final Widget secondary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hand = ref.watch(handednessProvider);
+    final center = hand == Handedness.center;
+    // Left-handed lays the row out right-to-left, so the primary (last)
+    // lands at the left edge; stacked, it is at the bottom.
+    return OverflowBar(
+      spacing: Spacing.s,
+      overflowSpacing: Spacing.s,
+      textDirection: hand == Handedness.left
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      alignment: center ? MainAxisAlignment.center : MainAxisAlignment.end,
+      overflowAlignment: center
+          ? OverflowBarAlignment.center
+          : OverflowBarAlignment.end,
+      children: [secondary, primary],
+    );
+  }
+}
