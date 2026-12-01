@@ -51,6 +51,9 @@ Export, import and backup (M6):
   `cli.zip` made with the `zip` CLI); a schema bump adds the next fixture and its test.
 - Registry guards: every drift table except `settings` is in `exportTables` (parents first),
   `exportReferences` matches `PRAGMA foreign_key_list`, `exportSteps` keys = `1..schemaVersion-1`.
+- Drive backup (F2, ADR-0037): `FakeGoogleAuth` (scripted tokens/failures, records `clearToken`/`revoke`) and
+  `test/helpers/fake_drive_server.dart` (in-memory Drive v3 on a loopback `HttpServer`). Drive tests use plain
+  `test()` and never `TestWidgetsFlutterBinding.ensureInitialized()`: its `HttpOverrides` answers 400.
 - Platform: `FakeFileTransfer` (records calls; scripted cancel/`unavailable`/`notPersistable`) and the M5
   `FakeTimers` + injected clock for `BackupService`; widget tests never hit the `coffee_diary/files`
   channel. Only `file_transfer_test` talks to a mocked channel.

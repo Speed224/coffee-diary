@@ -33,11 +33,19 @@ enum BackupWriteStatus {
 
   /// Another problem; retry later.
   failed,
+
+  /// No network (Drive); retried on the next trigger, not an error to show
+  /// in red.
+  offline,
+
+  /// No space left at the location; retried on the next trigger.
+  storageFull,
 }
 
 /// Where the automatic backup can go (ADR-0036).
 enum BackupTarget {
-  /// One document on Google Drive (Android, only when its provider exists).
+  /// Google Drive through the Drive API (Android with Play services,
+  /// ADR-0037).
   drive,
 
   /// A folder: a "Coffee Diary" folder is created or reused inside the pick.
@@ -69,17 +77,12 @@ abstract interface class FileTransfer {
   /// cancelled.
   Future<File?> openFile();
 
-  /// The places the backup can go on this device; always has `folder`.
-  Future<Set<BackupTarget>> backupTargets();
-
-  /// Lets the user pick where the automatic backup goes; null when cancelled.
-  ///
-  /// For [BackupTarget.folder] the platform creates or reuses a [folderName]
-  /// folder inside the pick and puts [fileName] there.
+  /// Lets the user pick a folder for the automatic backup; null when
+  /// cancelled. The platform creates or reuses a [folderName] folder inside
+  /// the pick and puts [fileName] there.
   Future<BackupLocation?> chooseBackupLocation({
     required String fileName,
     required String folderName,
-    BackupTarget target = BackupTarget.folder,
   });
 
   /// Writes [file] to [at], replacing the previous backup there.
@@ -148,29 +151,13 @@ class ChannelFileTransfer implements FileTransfer {
   }
 
   @override
-  Future<Set<BackupTarget>> backupTargets() async {
-    try {
-      final names = await _invoke<List<Object?>>('backupTargets');
-      final targets = {
-        for (final t in BackupTarget.values)
-          if (names?.contains(t.name) ?? false) t,
-      };
-      return {...targets, BackupTarget.folder};
-    } on MissingPluginException {
-      return {BackupTarget.folder};
-    }
-  }
-
-  @override
   Future<BackupLocation?> chooseBackupLocation({
     required String fileName,
     required String folderName,
-    BackupTarget target = BackupTarget.folder,
   }) async {
     final map = await _invoke<Map<Object?, Object?>>('chooseBackupLocation', {
       'fileName': fileName,
       'folderName': folderName,
-      'target': target.name,
     });
     final ref = map?['ref'];
     final label = map?['label'];

@@ -11,6 +11,12 @@ enum BackupError {
 
   /// Another problem; retried on the next trigger.
   failed,
+
+  /// No network (Drive): waiting, not failing; retried on the next trigger.
+  offline,
+
+  /// No space left at the location; retried on the next trigger.
+  storageFull,
 }
 
 const Object _keep = Object();
@@ -75,6 +81,10 @@ class BackupState {
 
   /// Whether a backup is being written now (memory only, not saved).
   final bool running;
+
+  /// Whether the last attempt failed in a way to show as an error (red);
+  /// waiting for the network is not one.
+  bool get failing => lastError != null && lastError != BackupError.offline;
 
   /// The JSON form (everything but [running]).
   Map<String, Object?> toJson() => {

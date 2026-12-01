@@ -73,25 +73,14 @@ class FakeFileTransfer implements FileTransfer {
   /// Background-work calls: `begin`, `end:<id>`.
   final List<String> background = [];
 
-  /// What [backupTargets] returns.
-  Set<BackupTarget> targets = {BackupTarget.folder};
-
-  /// Targets passed to [chooseBackupLocation], in order.
-  final List<BackupTarget> chosenTargets = [];
-
   /// Folder names passed to [chooseBackupLocation], in order.
   final List<String> chosenFolders = [];
-
-  @override
-  Future<Set<BackupTarget>> backupTargets() async => targets;
 
   @override
   Future<BackupLocation?> chooseBackupLocation({
     required String fileName,
     required String folderName,
-    BackupTarget target = BackupTarget.folder,
   }) async {
-    chosenTargets.add(target);
     chosenFolders.add(folderName);
     if (rejectChoice) throw const BackupLocationRejected();
     return chosen;

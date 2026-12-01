@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_providers.dart';
 import '../../../core/backup/backup_state.dart';
+import '../../../core/backup/drive_backup.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
+import '../../../core/platform/google_auth.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
@@ -49,12 +51,14 @@ List<Widget> backupSection(
         icon: Icons.backup_outlined,
         title: l10n.backupNow,
         subtitle: backupStatusText(l10n, state, locale, showOff: false),
-        error: state.lastError != null,
+        error: state.failing,
         onTap: state.running ? null : () => backUpNow(context, ref),
       ),
       ActionTile(
         icon: Icons.link_off,
-        title: l10n.backupForget,
+        title: DriveBackup.owns(location)
+            ? l10n.backupDisconnectDrive
+            : l10n.backupForget,
         onTap: () => forget(context, ref),
       ),
     ],
@@ -119,6 +123,15 @@ Future<void> chooseLocation(BuildContext context, WidgetRef ref) async {
     }
   } on BackupLocationRejected {
     if (context.mounted) snack(context, l10n.backupLocationRejected);
+  } on GoogleAuthException catch (e) {
+    if (!context.mounted) return;
+    snack(context, switch (e.failure) {
+      GoogleAuthFailure.offline => l10n.backupDriveOffline,
+      GoogleAuthFailure.notSetUp => l10n.backupDriveNotSetUp,
+      GoogleAuthFailure.unavailable => l10n.backupDriveUnavailable,
+      GoogleAuthFailure.needsUser ||
+      GoogleAuthFailure.failed => l10n.commonSaveError,
+    });
   } on Exception {
     if (context.mounted) snack(context, l10n.commonSaveError);
   }
@@ -133,8 +146,10 @@ Future<void> backUpNow(BuildContext context, WidgetRef ref) async {
       message: l10n.backupRunning,
       task: service.backUpNow,
     );
-    if (after.lastError == null && context.mounted) {
-      snack(context, l10n.backupDone);
+    if (!context.mounted) return;
+    if (after.lastError == null) snack(context, l10n.backupDone);
+    if (after.lastError == BackupError.offline) {
+      snack(context, l10n.backupDriveOffline);
     }
   } on Exception {
     // The service records its own failures; this is a picker or busy error.
@@ -145,11 +160,15 @@ Future<void> backUpNow(BuildContext context, WidgetRef ref) async {
 Future<void> forget(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final service = ref.read(backupServiceProvider);
+  final drive = DriveBackup.owns(service.state.location);
+  final title = drive ? l10n.backupDisconnectDrive : l10n.backupForget;
   final ok = await showConfirmDialog(
     context: context,
-    title: l10n.backupForget,
-    message: l10n.backupForgetMessage,
-    confirmLabel: l10n.backupForget,
+    title: title,
+    message: drive
+        ? l10n.backupDisconnectDriveMessage
+        : l10n.backupForgetMessage,
+    confirmLabel: title,
   );
   if (!ok || !context.mounted) return;
   await guarded(context, service.forgetLocation, message: l10n.commonSaveError);

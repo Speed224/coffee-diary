@@ -356,9 +356,9 @@
   "backupLocationChoose": "Dove salvare i backup?",
   "backupTargetDrive": "Google Drive",
   "backupTargetFolder": "Cartella sul telefono o in un’altra app",
-  "backupTargetDriveHint": "Un solo file di backup. Per tenerlo in una cartella, tocca Nuova cartella, chiamala Coffee Diary e salva al suo interno.",
+  "backupTargetDriveHint": "Account Google, richiede internet. I backup vanno nella cartella Coffee Diary del tuo Drive.",
   "backupTargetFolderHint": "Crea una cartella Coffee Diary nella cartella che scegli, ad esempio Documenti.",
-  "backupLocationHintIos": "Scegli una cartella, ad esempio iCloud Drive. Al suo interno viene creata una cartella Coffee Diary.",
+  "backupLocationHintIos": "Scegli una cartella, ad esempio iCloud Drive o Google Drive. Al suo interno viene creata una cartella Coffee Diary.",
   "grinderClicksTitle": "Scatti",
   "grinderClickMin": "Scatti minimi",
   "grinderClickMax": "Scatti massimi",
@@ -418,5 +418,13 @@
   "aboutVersion": "Versione",
   "aboutPrivacy": "Privacy",
   "aboutLicenses": "Licenze open source",
-  "aboutPrivacyBody": "Coffee Diary tiene tutti i tuoi dati su questo dispositivo. Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso e nessun tracciamento: a noi non viene inviato mai nulla.\n\nLe foto delle etichette vengono lette sul dispositivo e salvate senza posizione né dati della fotocamera. La diagnostica d'uso della libreria di riconoscimento del testo è bloccata all'interno dell'app.\n\nI tuoi dati lasciano il dispositivo solo quando lo decidi tu: quando condividi una card o un'esportazione, salvi un file o attivi il backup automatico in un posto che scegli. Su Android puoi scegliere Google Drive: l'app chiede a Google l'accesso ai soli file che crea nel tuo Drive (nient'altro), ci carica il file di backup via internet e conserva sul dispositivo il nome del tuo account per mostrare dove va il backup. \"Scollega Google Drive\" rimuove quell'accesso. Per le copie salvate lì valgono i termini del servizio che scegli (ad esempio iCloud Drive o Google Drive).\n\nIl backup del dispositivo fatto dal telefono può includere i dati dell'app. Disinstallando l'app, i suoi dati vengono eliminati dal telefono."
+  "aboutPrivacyBody": "Coffee Diary tiene tutti i tuoi dati su questo dispositivo. Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso e nessun tracciamento: a noi non viene inviato mai nulla.\n\nLe foto delle etichette vengono lette sul dispositivo e salvate senza posizione né dati della fotocamera. La diagnostica d'uso della libreria di riconoscimento del testo è bloccata all'interno dell'app.\n\nI tuoi dati lasciano il dispositivo solo quando lo decidi tu: quando condividi una card o un'esportazione, salvi un file o attivi il backup automatico in un posto che scegli. Su Android puoi scegliere Google Drive: l'app chiede a Google l'accesso ai soli file che crea nel tuo Drive (nient'altro), ci carica il file di backup via internet e conserva sul dispositivo il nome del tuo account per mostrare dove va il backup. \"Scollega Google Drive\" rimuove quell'accesso. Per le copie salvate lì valgono i termini del servizio che scegli (ad esempio iCloud Drive o Google Drive).\n\nIl backup del dispositivo fatto dal telefono può includere i dati dell'app. Disinstallando l'app, i suoi dati vengono eliminati dal telefono.",
+  "backupErrorOffline": "In attesa di internet. Il backup parte appena sei online.",
+  "backupErrorDriveAccess": "L’accesso a Google Drive è stato rimosso. Scegli di nuovo Google Drive per ricollegarlo.",
+  "backupErrorStorageFull": "Spazio esaurito nella posizione del backup. Libera spazio: verrà ritentato.",
+  "backupDriveOffline": "Nessuna connessione a internet. Collegati e riprova.",
+  "backupDriveNotSetUp": "L’accesso Google non è configurato per questa versione dell’app.",
+  "backupDriveUnavailable": "Google Drive richiede i servizi Google Play su questo telefono.",
+  "backupDisconnectDrive": "Scollega Google Drive",
+  "backupDisconnectDriveMessage": "Il backup automatico si ferma e l’accesso dell’app al tuo Drive viene rimosso. Il file di backup resta su Drive."
 }

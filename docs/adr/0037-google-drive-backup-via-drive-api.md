@@ -170,6 +170,24 @@ F1 test). It creates its own folder, which has the same name.
   same name appears.
 - Phones without Google Play services do not see the Drive option. The folder option remains.
 
+## Notes
+- 2026-12-01 (F2 spike, release arm64 APK, AVD API 36 google_apis): the broad `*.googleapis.com` pin is kept;
+  no fallback needed.
+  - Java `HttpURLConnection` to `firebaselogging(-pa).googleapis.com` and `www.googleapis.com` →
+    `SSLHandshakeException: Pin verification failed`; an unpinned control host answered 204.
+  - ML Kit's real upload job (after OCR): `CctTransportBackend: Making request to firebaselogging…` →
+    `Couldn't encode request, returning with 400` + `Pin verification failed`, twice (2 min apart). Correction
+    to the text above: CCT maps the failure to **400 (invalid payload)**, so the batch is **dropped locally**,
+    not retried; no spin, nothing sent.
+  - Dart `HttpClient` to `www.googleapis.com` (same process, pin in place) → HTTP 401 / 405: TLS unaffected.
+  - Play services: `isAvailable` true; silent `authorize` → resolution (`needsUser`); interactive opened the
+    GMS sign-in activity; Back → null. Real consent/token/upload needs the owner's OAuth client (device test).
+- 2026-12-01 (F2 size): arm64 release 35,859,735 → 36,139,444 B (**+279,709 B**, over the spec's 150 KB):
+  `classes.dex` +78 KB (play-services-auth, close to the measured 66 KB) and `libapp.so` +192 KB. Before F2
+  nothing used `HttpClient`, so tree-shaking dropped dart:io's HTTP stack (0 → 41 `_Http*`/`HttpHeaders`
+  symbols). Inherent to option C; still lighter than A/B.
+- 2026-12-01 (F2): `REQUEST_AUTHORIZE` is **4741** (4731 belongs to PhotosChannel).
+
 ## Sources (retrieved 2026-12-01)
 - Android Developers, *Authorize access to Google user data* (AuthorizationClient, `play-services-auth:22.0.0`,
   Android client = package + SHA-1, `revokeAccess`, `clearToken`, 1 h tokens):

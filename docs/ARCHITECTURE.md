@@ -21,7 +21,8 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Share card | Widget captured with `RepaintBoundary.toImage` into a 1080 x 1350 PNG, shared or saved through `coffee_diary/files` | No `share_plus`, no image package. ADR-0030 |
 | Timer vibration and sound | Own platform channel `coffee_diary/timer_cues` + two generated WAVs (`assets/sounds/`, `tool/sounds/make_timer_sounds.dart`) | Not the SDK `HapticFeedback`/`SystemSound.click` (muted by system touch settings). Android `VIBRATE` (normal permission). ADR-0034 |
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
-| OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). Release manifest has no `INTERNET`; ML Kit datatransport scheduler components and `ACCESS_NETWORK_STATE` stay (inert). ADR-0023 |
+| OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). ML Kit telemetry blocked by network_security_config pins (ADR-0037); the datatransport scheduler and `ACCESS_NETWORK_STATE` stay (uploads fail the pin). ADR-0023 |
+| Google Drive backup (Android, optional, online) | Own channel `coffee_diary/google_auth` (`play-services-auth` AuthorizationClient, `drive.file`) + Drive REST v3 on `dart:io` `HttpClient` | No `googleapis`/`http`/`google_sign_in`. Arm64 release +279,709 B (dex +78 KB; Dart +192 KB, mostly the dart:io HTTP client that was tree-shaken before). ADR-0037 |
 
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
@@ -51,14 +52,16 @@ lib/
                         # stats, export, share (ADR-0015, ADR-0017)
     platform/           # small platform channels (keep-awake ADR-0014, timer_cues.dart ADR-0034,
                         # reminder_scheduler.dart ADR-0017,
-                        # file_transfer.dart = coffee_diary/files ADR-0019, photo_capture.dart =
+                        # file_transfer.dart = coffee_diary/files ADR-0019, google_auth.dart =
+                        # coffee_diary/google_auth ADR-0037, photo_capture.dart =
                         # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023;
                         # ocr_page.dart = OcrLine/OcrPage, pure Dart, re-exported by text_recognizer.dart)
     photos/             # PhotoStore, PhotoJanitor, photo providers, photo flow (takePhoto) (ADR-0022)
     export/             # export table registry, data.json writer, ZIP, CSV, export steps, import reader/
                         # normalizer/checks/importer, DataTransfer; exportSerializer
                         # (ADR-0010, ADR-0018, ADR-0020)
-    backup/             # automatic backup state + service (ADR-0021)
+    backup/             # automatic backup state + service (ADR-0021); drive_backup.dart = Drive
+                        # REST client, the only network code (ADR-0037)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
@@ -171,8 +174,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1)
   export, import, merge and their tests; a new table = one entry (per-table rules go in its `check` /
   `columnNormalizers` hooks, never in a `switch`). Every `schemaVersion` bump adds an `exportSteps` entry
   (identity allowed) and a fixture `test/fixtures/export/vN.json`.
-- **Device-local state** (backup location/grant — Android folder tree URI or Drive document ref, iOS folder
-  bookmark (ADR-0036) — last backup, pending flag) lives in
+- **Device-local state** (backup location/grant — Android folder tree URI or Drive ref
+  `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
   golden rule 4.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
@@ -205,8 +208,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1)
 Specs: [specs/m6-export.md](specs/m6-export.md) (ADR-0010, ADR-0018, ADR-0020, ADR-0021).
 User export: ZIP file `coffee-diary-YYYYMMDD-HHmm.zip` (local time); automatic backup: one rolling file
 `coffee-diary-backup.zip` (ADR-0021) in a "Coffee Diary" folder the app creates inside the folder the user
-picks (Android folder option, iOS), or as one file on Google Drive (Android Drive option; Drive does not let
-apps create folders) (ADR-0036).
+picks (Android folder option, iOS; ADR-0036), or in a "Coffee Diary" folder the app creates in My Drive
+(Android Google Drive option, Drive API; ADR-0037).
 
 ```
 data.json
@@ -280,11 +283,11 @@ Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
 (fonts are bundled). The origins map uses a bundled
 Natural Earth 1:110m asset (public domain, Equal Earth, ~18 KB) built by `tool/world_map` (ADR-0027).
 OCR runs on the device (bundled ML Kit on Android, Vision on iOS; works in airplane mode and without Google
-Play services). The Android **release** build has **no `INTERNET` permission** (main manifest
-`tools:node="remove"`; checked with `aapt2 dump permissions`, ADR-0023); adding one needs a new ADR.
+Play services). ML Kit telemetry is blocked by a Network Security Config pin (ADR-0037, gate 1b).
 Reminders are local notifications scheduled on the device; no push service.
-Backups go through the OS file providers (iCloud Drive, Google Drive, device storage); the app never calls a
-cloud API and holds no account or key (ADR-0021). The Google Drive backup option (ADR-0036) is the system
-document picker opened on Drive's document provider: **no Drive API, no Google sign-in/OAuth, no account, no
-`INTERNET` permission**; the Drive check is package visibility (`<queries><provider>`), not a permission.
+Nothing requires network. One optional online feature, the Google Drive backup (ADR-0037): network only
+when the user picks it and for its uploads; no token stored; only `drive_backup.dart` opens connections
+(guard test `test/core/network_guard_test.dart`). Offline it waits ("Waiting for internet") and retries on
+the next trigger. The release build has `INTERNET` for it alone; ML Kit telemetry is blocked by a Network
+Security Config pin (gate 1b). Every other backup location uses the OS file pickers (ADR-0021, ADR-0036).
 Timer cues add only `VIBRATE` (normal permission, ADR-0034).

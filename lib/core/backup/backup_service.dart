@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../platform/file_transfer.dart';
 import 'backup_state.dart';
+import 'drive_backup.dart';
 
 /// The folder the backup file lives in (a brand name, never translated).
 const String backupFolderName = 'Coffee Diary';
@@ -16,12 +17,14 @@ const String backupFolderName = 'Coffee Diary';
 /// injected.
 class BackupService {
   /// Creates the service. [buildBackup] writes the ZIP to a local file;
-  /// [changes] emits whenever data changed.
+  /// [changes] emits whenever data changed; [drive] is the optional Google
+  /// Drive location (ADR-0037).
   BackupService({
     required this._store,
     required this._files,
     required this._buildBackup,
     required this._changes,
+    this._drive,
     DateTime Function()? now,
     Timer Function(Duration, void Function())? startTimer,
   }) : _now = now ?? DateTime.now,
@@ -35,6 +38,7 @@ class BackupService {
 
   final BackupStateStore _store;
   final FileTransfer _files;
+  final DriveBackup? _drive;
   final Future<File> Function() _buildBackup;
   final Stream<void> _changes;
   final DateTime Function() _now;
@@ -75,6 +79,15 @@ class BackupService {
       _state.location != null &&
       _state.lastError != BackupError.unavailable;
 
+  /// Where the backup can go on this device; always has `folder`.
+  Future<Set<BackupTarget>> targets() async {
+    final drive = _drive;
+    return {
+      if (drive != null && await drive.isAvailable()) BackupTarget.drive,
+      BackupTarget.folder,
+    };
+  }
+
   /// Loads the saved state and starts watching changes; a change still
   /// pending from a previous run is backed up after the debounce.
   Future<void> start() async {
@@ -99,17 +112,20 @@ class BackupService {
 
   /// Lets the user pick the location, turns automatic backup on and writes
   /// once. Returns the new state (unchanged when cancelled). Throws
-  /// [BackupLocationRejected] when the location cannot be kept.
+  /// [BackupLocationRejected] when the location cannot be kept, and a
+  /// `GoogleAuthException` when Drive access could not be given.
   Future<BackupState> chooseLocation(BackupTarget target) async {
-    final picked = await _files.chooseBackupLocation(
-      fileName: fileName,
-      folderName: backupFolderName,
-      target: target,
-    );
+    final picked = await _choose(target);
     if (picked == null) return _state;
     final old = _state.location;
-    if (old != null && old.ref != picked.ref) {
-      await _safe(_files.releaseBackupLocation(old));
+    // Re-picking Drive with the same account must not revoke the new grant.
+    final sameAccount =
+        old != null &&
+        DriveRef.parse(old.ref)?.account ==
+            DriveRef.parse(picked.ref)?.account &&
+        DriveBackup.owns(old);
+    if (old != null && old.ref != picked.ref && !sameAccount) {
+      await _safe(_release(old));
     }
     _timer?.cancel();
     await _commit(
@@ -145,7 +161,7 @@ class BackupService {
     final old = _state.location;
     _timer?.cancel();
     _timer = null;
-    if (old != null) await _safe(_files.releaseBackupLocation(old));
+    if (old != null) await _safe(_release(old));
     await _commit(
       _state.copyWith(location: null, auto: false, lastError: null),
     );
@@ -216,7 +232,7 @@ class BackupService {
     BackupLocation? refreshed;
     try {
       final file = await _buildBackup();
-      final result = await _files.writeBackup(location, file);
+      final result = await _write(location, file);
       refreshed = result.refreshed;
       switch (result.status) {
         case BackupWriteStatus.ok:
@@ -225,6 +241,10 @@ class BackupService {
           error = BackupError.unavailable;
         case BackupWriteStatus.failed:
           error = BackupError.failed;
+        case BackupWriteStatus.offline:
+          error = BackupError.offline;
+        case BackupWriteStatus.storageFull:
+          error = BackupError.storageFull;
       }
     } on Exception {
       error = BackupError.failed;
@@ -249,6 +269,40 @@ class BackupService {
         );
       }
     }
+  }
+
+  Future<BackupLocation?> _choose(BackupTarget target) {
+    final drive = _drive;
+    return target == BackupTarget.drive && drive != null
+        ? drive.choose(folderName: backupFolderName, fileName: fileName)
+        : _files.chooseBackupLocation(
+            fileName: fileName,
+            folderName: backupFolderName,
+          );
+  }
+
+  Future<({BackupWriteStatus status, BackupLocation? refreshed})> _write(
+    BackupLocation at,
+    File file,
+  ) {
+    final drive = _drive;
+    return DriveBackup.owns(at)
+        ? drive?.write(
+                at,
+                file,
+                folderName: backupFolderName,
+                fileName: fileName,
+              ) ??
+              Future.value((
+                status: BackupWriteStatus.unavailable,
+                refreshed: null,
+              ))
+        : _files.writeBackup(at, file);
+  }
+
+  Future<void> _release(BackupLocation at) {
+    if (!DriveBackup.owns(at)) return _files.releaseBackupLocation(at);
+    return _drive?.release(at) ?? Future.value();
   }
 
   Future<void> _commit(BackupState next) {
