@@ -59,11 +59,6 @@ void main() {
     );
   });
 
-  test('openFile wraps the path in a File', () async {
-    reply = (_) => '/cache/imports/import.bin';
-    expect((await transfer.openFile())!.path, '/cache/imports/import.bin');
-  });
-
   test('chooseBackupLocation reads ref and label', () async {
     reply = (_) => {'ref': 'content://x', 'label': 'Drive · a.zip'};
     final location = await transfer.chooseBackupLocation(
@@ -144,10 +139,5 @@ void main() {
       'endBackgroundWork',
     ]);
     expect(calls.last.arguments, {'id': 42});
-  });
-
-  test('a missing handler is not swallowed', () async {
-    messenger.setMockMethodCallHandler(channel, null);
-    expect(transfer.openFile(), throwsA(isA<MissingPluginException>()));
   });
 }

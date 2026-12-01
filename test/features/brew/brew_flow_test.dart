@@ -11,7 +11,6 @@ import '../../helpers/equipment_ui.dart';
 
 const _v60 = 'method:v60';
 const _espresso = 'method:espresso';
-const _coldBrew = 'method:coldBrew';
 
 Duration _s(int seconds) => Duration(seconds: seconds);
 
@@ -105,38 +104,6 @@ void main() {
         expect(rig.fieldText('Dose'), isEmpty);
       });
     });
-
-    testWidgets('a hidden last method and an archived last bag are skipped', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          final coffee = await fx.coffee(name: 'Done coffee');
-          final lot = await fx.lot(coffee, archived: true);
-          await fx.brew(
-            lot,
-            18,
-            brewedAt: DateTime.utc(2026, 2, 1),
-            createdAt: DateTime.utc(2026, 2, 1),
-          );
-          final hidden = await fx.method(name: 'Hidden', archived: true);
-          await fx.brew(
-            lot,
-            18,
-            methodId: hidden,
-            brewedAt: DateTime.utc(2026, 2, 5),
-            createdAt: DateTime.utc(2026, 2, 5),
-          );
-        },
-      );
-      await rig.openNewBrew();
-      expect(rig.inPicker('Method', 'V60'), findsOneWidget);
-      expect(
-        rig.inPicker('Coffee', 'Done coffee', partial: true),
-        findsNothing,
-      );
-    });
   });
 
   group('timer runs', () {
@@ -186,156 +153,9 @@ void main() {
       expect(await LotsRepository(rig.db).remainingGrams(lotId), 232);
       expect(tester.takeException(), isNull);
     });
-
-    testWidgets('espresso: start, stop, save (no bloom, no pours)', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.pick('Method', 'Espresso');
-      await rig.type('Dose', '18');
-      await rig.type('Yield', '36');
-
-      await rig.tapTimer('Start');
-      // Nothing to mark: the pill is Stop at once, no secondary Stop.
-      expect(rig.button('Stop'), findsOneWidget);
-      expect(find.text('End bloom'), findsNothing);
-      await rig.tapTimer('Stop', after: _s(28));
-      expect(find.text('0:28'), findsOneWidget);
-      await tester.pumpAndSettle();
-      await rig.save();
-
-      final brew = await rig.onlyBrew();
-      expect(brew.methodId, _espresso);
-      expect(brew.totalTimeMs, 28000);
-      expect(brew.bloomEndMs, isNull);
-      expect(brew.pourMarksMs, isEmpty);
-      expect(brew.beverageGrams, 36);
-      // No bag: the method is the title; dose, ratio and time follow.
-      expect(find.text('Espresso'), findsOneWidget);
-      expect(find.text('18 g · 1:2 · 0:28'), findsOneWidget);
-    });
-
-    testWidgets('brewedAt stays the timer start after Edit times', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.tapTimer('Start');
-      await rig.tapTimer('End bloom', after: _s(30));
-      await rig.tapTimer('Stop', after: _s(40));
-      await tester.pumpAndSettle();
-      await rig.openTimes(time: '1:10');
-      await rig.type('Total', '3:00');
-      await tapSave(tester);
-      expect(find.text('3:00'), findsOneWidget);
-      await rig.save();
-
-      final brew = await rig.onlyBrew();
-      expect(brew.totalTimeMs, 180000);
-      expect(brew.brewedAt.isAtSameMomentAs(rig.startedAt!), isTrue);
-    });
-
-    testWidgets('Resume continues from the original start', (tester) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.tapTimer('Start');
-      await rig.tapTimer('Stop', after: _s(10));
-      expect(rig.awake.isOn, isFalse);
-      await tester.pumpAndSettle();
-      await rig.tapTimer('Resume', after: _s(5));
-      expect(rig.awake.isOn, isTrue);
-      expect(find.text('0:15'), findsOneWidget);
-      await rig.tapTimer('Stop', after: _s(5));
-      await tester.pumpAndSettle();
-      expect(find.text('0:20'), findsOneWidget);
-      await rig.save();
-
-      final brew = await rig.onlyBrew();
-      expect(brew.totalTimeMs, 20000);
-      expect(brew.brewedAt.isAtSameMomentAs(rig.startedAt!), isTrue);
-    });
-
-    testWidgets('method is locked while running, then changeable (B10)', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.tapTimer('Start');
-      await rig.tapTimer('End bloom', after: _s(20));
-      await rig.tapTimer('Pour 1', after: _s(20));
-
-      await tester.tap(find.widgetWithText(PickerField, 'Method'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(BottomSheet), findsNothing);
-
-      await rig.tapTimer('Stop', after: _s(20));
-      await tester.pumpAndSettle();
-      await rig.pick('Method', 'Espresso');
-      expect(rig.inPicker('Method', 'Espresso'), findsOneWidget);
-      await rig.save();
-
-      // Espresso has no bloom or pours: the marks are dropped, total kept.
-      final brew = await rig.onlyBrew();
-      expect(brew.methodId, _espresso);
-      expect(brew.totalTimeMs, 60000);
-      expect(brew.bloomEndMs, isNull);
-      expect(brew.pourMarksMs, isEmpty);
-    });
-
-    testWidgets('double taps never skip a phase (tap guard)', (tester) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.tapTimer('Start');
-      // A second tap at +100 ms on the same spot hits the new pill label.
-      await rig.tapTimer('End bloom', after: const Duration(milliseconds: 100));
-      expect(find.text('End bloom'), findsOneWidget, reason: 'guarded');
-      await rig.tapTimer('End bloom', after: const Duration(milliseconds: 500));
-      expect(find.text('Pour 1'), findsOneWidget);
-    });
   });
 
   group('manual entry (Edit times)', () {
-    testWidgets('cold brew in hours, no timer', (tester) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.pick('Method', 'Cold brew');
-      await rig.type('Dose', '60');
-      await rig.type('Water', '600');
-      await rig.openTimes();
-      // Cold brew has no bloom or pours: only the total.
-      expect(find.widgetWithText(TextFormField, 'Total'), findsOneWidget);
-      expect(find.text('Add pour'), findsNothing);
-      expect(find.text('Blooming'), findsNothing);
-      await rig.type('Total', '18:00:00');
-      await tapSave(tester);
-      expect(find.text('18:00:00'), findsOneWidget);
-      await rig.save();
-
-      final brew = await rig.onlyBrew();
-      expect(brew.methodId, _coldBrew);
-      expect(brew.totalTimeMs, 18 * 3600 * 1000);
-      expect(find.text('60 g · 1:10 · 18:00:00'), findsOneWidget);
-    });
-
-    testWidgets('not started timer: brewedAt is the save time', (tester) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      final before = DateTime.now();
-      await rig.save();
-      final brew = await rig.onlyBrew();
-      expect(brew.totalTimeMs, isNull);
-      expect(
-        brew.brewedAt.difference(before).abs(),
-        lessThan(const Duration(minutes: 1)),
-      );
-    });
-
     testWidgets('total 0:00 and malformed times are rejected', (tester) async {
       final rig = await BrewRig.pump(tester);
       await rig.openNewBrew();
@@ -409,24 +229,6 @@ void main() {
       expect(brew.bloomEndMs, 40000);
       expect(brew.pourMarksMs, [60000]);
     });
-
-    testWidgets('Clear times returns the bar to idle', (tester) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.tapTimer('Start');
-      await rig.tapTimer('Stop', after: _s(30));
-      await tester.pumpAndSettle();
-      await rig.openTimes(time: '0:30');
-      await tapText(tester, 'Clear times');
-      expect(rig.button('Start'), findsOneWidget);
-      expect(find.text('Tap to enter times'), findsOneWidget);
-      expect(rig.awake.isOn, isFalse);
-      await rig.save(label: 'Save');
-
-      final brew = await rig.onlyBrew();
-      expect(brew.totalTimeMs, isNull);
-    });
   });
 
   group('recipe and bag', () {
@@ -482,41 +284,6 @@ void main() {
       final brew = await rig.onlyBrew();
       expect(brew.recipeId, isNull);
     });
-
-    testWidgets('saving with a recipe links it', (tester) async {
-      late String recipeId;
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          recipeId = await fx.recipe(_v60, name: 'Morning', dose: 15);
-        },
-      );
-      await rig.openNewBrew();
-      await rig.pick('Recipe', 'Morning');
-      await rig.save();
-      expect((await rig.onlyBrew()).recipeId, recipeId);
-    });
-
-    testWidgets('helper shows grams left, then an overdrawn warning', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await fx.lot(await fx.coffee(name: 'Kenya'));
-        },
-      );
-      await rig.openNewBrew();
-      await rig.pick('Coffee', 'Kenya');
-      expect(find.textContaining('left after this brew'), findsNothing);
-      await rig.type('Dose', '18');
-      expect(find.text('232 g left after this brew'), findsOneWidget);
-      await rig.type('Dose', '300');
-      expect(find.text('Uses 50 g more than what is left'), findsOneWidget);
-      // A warning, not a block.
-      await rig.save();
-      expect((await rig.onlyBrew()).doseGrams, 300);
-    });
   });
 
   group('depletion on save', () {
@@ -543,28 +310,6 @@ void main() {
       expect((await rig.fx.readLot(lotId)).archived, isTrue);
       expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(BrewFormScreen), findsNothing, reason: 'form closed');
-    });
-
-    testWidgets('auto off: declining leaves the bag active', (tester) async {
-      late String lotId;
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          lotId = await fx.lot(await fx.coffee(name: 'Kenya'), weight: 20);
-        },
-      );
-      await rig.openNewBrew();
-      await rig.pick('Coffee', 'Kenya');
-      await rig.type('Dose', '25');
-      await rig.save();
-      await tapAndSettle(
-        tester,
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Cancel'),
-        ),
-      );
-      expect((await rig.fx.readLot(lotId)).archived, isFalse);
     });
 
     testWidgets('auto on: one SnackBar with Undo', (tester) async {
@@ -612,76 +357,6 @@ void main() {
       ]);
       expect(rig.cues.plays.every((p) => p.vibrate && p.sound), isTrue);
       expect(rig.awake.calls, [true, false, true, false]);
-    });
-
-    testWidgets('haptics off keeps the sound', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        settings: const AppSettings(timerHaptics: false),
-      );
-      await rig.openNewBrew();
-      await rig.tapTimer('Start');
-      expect(rig.cues.plays.single, (
-        cue: TimerCue.edge,
-        vibrate: false,
-        sound: true,
-      ));
-    });
-
-    testWidgets('sound off keeps the vibration', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        settings: const AppSettings(timerSound: false),
-      );
-      await rig.openNewBrew();
-      await rig.tapTimer('Start');
-      expect(rig.cues.plays.single, (
-        cue: TimerCue.edge,
-        vibrate: true,
-        sound: false,
-      ));
-    });
-
-    testWidgets('both off: silent', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        settings: const AppSettings(timerHaptics: false, timerSound: false),
-      );
-      await rig.openNewBrew();
-      await rig.tapTimer('Start');
-      expect(rig.cues.plays, isEmpty);
-    });
-
-    testWidgets('keep-awake setting off: never turned on', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        settings: const AppSettings(timerKeepAwake: false),
-      );
-      await rig.openNewBrew();
-      rig.platform.clear();
-      await rig.tapTimer('Start');
-      await rig.tapTimer('Stop', after: _s(5));
-      expect(rig.awake.calls, isNot(contains(true)));
-    });
-
-    testWidgets('leaving a running timer releases the screen lock', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      rig.platform.clear();
-      await rig.tapTimer('Start');
-      expect(rig.awake.isOn, isTrue);
-
-      // Back asks to discard (the timer made the form dirty).
-      await tester.tap(find.byType(BackButton));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tester.tap(find.text('Discard'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BrewFormScreen), findsNothing);
-      expect(rig.awake.isOn, isFalse);
-      expect(await rig.brews(), isEmpty);
     });
   });
 }

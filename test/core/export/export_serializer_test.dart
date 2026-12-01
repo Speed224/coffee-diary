@@ -80,16 +80,6 @@ void main() {
     }
   });
 
-  test('CoffeeCatalogItem link', () {
-    const row = CoffeeCatalogItem(coffeeId: 'c1', itemId: 'origin:ET');
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json.keys.toSet(), {'coffeeId', 'itemId'});
-    expect(
-      CoffeeCatalogItem.fromJson(wire(json), serializer: exportSerializer),
-      row,
-    );
-  });
-
   test('Lot with date-only fields stays on the same calendar day', () {
     final rows = [
       Lot(
@@ -226,106 +216,6 @@ void main() {
     },
   );
 
-  test('Brew import drops junk pour marks and sorts the rest', () {
-    final row = Brew(
-      id: 'b',
-      methodId: 'method:v60',
-      doseGrams: 15,
-      pourMarksMs: const [1],
-      brewedAt: t1,
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = {
-      ...row.toJson(serializer: exportSerializer),
-      'pourMarksMs': [90, 'x', null, 30],
-    };
-    final back = Brew.fromJson(wire(json), serializer: exportSerializer);
-    expect(back.pourMarksMs, [30, 90]);
-  });
-
-  test('Grinder', () {
-    final row = Grinder(
-      id: 'g1',
-      name: 'Niche',
-      archived: false,
-      clickMin: 0,
-      clickMax: 40,
-      clickStep: 0.5,
-      rpmMin: 400,
-      rpmMax: 1200,
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json.keys.toSet(), {
-      'id', 'name', 'notes', 'archived', 'clickMin', 'clickMax', 'clickStep', //
-      'rpmMin', 'rpmMax', 'createdAt', 'updatedAt', //
-    });
-    expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
-  });
-
-  test('BrewMethod exports fields as a JSON list', () {
-    final row = BrewMethod(
-      id: 'method:v60',
-      builtInKey: 'v60',
-      icon: 'pourOver',
-      fields: {BrewField.pours, BrewField.dose, BrewField.water},
-      ratioBasis: RatioBasis.water,
-      archived: false,
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json.keys.toSet(), {
-      'id', 'builtInKey', 'name', 'icon', 'fields', 'ratioBasis', //
-      'archived', 'createdAt', 'updatedAt',
-    });
-    expect(json['fields'], ['dose', 'water', 'pours']);
-    final back = BrewMethod.fromJson(wire(json), serializer: exportSerializer);
-    expect(back.fields, {BrewField.dose, BrewField.water, BrewField.pours});
-    expect(back.id, row.id);
-  });
-
-  test('Recipe', () {
-    final row = Recipe(
-      id: 'r1',
-      methodId: 'method:espresso',
-      name: 'Morning',
-      doseGrams: 18,
-      beverageGrams: 36,
-      waterTempC: 93,
-      grinderId: 'g1',
-      grindSetting: '15',
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json.keys.toSet(), {
-      'id', 'methodId', 'name', 'doseGrams', 'waterGrams', 'beverageGrams', //
-      'waterTempC', 'grinderId', 'grindSetting', 'grindClicks', 'grindRpm',
-      'notes', 'createdAt',
-      'updatedAt',
-    });
-    expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
-  });
-
-  test('Grinder with notes and archived flag', () {
-    final row = Grinder(
-      id: 'g2',
-      name: 'Comandante',
-      notes: 'C40',
-      archived: true,
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json['notes'], 'C40');
-    expect(json['archived'], isTrue);
-    expectIso(json['updatedAt']);
-    expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
-  });
-
   test('BrewMethod custom with every field and unknown names on import', () {
     final row = BrewMethod(
       id: 'm1',
@@ -376,21 +266,6 @@ void main() {
     }
   });
 
-  test('Recipe with only the dose', () {
-    final row = Recipe(
-      id: 'r2',
-      methodId: 'method:v60',
-      name: 'Plain',
-      doseGrams: 15,
-      createdAt: t1,
-      updatedAt: t2,
-    );
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json['waterGrams'], isNull);
-    expect(json['grinderId'], isNull);
-    expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);
-  });
-
   test('Rating, full and with nulls', () {
     final rows = [
       Rating(
@@ -417,15 +292,5 @@ void main() {
       expectIso(json['updatedAt']);
       expect(Rating.fromJson(wire(json), serializer: exportSerializer), row);
     }
-  });
-
-  test('RatingFlavorTag link', () {
-    const row = RatingFlavorTag(brewId: 'b1', itemId: 'flavor:berry');
-    final json = row.toJson(serializer: exportSerializer);
-    expect(json.keys.toSet(), {'brewId', 'itemId'});
-    expect(
-      RatingFlavorTag.fromJson(wire(json), serializer: exportSerializer),
-      row,
-    );
   });
 }

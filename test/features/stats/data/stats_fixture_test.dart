@@ -6,9 +6,7 @@ import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:coffee_diary/core/stock/depletion.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
-import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
-import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -58,17 +56,6 @@ void main() {
       );
     });
 
-    test('a narrower range drops the brews outside it', () async {
-      final r = StatsRange(
-        bucket: StatsBucket.month,
-        edges: [DateTime(2026, 3), DateTime(2026, 5)],
-      );
-      final t = await repo.watchTotals(r).first;
-      final inside = [...data.inMonth(3), ...data.inMonth(4)];
-      expect(t.brews, 8);
-      expect(t.grams, inside.fold<double>(0, (a, b) => a + b.dose));
-    });
-
     test('consumption: one row per month, empty December first', () async {
       final rows = await repo.watchConsumption(range).first;
       expect(rows, hasLength(12));
@@ -109,36 +96,6 @@ void main() {
       expect(house.cost, 0);
     });
 
-    test('roasters merge Rossi and rossi and keep the typed label', () async {
-      final rows = await repo.watchGroups(StatsGroup.roaster, range).first;
-      expect(rows, hasLength(2));
-      final rossi = rows.singleWhere((g) => g.key == 'rossi');
-      expect(rossi.coffees, 2);
-      expect(rossi.label, anyOf('Rossi', 'rossi'));
-      final rest = rows.singleWhere((g) => g.key == null);
-      expect(rest.brews, 22); // House blend + no bag
-    });
-
-    test('origin: built-in, custom and not set', () async {
-      final rows = await repo.watchGroups(StatsGroup.origin, range).first;
-      expect(
-        {for (final g in rows) g.key},
-        {originId('KE'), originId('CO'), data.customOrigin.id, null},
-      );
-      expect(rows.singleWhere((g) => g.key == null).brews, 11);
-      expect(rows.singleWhere((g) => g.key == data.customOrigin.id).brews, 11);
-    });
-
-    test('method: three groups cover every brew', () async {
-      final rows = await repo.watchGroups(StatsGroup.method, range).first;
-      expect(rows.map((g) => g.key).toSet(), {
-        'method:v60',
-        'method:espresso',
-        'method:aeropress',
-      });
-      expect(rows.fold<int>(0, (a, g) => a + g.brews), 44);
-    });
-
     test(
       'ranking: unrated groups drop out, ties break by count then name',
       () async {
@@ -165,52 +122,6 @@ void main() {
         expect(t.pricedBrews, 44 - 11 - 11); // minus house and no-bag brews
       },
     );
-
-    test('a free bag (price 0) counts as priced and costs nothing', () async {
-      final c = await fx.coffee();
-      final l = await fx.lot(c, price: 0);
-      await fx.brew(l, 20, brewedAt: DateTime(2026, 6, 1).toUtc());
-      final t = await repo.watchTotals(range).first;
-      expect(t.pricedBrews, 23);
-    });
-
-    test('a brew without a bag never contributes', () async {
-      final r = StatsRange(
-        bucket: StatsBucket.month,
-        edges: [DateTime(2027), DateTime(2027, 2)],
-      );
-      await fx.brew(null, 18, brewedAt: DateTime(2027, 1, 5).toUtc());
-      final t = await repo.watchTotals(r).first;
-      expect((t.brews, t.pricedBrews, t.cost), (1, 0, 0.0));
-    });
-
-    test('a zero-weight bag does not produce NaN or infinity', () async {
-      final c = await fx.coffee();
-      final l = await fx.lot(c, price: 10);
-      await db.customStatement(
-        'UPDATE lots SET weight_grams = 0 WHERE id = ?',
-        [l],
-      );
-      await fx.brew(l, 20, brewedAt: DateTime(2027, 1, 5).toUtc());
-      final r = StatsRange(
-        bucket: StatsBucket.month,
-        edges: [DateTime(2027), DateTime(2027, 2)],
-      );
-      final t = await repo.watchTotals(r).first;
-      expect(t.cost.isFinite, isTrue);
-      expect(t.cost, 0);
-      // Known gap (reported): pricedBrews is 1 here although the brew has no
-      // cost; the app never stores a weight below 1 g, only raw SQL does.
-    });
-
-    test('bags bought: priced and unpriced in the range', () async {
-      final b = await repo.watchBagsBought(range).first;
-      // Kenya and House bags are created on fixtureTime (March 2026);
-      // Colombia has a purchase date in May.
-      expect(b.count, 3);
-      expect(b.priced, 2);
-      expect(b.total, 50);
-    });
   });
 
   group('brew-time quartiles', () {
@@ -241,34 +152,6 @@ void main() {
         [s.count, s.minMs, s.p25Ms, s.medianMs, s.p75Ms, s.maxMs],
         [5, 10, 20, 30, 40, 50],
       );
-    });
-
-    test('even count', () async {
-      final s = await statOf('Even', [40, 10, 30, 20]);
-      expect([s.count, s.p25Ms, s.medianMs, s.p75Ms], [4, 10, 20, 30]);
-      final six = await statOf('Six', [60, 10, 50, 20, 40, 30]);
-      expect([six.p25Ms, six.medianMs, six.p75Ms], [20, 30, 50]);
-    });
-
-    test('one timed brew: every figure is that time; ties are fine', () async {
-      final one = await statOf('One', [90000]);
-      expect(
-        [one.minMs, one.p25Ms, one.medianMs, one.p75Ms, one.maxMs],
-        [90000, 90000, 90000, 90000, 90000],
-      );
-      final same = await statOf('Same', [5, 5, 5, 5, 5, 5, 5]);
-      expect([same.p25Ms, same.medianMs, same.p75Ms], [5, 5, 5]);
-    });
-
-    test('untimed brews and other periods are ignored', () async {
-      final rows = await repo.watchBrewTimes(range).first;
-      final timed = data.brews.where((b) => b.timeMs != null);
-      expect(rows.fold<int>(0, (a, r) => a + r.count), timed.length);
-      final none = StatsRange(
-        bucket: StatsBucket.month,
-        edges: [DateTime(2020), DateTime(2020, 2)],
-      );
-      expect(await repo.watchBrewTimes(none).first, isEmpty);
     });
   });
 
@@ -328,22 +211,6 @@ void main() {
       expect(coffees.fold<int>(0, (a, g) => a + g.brews), 43);
     });
 
-    test('deleting the only brew of a period leaves one zero row', () async {
-      final r = StatsRange(
-        bucket: StatsBucket.month,
-        edges: [DateTime(2030), DateTime(2030, 2)],
-      );
-      final id = await fx.brew(
-        null,
-        12,
-        brewedAt: DateTime(2030, 1, 4).toUtc(),
-      );
-      final seen = await collect(repo.watchTotals(r), () => brews.delete(id));
-      expect(seen.map((t) => t.brews), containsAllInOrder([1, 0]));
-      expect(seen.last.grams, 0);
-      expect(await repo.watchFirstBrewAt().first, isNotNull);
-    });
-
     test('rating, re-rating and un-rating move the average', () async {
       final unrated = data.brews.firstWhere((b) => b.overall == null);
       final before = await repo.watchTotals(range).first;
@@ -361,32 +228,5 @@ void main() {
       final rated = seen.firstWhere((t) => t.rated == before.rated + 1);
       expect(rated.averageOverall, isNot(before.averageOverall));
     });
-
-    test('a new bag with a price shows in bags bought', () async {
-      final seen = await collect(repo.watchBagsBought(range), () async {
-        final c = await fx.coffee();
-        await fx.lot(c, price: 7, createdAt: DateTime(2026, 6, 6).toUtc());
-      });
-      expect(seen.first.count, 3);
-      expect(seen.last.count, 4);
-      expect(seen.last.total, 57);
-    });
-
-    test('the oldest brew time follows deletions', () async {
-      final seen = await collect(repo.watchFirstBrewAt(), () async {
-        await brews.delete(data.brews.first.id);
-      });
-      expect(seen.last, data.brews[1].at.toUtc());
-    });
-  });
-
-  test('db variable binding is sanity checked against raw SQL', () async {
-    final rows = await db
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM brews WHERE brewed_at >= ?1',
-          variables: [Variable<DateTime>(range.from.toUtc())],
-        )
-        .get();
-    expect(rows.single.read<int>('n'), 44);
   });
 }

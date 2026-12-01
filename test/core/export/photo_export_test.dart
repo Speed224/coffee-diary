@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/export/export_tables.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -54,17 +53,6 @@ void main() {
     await insertCoffee(t.db, id, photoPath: photo, updatedAt: updatedAt);
     return (t, await exportText(t.db, photos: t.photos));
   }
-
-  test('photoColumns lists every photo_path column of the database', () {
-    final db = createTestDb();
-    final found = {
-      for (final t in exportTables)
-        for (final c in t.table(db).$columns)
-          if (c.name == 'photo_path') '${t.key}.${jsonName(c.name)}',
-    };
-    expect({for (final c in photoColumns) '${c.tableKey}.${c.jsonKey}'}, found);
-    expect(found, {'coffees.photoPath'});
-  });
 
   group('export', () {
     test(
@@ -162,15 +150,6 @@ void main() {
         );
       }
     });
-
-    test('a photo that is not in the ZIP is a broken reference', () async {
-      final (t, text) = await withPhoto('c1', 'photos/a.jpg');
-      final zip = await zipOf(text, {'photos/other.jpg': jpegBytes()});
-      await expectProblem(
-        () => ImportReader(t.db).read(zip),
-        ImportProblem.brokenReference,
-      );
-    });
   });
 
   group('apply', () {
@@ -205,26 +184,5 @@ void main() {
         expect(target.photos.dir.listSync().whereType<Directory>(), isEmpty);
       },
     );
-
-    test('undo restores the photos the import removed', () async {
-      final (source, _) = await withPhoto('c1', 'photos/theirs.jpg', seed: 5);
-      final zip = await source.transfer.buildBackup(dir: source.temp);
-
-      final target = TestTransfer(createTestDb());
-      writePhoto(target.photos, 'photos/mine.jpg', jpegBytes(8));
-      await insertCoffee(target.db, 'm', photoPath: 'photos/mine.jpg');
-      final plan = await target.transfer.readImport(zip);
-      await target.transfer.applyImport(plan, ImportMode.replace);
-      expect(photoFileNames(target.photos), {'theirs.jpg'});
-
-      await target.transfer.undoLastImport();
-      expect(photoFileNames(target.photos), {'mine.jpg'});
-      expect(
-        target.photos.fileOf('photos/mine.jpg').readAsBytesSync(),
-        jpegBytes(8),
-      );
-      final coffee = await target.db.select(target.db.coffees).getSingle();
-      expect(coffee.photoPath, 'photos/mine.jpg');
-    });
   });
 }

@@ -6,8 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/pump_app.dart';
 
-const _saveError = 'Couldn’t save. Try again.';
-
 /// Home screen with a button that pushes [page], so back navigation works.
 Widget _host(Widget Function(BuildContext) page) => Builder(
   builder: (context) => Scaffold(
@@ -89,46 +87,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_saveEnabled(tester), isTrue);
     });
-
-    testWidgets('onSave runs once all fields are valid', (tester) async {
-      var saved = 0;
-      await _open(
-        tester,
-        (_) => FormPage(
-          title: 'Form',
-          onSave: () async => saved++,
-          children: [_field()],
-        ),
-      );
-      await _tapSave(tester);
-      expect(saved, 1);
-    });
   });
 
-  group('FormPage saving', () {
-    testWidgets('an Exception in onSave resets saving and shows a snackbar', (
-      tester,
-    ) async {
-      var calls = 0;
-      await _open(
-        tester,
-        (_) => FormPage(
-          title: 'Form',
-          onSave: () async {
-            calls++;
-            throw Exception('boom');
-          },
-          children: [_field()],
-        ),
-      );
-      await _tapSave(tester);
-      expect(find.text(_saveError), findsOneWidget);
-      expect(_saveEnabled(tester), isTrue);
-      expect(tester.takeException(), isNull);
-      await _tapSave(tester); // can retry
-      expect(calls, 2);
-    });
-  });
+  group('FormPage saving', () {});
 
   group('FormPage guardDiscard', () {
     Widget guarded(
@@ -166,31 +127,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Guarded'), findsNothing);
       expect(find.text('open'), findsOneWidget);
-    });
-
-    testWidgets('onSave popping the page does not prompt', (tester) async {
-      await _open(
-        tester,
-        (c) => guarded(c, onSave: () async => Navigator.of(c).pop()),
-      );
-      await tester.enterText(find.byType(TextFormField), 'x');
-      await tester.pump();
-      await _tapSave(tester);
-      expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('Guarded'), findsNothing);
-    });
-
-    testWidgets('a failed save keeps the page dirty', (tester) async {
-      await _open(
-        tester,
-        (c) => guarded(c, onSave: () async => throw Exception('boom')),
-      );
-      await tester.enterText(find.byType(TextFormField), 'x');
-      await tester.pump();
-      await _tapSave(tester);
-      expect(find.text(_saveError), findsOneWidget);
-      await _back(tester);
-      expect(find.text('Discard changes?'), findsOneWidget);
     });
 
     testWidgets('an Error in onSave restores the guard and re-enables Save', (

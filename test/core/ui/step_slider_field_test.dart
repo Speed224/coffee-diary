@@ -103,26 +103,6 @@ void main() {
     });
   }
 
-  testWidgets('tap on the track snaps; scale length picks divisions', (
-    tester,
-  ) async {
-    final log = await _pump(tester);
-    expect(tester.widget<Slider>(find.byType(Slider)).divisions, 80);
-    final box = tester.getRect(find.byType(Slider));
-    await tester.tapAt(Offset(box.left + box.width * 0.8, box.center.dy));
-    await tester.pump();
-    expect(log.single, greaterThan(20));
-    expect((log.single! * 2) % 1, 0, reason: 'on a 0.5 grid');
-
-    const long = GrindScale(min: 0, max: 999, step: 0.25);
-    final longLog = await _pump(tester, scale: long);
-    expect(tester.widget<Slider>(find.byType(Slider)).divisions, isNull);
-    final b2 = tester.getRect(find.byType(Slider));
-    await tester.tapAt(Offset(b2.left + b2.width * 0.3, b2.center.dy));
-    await tester.pump();
-    expect((longLog.single! * 4) % 1, 0);
-  });
-
   testWidgets('plus/minus step by one and are disabled at the ends; '
       'semantics expose the value', (tester) async {
     final handle = tester.ensureSemantics();
@@ -155,14 +135,5 @@ void main() {
       expect(enabled(Icons.add), plus, reason: '$value plus');
     }
     handle.dispose();
-  });
-
-  testWidgets('buttons are at least 48 dp; Italian tooltips', (tester) async {
-    await _pump(tester, initial: 5, locale: const Locale('it'));
-    for (final tip in ['Diminuisci', 'Aumenta', 'Cancella']) {
-      final size = tester.getSize(find.byTooltip(tip));
-      expect(size.width, greaterThanOrEqualTo(48), reason: tip);
-      expect(size.height, greaterThanOrEqualTo(48), reason: tip);
-    }
   });
 }

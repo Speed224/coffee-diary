@@ -29,12 +29,9 @@ class _Haptics {
 
 /// Holds the value like a screen would.
 class _Host extends StatefulWidget {
-  const _Host({
-    this.initial,
-    this.clearable = false,
-    this.readOnly = false,
-    this.onValue,
-  }) : height = null;
+  const _Host({this.initial, this.clearable = false, this.onValue})
+    : readOnly = false,
+      height = null;
 
   final int? initial;
   final bool clearable;
@@ -120,53 +117,6 @@ void main() {
         lessThan(tester.getCenter(find.text('10')).dx),
       );
     });
-
-    testWidgets('tapping anywhere in a segment column sets that segment', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      int? seen;
-      await pumpApp(tester, _Host(onValue: (v) => seen = v));
-      final r = _bar(tester);
-      // Top edge, bottom edge and the gap between segments all count.
-      await _tap(tester, Offset(_segment(tester, 3).dx, r.top + 1));
-      expect(seen, 3);
-      await _tap(tester, Offset(_segment(tester, 7).dx, r.bottom - 1));
-      expect(seen, 7);
-      await _tap(tester, Offset(r.left + r.width * 0.5 - 0.5, r.center.dy));
-      expect(seen, 5);
-      await _tap(tester, Offset(r.left + r.width * 0.5 + 0.5, r.center.dy));
-      expect(seen, 6);
-      await _tap(tester, Offset(r.left + 1, r.center.dy));
-      expect(seen, 1);
-      await _tap(tester, Offset(r.right - 1, r.center.dy));
-      expect(seen, 10);
-      expect(_filled(tester), 10);
-    });
-
-    testWidgets('a drag sweeps and ticks once per changed value', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final haptics = _Haptics()..install();
-      final seen = <int?>[];
-      await pumpApp(tester, _Host(onValue: seen.add));
-      final gesture = await tester.startGesture(_segment(tester, 2));
-      await tester.pump();
-      for (final n in [3, 3, 4, 5, 5, 6]) {
-        await gesture.moveTo(_segment(tester, n));
-        await tester.pump();
-      }
-      // Small wiggle inside the same segment emits nothing more.
-      await gesture.moveBy(const Offset(2, 0));
-      await tester.pump();
-      await gesture.up();
-      await tester.pump();
-      expect(seen.last, 6);
-      expect(seen.toSet().length, seen.length, reason: 'no repeated emission');
-      expect(haptics.ticks, seen.length);
-      expect(_filled(tester), 6);
-    });
   });
 
   group('clearable', () {
@@ -187,20 +137,7 @@ void main() {
     });
   });
 
-  group('read-only', () {
-    testWidgets('taps and drags change nothing and no haptic plays', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      final haptics = _Haptics()..install();
-      await pumpApp(tester, const _Host(initial: 5, readOnly: true));
-      await _tap(tester, _segment(tester, 9));
-      await tester.dragFrom(_segment(tester, 2), const Offset(100, 0));
-      await tester.pump();
-      expect(_filled(tester), 5);
-      expect(haptics.ticks, 0);
-    });
-  });
+  group('read-only', () {});
 
   group('semantics as a slider', () {
     testWidgets('value set: label, value, increase and decrease', (

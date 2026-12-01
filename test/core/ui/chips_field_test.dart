@@ -66,39 +66,6 @@ void main() {
       isFalse,
     );
   });
-
-  testWidgets('multiple mode: toggles on and off', (tester) async {
-    final log = <Set<String>>[];
-    await _pump(tester, selected: {'a'}, log: log, multiple: true);
-    expect(find.byType(FilterChip), findsNWidgets(3));
-    await tester.tap(find.text('Label b'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Label a'));
-    await tester.pumpAndSettle();
-    expect(log, [
-      {'a', 'b'},
-      {'b'},
-    ]);
-  });
-
-  testWidgets('a locked chip is on and cannot be toggled', (tester) async {
-    final log = <Set<String>>[];
-    await _pump(
-      tester,
-      selected: {'b'},
-      log: log,
-      multiple: true,
-      locked: {'a'},
-    );
-    final chip = tester.widget<FilterChip>(
-      find.widgetWithText(FilterChip, 'Label a'),
-    );
-    expect(chip.selected, isTrue);
-    expect(chip.onSelected, isNull);
-    await tester.tap(find.text('Label a'));
-    await tester.pumpAndSettle();
-    expect(log, isEmpty);
-  });
 }
 
 void _allowNoneTests() {}

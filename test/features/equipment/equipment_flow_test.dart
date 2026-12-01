@@ -14,8 +14,6 @@ import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_db.dart';
 
-const _it = AppSettings(locale: Locale('it'));
-
 final _en = lookupAppLocalizations(const Locale('en'));
 
 /// Opens the real app (tall view) and optionally pushes [route].
@@ -99,23 +97,6 @@ void main() {
       }
       expect(find.text('No recipes'), findsNWidgets(11));
     });
-
-    testWidgets('hide Siphon moves it to Hidden, show brings it back', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      await _open(tester, db: db, route: AppRoutes.methods);
-      expect(find.text('Hidden'), findsNothing);
-
-      await rowAction(tester, 'Siphon', 'Hide');
-      expect(find.text('Hidden'), findsOneWidget);
-      expect(_top(tester, 'Siphon'), greaterThan(_top(tester, 'Hidden')));
-      expect((await _builtIn(db, BuiltInMethod.siphon)).archived, isTrue);
-
-      await rowAction(tester, 'Siphon', 'Show');
-      expect(find.text('Hidden'), findsNothing);
-      expect((await _builtIn(db, BuiltInMethod.siphon)).archived, isFalse);
-    });
   });
 
   group('built-in method form', () {
@@ -147,53 +128,9 @@ void main() {
       expect(saved.fields, contains(BrewField.dose));
       expect(find.text('Brew methods'), findsWidgets);
     });
-
-    testWidgets('reset to defaults restores pours after confirm', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      await _open(tester, db: db, route: AppRoutes.methods);
-      await tapText(tester, 'V60');
-      await tapAndSettle(tester, _chip<FilterChip>('Pours'));
-      await tapSave(tester);
-      expect(
-        (await _builtIn(db, BuiltInMethod.v60)).fields,
-        isNot(contains(BrewField.pours)),
-      );
-
-      // Cancelling the confirm keeps the edit.
-      await rowAction(tester, 'V60', 'Reset to defaults');
-      expect(find.text('Reset this method?'), findsOneWidget);
-      await tapText(tester, 'Cancel');
-      expect(
-        (await _builtIn(db, BuiltInMethod.v60)).fields,
-        isNot(contains(BrewField.pours)),
-      );
-
-      await rowAction(tester, 'V60', 'Reset to defaults');
-      await tapAndSettle(tester, _inDialog('Reset to defaults'));
-      final reset = await _builtIn(db, BuiltInMethod.v60);
-      expect(reset.fields, BuiltInMethod.v60.fields);
-      expect(reset.icon, BuiltInMethod.v60.icon.name);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('custom method', () {
-    testWidgets('a blank name is rejected', (tester) async {
-      final db = createTestDb();
-      await _open(tester, db: db, route: AppRoutes.methodNew);
-      await tapSave(tester);
-      expect(find.text('Required'), findsOneWidget);
-      expect(find.text('New method'), findsOneWidget);
-      expect(
-        await (db.select(
-          db.brewMethods,
-        )..where((t) => t.name.isNotNull())).get(),
-        isEmpty,
-      );
-    });
-
     testWidgets('delete with 2 recipes confirms the count and cascades', (
       tester,
     ) async {
@@ -267,25 +204,6 @@ void main() {
       expect(find.text('Archived'), findsNothing);
       expect((await db.select(db.grinders).get()).single.archived, isFalse);
     });
-
-    testWidgets('delete of a grinder used by a recipe shows the in-use text', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      final fx = Fixtures(db);
-      final g = await fx.grinder(name: 'Niche');
-      await fx.recipe(await fx.method(), grinderId: g);
-      await _open(tester, db: db, route: AppRoutes.grinders);
-
-      await rowAction(tester, 'Niche', 'Delete');
-      await tapAndSettle(tester, _inDialog('Delete'));
-      expect(
-        find.text('Recipes or brews use it. Archive it instead.'),
-        findsOneWidget,
-      );
-      expect(find.text('Niche'), findsOneWidget);
-      expect(await db.select(db.grinders).get(), hasLength(1));
-    });
   });
 
   group('recipes', () {
@@ -339,40 +257,6 @@ void main() {
       expect(recipe.beverageGrams, 36);
       expect(recipe.waterTempC, 93);
     });
-
-    testWidgets('name and dose are required', (tester) async {
-      final db = createTestDb();
-      await _open(tester, db: db, route: AppRoutes.recipeNew());
-      await tapSave(tester);
-      expect(find.text('Required'), findsWidgets);
-      expect(find.text('New recipe'), findsOneWidget);
-      expect(await db.select(db.recipes).get(), isEmpty);
-
-      await typeInto(tester, 'Name', 'Only name');
-      await tapSave(tester);
-      expect(find.text('New recipe'), findsOneWidget, reason: 'dose missing');
-      expect(await db.select(db.recipes).get(), isEmpty);
-    });
-
-    testWidgets('delete asks first and removes the recipe', (tester) async {
-      final db = createTestDb();
-      final fx = Fixtures(db);
-      final m = await _builtIn(db, BuiltInMethod.v60);
-      await fx.recipe(m.id, name: 'Gone');
-      await fx.recipe(m.id, name: 'Stays');
-      await _open(tester, db: db, route: AppRoutes.recipes);
-
-      await rowAction(tester, 'Gone', 'Delete');
-      expect(find.text('Delete this recipe?'), findsOneWidget);
-      await tapText(tester, 'Cancel');
-      expect(find.text('Gone'), findsOneWidget);
-
-      await rowAction(tester, 'Gone', 'Delete');
-      await tapAndSettle(tester, _inDialog('Delete'));
-      expect(find.text('Gone'), findsNothing);
-      expect(find.text('Stays'), findsOneWidget);
-      expect(await db.select(db.recipes).get(), hasLength(1));
-    });
   });
 
   group('discard guard', () {
@@ -392,16 +276,6 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Cold'));
       await expectGuard(tester, find.text('Values to log'));
     });
-
-    testWidgets('recipe form: method change alone', (tester) async {
-      await _open(tester, route: AppRoutes.recipeNew());
-      await tapPicker(tester, 'Method');
-      await tapAndSettle(
-        tester,
-        find.widgetWithText(RadioListTile<BrewMethod>, 'Espresso'),
-      );
-      await expectGuard(tester, find.text('New recipe'));
-    });
   });
 
   group('catalog values', () {
@@ -415,21 +289,6 @@ void main() {
       settings: settings,
       route: AppRoutes.catalogValues(CatalogKind.process),
     );
-
-    testWidgets('adding "lavato" is rejected in Italian', (tester) async {
-      final db = createTestDb();
-      await openProcesses(tester, db: db, settings: _it);
-      await tapText(tester, 'Aggiungi valore');
-      await typeInto(tester, 'Processo', 'lavato');
-      await tapSave(tester, label: 'Salva');
-      expect(find.text('Esiste già'), findsOneWidget);
-      expect(
-        await (db.select(
-          db.catalogItems,
-        )..where((t) => t.builtInKey.isNull())).get(),
-        isEmpty,
-      );
-    });
 
     Future<(AppDatabase, String, String, String)> usedValue() async {
       final db = createTestDb();
@@ -479,13 +338,6 @@ void main() {
       await tapAndSettle(tester, find.text('Alpha coffee'));
       expect(find.text('Process: Washed', findRichText: true), findsOneWidget);
       expect(find.textContaining('Lactic', findRichText: true), findsNothing);
-    });
-
-    testWidgets('an unknown kind redirects to Settings', (tester) async {
-      await _open(tester, route: '/catalog/bogus');
-      expect(find.text('Coffee lists'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   });
 

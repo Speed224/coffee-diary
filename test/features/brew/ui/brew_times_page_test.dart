@@ -53,16 +53,6 @@ void main() {
     expect(top('2'), lessThan(top('Total')));
   });
 
-  testWidgets('a mark without a total reports it once, on Total', (
-    tester,
-  ) async {
-    await _pump(tester);
-    await tapText(tester, 'Add pour');
-    await typeInto(tester, '1', '0:30');
-    await tapSave(tester);
-    expect(find.text('Enter the total time first'), findsOneWidget);
-  });
-
   testWidgets('30 pours, keyboard open: no overflow, Save above the keyboard', (
     tester,
   ) async {

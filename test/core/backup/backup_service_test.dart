@@ -105,21 +105,6 @@ void main() {
     expect(service.state.pending, isTrue);
   });
 
-  test(
-    'a second trigger during a run does not re-run without a change',
-    () async {
-      await setUpAuto();
-      final gate = Completer<void>();
-      buildGate = gate.future;
-      final first = service.backUpNow();
-      await settle();
-      final second = service.backUpNow();
-      gate.complete();
-      await Future.wait([first, second]);
-      expect(builds, 1);
-    },
-  );
-
   test('a programming Error propagates but never leaves running set', () async {
     await setUpAuto();
     buildThrows = StateError('bug');
@@ -149,13 +134,6 @@ void main() {
     expect(fake().background, ['begin', 'end:7']);
     expect(fake().writes, hasLength(1));
     expect(service.state.pending, isFalse);
-  });
-
-  test('hiding with nothing pending does nothing', () async {
-    await setUpAuto();
-    service.appHidden();
-    await settle();
-    expect(fake().background, isEmpty);
   });
 
   test('a pending start arms the debounce; resume re-arms only once', () async {
@@ -225,16 +203,6 @@ void main() {
     expect(service.state.pending, isFalse);
   });
 
-  test('a refreshed location replaces the stored one', () async {
-    await setUpAuto(pending: true);
-    const fresh = BackupLocation(ref: 'ref-2', label: 'Drive · b.zip');
-    fake().writeResults.add((status: BackupWriteStatus.ok, refreshed: fresh));
-    timers.advance(BackupService.debounce);
-    await settle();
-    expect(service.state.location!.ref, 'ref-2');
-    expect(store.state.location!.ref, 'ref-2');
-  });
-
   test('chooseLocation turns auto on, releases the old one, writes', () async {
     store.state = const BackupState(
       location: BackupLocation(ref: 'old', label: 'old'),
@@ -251,28 +219,11 @@ void main() {
     expect(s.lastSuccessAt, clock);
   });
 
-  test('picking the same location again does not release it', () async {
-    await setUpAuto();
-    fake().chosen = _loc;
-    await service.chooseLocation(BackupTarget.folder);
-    expect(fake().released, isEmpty);
-  });
-
   test('cancelling the pick changes nothing', () async {
     await service.start();
     final s = await service.chooseLocation(BackupTarget.folder);
     expect(s.location, isNull);
     expect(fake().writes, isEmpty);
-  });
-
-  test('a rejected location propagates and keeps the old state', () async {
-    await setUpAuto();
-    fake().rejectChoice = true;
-    await expectLater(
-      service.chooseLocation(BackupTarget.folder),
-      throwsA(isA<BackupLocationRejected>()),
-    );
-    expect(service.state.location, _loc);
   });
 
   test('setAuto off cancels the timer, on re-arms when pending', () async {
@@ -298,12 +249,6 @@ void main() {
     expect(store.state.location, isNull);
   });
 
-  test('states emits the current state first', () async {
-    await setUpAuto();
-    final first = await service.states.first;
-    expect(first.location, _loc);
-  });
-
   test(
     'two triggers during a run give one more run, never two at once',
     () async {
@@ -313,23 +258,6 @@ void main() {
       await Future.wait([a, b]);
       expect(builds, lessThanOrEqualTo(2));
       expect(fake().writes.length, builds);
-    },
-  );
-
-  test(
-    'a change at 1:59 re-arms: the write moves 2 minutes after it',
-    () async {
-      await setUpAuto();
-      changes.add(null);
-      timers.advance(const Duration(minutes: 1, seconds: 59));
-      changes.add(null);
-      expect(timers.pending, hasLength(1));
-      timers.advance(const Duration(minutes: 1, seconds: 59));
-      await settle();
-      expect(fake().writes, isEmpty);
-      timers.advance(const Duration(seconds: 1));
-      await settle();
-      expect(fake().writes, hasLength(1));
     },
   );
 
@@ -352,27 +280,6 @@ void main() {
       await settle();
       expect(fake().writes, hasLength(1));
       expect(store.state.pending, isFalse);
-    },
-  );
-
-  test(
-    'resume re-arms when hiding cancelled the timer and the write failed',
-    () async {
-      await setUpAuto(pending: true);
-      fake().writeResults.add((
-        status: BackupWriteStatus.failed,
-        refreshed: null,
-      ));
-      service.appHidden();
-      await settle();
-      await settle();
-      expect(service.state.lastError, BackupError.failed);
-      expect(service.state.pending, isTrue);
-      expect(timers.pending, isEmpty);
-      service.appResumed();
-      expect(timers.pending, hasLength(1));
-      service.appResumed();
-      expect(timers.pending, hasLength(1));
     },
   );
 

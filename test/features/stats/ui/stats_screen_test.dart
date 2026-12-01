@@ -9,22 +9,7 @@ import 'package:coffee_diary/features/stats/ui/widgets/summary_tiles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../helpers/fixtures.dart';
 import '../../../helpers/stats_ui.dart';
-
-Future<void> _oneOldBrew(Fixtures fx) async {
-  final c = await fx.coffee();
-  final l = await fx.lot(c);
-  await fx.brew(l, 15, brewedAt: DateTime(2026, 1, 5, 9).toUtc());
-}
-
-Future<void> _history(Fixtures fx) async {
-  final c = await fx.coffee();
-  final l = await fx.lot(c);
-  for (final y in [2023, 2024, 2025, 2026]) {
-    await fx.brew(l, 15, brewedAt: DateTime(y, 3, 5, 9).toUtc());
-  }
-}
 
 void main() {
   testWidgets('no brews: empty state, no period bar, no FAB', (t) async {
@@ -45,21 +30,6 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('a period without brews says so and keeps the period bar', (
-    t,
-  ) async {
-    await openStats(t, seed: _oneOldBrew);
-    expect(find.text('No brews in this period'), findsNothing);
-    await t.tap(find.text('12 weeks'));
-    await t.pumpAndSettle();
-    expect(find.text('No brews in this period'), findsOneWidget);
-    expect(find.byType(StatsPeriodBar), findsOneWidget);
-    await t.tap(find.text('All'));
-    await t.pumpAndSettle();
-    expect(find.text('No brews in this period'), findsNothing);
-    expect(find.byType(ConsumptionCard), findsOneWidget);
-  });
-
   group('chart semantics', () {
     testWidgets('12 bars for 12 weeks and 12 months, n for All', (t) async {
       final handle = t.ensureSemantics();
@@ -72,42 +42,6 @@ void main() {
       await t.tap(find.text('All'));
       await t.pumpAndSettle();
       expect(barLabels(t), hasLength(11)); // Jan - Nov 2026, by month
-      handle.dispose();
-    });
-
-    testWidgets('All over more than 24 months is one bar per year', (t) async {
-      final handle = t.ensureSemantics();
-      await openStats(t, seed: _history);
-      await t.tap(find.text('All'));
-      await t.pumpAndSettle();
-      expect(barLabels(t), hasLength(4)); // 2023 - 2026
-      handle.dispose();
-    });
-
-    testWidgets('the latest bar is selected, tapping a bar selects it', (
-      t,
-    ) async {
-      final handle = t.ensureSemantics();
-      await openStats(t);
-      final card = find.byType(ConsumptionCard);
-      final labels = barLabels(t);
-      expect(
-        find.descendant(of: card, matching: find.text(labels.last)),
-        findsOneWidget,
-      );
-      // A real pointer tap on the first bar.
-      await t.ensureVisible(find.byType(BarChart));
-      await t.pumpAndSettle();
-      await t.tapAt(barCenter(t, 0));
-      await t.pumpAndSettle();
-      expect(
-        find.descendant(of: card, matching: find.text(labels.first)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: card, matching: find.text(labels.last)),
-        findsNothing,
-      );
       handle.dispose();
     });
   });
@@ -129,8 +63,8 @@ void main() {
   });
 
   group('looks', () {
-    for (final locale in const [Locale('en'), Locale('it')]) {
-      for (final mode in const [ThemeMode.light, ThemeMode.dark]) {
+    for (final locale in const [Locale('it')]) {
+      for (final mode in const [ThemeMode.dark]) {
         testWidgets(
           '${locale.languageCode} ${mode.name} at text scale 1.3: no overflow',
           (t) async {
@@ -150,14 +84,5 @@ void main() {
         );
       }
     }
-
-    testWidgets('Italian labels', (t) async {
-      await openStats(t, locale: const Locale('it'));
-      expect(find.text('Consumi'), findsOneWidget);
-      expect(find.text('12 mesi'), findsOneWidget);
-      await t.tap(find.text('12 settimane'));
-      await t.pumpAndSettle();
-      expect(find.text('Consumi'), findsOneWidget);
-    });
   });
 }

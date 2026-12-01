@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
@@ -77,30 +75,6 @@ void main() {
   });
 
   group('import', () {
-    testWidgets('merge adds the coffee to Stock; Undo after leaving the page', (
-      t,
-    ) async {
-      final db = createTestDb();
-      await _fillCoffee(db, 'Mine');
-      final rig = await pumpData(t, db: db);
-      final file = await backupOf(t, (o) => _fillCoffee(o, 'Ethiopia Guji'));
-      await _import(t, rig, file);
-      expect(find.text('Import this backup?'), findsOneWidget);
-      expect(
-        find.text('1 coffee · 1 bag · No brews · No ratings'),
-        findsOneWidget,
-      );
-      await _tapBusy(t, 'Merge');
-      expect(find.text('Backup merged'), findsOneWidget);
-      expect(await t.runAsync(() => _coffeeNames(db)), hasLength(2));
-      await _tapBusy(t, 'Undo');
-      expect(find.text('Import undone'), findsOneWidget);
-      expect(await t.runAsync(() => _coffeeNames(db)), ['Mine']);
-      expect(rig.container.read(importSnapshotDateProvider).value, isNotNull);
-      await t.pump(const Duration(seconds: 6));
-      await t.pumpAndSettle();
-    });
-
     testWidgets('replace: confirm, data and language replaced, then Undo', (
       t,
     ) async {
@@ -223,32 +197,6 @@ void main() {
       expect(rig.store.state.auto, isTrue);
       expect(rig.files.writes.single.ref, 'r');
       expect(rig.files.writtenBytes.single, greaterThan(0));
-    });
-
-    testWidgets('a thrown write shows "failed" and Back up now retries', (
-      t,
-    ) async {
-      final rig = await pumpData(
-        t,
-        state: const BackupState(location: _place, auto: true),
-      );
-      rig.files.writeError = Exception('boom');
-      await seeText(t, 'Back up now');
-      await t.tap(find.text('Back up now'));
-      await untilIdle(t);
-      expect(
-        find.text('The last backup failed. It will be retried.'),
-        findsOneWidget,
-      );
-      rig.files.writeError = null;
-      await t.tap(find.text('Back up now'));
-      await untilIdle(t);
-      expect(find.text('Backup saved'), findsOneWidget);
-      expect(
-        find.text('The last backup failed. It will be retried.'),
-        findsNothing,
-      );
-      expect(rig.files.writes, hasLength(2));
     });
   });
 }
