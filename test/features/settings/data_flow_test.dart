@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/platform/google_auth.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -11,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/data_ui.dart';
+import '../../helpers/fake_google_auth.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/test_db.dart';
 
@@ -197,6 +199,21 @@ void main() {
       expect(rig.store.state.auto, isTrue);
       expect(rig.files.writes.single.ref, 'r');
       expect(rig.files.writtenBytes.single, greaterThan(0));
+    });
+
+    testWidgets('pick Google Drive: starts the Drive authorization', (t) async {
+      final auth = FakeGoogleAuth()..cancel = true;
+      final rig = await pumpData(
+        t,
+        overrides: [googleAuthProvider.overrideWithValue(auth)],
+      );
+      await seeText(t, 'Backup location');
+      await t.tap(find.text('Backup location'));
+      await t.pumpAndSettle();
+      await _tapBusy(t, 'Google Drive');
+      expect(auth.requests, ['true:null']);
+      expect(rig.files.writes, isEmpty);
+      expect(rig.store.state.location, isNull);
     });
   });
 }
