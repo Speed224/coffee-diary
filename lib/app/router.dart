@@ -24,6 +24,7 @@ import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
+import '../features/share/ui/share_card_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
@@ -59,6 +60,12 @@ abstract final class AppRoutes {
 
   /// Rating screen of brew [id].
   static String brewRate(String id) => '/brews/$id/rate';
+
+  /// Share card preview of brew [id].
+  static String brewShare(String id) => '/brews/$id/share';
+
+  /// Share card preview of coffee [id].
+  static String coffeeShare(String id) => '/coffees/$id/share';
 
   /// Detail of coffee [id].
   static String coffee(String id) => '/coffees/$id';
@@ -204,6 +211,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             CoffeeFormScreen(coffeeId: state.pathParameters['coffeeId']),
       ),
       GoRoute(
+        path: '/coffees/:coffeeId/share',
+        builder: (context, state) => ShareCardScreen(
+          target: ShareCoffee(state.pathParameters['coffeeId']!),
+        ),
+      ),
+      GoRoute(
         path: '/coffees/:coffeeId/lots/new',
         builder: (context, state) =>
             LotFormScreen(coffeeId: state.pathParameters['coffeeId']),
@@ -227,6 +240,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/brews/:brewId/edit',
         builder: (context, state) =>
             BrewFormScreen(brewId: state.pathParameters['brewId']),
+      ),
+      GoRoute(
+        path: '/brews/:brewId/share',
+        builder: (context, state) =>
+            ShareCardScreen(target: ShareBrew(state.pathParameters['brewId']!)),
       ),
       GoRoute(
         path: '/brews/:brewId/rate',

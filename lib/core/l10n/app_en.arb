@@ -1985,5 +1985,51 @@
   "brewTimesBlockTitle": "Times",
   "@brewTimesBlockTitle": {
     "description": "Header of the bounded times block."
+  },
+  "shareCardAction": "Share card",
+  "@shareCardAction": {
+    "description": "Tooltip of the app bar button that opens the share card preview."
+  },
+  "shareCardTitle": "Share card",
+  "@shareCardTitle": {
+    "description": "Title of the share card preview screen."
+  },
+  "shareCardPhoto": "Photo",
+  "@shareCardPhoto": {
+    "description": "Switch: show the coffee photo on the card."
+  },
+  "shareCardNotes": "Notes",
+  "@shareCardNotes": {
+    "description": "Switch: show the notes on the card."
+  },
+  "shareCardOutOf": "/10",
+  "@shareCardOutOf": {
+    "description": "Suffix after the overall score on the card."
+  },
+  "shareCardMore": "+{count}",
+  "@shareCardMore": {
+    "description": "Chip after the flavor chips: how many more were left out.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardWorking": "Preparing the image…",
+  "@shareCardWorking": {
+    "description": "Progress dialog while the card image is created."
+  },
+  "shareCardFailed": "Couldn’t create the image. Try again.",
+  "@shareCardFailed": {
+    "description": "Error when the card image could not be created."
+  },
+  "shareCardSemantics": "Card preview: {title}",
+  "@shareCardSemantics": {
+    "description": "Spoken label of the card preview image.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

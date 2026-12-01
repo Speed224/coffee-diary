@@ -8,10 +8,25 @@ String brewRatioText(AppLocalizations l10n, double ratio) =>
 
 /// One-line summary of [v], e.g. `18 g · 36 g · 1:2 · 93 °C · Niche 15`.
 ///
-/// Missing parts are skipped. The ratio appears when [basis] is given and
-/// computable (rounded to one decimal); [grinderLabel] and the grind setting
-/// share the last part.
+/// The [brewValuesParts] joined by ` · `.
 String brewValuesSummary(
+  AppLocalizations l10n,
+  BrewValues v, {
+  RatioBasis? basis,
+  String? grinderLabel,
+}) => brewValuesParts(
+  l10n,
+  v,
+  basis: basis,
+  grinderLabel: grinderLabel,
+).join(' · ');
+
+/// The parts of [brewValuesSummary]: dose, water, yield, ratio, temperature,
+/// grinder and grind setting; missing ones are skipped.
+///
+/// The ratio appears when [basis] is given and computable (rounded to one
+/// decimal); [grinderLabel] and the grind setting share the last part.
+List<String> brewValuesParts(
   AppLocalizations l10n,
   BrewValues v, {
   RatioBasis? basis,
@@ -22,14 +37,13 @@ String brewValuesSummary(
     grinderLabel,
     grindValueText(l10n, v),
   ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
-  final parts = <String?>[
+  return [
     for (final f in [BrewField.dose, BrewField.water, BrewField.beverage])
-      brewFieldValueText(l10n, v, f),
-    ratio == null ? null : brewRatioText(l10n, ratio),
-    brewFieldValueText(l10n, v, BrewField.temperature),
-    grind.isEmpty ? null : grind,
+      ?brewFieldValueText(l10n, v, f),
+    if (ratio != null) brewRatioText(l10n, ratio),
+    ?brewFieldValueText(l10n, v, BrewField.temperature),
+    if (grind.isNotEmpty) grind,
   ];
-  return parts.whereType<String>().join(' · ');
 }
 
 /// The grind setting of [v] as one text: clicks, RPM and the free-text

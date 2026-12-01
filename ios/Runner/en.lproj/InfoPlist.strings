@@ -1,1 +1,2 @@
 "NSCameraUsageDescription" = "Coffee Diary uses the camera to photograph your coffee bags and read their labels. Photos stay on your device.";
+"NSPhotoLibraryAddUsageDescription" = "Saves the cards you choose to your photo library.";

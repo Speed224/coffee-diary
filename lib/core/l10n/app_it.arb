@@ -386,5 +386,14 @@
   "commonClear": "Cancella",
   "settingsTimerHapticsHint": "Funziona anche con il feedback al tocco disattivato",
   "settingsTimerSoundHint": "Muto in modalità silenziosa o vibrazione; usa il volume delle notifiche",
-  "brewTimesBlockTitle": "Tempi"
+  "brewTimesBlockTitle": "Tempi",
+  "shareCardAction": "Condividi card",
+  "shareCardTitle": "Condividi card",
+  "shareCardPhoto": "Foto",
+  "shareCardNotes": "Note",
+  "shareCardOutOf": "/10",
+  "shareCardMore": "+{count}",
+  "shareCardWorking": "Preparo l’immagine…",
+  "shareCardFailed": "Impossibile creare l’immagine. Riprova.",
+  "shareCardSemantics": "Anteprima della card: {title}"
 }

@@ -12,3 +12,8 @@ String backupFileName(DateTime now) =>
 /// Name of a brews CSV: `coffee-diary-brews-YYYYMMDD-HHmm.csv` (local time).
 String brewsCsvFileName(DateTime now) =>
     'coffee-diary-brews-${exportStamp(now.toLocal())}.csv';
+
+/// Name of a share card image: `coffee-diary-card-YYYYMMDD-HHmm.png` (local
+/// time).
+String shareCardFileName(DateTime now) =>
+    'coffee-diary-card-${exportStamp(now.toLocal())}.png';

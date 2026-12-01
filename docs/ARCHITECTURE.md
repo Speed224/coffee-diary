@@ -18,6 +18,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build, `captures/` photo originals), app-support dir (import snapshot, `backup_state.json`) and documents dir (`photos/`). ADR-0019, ADR-0022 |
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
 | Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019; backup location ADR-0036 (F1) |
+| Share card | Widget captured with `RepaintBoundary.toImage` into a 1080 x 1350 PNG, shared or saved through `coffee_diary/files` | No `share_plus`, no image package. ADR-0030 |
 | Timer vibration and sound | Own platform channel `coffee_diary/timer_cues` + two generated WAVs (`assets/sounds/`, `tool/sounds/make_timer_sounds.dart`) | Not the SDK `HapticFeedback`/`SystemSound.click` (muted by system touch settings). Android `VIBRATE` (normal permission). ADR-0034 |
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
 | OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). Release manifest has no `INTERNET`; ML Kit datatransport scheduler components and `ACCESS_NETWORK_STATE` stay (inert). ADR-0023 |
@@ -38,7 +39,8 @@ lib/
   core/
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
                         # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
-    catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008)
+    catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
+                        # country_flag.dart (emoji flag of a built-in origin, share card)
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
     equipment/          # brew fields, built-in methods, methods/grinders/recipes repos, pickers,
                         # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035)
@@ -59,7 +61,8 @@ lib/
     backup/             # automatic backup state + service (ADR-0021)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
-    ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout
+    ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
+                        # coffee_mark.dart = the brand mark painter (ADR-0031)
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
     stock/              # coffees, lots          (F2)
@@ -70,7 +73,7 @@ lib/
                         # (data/); review screen (ui/) (F7, ADR-0024)
     stats/              # statistics: period/range + SQL aggregates (data/), tab, cards, charts (ui/charts/)
                         # (F8, ADR-0025, ADR-0026); origins map (F10)
-    share/              # share card             (F9)
+    share/              # share card: data (model, mappers), ui (card, capture, preview) (F9, ADR-0030)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
@@ -188,6 +191,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1)
   only (not persisted, not exported).
 - **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
+- **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
+  is persisted (ADR-0030).
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 

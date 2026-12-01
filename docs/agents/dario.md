@@ -91,3 +91,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Fields found by tests via their label text: using "1", "2" as `DurationField` labels keeps `fieldOf('1')` working and avoids a second label widget.
 - Italian keeps the owner's own word when he uses it ("Blooming"); check what he calls things before translating.
 - macOS `sed -i` needs `''`; use python for multi-file renames.
+
+## 2026-12-01 (M9 D1)
+- Reuse a painter from another branch with `git show <sha>:<path>` and `git show <sha> -- theme.dart | git apply`; leave out binary assets.
+- A widget captured as an image must carry its own `Material` (Chip asserts "No Material widget found" outside a Scaffold), not a `ColoredBox`.
+- Fixed-size card in a test: set `tester.view` to 400x500 at dpr 1 and `Align(topLeft)`; `pumpKit` (328 wide) is too narrow.
+- Worst-case chip counts are the mapper's job (+N chip is just a label); the widget only clips lines and shrinks.
+- Local stub of a type owned by another agent: check it was replaced before committing, never `git add` it.
