@@ -1,0 +1,135 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/brew/brew_timing.dart';
+import '../../../core/brew/brews_repository.dart';
+import '../../../core/catalog/catalog_kind.dart';
+import '../../../core/catalog/catalog_labels.dart';
+import '../../../core/catalog/country_flag.dart';
+import '../../../core/db/app_database.dart';
+import '../../../core/equipment/brew_field.dart';
+import '../../../core/equipment/brew_values_format.dart';
+import '../../../core/equipment/method_icon.dart';
+import '../../../core/equipment/method_labels.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/rating/ratings_repository.dart';
+import '../../../core/utils/durations.dart';
+import '../../../core/utils/text.dart';
+import '../../stock/data/coffees_repository.dart';
+import 'share_card_data.dart';
+
+/// Most recipe chips on a card.
+const int maxCardRecipe = 6;
+
+/// Most flavor chips on a card before the `+N` chip.
+const int maxCardFlavors = 6;
+
+/// Most info lines on a card.
+const int maxCardLines = 3;
+
+/// Card of a brew; [coffee] is the view of its bag (null for a bag-less brew)
+/// and [rating] the rating with its tags (null when unrated).
+ShareCardData brewCardData(
+  AppLocalizations l10n,
+  String locale,
+  BrewEntry brew,
+  RatingEntry? rating,
+  CoffeeView? coffee,
+) {
+  final method = methodLabel(l10n, brew.method);
+  final date = DateFormat.yMMMd(locale).format(brew.brew.brewedAt.toLocal());
+  final total = brew.brew.totalTimeMs;
+  final recipe = [
+    ...brewValuesParts(
+      l10n,
+      brew.brew.values,
+      basis: effectiveRatioBasis(brew.method.fields, brew.method.ratioBasis),
+      grinderLabel: brew.grinder?.name,
+    ),
+    if (total != null) formatBrewDuration(Duration(milliseconds: total)),
+  ];
+  final scores = rating?.scores.entries ?? const [];
+  return ShareCardData(
+    icon: methodIconData(MethodIcon.parse(brew.method.icon)),
+    eyebrow: coffee == null ? date : '$method · $date',
+    title: coffee == null ? method : coffee.coffee.name,
+    subtitle: blankToNull(coffee?.coffee.roaster),
+    lines: _lines(l10n, coffee, farm: false),
+    recipe: recipe.take(maxCardRecipe).toList(),
+    score: rating?.rating.overall,
+    tasteLine: scores.isEmpty
+        ? null
+        : scores
+              .map((e) => '${l10n.ratingAttribute(e.key.name)} ${e.value}')
+              .join(' · '),
+    flavors: _flavors(l10n, rating?.flavors ?? const []),
+    notes: blankToNull(rating?.rating.notes),
+    photoPath: coffee?.coffee.photoPath,
+  );
+}
+
+/// Card of a coffee.
+ShareCardData coffeeCardData(
+  AppLocalizations l10n,
+  String locale,
+  CoffeeView coffee,
+) {
+  final row = coffee.coffee;
+  return ShareCardData(
+    icon: Icons.coffee_outlined,
+    eyebrow: blankToNull(row.roaster),
+    title: row.name,
+    lines: _lines(l10n, coffee, farm: true),
+    flavors: _flavors(l10n, coffee.items[CatalogKind.flavor] ?? const []),
+    notes: blankToNull(row.notes),
+    photoPath: row.photoPath,
+  );
+}
+
+/// Origin (flag, label, region, farm), process and roast, varieties; blanks
+/// skipped, at most [maxCardLines].
+List<String> _lines(
+  AppLocalizations l10n,
+  CoffeeView? view, {
+  required bool farm,
+}) {
+  if (view == null) return const [];
+  CatalogItem? first(CatalogKind kind) => view.items[kind]?.firstOrNull;
+  String? label(CatalogItem? item) =>
+      item == null ? null : blankToNull(catalogLabel(l10n, item));
+
+  final origin = first(CatalogKind.origin);
+  final name = label(origin);
+  final flag = name == null ? null : countryFlag(origin?.builtInKey);
+  final varieties = sortCatalog(
+    view.items[CatalogKind.variety] ?? const [],
+    l10n,
+  ).map(label).whereType<String>().join(', ');
+  String join(Iterable<String?> parts, [String sep = ' · ']) =>
+      parts.whereType<String>().join(sep);
+  return [
+    join([
+      join([flag, name], ' '),
+      blankToNull(view.coffee.region),
+      if (farm) blankToNull(view.coffee.farm),
+    ]),
+    join([
+      label(first(CatalogKind.process)),
+      label(first(CatalogKind.roastLevel)),
+    ]),
+    varieties,
+  ].where((s) => s.isNotEmpty).take(maxCardLines).toList();
+}
+
+/// Flavor labels in wheel order, capped with a final `+N`.
+List<String> _flavors(AppLocalizations l10n, List<CatalogItem> items) {
+  final labels = [
+    for (final i in sortCatalog(items, l10n))
+      ?blankToNull(catalogLabel(l10n, i)),
+  ];
+  if (labels.length <= maxCardFlavors) return labels;
+  return [
+    ...labels.take(maxCardFlavors),
+    l10n.shareCardMore(labels.length - maxCardFlavors),
+  ];
+}
