@@ -413,5 +413,10 @@
   "mapCoffeeLabel": "{name} — {brews} · {score}",
   "mapCoffeeLabelUnrated": "{name} — {brews}",
   "mapNoBrewsFrom": "{country}: nessuna estrazione in questo periodo",
-  "mapCountrySemantics": "{country}, {brews}"
+  "mapCountrySemantics": "{country}, {brews}",
+  "settingsSectionAbout": "Informazioni",
+  "aboutVersion": "Versione",
+  "aboutPrivacy": "Privacy",
+  "aboutLicenses": "Licenze open source",
+  "aboutPrivacyBody": "Coffee Diary tiene tutti i tuoi dati su questo dispositivo. Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso e nessun tracciamento: a noi non viene inviato mai nulla.\n\nLe foto delle etichette vengono lette sul dispositivo e salvate senza posizione né dati della fotocamera. La diagnostica d'uso della libreria di riconoscimento del testo è bloccata all'interno dell'app.\n\nI tuoi dati lasciano il dispositivo solo quando lo decidi tu: quando condividi una card o un'esportazione, salvi un file o attivi il backup automatico in un posto che scegli. Su Android puoi scegliere Google Drive: l'app chiede a Google l'accesso ai soli file che crea nel tuo Drive (nient'altro), ci carica il file di backup via internet e conserva sul dispositivo il nome del tuo account per mostrare dove va il backup. \"Disconnetti Google Drive\" rimuove quell'accesso. Per le copie salvate lì valgono i termini del servizio che scegli (ad esempio iCloud Drive o Google Drive).\n\nIl backup del dispositivo fatto dal telefono può includere i dati dell'app. Disinstallando l'app, i suoi dati vengono eliminati dal telefono."
 }
