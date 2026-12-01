@@ -432,5 +432,12 @@
   "backupDriveNotSetUp": "L’accesso Google non è configurato per questa versione dell’app.",
   "backupDriveUnavailable": "Google Drive richiede i servizi Google Play su questo telefono.",
   "backupDisconnectDrive": "Scollega Google Drive",
-  "backupDisconnectDriveMessage": "Il backup automatico si ferma e l’accesso dell’app al tuo Drive viene rimosso. Il file di backup resta su Drive."
+  "backupDisconnectDriveMessage": "Il backup automatico si ferma e l’accesso dell’app al tuo Drive viene rimosso. Il file di backup resta su Drive.",
+  "scanMatchOne": "Hai già «{name}» di {roaster}. Aggiungi un sacchetto?",
+  "scanMatchOneNoRoaster": "Hai già «{name}». Aggiungi un sacchetto?",
+  "scanMatchSeveral": "Potrebbe essere un caffè che hai già. Aggiungi un sacchetto?",
+  "scanAddBag": "Aggiungi sacchetto",
+  "scanDifferentCoffee": "È un caffè diverso",
+  "scanUsePhoto": "Usa questa foto per questo caffè",
+  "scanBag": "Sacchetto"
 }

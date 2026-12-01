@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import '../../../core/platform/ocr_page.dart';
+import 'label_bag_facts.dart';
 import 'label_guesses.dart';
 import 'label_layout.dart';
 import 'label_lexicon.dart';
@@ -19,7 +20,13 @@ Future<LabelScan> parseLabelInIsolate(
   LabelLexicon lexicon,
   List<OcrPage> pages, {
   Set<ScanField> filled = const {},
-}) => Isolate.run(() => LabelParser(lexicon).parse(pages, filled: filled));
+  DateTime? today,
+}) {
+  final now = today ?? DateTime.now();
+  return Isolate.run(
+    () => LabelParser(lexicon).parse(pages, filled: filled, today: now),
+  );
+}
 
 const _eps = 1e-9;
 
@@ -40,8 +47,12 @@ class LabelParser {
   final LabelLexicon lexicon;
 
   /// Reads [pages]; `pages[0]` is the front. [filled] fields get no
-  /// preselection.
-  LabelScan parse(List<OcrPage> pages, {Set<ScanField> filled = const {}}) {
+  /// preselection; [today] (default now) bounds the roast date.
+  LabelScan parse(
+    List<OcrPage> pages, {
+    Set<ScanField> filled = const {},
+    DateTime? today,
+  }) {
     final lines = [
       for (var p = 0; p < pages.length; p++)
         ...prepareLines(p, pages[p], lexicon),
@@ -92,6 +103,7 @@ class LabelParser {
       suggestions: [for (final f in ScanField.values) ...grouped[f] ?? []],
       preselected: _preselect(grouped, filled),
       lines: [for (final l in lines) l.ocr.text],
+      bag: readBagFacts(pages, today ?? DateTime.now()),
     );
   }
 

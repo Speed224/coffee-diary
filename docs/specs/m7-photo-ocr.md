@@ -693,3 +693,27 @@ F2/F7 final wording after the owner's final test.
   replace "Coffee photo is not in M2: it arrives with OCR in M7" with the photo rules (one photo, 1600 px,
   metadata removed).
 - **CHANGELOG.md** (Carlo): M7 entry.
+
+## 12. Owner request 2026-12-01: recognize a coffee you already have; bag facts
+Owner feedback round 2, item 6: "Add coffee" from a label photo becomes a hybrid of "new coffee" and "add a
+bag" when the label is a coffee already in the diary, and the roast date / weight are prefilled when read.
+- **Bag facts** (`label_bag_facts.dart`, words in `label_bag_words.dart`, ADR-0024 style): roast date only
+  next to a roast heading ("tostato il", "roasted on", "roast date", "data di tostatura", "torrefatto il",
+  "geröstet am", …) on the same line or on the nearest heading-only line (a stamp beside or below); formats
+  dd/mm/yyyy, dd.mm.yy, yyyy-mm-dd, "23 Feb 2026", "Feb 23, 2026" (month-first numeric only when day-first is
+  impossible); never in the future, at most 3 years old; dates next to an expiry heading ("best before", "da
+  consumarsi", "mindestens haltbar", …) are ignored. Net weight: "250 g", "1 kg", "0,5 kg", "12 oz" → whole
+  grams (oz × 28.3495); metric wins over oz; 50–5000 g (doses on a recipe are ignored). Price only with a
+  currency mark. `LabelScan.bag` carries them; the review shows a "Bag" chip row (new coffee only),
+  preselected unless the first-bag field is filled (`ScanRequest.bagFilled`).
+- **Existing coffee** (`coffee_match.dart`): every coffee (archived too) is scored by name (0.55) and
+  roaster (0.35) with folded Levenshtein similarity against the name/roaster suggestions and every line read
+  (inside a longer line ×0.7); origin and variety agreement +0.05 each; a coffee without roaster counts 0.15
+  for it. From 0.85 up the review shows a card at the top: one match → "You already have “X” by R. Add a
+  bag?"; several within 0.1 → up to 3 chips, none picked. "Add bag" pops `ScanAddBag`; "It's a different
+  coffee" hides the card. When the coffee has no photo, a switch (off) offers this photo for it.
+- **Hybrid flow:** `ScanAddBag` → the new-coffee form gives way (`pushReplacement`) to the coffee's bag form
+  (`/coffees/:id/lots/new`, `extra: ScanAddBag`) prefilled with roast date, grams and price; the handed-over
+  photo is saved with the bag (`CoffeesRepository.addBag`, only if the coffee still has no photo) or deleted
+  on discard; Save lands on the coffee detail. `CoffeePrefill.bag` → the new-coffee form's first bag.
+  Nothing is saved without Save; discard rules unchanged.

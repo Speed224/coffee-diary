@@ -131,6 +131,39 @@ class CoffeesRepository {
     if (old != fields.photoPath) await _photos?.release(old);
   }
 
+  /// Adds a bag to coffee [id]; [photoPath] becomes its photo only if it has
+  /// none (otherwise the file is released). Returns the bag id.
+  Future<String> addBag(String id, LotDraft lot, {String? photoPath}) async {
+    if (photoPath != null && !PhotoStore.pathPattern.hasMatch(photoPath)) {
+      throw ArgumentError.value(photoPath, 'photoPath', 'not a photo path');
+    }
+    var kept = false;
+    final lotId = await _db.transaction(() async {
+      final lotId = await _lots.insert(id, lot);
+      if (photoPath != null) {
+        kept =
+            await (_db.update(
+              _db.coffees,
+            )..where((t) => t.id.equals(id) & t.photoPath.isNull())).write(
+              CoffeesCompanion(
+                photoPath: Value(photoPath),
+                updatedAt: Value(_now().toUtc()),
+              ),
+            ) >
+            0;
+      }
+      return lotId;
+    });
+    if (kept) {
+      _committed(photoPath);
+    } else if (photoPath != null) {
+      // The coffee got a photo meanwhile: this one is nobody's.
+      _photos?.store.unpin(photoPath);
+      await _photos?.release(photoPath);
+    }
+    return lotId;
+  }
+
   /// Deletes coffee [id] with its bags and links; throws
   /// [StockInUseException] if any of its bags has brews.
   Future<void> delete(String id) async {

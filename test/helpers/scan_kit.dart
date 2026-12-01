@@ -72,9 +72,12 @@ OcrPage pageOf(List<String> texts, {double height = 0.03}) => OcrPage([
     ),
 ]);
 
-/// Parses [pages] with [lexicon].
+/// The fixed "today" of label tests (roast dates are never after it).
+final scanToday = DateTime(2026, 12, 1);
+
+/// Parses [pages] with [lexicon] on [scanToday].
 LabelScan parseWith(
   LabelLexicon lexicon,
   List<OcrPage> pages, {
   Set<ScanField> filled = const {},
-}) => LabelParser(lexicon).parse(pages, filled: filled);
+}) => LabelParser(lexicon).parse(pages, filled: filled, today: scanToday);

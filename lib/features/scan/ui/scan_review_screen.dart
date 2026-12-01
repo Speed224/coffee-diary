@@ -13,17 +13,21 @@ import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_flow.dart';
 import '../../../core/ui/chips_field.dart';
-import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
+import '../../stock/data/coffees_providers.dart';
+import '../../stock/data/coffees_repository.dart';
+import '../data/coffee_match.dart';
 import '../data/scan_models.dart';
 import '../data/scan_service.dart';
 import 'scan_labels.dart';
+import 'scan_match_card.dart';
 import 'scan_review_parts.dart';
 
 /// "Check the label": reads the photo(s) and lets the user pick the values
-/// that go into the coffee form. Pops a [CoffeePrefill], or null when skipped;
-/// it never saves anything.
+/// that go into the coffee form. Pops a [CoffeePrefill], a [ScanAddBag] (the
+/// label is a coffee the user already has), or null when skipped; it never
+/// saves anything.
 class ScanReviewScreen extends ConsumerStatefulWidget {
   /// Opens the review for [request].
   const ScanReviewScreen({required this.request, super.key});
@@ -50,6 +54,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   /// The user's own choices by suggestion key; the rest follows the scan.
   final Map<String, bool> _toggled = {};
+
+  /// The user's own choices of bag facts; the rest is on unless filled.
+  final Map<BagFact, bool> _bagToggled = {};
+  (LabelScan, List<CoffeeView>, List<CoffeeMatch>)? _matchCache;
 
   @override
   void initState() {
@@ -100,6 +108,35 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   bool _isOn(ScanSuggestion s) =>
       _toggled[s.key] ?? (_scan?.preselected.contains(s.key) ?? false);
 
+  Set<BagFact> get _bagOn => {
+    for (final f in _scan?.bag.present ?? const <BagFact>{})
+      if (_bagToggled[f] ?? !widget.request.bagFilled.contains(f)) f,
+  };
+
+  /// The user's coffees the label probably is (new coffees only).
+  List<CoffeeMatch> _matches(LabelScan scan) {
+    if (!widget.request.newCoffee) return const [];
+    final views = ref.watch(coffeeViewsProvider).value;
+    if (views == null) return const [];
+    final cached = _matchCache;
+    if (cached != null &&
+        identical(cached.$1, scan) &&
+        identical(cached.$2, views)) {
+      return cached.$3;
+    }
+    final found = matchCoffees(scan, views.map(knownCoffee));
+    _matchCache = (scan, views, found);
+    return found;
+  }
+
+  void _addBag(KnownCoffee coffee, {required bool usePhoto}) => context.pop(
+    ScanAddBag(
+      coffeeId: coffee.id,
+      bag: _scan!.bag.only(_bagOn),
+      usePhoto: usePhoto,
+    ),
+  );
+
   Future<void> _fill() async {
     final scan = _scan;
     if (scan == null) return context.pop();
@@ -108,10 +145,14 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final error = context.l10n.commonSaveError;
     setState(() => _filling = true);
     try {
-      final prefill = await _service.accept([
-        for (final s in scan.suggestions)
-          if (_isOn(s)) s,
-      ], notes: _addToNotes ? scan.lines.join('\n') : null);
+      final prefill = await _service.accept(
+        [
+          for (final s in scan.suggestions)
+            if (_isOn(s)) s,
+        ],
+        notes: _addToNotes ? scan.lines.join('\n') : null,
+        bag: widget.request.newCoffee ? scan.bag.only(_bagOn) : null,
+      );
       if (mounted) router.pop(prefill);
     } on Exception {
       messenger
@@ -172,34 +213,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   Widget _body(AppLocalizations l10n) {
     final scan = _scan;
-    if (_loading) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Spacing.m,
-          children: [const CircularProgressIndicator(), Text(l10n.scanReading)],
-        ),
-      );
-    }
-    if (scan == null || scan.suggestions.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(padding: const EdgeInsets.all(Spacing.m), child: _sidesRow()),
-          Expanded(
-            child: scan == null
-                ? EmptyState(
-                    icon: Icons.error_outline,
-                    title: l10n.scanFailedTitle,
-                    message: l10n.scanFailedMessage,
-                  )
-                : EmptyState(
-                    icon: Icons.search_off,
-                    title: l10n.scanNothingTitle,
-                    message: l10n.scanNothingMessage,
-                  ),
-          ),
-        ],
+    if (_loading || scan == null || !_hasContent(scan)) {
+      return ScanStatus(
+        sides: _loading ? null : _sidesRow(),
+        failed: scan == null,
       );
     }
     final items = <String, CatalogItem?>{
@@ -209,9 +226,12 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                 const <CatalogItem>[])
           item.id: item,
     };
+    final matches = _matches(scan);
     return ListView(
       padding: const EdgeInsets.all(Spacing.m),
       children: [
+        if (matches.isNotEmpty)
+          ScanMatchCard(matches: matches, onAddBag: _addBag),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
         Text(l10n.scanHint),
@@ -220,6 +240,18 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             const SizedBox(height: Spacing.m),
             _row(l10n, items, field, scan),
           ],
+        if (widget.request.newCoffee && scan.bag.present.isNotEmpty) ...[
+          const SizedBox(height: Spacing.m),
+          ScanBagRow(
+            bag: scan.bag,
+            selected: _bagOn,
+            onChanged: (on) => setState(() {
+              for (final f in scan.bag.present) {
+                _bagToggled[f] = on.contains(f);
+              }
+            }),
+          ),
+        ],
         const SizedBox(height: Spacing.m),
         ScanAllText(
           lines: scan.lines,
@@ -230,10 +262,15 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     );
   }
 
+  bool _hasContent(LabelScan scan) =>
+      scan.suggestions.isNotEmpty ||
+      (widget.request.newCoffee && scan.bag.present.isNotEmpty);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hasSuggestions = _scan?.suggestions.isNotEmpty ?? false;
+    final scan = _scan;
+    final hasSuggestions = scan != null && _hasContent(scan);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(

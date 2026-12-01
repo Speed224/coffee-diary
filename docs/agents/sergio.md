@@ -214,3 +214,15 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Pixel sanity check for captures: dominant color must equal the card background and >= 1% of pixels must differ; real `toImage` in a widget test needs a loop of `runAsync(delay)` + `pump()` (the capture awaits two `endOfFrame`s).
 - Opening a URL needs no `<queries>`: `startActivity` is not a package query; catch `ActivityNotFoundException` and answer false. `flutter build apk` can fail on a stale `GeneratedPluginRegistrant` (integration_test) after another agent's run: just rebuild.
 - Scratchpad is shared with other agents: prefix log names (`sergio-...`) and identify my own `flutter_tester` by parent PID before killing it.
+## 2026-12-01 (owner feedback 2: share card redesign, save to gallery)
+- A flexible photo band = `Column[Expanded(photo), ConstrainedBox(maxHeight: avail - minPhoto, FitTextHeight(shrinkWrap: true))]`; `shrinkWrap` is a `NeverScrollable` `SingleChildScrollView` (sizes to min(child, max), clips). An `OverflowBox` always takes the max.
+- Measure fits with Roboto in a throwaway test (`FLUTTER_ROOT` env + `FontLoader`, a `debugPrint` in `_check`); chips and spacing do not shrink with text scale, so cut rows (recipe as one line, roaster on the eyebrow) instead of hoping for scale.
+- With a photo and a backdrop in the PNG, the card background is no longer the most common colour: the capture sanity check uses ">= 5 % background and >= 1 % other".
+- Gallery save: MediaStore insert with `IS_PENDING` in a `@RequiresApi(Q)` helper, "unsupported" below 29 (no WRITE_EXTERNAL_STORAGE); iOS `PHPhotoLibrary.requestAuthorization(for: .addOnly)`.
+- A SnackBar covers the bottom action icons in widget tests: `removeCurrentSnackBar()` before tapping them again. Shared ARB/DESIGN edits by other agents: stage only my hunks (`git apply --cached`).
+## 2026-12-01 (owner feedback 2, item 6: known coffee from a label, bag facts)
+- Bag facts (roast date, weight, price) are rules in `label_bag_facts.dart` + words in `label_bag_words.dart`; a date counts only next to a roast heading (same line, or the nearest heading-only line for vertical stamps like label 1). Tests pin "today" via `scanToday` in `scan_kit.dart`.
+- The review pops a sealed `ScanOutcome` (`CoffeePrefill` | `ScanAddBag`); the coffee form owns the photo, so it hands it over by removing it from `_taken` before `pushReplacement` to the lot form, which deletes it on discard.
+- `HandedActionPair` overflows in a narrow card at 360 dp (the secondary is not flexible): inside cards use an `OverflowBar` with handed `textDirection`/alignment.
+- Shared ARB files carry other agents' uncommitted keys: stage only mine with a blob from `git show HEAD:<arb>` + my keys, `git hash-object -w` and `git update-index --cacheinfo`; then commit the index (not `git commit -- <paths>`, which takes the working file).
+- A widget test piped through `| tail` shows nothing until it ends: always run with `timeout` + `--timeout` and write to a `sergio-*` scratch file.

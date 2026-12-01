@@ -2248,5 +2248,46 @@
   "backupDisconnectDriveMessage": "Automatic backup stops and the app’s access to your Drive is removed. The backup file stays in Drive.",
   "@backupDisconnectDriveMessage": {
     "description": "Message of the Disconnect Google Drive dialog."
+  },
+  "scanMatchOne": "You already have “{name}” by {roaster}. Add a bag?",
+  "@scanMatchOne": {
+    "description": "Match card title: the label is a coffee the user already has.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "roaster": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMatchOneNoRoaster": "You already have “{name}”. Add a bag?",
+  "@scanMatchOneNoRoaster": {
+    "description": "Match card title for a coffee saved without roaster.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMatchSeveral": "This may be a coffee you already have. Add a bag?",
+  "@scanMatchSeveral": {
+    "description": "Match card title when several saved coffees are close."
+  },
+  "scanAddBag": "Add bag",
+  "@scanAddBag": {
+    "description": "Match card primary action: add a bag to the existing coffee."
+  },
+  "scanDifferentCoffee": "It’s a different coffee",
+  "@scanDifferentCoffee": {
+    "description": "Match card secondary action: hide the card, create a new coffee."
+  },
+  "scanUsePhoto": "Use this photo for this coffee",
+  "@scanUsePhoto": {
+    "description": "Switch on the match card when the existing coffee has no photo."
+  },
+  "scanBag": "Bag",
+  "@scanBag": {
+    "description": "Review row of the bag values read (roast date, weight, price)."
   }
 }
