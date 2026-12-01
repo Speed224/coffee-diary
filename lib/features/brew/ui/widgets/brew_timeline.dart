@@ -74,7 +74,7 @@ List<({double left, double width})> timelineRects(
 /// durations: bloom (and the still open first segment while [bloomOpen]) in
 /// `tertiary`, pours alternating `secondary` and `outline`, the tail (end or
 /// now) in `outlineVariant`. The caption shows the last two closed segments and
-/// the tail as splits (`Bloom +0:35 · Pour 2 +0:30 · End +0:40`), one line that
+/// the tail as splits (`Blooming +0:35 · Pour 2 +0:30 · Total 2:20 (+0:40)`), one line that
 /// scales down. Semantics: one label with every mark and split.
 class BrewTimeline extends StatelessWidget {
   /// Creates the timeline for [segments] (see `timingSegments`).
@@ -108,7 +108,10 @@ class BrewTimeline extends StatelessWidget {
     return switch (s.kind) {
       SegmentEnd.bloom => l10n.brewBloomAt(l10n.brewSplit(split)),
       SegmentEnd.pour => l10n.brewPourAt(s.pour, l10n.brewSplit(split)),
-      SegmentEnd.end => l10n.brewSplitEnd(split),
+      SegmentEnd.end => l10n.brewSplitEnd(
+        formatBrewDuration(Duration(milliseconds: s.endMs)),
+        split,
+      ),
       SegmentEnd.now => l10n.brewSplitNow(split),
     };
   }

@@ -314,7 +314,7 @@ void main() {
       await h.pump(tester);
       await h.tap(tester, 'Start');
       expect(_timeArea(), findsNothing);
-      expect(find.text('Bloom'), findsOneWidget);
+      expect(find.text('Blooming'), findsOneWidget);
       await tester.tap(find.text('0:00'), warnIfMissed: false);
       await tester.pump();
       expect(h.edits, 0);
@@ -333,7 +333,7 @@ void main() {
       await h.wait(tester, const Duration(seconds: 15));
       await h.tap(tester, 'Stop');
       expect(_timeArea(), findsOneWidget);
-      expect(find.textContaining('Bloom'), findsOneWidget);
+      expect(find.textContaining('Blooming'), findsOneWidget);
       expect(find.textContaining('Pour 1'), findsWidgets);
       expect(find.text('Brewing'), findsNothing);
       await tester.tap(find.byType(InkWell).first);
@@ -521,14 +521,14 @@ void main() {
       expect(find.text('Tap to enter times'), findsOneWidget);
       expect(find.byType(BrewTimeline), findsNothing);
       await h.tap(tester, 'Start');
-      expect(find.text('Bloom'), findsOneWidget);
+      expect(find.text('Blooming'), findsOneWidget);
       await h.tap(tester, 'End bloom');
       await h.tap(tester, 'Pour 1');
       expect(find.byType(BrewTimeline), findsOneWidget);
       expect(find.textContaining('Pour 1'), findsWidgets);
       await h.tap(tester, 'Stop');
       expect(find.byType(BrewTimeline), findsOneWidget);
-      expect(find.textContaining('End +'), findsOneWidget);
+      expect(find.textContaining('Total '), findsOneWidget);
     });
   });
 }

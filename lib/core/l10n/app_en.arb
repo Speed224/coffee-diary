@@ -877,7 +877,7 @@
   "@timerResume": {
     "description": "Timer button: continue after a stop."
   },
-  "timerPhaseBloom": "Bloom",
+  "timerPhaseBloom": "Blooming",
   "@timerPhaseBloom": {
     "description": "Timer caption while the bloom runs."
   },
@@ -897,22 +897,13 @@
   "@brewTimesTitle": {
     "description": "Title of the edit-times page."
   },
-  "brewTotalTime": "Total time",
+  "brewTotalTime": "Total",
   "@brewTotalTime": {
-    "description": "Field label: total brew time."
+    "description": "Times: total row label."
   },
-  "brewBloomEnd": "Bloom ends at",
-  "@brewBloomEnd": {
-    "description": "Field label: when the bloom ended."
-  },
-  "brewPourN": "Pour {n} at",
-  "@brewPourN": {
-    "description": "Field label: when pour n happened.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
+  "brewBloom": "Blooming",
+  "@brewBloom": {
+    "description": "Times: bloom row label."
   },
   "brewAddPour": "Add pour",
   "@brewAddPour": {
@@ -922,7 +913,7 @@
   "@brewClearTimes": {
     "description": "Button: remove every time."
   },
-  "brewBloomAt": "Bloom {time}",
+  "brewBloomAt": "Blooming {time}",
   "@brewBloomAt": {
     "description": "Marks summary: bloom ended at time.",
     "placeholders": {
@@ -1941,7 +1932,7 @@
       }
     }
   },
-  "brewSplitAfterLast": "+{time} after the last mark",
+  "brewSplitAfterLast": "+{time} after the last pour",
   "@brewSplitAfterLast": {
     "description": "Helper under Total: time since the last mark.",
     "placeholders": {
@@ -1950,10 +1941,13 @@
       }
     }
   },
-  "brewSplitEnd": "End +{time}",
+  "brewSplitEnd": "Total {total} (+{time})",
   "@brewSplitEnd": {
-    "description": "Timeline: time from the last mark to the end of the brew.",
+    "description": "Timeline: total time and the time since the last mark, when finished.",
     "placeholders": {
+      "total": {
+        "type": "String"
+      },
       "time": {
         "type": "String"
       }
@@ -1987,5 +1981,9 @@
   "settingsTimerSoundHint": "Silent in silent or vibrate mode; uses the notification volume",
   "@settingsTimerSoundHint": {
     "description": "Subtitle of the timer sound setting."
+  },
+  "brewTimesBlockTitle": "Times",
+  "@brewTimesBlockTitle": {
+    "description": "Header of the bounded times block."
   }
 }

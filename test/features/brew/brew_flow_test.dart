@@ -227,7 +227,7 @@ void main() {
       await rig.tapTimer('Stop', after: _s(40));
       await tester.pumpAndSettle();
       await rig.openTimes(time: '1:10');
-      await rig.type('Total time', '3:00');
+      await rig.type('Total', '3:00');
       await tapSave(tester);
       expect(find.text('3:00'), findsOneWidget);
       await rig.save();
@@ -308,10 +308,10 @@ void main() {
       await rig.type('Water', '600');
       await rig.openTimes();
       // Cold brew has no bloom or pours: only the total.
-      expect(find.widgetWithText(TextFormField, 'Total time'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Total'), findsOneWidget);
       expect(find.text('Add pour'), findsNothing);
-      expect(find.text('Bloom ends at'), findsNothing);
-      await rig.type('Total time', '18:00:00');
+      expect(find.text('Blooming'), findsNothing);
+      await rig.type('Total', '18:00:00');
       await tapSave(tester);
       expect(find.text('18:00:00'), findsOneWidget);
       await rig.save();
@@ -343,14 +343,11 @@ void main() {
       await rig.openTimes();
 
       Future<void> tryTotal(String text, String error) async {
-        await rig.type('Total time', text);
+        await rig.type('Total', text);
         await tapSave(tester);
         expect(find.text(error), findsOneWidget, reason: text);
         expect(find.text('Edit times'), findsWidgets);
-        expect(
-          find.widgetWithText(TextFormField, 'Total time'),
-          findsOneWidget,
-        );
+        expect(find.widgetWithText(TextFormField, 'Total'), findsOneWidget);
       }
 
       await tryTotal('0:00', 'Enter 0:01 or more');
@@ -358,7 +355,7 @@ void main() {
       await tryTotal('1:75', 'Use m:ss or h:mm:ss');
       await tryTotal('49:00:00', 'At most 48 h');
 
-      await rig.type('Total time', '45'); // plain seconds
+      await rig.type('Total', '45'); // plain seconds
       await tapSave(tester);
       expect(find.text('0:45'), findsOneWidget);
     });
@@ -372,27 +369,27 @@ void main() {
       await rig.openTimes();
 
       await tapText(tester, 'Add pour');
-      expect(find.text('Pour 1 at'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
       // A pour without a total.
-      await rig.type('Pour 1 at', '0:30');
+      await rig.type('1', '0:30');
       await tapSave(tester);
       expect(find.text('Enter the total time first'), findsWidgets);
 
-      await rig.type('Total time', '3:00');
-      await rig.type('Bloom ends at', '0:40');
+      await rig.type('Total', '3:00');
+      await rig.type('Blooming', '0:40');
       await tapSave(tester);
       expect(find.text('Must be after the bloom ends'), findsOneWidget);
 
-      await rig.type('Pour 1 at', '3:00');
+      await rig.type('1', '3:00');
       await tapSave(tester);
       expect(find.text('Must be before the total time'), findsOneWidget);
 
       await tapText(tester, 'Add pour');
-      await rig.type('Pour 1 at', '1:00');
+      await rig.type('1', '1:00');
       await tapSave(tester);
       expect(find.text('Required'), findsOneWidget, reason: 'empty pour 2');
 
-      await rig.type('Pour 2 at', '1:00');
+      await rig.type('2', '1:00');
       await tapSave(tester);
       expect(find.text('Already exists'), findsWidgets);
 
@@ -401,8 +398,8 @@ void main() {
         tester,
         find.byIcon(Icons.remove_circle_outline).first,
       );
-      expect(find.text('Pour 2 at'), findsNothing);
-      expect(rig.fieldText('Pour 1 at'), '1:00');
+      expect(find.text('2'), findsNothing);
+      expect(rig.fieldText('1'), '1:00');
       await tapSave(tester);
       expect(find.textContaining('Pour 1 +0:20'), findsOneWidget);
       await rig.save();

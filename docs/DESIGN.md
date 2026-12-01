@@ -248,10 +248,16 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
   Colors: bloom and the open running segment while `bloomOpen` `tertiary`; pours alternate `secondary` (odd) and
   `outline` (even); the tail (end or now) `outlineVariant`. Caption: the last two closed segments plus the tail as
-  splits (`Bloom +0:35`, `Pour 2 +0:30`, `End +0:40`, `+0:12`), joined ` · `, `bodyMedium` tabular, one line scaled
+  splits (`Blooming +0:35`, `Pour 2 +0:30`, `Total 2:20 (+0:40)` once finished, `+0:12` while running), joined ` · `, `bodyMedium` tabular, one line scaled
   down by `FittedBox`, `tertiary` while the bloom is open else `onSurfaceVariant`. At most three parts. Semantics: a
   single label with every mark and split (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
   `TimelinePainter` is public only so tests can read its colors.
+- `times_block.dart` (F1): `TimesBlock(bloom, pours, poursFooter, total)` is the ONE layout for a brew's marks: an outlined
+  card headed "Times"/"Tempi", the bloom first (tertiary, flower icon), one "Pours"/"Versate" group label, rows labelled
+  only 1, 2, 3..., a divider, then the total on a filled `surfaceContainerHighest` band, bold ("Total"/"Totale", with
+  "+0:40 after the last pour"). Slots take widgets: read-only `TimesRow(label, time, split, icon, tint, emphasized)` on
+  the brew detail, `DurationField`s (labels "Blooming", "1", "2", "Total") on the edit-times page. The bloom is called
+  "Blooming" in EN and IT everywhere.
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;

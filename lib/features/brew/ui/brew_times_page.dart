@@ -4,6 +4,7 @@ import '../../../core/brew/brew_timing.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
 
@@ -174,68 +175,68 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
       return text == null ? null : l10n.brewSplitAfterLast(text);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Spacing.m,
-      children: [
-        if (phases.bloom)
-          DurationField(
-            label: l10n.brewBloomEnd,
-            controller: _bloom,
-            icon: Icons.local_florist_outlined,
-            accent: true,
-            helperText: _helper(
-              l10n,
-              split(_bloom.duration?.inMilliseconds, SegmentEnd.bloom),
-            ),
-            validator: (d) => _checkBloom(l10n, d),
-          ),
-        if (phases.pours) ...[
-          for (final (i, pour) in _pours.indexed)
-            Row(
-              key: pour.key,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Spacing.s,
-              children: [
-                Expanded(
-                  child: DurationField(
-                    label: l10n.brewPourN(i + 1),
-                    controller: pour.controller,
-                    required: true,
-                    helperText: _helper(
-                      l10n,
-                      split(
-                        pour.controller.duration?.inMilliseconds,
-                        SegmentEnd.pour,
+    return TimesBlock(
+      bloom: phases.bloom
+          ? DurationField(
+              label: l10n.brewBloom,
+              controller: _bloom,
+              icon: Icons.local_florist_outlined,
+              accent: true,
+              helperText: _helper(
+                l10n,
+                split(_bloom.duration?.inMilliseconds, SegmentEnd.bloom),
+              ),
+              validator: (d) => _checkBloom(l10n, d),
+            )
+          : null,
+      pours: phases.pours
+          ? [
+              for (final (i, pour) in _pours.indexed)
+                Row(
+                  key: pour.key,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Spacing.s,
+                  children: [
+                    Expanded(
+                      child: DurationField(
+                        label: '${i + 1}',
+                        controller: pour.controller,
+                        required: true,
+                        helperText: _helper(
+                          l10n,
+                          split(
+                            pour.controller.duration?.inMilliseconds,
+                            SegmentEnd.pour,
+                          ),
+                        ),
+                        validator: (d) => _checkPour(l10n, pour, d),
                       ),
                     ),
-                    validator: (d) => _checkPour(l10n, pour, d),
-                  ),
+                    IconButton(
+                      tooltip: l10n.commonDelete,
+                      icon: const Icon(Icons.remove_circle_outline),
+                      onPressed: () => _removePour(pour),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: l10n.commonDelete,
-                  icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: () => _removePour(pour),
-                ),
-              ],
-            ),
-          if (_pours.length < maxPourMarks)
-            Align(
+            ]
+          : const [],
+      poursFooter: phases.pours && _pours.length < maxPourMarks
+          ? Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 onPressed: _addPour,
                 icon: const Icon(Icons.add),
                 label: Text(l10n.brewAddPour),
               ),
-            ),
-        ],
-        DurationField(
-          label: l10n.brewTotalTime,
-          controller: _total,
-          helperText: tail(),
-          validator: (d) => _checkTotal(l10n, d),
-        ),
-      ],
+            )
+          : null,
+      total: DurationField(
+        label: l10n.brewTotalTime,
+        controller: _total,
+        helperText: tail(),
+        validator: (d) => _checkTotal(l10n, d),
+      ),
     );
   }
 }

@@ -152,7 +152,14 @@ void main() {
         'Morning',
         '2:05',
         '0:30',
-        'Pour 1 1:15\nPour 2 1:45',
+        'Times', // one bounded block: Blooming, Pours once, numbered, Total
+        'Blooming',
+        'Pours',
+        '1',
+        '1:15',
+        '2',
+        '1:45',
+        'Total',
         'Sweet and clean',
       ]) {
         await tester.scrollUntilVisible(
@@ -163,6 +170,15 @@ void main() {
         expect(find.text(text), findsOneWidget, reason: text);
       }
       expect(find.text('Rate'), findsOneWidget);
+      double top(String t) => tester.getTopLeft(find.text(t)).dy;
+      expect(top('Blooming'), lessThan(top('Pours')));
+      expect(top('Pours'), lessThan(top('1')));
+      expect(top('2'), lessThan(top('Total')));
+      expect(
+        tester.widget<Text>(find.text('Total')).style?.fontWeight,
+        FontWeight.w700,
+        reason: 'the total row stands out',
+      );
     });
 
     testWidgets('lists values the method no longer shows (B14)', (
@@ -239,7 +255,10 @@ void main() {
       expect(double.parse(rig.fieldText('Water')), 300);
       expect(rig.fieldText('Notes'), 'Sweet and clean');
       expect(find.text('2:05'), findsOneWidget);
-      expect(find.text('Pour 1 +0:45 · Pour 2 +0:30 · End +0:20'), findsOne);
+      expect(
+        find.text('Pour 1 +0:45 · Pour 2 +0:30 · Total 2:05 (+0:20)'),
+        findsOne,
+      );
       // Stored, not running: Resume is not offered after a load.
       expect(rig.button('Resume'), findsNothing);
       expect(rig.button('Start'), findsNothing);
@@ -348,10 +367,10 @@ void main() {
       await appBarAction(tester, 'Edit');
       await rig.openTimes(time: '2:05');
       // Untouched fields keep their stored values.
-      expect(rig.fieldText('Total time'), '2:05');
-      expect(rig.fieldText('Bloom ends at'), '0:30');
-      expect(rig.fieldText('Pour 2 at'), '1:45');
-      await rig.type('Total time', '2:30');
+      expect(rig.fieldText('Total'), '2:05');
+      expect(rig.fieldText('Blooming'), '0:30');
+      expect(rig.fieldText('2'), '1:45');
+      await rig.type('Total', '2:30');
       await tapSave(tester);
       await rig.save();
       final brew = (await rig.brews()).single;

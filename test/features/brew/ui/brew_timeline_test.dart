@@ -89,7 +89,7 @@ void main() {
       ) async {
         await _pump(tester, _closed, brightness: brightness);
         expect(
-          find.text('Pour 1 +0:30 · Pour 2 +0:35 · End +0:40'),
+          find.text('Pour 1 +0:30 · Pour 2 +0:35 · Total 2:20 (+0:40)'),
           findsOneWidget,
         );
         expect(_painter(tester).segments, hasLength(4));
@@ -134,11 +134,11 @@ void main() {
 
     await _pump(tester, _closed, locale: const Locale('it'));
     expect(
-      find.text('Versata 1 +0:30 · Versata 2 +0:35 · Fine +0:40'),
+      find.text('Versata 1 +0:30 · Versata 2 +0:35 · Totale 2:20 (+0:40)'),
       findsOneWidget,
     );
     await _pump(tester, [_seg(SegmentEnd.end, 0, 3725)]);
-    expect(find.text('End +1:02:05'), findsOneWidget);
+    expect(find.text('Total 1:02:05 (+1:02:05)'), findsOneWidget);
   });
 
   testWidgets('compact: strip only, 3 dp, no caption', (tester) async {
@@ -157,7 +157,10 @@ void main() {
     final handle = tester.ensureSemantics();
     await _pump(tester, _closed);
     final node = tester.getSemantics(find.byType(BrewTimeline));
-    expect(node.label, 'Bloom +0:35, Pour 1 +0:30, Pour 2 +0:35, End +0:40');
+    expect(
+      node.label,
+      'Blooming +0:35, Pour 1 +0:30, Pour 2 +0:35, Total 2:20 (+0:40)',
+    );
     var children = 0;
     node.visitChildren((_) {
       children++;

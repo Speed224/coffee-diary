@@ -16,6 +16,7 @@ import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
 import 'widgets/rating_section.dart';
@@ -163,8 +164,6 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   final timing = brew.timing;
   final ratio = brewEntryRatio(e);
   final coffee = e.coffee;
-  final bloom = timing.bloomEndMs;
-  final total = timing.totalMs;
   return [
     ListTile(
       title: Text(
@@ -189,16 +188,55 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
     if (ratio != null)
       ListTile(title: Text(l10n.brewRatioLabel(brewRatioText(l10n, ratio)))),
     if (e.recipe != null) _tile(l10n.brewRecipe, e.recipe!.name),
-    if (total != null) _tile(l10n.brewTotalTime, _time(total)),
-    if (bloom != null) _tile(l10n.brewBloomEnd, _time(bloom)),
-    if (timing.pourMs.isNotEmpty)
-      _tile(
-        l10n.brewPours,
-        [
-          for (final (i, ms) in timing.pourMs.indexed)
-            l10n.brewPourAt(i + 1, _time(ms)),
-        ].join('\n'),
-      ),
+    if (!timing.isEmpty) _timesBlock(context, timing),
     if (brew.notes != null) _tile(l10n.fieldNotes, brew.notes!),
   ];
+}
+
+/// The marks of [timing] in the shared times block, with splits.
+Widget _timesBlock(BuildContext context, BrewTiming timing) {
+  final l10n = context.l10n;
+  final segments = timingSegments(timing);
+  String? split(SegmentEnd kind, int ms) {
+    final seg = segments
+        .where((s) => s.kind == kind && s.endMs == ms)
+        .firstOrNull;
+    return seg == null ? null : l10n.brewSplit(_time(seg.endMs - seg.startMs));
+  }
+
+  final bloom = timing.bloomEndMs;
+  final total = timing.totalMs;
+  final tail = segments.where((s) => s.kind == SegmentEnd.end).firstOrNull;
+  return Padding(
+    padding: const EdgeInsets.all(Spacing.m),
+    child: TimesBlock(
+      bloom: bloom == null
+          ? null
+          : TimesRow(
+              label: l10n.brewBloom,
+              time: _time(bloom),
+              split: split(SegmentEnd.bloom, bloom),
+              icon: Icons.local_florist_outlined,
+              tint: Theme.of(context).colorScheme.tertiary,
+            ),
+      pours: [
+        for (final (i, ms) in timing.pourMs.indexed)
+          TimesRow(
+            label: '${i + 1}',
+            time: _time(ms),
+            split: split(SegmentEnd.pour, ms),
+          ),
+      ],
+      total: total == null
+          ? null
+          : TimesRow(
+              label: l10n.brewTotalTime,
+              time: _time(total),
+              split: tail == null
+                  ? null
+                  : l10n.brewSplitAfterLast(_time(tail.endMs - tail.startMs)),
+              emphasized: true,
+            ),
+    ),
+  );
 }

@@ -84,3 +84,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Tint an `InputDecoration` from the theme's own border (`copyWith(borderSide: borderSide.copyWith(color:))`) so width and shape stay and no hex is needed; use `AppColors.tertiaryOutline` for the resting outline.
 - Parallel work: when a kit widget needs a type from another branch (`GrindScale`, `TimingSegment`), keep local stubs uncommitted and revert them before handing back; macOS `sed -i` needs `''`, use perl or python for edits.
 
+
+## 2026-12-01 (F1 times block)
+- A list of marks that must read as one unit: one bounded card (`TimesBlock`) with widget slots, so the same layout holds read-only rows and editable fields; do not fork it per screen.
+- Number rows instead of repeating a noun ("Pour 1 at", "Pour 2 at"); show the noun once as a group label. Keep the total on a filled, bold band after a divider.
+- Fields found by tests via their label text: using "1", "2" as `DurationField` labels keeps `fieldOf('1')` working and avoids a second label widget.
+- Italian keeps the owner's own word when he uses it ("Blooming"); check what he calls things before translating.
+- macOS `sed -i` needs `''`; use python for multi-file renames.
