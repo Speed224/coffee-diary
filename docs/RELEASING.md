@@ -17,15 +17,15 @@ Do this once. Losing the key means installed apps can never be updated in place.
    ```
    Do not put a name, city or e-mail in `-dname`: the certificate is public inside every APK.
 2. In 1Password create:
-   - a Document item **"Coffee Diary — Android keystore"** with the `.jks` file;
-   - a Login item **"Coffee Diary — Android release key"** with the password, the alias `coffee-diary`
+   - a Document item **"Coffee Diary - Android keystore"** with the `.jks` file;
+   - a Login item **"Coffee Diary - Android release key"** with the password, the alias `coffee-diary`
      and the SHA-1 and SHA-256 fingerprints:
      ```bash
      keytool -list -v -keystore coffee-diary-release.jks | grep -E 'SHA1|SHA256'
      ```
      Copy only the hex after `SHA256:` (colon-separated) for the GitHub variable in §2.
 3. Register the SHA-1 in Google Cloud for Google Drive (O2): Clients → Create client → Android, package
-   `dev.speed224.coffeediary`. Store the SHA-1 in the "Coffee Diary — Google Cloud" 1Password item.
+   `dev.speed224.coffeediary`. Store the SHA-1 in the "Coffee Diary - Google Cloud" 1Password item.
 4. Delete the local `.jks` file. Keep the 1Password copy as the source of truth.
 
 ## 2. GitHub secrets and variables
@@ -45,12 +45,12 @@ Step by step:
 
 1. Keystore (one line, so `base64 --decode` in `android-build.yml` reads it back):
    ```bash
-   op document get "Coffee Diary — Android keystore" | base64 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+   op document get "Coffee Diary - Android keystore" | base64 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
    ```
 2. Passwords and alias:
    ```bash
-   op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set ANDROID_KEYSTORE_PASSWORD
-   op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set ANDROID_KEY_PASSWORD
+   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEYSTORE_PASSWORD
+   op read "op://<vault>/Coffee Diary - Android release key/password" | gh secret set ANDROID_KEY_PASSWORD
    gh secret set ANDROID_KEY_ALIAS --body coffee-diary
    ```
 3. Fingerprint variable (public, not a secret; the hex from §1 step 2):
@@ -67,11 +67,11 @@ Local signed builds read four environment variables (`android/app/build.gradle.k
 the build uses the debug key. Keep the `.jks` outside the repo and delete it after use:
 
 ```bash
-op document get "Coffee Diary — Android keystore" --out-file "$HOME/secure/coffee-diary-release.jks"
+op document get "Coffee Diary - Android keystore" --out-file "$HOME/secure/coffee-diary-release.jks"
 ```
 
 Put the four names in an untracked `.env.release` (copy of `.env.example`, git-ignored by `.env.*`). The
-three passwords and the alias are `op://` references; `CD_KEYSTORE_PATH` is a plain absolute path, because
+two passwords are `op://` references (item names use a plain hyphen: `op://` accepts only letters, digits, `-`, `_`, `.` and spaces), the alias is a plain value and `CD_KEYSTORE_PATH` is a plain absolute path, because
 `op run` cannot turn a document into a path. Then build:
 
 ```bash

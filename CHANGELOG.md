@@ -95,9 +95,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Tap a country on the map to see its coffees, and tap a coffee to open its detail.
 - Origins map page lists countries by brews, your own origins (not on the map) and coffees with unknown origin.
 - The Origins map uses the same period selector as Stats.
-- Natural Earth map data is credited in the app's licences.
+- Natural Earth map data is credited in the app's licenses.
 - New app icon and splash screen.
-- Settings → About shows the app version, the privacy policy and the open-source licences.
+- Settings → About shows the app version, the privacy policy and the open-source licenses.
 
 ### Changed
 - The app runs in portrait orientation only.
