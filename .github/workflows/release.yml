@@ -1,0 +1,118 @@
+name: Release
+
+# A v* tag builds, checks and publishes a GitHub Release (ADR-0032).
+# Manual run = dry run: static checks and the signed build, no publish.
+#
+# Secrets (GitHub Settings > Secrets, values kept in 1Password by the owner):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD,
+#   ANDROID_KEY_ALIAS; variable ANDROID_CERT_SHA256 (public fingerprint).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check the version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tool/release/check_version.sh "$GITHUB_REF_NAME"
+          else
+            tool/release/check_version.sh
+          fi
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    needs: version
+    uses: ./.github/workflows/android-build.yml
+    with:
+      signed: true
+    secrets: inherit
+
+  ios-check:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: dart run build_runner build
+      - run: flutter build ios --release --no-codesign
+
+  demo:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: dart run build_runner build
+      - name: Build the demo backup with the real backup writer
+        env:
+          DEMO_OUT: build/demo/coffee-diary-demo.zip
+        run: flutter test test/tool/demo_data_test.dart
+      - uses: actions/upload-artifact@v5
+        with:
+          name: demo
+          path: build/demo/coffee-diary-demo.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [version, ci, android, ios-check, demo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- * > ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+      - name: Release notes
+        env:
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: tool/release/release_notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name="${GITHUB_REF_NAME#v}"
+          pre=()
+          case "$name" in *-*) pre=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "Coffee Diary $name" --notes-file notes.md "${pre[@]}"

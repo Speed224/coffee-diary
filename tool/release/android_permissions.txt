@@ -1,0 +1,8 @@
+# Permissions an APK may declare (check_android.sh gate 1; ADR-0033, ADR-0037).
+# One per line; text after '#' is the reason. ${applicationId} is replaced by the app id.
+# A new permission needs a line here AND an ADR/spec note: ask Arturo.
+android.permission.POST_NOTIFICATIONS  # M5 rating reminder
+android.permission.VIBRATE  # F1 timer vibration (ADR-0034)
+android.permission.INTERNET  # optional Google Drive backup (ADR-0037); ML Kit telemetry blocked by network_security_config pins (gate 1b)
+android.permission.ACCESS_NETWORK_STATE  # ML Kit datatransport scheduler; uploads blocked by network_security_config pins (ADR-0037)
+${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  # androidx.core

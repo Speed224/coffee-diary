@@ -171,3 +171,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Release signing reads `CD_*` env vars only; unset falls back to the debug key. Verified with a throwaway keystore (deleted) via `apksigner verify --print-certs`.
 - Privacy manifest: Swift code uses no required-reason API; Dart `lastModifiedSync` (data_transfer.dart) justifies `C617.1`. Audit Dart too, not only Swift.
 - Other agents stage files in the shared index: commit with `git commit -- <paths>` to avoid sweeping theirs in.
+## 2026-12-01 (M11 S3: release workflows and gates)
+- macOS bash 3.2 and BSD awk: no associative arrays, no `strtonum`; compare hex with `$((0x...))` in the shell. `find` needs `-L` through SDK symlinks. Gradle treats an empty env var as set, so unsigned CI steps must `unset CD_*` instead of passing empty strings.
+- Gate 1b reads the resource path from `aapt2 dump resources` (`res/8G.xml`, shrinker-renamed) after taking the `@0x7f...` id from the manifest xmltree; tested negative with a wrapper aapt2 that hides `networkSecurityConfig`.
+- Old split APKs carry ABI-offset versionCodes (2001...), so gate 4 fails on them by design; real builds use `force-version-code-ignoring-abi`.
+- The demo backup needed no `Fixtures` change (`linkBuiltIn`/`link` already cover origins); shellcheck is not installed locally, CI runs it.

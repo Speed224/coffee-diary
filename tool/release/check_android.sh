@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Release gates for Android APKs (ADR-0033, ADR-0037).
+#   check_android.sh <apk>...
+# Env: APP_ID (default dev.speed224.coffeediary), CHECK_SIGNATURE=1 with
+#      ANDROID_CERT_SHA256 (gate 5), ANDROID_HOME / ANDROID_SDK_ROOT.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+APP_ID="${APP_ID:-dev.speed224.coffeediary}"
+[ "$#" -gt 0 ] || { echo "usage: check_android.sh <apk>..." >&2; exit 2; }
+
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
+[ -n "$bt" ] || { echo "no Android build-tools under $sdk" >&2; exit 2; }
+major="$(basename "$bt" | cut -d. -f1)"
+[ "$major" -ge 35 ] || { echo "build-tools >= 35 needed (zipalign -P 16), found $bt" >&2; exit 2; }
+aapt2="$bt/aapt2"
+zipalign="$bt/zipalign"
+apksigner="$bt/apksigner"
+
+readelf_bin="$(command -v readelf || command -v llvm-readelf || true)"
+if [ -z "$readelf_bin" ]; then
+  readelf_bin="$(find -L "$sdk/ndk" -name llvm-readelf 2>/dev/null | head -n 1 || true)"
+fi
+[ -n "$readelf_bin" ] || { echo "readelf not found" >&2; exit 2; }
+
+pubspec_version="$(sed -n 's/^version:[[:space:]]*//p' "$root/pubspec.yaml" | head -n 1 | tr -d '[:space:]')"
+want_name="${pubspec_version%%+*}"
+want_code="${pubspec_version##*+}"
+
+fail=0
+bad() { echo "FAIL [$1] $2: $3" >&2; fail=1; }
+
+allowed="$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e 's/^[[:space:]]*//' \
+  "$here/android_permissions.txt" | grep -v '^$' | sed "s/\${applicationId}/$APP_ID/g")"
+
+summary="${GITHUB_STEP_SUMMARY:-}"
+[ -z "$summary" ] || printf '### Android APK sizes\n\n| APK | bytes | dex | lib | res | assets | other |\n|---|---|---|---|---|---|---|\n' >> "$summary"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+for apk in "$@"; do
+  [ -f "$apk" ] || { bad 0 "$apk" "not a file"; continue; }
+  name="$(basename "$apk")"
+  abi="$(echo "$name" | sed -n 's/^app-\(.*\)-release\.apk$/\1/p')"
+
+  # 1. Permissions (declared and requested).
+  perms="$("$aapt2" dump permissions "$apk" | sed -n \
+    -e "s/^uses-permission: name='\([^']*\)'.*/\1/p" \
+    -e "s/^permission: \(.*\)/\1/p" | sort -u)"
+  for p in $perms; do
+    echo "$allowed" | grep -qxF "$p" || bad 1 "$name" "permission not in android_permissions.txt: $p"
+  done
+
+  # 1b. Telemetry pin, only when INTERNET is present.
+  if echo "$perms" | grep -qxF "android.permission.INTERNET"; then
+    manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
+    ref="$(echo "$manifest" | sed -n 's/.*:networkSecurityConfig([^)]*)=@\(0x[0-9a-f]*\).*/\1/p' | head -n 1)"
+    if [ -z "$ref" ]; then
+      bad 1b "$name" "INTERNET without android:networkSecurityConfig"
+    else
+      path="$("$aapt2" dump resources "$apk" | awk -v r="$ref" '
+        $1 == "resource" && $2 == r { hit = 1; next }
+        hit && /\(file\)/ { print $3; exit }')"
+      if [ -z "$path" ]; then
+        bad 1b "$name" "cannot resolve resource $ref"
+      else
+        nsc="$("$aapt2" dump xmltree --file "$path" "$apk")"
+        echo "$nsc" | grep -q "T: 'googleapis.com'" || bad 1b "$name" "pin does not cover googleapis.com"
+        echo "$nsc" | grep -q 'includeSubdomains=true' || bad 1b "$name" "googleapis.com without includeSubdomains"
+        echo "$nsc" | grep -q "T: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='" || bad 1b "$name" "dummy pin missing"
+        if echo "$nsc" | grep -qE 'overridePins|expiration'; then
+          bad 1b "$name" "overridePins/expiration present"
+        fi
+      fi
+    fi
+  fi
+
+  # 2. Size.
+  size="$(wc -c < "$apk" | tr -d ' ')"
+  max="$(sed -e 's/#.*//' "$here/size_budget.txt" | awk -v a="$abi" '$1 == a { print $2 }')"
+  if [ -z "$max" ]; then
+    bad 2 "$name" "no line for ABI '$abi' in size_budget.txt"
+  elif [ "$size" -gt "$max" ]; then
+    bad 2 "$name" "$size bytes > budget $max"
+  fi
+
+  # 3. 16 KB pages.
+  "$zipalign" -c -P 16 4 "$apk" || bad 3 "$name" "zipalign -P 16 failed"
+  dir="$tmp/$name"
+  mkdir -p "$dir"
+  for so in $(unzip -Z1 "$apk" 'lib/arm64-v8a/*.so' 'lib/x86_64/*.so' 2>/dev/null || true); do
+    unzip -qo "$apk" "$so" -d "$dir"
+    align_bad=""
+    for a in $("$readelf_bin" -lW "$dir/$so" | awk '$1 == "LOAD" { print $NF }'); do
+      [ "$((a))" -ge 16384 ] || align_bad="$a"
+    done
+    [ -z "$align_bad" ] || bad 3 "$name" "$so LOAD alignment below 0x4000"
+  done
+
+  # 4. Identity and version.
+  badging="$("$aapt2" dump badging "$apk" | sed -n 1p)"
+  got_pkg="$(echo "$badging" | sed -n "s/.*package: name='\([^']*\)'.*/\1/p")"
+  got_code="$(echo "$badging" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
+  got_name="$(echo "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+  [ "$got_pkg" = "$APP_ID" ] || bad 4 "$name" "package $got_pkg != $APP_ID"
+  [ "$got_code" = "$want_code" ] || bad 4 "$name" "versionCode $got_code != $want_code (pubspec)"
+  [ "$got_name" = "$want_name" ] || bad 4 "$name" "versionName $got_name != $want_name (pubspec)"
+
+  # 5. Signature.
+  if [ "${CHECK_SIGNATURE:-}" = 1 ]; then
+    : "${ANDROID_CERT_SHA256:?ANDROID_CERT_SHA256 is required with CHECK_SIGNATURE=1}"
+    want_cert="$(echo "$ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+    got_cert="$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f')"
+    [ "$got_cert" = "$want_cert" ] || bad 5 "$name" "certificate SHA-256 does not match ANDROID_CERT_SHA256"
+  fi
+
+  # Size table: compressed bytes per kind of top-level entry.
+  if [ -n "$summary" ]; then
+    kinds="$(unzip -v "$apk" | awk 'NR > 3 && NF >= 8 && $1 ~ /^[0-9]+$/ {
+      n = $8; k = "other"
+      if (n ~ /^classes[0-9]*\.dex$/) k = "dex"
+      else if (n ~ /^lib\//) k = "lib"
+      else if (n ~ /^res\//) k = "res"
+      else if (n ~ /^assets\//) k = "assets"
+      s[k] += $3 }
+      END { printf "%d | %d | %d | %d | %d", s["dex"], s["lib"], s["res"], s["assets"], s["other"] }')"
+    printf '| %s | %s | %s |\n' "$name" "$size" "$kinds" >> "$summary"
+  fi
+  echo "checked $name"
+done
+
+[ "$fail" -eq 0 ] || { echo "Android gates FAILED" >&2; exit 1; }
+echo "Android gates passed"
