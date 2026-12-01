@@ -10,6 +10,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.tertiaryOutline,
     required this.warning,
     required this.warningOutline,
+    required this.mapFew,
+    required this.mapMany,
   });
 
   /// Border of green (tertiary) chips.
@@ -21,15 +23,25 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Border of amber (warning) chips.
   final Color warningOutline;
 
+  /// Origins map: lightest green (fewest brews).
+  final Color mapFew;
+
+  /// Origins map: darkest green (most brews).
+  final Color mapMany;
+
   @override
   AppColors copyWith({
     Color? tertiaryOutline,
     Color? warning,
     Color? warningOutline,
+    Color? mapFew,
+    Color? mapMany,
   }) => AppColors(
     tertiaryOutline: tertiaryOutline ?? this.tertiaryOutline,
     warning: warning ?? this.warning,
     warningOutline: warningOutline ?? this.warningOutline,
+    mapFew: mapFew ?? this.mapFew,
+    mapMany: mapMany ?? this.mapMany,
   );
 
   @override
@@ -43,6 +55,8 @@ class AppColors extends ThemeExtension<AppColors> {
           )!,
           warning: Color.lerp(warning, other.warning, t)!,
           warningOutline: Color.lerp(warningOutline, other.warningOutline, t)!,
+          mapFew: Color.lerp(mapFew, other.mapFew, t)!,
+          mapMany: Color.lerp(mapMany, other.mapMany, t)!,
         );
 }
 
@@ -63,11 +77,15 @@ const _lightColors = AppColors(
   tertiaryOutline: Color(0xFF9DB58E),
   warning: Color(0xFF8A5A00),
   warningOutline: Color(0xFFD1A45A),
+  mapFew: Color(0xFFAECB9E),
+  mapMany: Color(0xFF4D6B3F),
 );
 const _darkColors = AppColors(
   tertiaryOutline: Color(0xFF5D7A50),
   warning: Color(0xFFE5B867),
   warningOutline: Color(0xFF8A6A2E),
+  mapFew: Color(0xFF8FB07E),
+  mapMany: Color(0xFF3F5E33),
 );
 
 /// The brand hex values: the only place they are written (theme and brand mark).

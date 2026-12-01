@@ -412,6 +412,6 @@
   "mapSheetTitle": "{country} · {brews}",
   "mapCoffeeLabel": "{name} — {brews} · {score}",
   "mapCoffeeLabelUnrated": "{name} — {brews}",
-  "mapNoBrewsFrom": "Nessuna estrazione da {country} in questo periodo",
+  "mapNoBrewsFrom": "{country}: nessuna estrazione in questo periodo",
   "mapCountrySemantics": "{country}, {brews}"
 }

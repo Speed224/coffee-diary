@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/theme.dart';
+
 /// Colors and text styles of every chart: the only place charts read them.
 ///
 /// All values come from the theme's [ColorScheme] and [TextTheme], so light
@@ -26,6 +28,7 @@ class ChartStyle {
   factory ChartStyle.of(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final colors = theme.extension<AppColors>()!;
     return ChartStyle(
       bar: scheme.secondary,
       barSelected: scheme.tertiary,
@@ -41,9 +44,9 @@ class ChartStyle {
       mapBorder: scheme.outlineVariant,
       mapScale: [
         for (var i = 0; i < 5; i++)
-          Color.lerp(scheme.tertiaryContainer, scheme.tertiary, i / 4)!,
+          Color.lerp(colors.mapFew, colors.mapMany, i / 4)!,
       ],
-      mapSelected: scheme.secondary,
+      mapSelected: scheme.onSurface,
       mapDotOutline: scheme.surface,
     );
   }

@@ -364,8 +364,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
 ### Origins map (M10, `lib/features/stats/ui/map/`, spec m10 §4.1, ADR-0026/0027/0028)
 - **Colours** only through `ChartStyle`: `mapLand` = `surfaceContainerHighest`, `mapBorder` = `outlineVariant`,
-  `mapScale` = five greens `lerp(tertiaryContainer, tertiary, 0 .. 1 in quarters)` (light to dark, so more brews =
-  darker in both themes), `mapSelected` = `secondary` (brown, 2 dp outline), `mapDotOutline` = `surface`. No hex.
+  `mapScale` = five greens `lerp(AppColors.mapFew, AppColors.mapMany, 0 .. 1 in quarters)` (explicit greens, not
+  seed-derived; more brews = darker in both themes; shade 1 vs land >= 1.3, selection vs every shade >= 2, pinned by
+  `test/core/ui/map_colors_test.dart`), `mapSelected` = `onSurface` (ink, 2 dp outline), `mapDotOutline` = `surface`. No hex.
   Countries without brews are plain land; steps 1-2, 3-9, 10-29, 30-99, 100+ come from `mapScaleSteps`.
 - **Dots:** a country with brews whose bounding box is under 6 dp at the current zoom also gets a 4 dp dot at its
   anchor (class colour, `mapDotOutline` ring); the dot is tapped with 12 dp of extra slop. `WorldMapPainter.dotsAt`
