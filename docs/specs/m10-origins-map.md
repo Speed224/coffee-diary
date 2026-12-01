@@ -71,9 +71,13 @@ class WorldMap {
   factory WorldMap.decode(ByteData data);  // FormatException on bad magic/version/truncation/trailing bytes
   final int width, height; final List<MapCountry> countries;
   MapCountry? byIso(String iso);
-  /// ADR-0028: nearest anchor among [dots] within [dotSlop] first, else the country containing (x, y)
-  /// by even-odd over all its rings (bbox prefilter); countries without ISO never hit.
-  String? hitTest(double x, double y, {Set<String> dots = const {}, double dotSlop = 0});
+  /// ADR-0028 (amended 2026-12-01), first match wins; "contains" = even-odd over all rings (bbox prefilter):
+  /// 1. nearest anchor among [dots] within [dotRadius];
+  /// 2. a country in [shaded] (has brews) containing (x, y);
+  /// 3. nearest anchor among [dots] within [dotSlop];
+  /// 4. any country containing (x, y); else null. Countries without ISO never hit.
+  String? hitTest(double x, double y, {Set<String> dots = const {}, Set<String> shaded = const {},
+      double dotRadius = 0, double dotSlop = 0});
 }
 /// Registers the Natural Earth credit with `LicenseRegistry` (called once from `main`).
 void registerMapLicense();
@@ -126,8 +130,12 @@ The coffees count per country comes from the same row data: M8's `GroupStat.coff
   - `interactive: false` → plain `CustomPaint` wrapped in `ExcludeSemantics` (the card provides one label).
   - `interactive: true` → `InteractiveViewer(transformationController, minScale: 1, maxScale: 8, clipBehavior: Clip.hardEdge)`
     around a `GestureDetector(onTapUp, onDoubleTapDown/onDoubleTap)` around the `CustomPaint`.
-    Tap: `localPosition` (already in child coordinates) ÷ fit → `map.hitTest(x, y, dots: dotsAt(…), dotSlop:
-    (4 + 12) dp ÷ (fit × zoom))` → `onCountryTap(iso)` when non-null. Double-tap: zoom 1 → 2.5× centred on
+    Tap: `localPosition` (already in child coordinates) ÷ fit → top-level `originsMapHit(map, classes, x, y,
+    pxPerUnit = fit × zoom)` = `map.hitTest(x, y, dots: dotsAt(…), shaded: classes.keys, dotRadius:
+    (mapDotRadius 4 + mapDotTouch 2) dp ÷ pxPerUnit, dotSlop: (4 + mapDotSlop 12) dp ÷ pxPerUnit)` →
+    `onCountryTap(iso)` when non-null (the helper is unit-tested without widgets). Rule order per ADR-0028 (changed 2026-12-01 after review: "dots win
+    within the slop" opened the wrong country for 14 of 47 anchors at 1× on a 360 dp phone, e.g. KE → RW,
+    CO → PA). Double-tap: zoom 1 → 2.5× centred on
     the tap point (clamped by the viewer); zoom > 1 → identity. `zoom()` reads the controller's max scale
     on axis.
 - `map_legend.dart`: `MapLegend()` — caption `mapLegendTitle` + 5 swatches with ranges built from
@@ -196,8 +204,11 @@ colouring by coffees instead of brews.
   - `test/features/stats/data/world_map_test.dart` on the **committed asset** (read with `File`): magic,
     version 1, width 4096, height 1770 ± 2; every `CatalogKind.origin.builtInKeys` present exactly once with
     ≥ 1 ring; `hitTest(anchor)` returns that ISO for every built-in origin; a point in the Atlantic → null;
-    a point in Lesotho → `LS`, not `ZA` (hole); dots win over a containing neighbour (Rwanda dot inside
-    the slop over DR Congo/Uganda); truncated/garbled bytes → `FormatException`.
+    a point in Lesotho → `LS`, not `ZA` (hole); hit rule order (ADR-0028): a tap on the Rwanda dot (within
+    `dotRadius`) → `RW` even over shaded DR Congo/Uganda, a tap inside the slop but outside `dotRadius` on a
+    shaded neighbour → the neighbour, the same tap on an unshaded neighbour → `RW`; with every built-in
+    origin shaded and dots at 1× for a 360 dp-wide map, `hitTest(anchor)` returns that ISO for all of them
+    (KE not RW, CO not PA); truncated/garbled bytes → `FormatException`.
   - `origin_stats_test`: `mapScaleClass` at 0, 1, 2, 3, 9, 10, 29, 30, 99, 100, 1000; `splitOrigins` with
     built-in, custom and null rows (coffee counts carried through).
 - **S2 Sergio — screens.** §4.2–4.4. AC: no map logic in screens beyond calling `hitTest`/providers; the
