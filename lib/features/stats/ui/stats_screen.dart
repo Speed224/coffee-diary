@@ -107,6 +107,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       );
     }
     return ListView(
+      // Keeps the Consumption card (chip state) built when scrolled away.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1500),
       padding: const EdgeInsets.all(Spacing.m),
       children: [
         SummaryTiles(tiles: _tiles(context, totals)),
