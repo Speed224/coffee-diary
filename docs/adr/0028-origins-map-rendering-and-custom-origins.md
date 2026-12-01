@@ -1,6 +1,6 @@
 # ADR-0028: Origins map rendering, hit testing, and custom origins off the map
 
-- Status: Accepted · 2026-11-30 (to be implemented in M10)
+- Status: Accepted · 2026-11-30 (implemented in M10)
 - Builds on ADR-0026 (painter rules), ADR-0027 (asset). Answers the open point of ADR-0008 ("M10 may add an
   optional mapping column" for custom origins).
 
@@ -23,9 +23,12 @@ Custom origins (user-added catalog values) have no ISO code.
 
 ## Decision
 - `WorldMap` (pure Dart, `lib/features/stats/data/world_map.dart`) decodes the asset and owns hit testing:
-  first the nearest **dot** country within the dot slop (in grid units, computed from the current scale),
-  then the country whose rings contain the point (even-odd over all its rings), else null. Countries without
-  ISO are never hit.
+  in this order (amended 2026-12-01, see Notes; all distances in grid units, computed from the current scale):
+  1. the nearest **dot** whose drawn radius + 2 dp (4 + 2 dp) contains the point;
+  2. else the **country with brews** (shaded) whose rings contain the point (even-odd over all its rings);
+  3. else the nearest **dot** within the dot slop (4 + 12 = 16 dp);
+  4. else **any** country whose rings contain the point; else null.
+  Countries without ISO are never hit.
 - `WorldMapPainter` draws land, fills by class, hairline borders, dots and the selected outline, all colors
   from `ChartStyle` (theme roles; green scale for data, brown outline for selection, never red). Paths are
   cached per decoded map. Semantics: one node per country with data at its anchor (label = name + brews,
@@ -39,3 +42,11 @@ Custom origins (user-added catalog values) have no ISO code.
   (interactive).
 - Users who typed a custom country don't see it on the map; the list explains "not on the map".
 - Hit testing is pure and unit-tested for every built-in origin's anchor.
+
+## Notes
+- 2026-12-01 (M10 review, Rita): the first rule was "the nearest dot within the 16 dp slop wins, then the
+  containing country". At 1× on a 360 dp phone the slop covers whole neighbours, so tapping 14 of 47 built-in
+  anchors opened the wrong country (e.g. KE → RW, CO → PA). The ordered rule above lets a tap on a shaded
+  country win over a nearby dot unless the tap is on the dot itself; the wide slop only helps when the tap
+  lands on an unshaded country or the sea. Amended in place because the rule had not shipped yet (same
+  milestone); later changes need a superseding ADR.

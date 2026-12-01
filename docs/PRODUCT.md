@@ -282,6 +282,16 @@ stock of coffee bags that decreases as brews are logged.
 ### F10 — Coffee origins map
 - World map highlighting origin countries of coffees drunk. Fully offline using a bundled
   public-domain Natural Earth low-resolution country dataset. See ADR-0027 (supersedes ADR-0004).
+- Decisions **pending owner validation at the final test**. Details: [specs/m10-origins-map.md](specs/m10-origins-map.md) §0.
+  - G1: "Origins" card in the Stats tab after Consumption (small map, top 3, "Open map") → full-screen map page.
+  - G2: Colour = brews in the period, 5 green steps (1–2 · 3–9 · 10–29 · 30–99 · 100+), legend under the map.
+  - G3: Same period as the Stats tab; the map page has the same period bar.
+  - G4: Tap a country → sheet with its coffees brewed in the period; a coffee country without brews → message.
+  - G5: List under the map: Countries, Other origins (custom, not on the map), Unknown origin.
+  - G6: Small countries with brews show a tappable dot.
+  - G7: Pinch/drag zoom 1×–8×; double-tap zooms 2.5× and resets; selected country outlined in brown.
+  - G8: Natural Earth 1:110m, Equal Earth, no Antarctica; attribution caption and licences page entry.
+  - G9: Custom origins are not placed on the map and cannot be assigned a country (ADR-0028).
 
 ### Owner feedback round 1 (F1)
 - Owner requests from testing M6 on his phone; details filled in by the architect are **pending owner

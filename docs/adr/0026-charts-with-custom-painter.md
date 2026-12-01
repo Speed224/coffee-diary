@@ -1,6 +1,6 @@
 # ADR-0026: Charts drawn with `CustomPainter`, no chart package
 
-- Status: Accepted · 2026-11-30 (to be implemented in M8; the M10 map follows the same rules)
+- Status: Accepted · 2026-11-30 (implemented in M8; the M10 map follows the same rules)
 
 ## Context
 M8 needs one vertical bar chart (consumption per bucket), one range bar (brew-time quartiles per method) and

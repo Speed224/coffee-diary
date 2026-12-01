@@ -36,41 +36,42 @@ Finder get _list => find
     .first;
 
 void main() {
-  testWidgets('switching the period keeps scroll, group chip and metric', (
-    t,
-  ) async {
-    await openStats(t);
-    await t.tap(
-      find.descendant(
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('switching the period keeps scroll, group chip and metric '
+        '(text scale $scale)', (t) async {
+      await openStats(t, textScale: scale);
+      final brews = find.descendant(
         of: find.byType(ConsumptionCard),
         matching: find.text('Brews'),
-      ),
-    );
-    await t.pumpAndSettle();
-    await scrollStatsTo(t, find.text('Method'));
-    await t.tap(find.text('Method'));
-    await t.pumpAndSettle();
-    await t.drag(_list, const Offset(0, -150));
-    await t.pumpAndSettle();
-    final before = statsScroll(t);
-    expect(before, greaterThan(300));
-
-    for (final period in ['12 weeks', 'All', '12 months']) {
-      await t.tap(find.text(period));
-      await t.pumpAndSettle();
-      expect(
-        statsScroll(t),
-        moreOrLessEquals(before, epsilon: 1),
-        reason: period,
       );
-      expect(chipSelected(t, 'Method'), isTrue, reason: period);
-    }
-    // The Consumption chips are far above the viewport: bring them back.
-    await t.drag(_list, const Offset(0, 3000));
-    await t.pumpAndSettle();
-    expect(chipSelected(t, 'Brews'), isTrue);
-    expect(t.takeException(), isNull);
-  });
+      await scrollStatsTo(t, brews);
+      await t.tap(brews);
+      await t.pumpAndSettle();
+      await scrollStatsTo(t, find.text('Method'));
+      await t.tap(find.text('Method'));
+      await t.pumpAndSettle();
+      await t.drag(_list, const Offset(0, -150));
+      await t.pumpAndSettle();
+      final before = statsScroll(t);
+      expect(before, greaterThan(300));
+
+      for (final period in ['12 weeks', 'All', '12 months']) {
+        await t.tap(find.text(period));
+        await t.pumpAndSettle();
+        expect(
+          statsScroll(t),
+          moreOrLessEquals(before, epsilon: 1),
+          reason: period,
+        );
+        expect(chipSelected(t, 'Method'), isTrue, reason: period);
+      }
+      // The Consumption chips are far above the viewport: bring them back.
+      await t.drag(_list, const Offset(0, 3000));
+      await t.pumpAndSettle();
+      expect(chipSelected(t, 'Brews'), isTrue);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   group('load errors', () {
     testWidgets('totals stream error shows the load error', (t) async {

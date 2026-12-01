@@ -47,6 +47,8 @@ Owner: **Rita**. This is the checklist used in every review.
 - Units in names: `doseGrams`, `waterTempC`, `totalTimeMs`.
 - A new photo column = one `photoColumns` entry (`core/export/export_tables.dart`); export, import and the photo
   janitor read only that list (ADR-0022). Photo files are never overwritten: a new photo is a new file.
+- Generated data assets are committed with their build script under `tool/`, a README with source version +
+  SHA-256 + licence, and a test on the committed file.
 - Label words (field keywords, aliases, boilerplate, roaster words) are **data** in
   `features/scan/data/label_*.dart` covered by `label_data_test.dart`, never parser branches (ADR-0024).
 - No `INTERNET` permission in the Android release build without a new ADR (ADR-0023); after adding an Android

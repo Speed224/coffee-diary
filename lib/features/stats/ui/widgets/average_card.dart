@@ -33,29 +33,25 @@ class AverageCard extends ConsumerStatefulWidget {
 class _AverageCardState extends ConsumerState<AverageCard> {
   static const _topCount = 5;
 
-  StatsGroup _group = StatsGroup.coffee;
   bool _expanded = false;
   final _rows = KeepLast<List<GroupStat>, StatsRange>();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final group = ref.watch(statsGroupProvider);
     final locale = Localizations.localeOf(context).toString();
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final origins =
         ref.watch(catalogItemsProvider(CatalogKind.origin)).value ?? const [];
     final rows = _rows(
       ref.watch(
-        groupStatsProvider((
-          group: _group,
-          range: widget.range,
-          originId: null,
-        )),
+        groupStatsProvider((group: group, range: widget.range, originId: null)),
       ),
       widget.range,
     );
     String nameOf(GroupStat s) =>
-        groupLabel(l10n, _group, s, methods: methods, origins: origins);
+        groupLabel(l10n, group, s, methods: methods, origins: origins);
     final ranked = rankByAverage(rows ?? const [], nameOf);
     final shown = _expanded ? ranked : ranked.take(_topCount).toList();
     return StatsCard(
@@ -64,12 +60,12 @@ class _AverageCardState extends ConsumerState<AverageCard> {
       header: ChipsField<StatsGroup>(
         label: l10n.statsGroupBy,
         options: StatsGroup.values,
-        selected: {_group},
+        selected: {group},
         labelOf: (g) => l10n.statsGroup(g.name),
-        onChanged: (s) => setState(() {
-          _group = s.first;
-          _expanded = false;
-        }),
+        onChanged: (s) {
+          ref.read(statsGroupProvider.notifier).select(s.first);
+          setState(() => _expanded = false);
+        },
       ),
       child: Column(
         children: [
@@ -80,7 +76,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
               fraction: s.averageOverall! / 10,
               value: formatScore(locale, s.averageOverall!),
               caption: l10n.statsRatedCount(s.rated),
-              onTap: _group.opensCoffee && s.key != null
+              onTap: group.opensCoffee && s.key != null
                   ? () => context.push(AppRoutes.coffee(s.key!))
                   : null,
             ),

@@ -23,3 +23,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01: Used the user-supplied F1 summary as source; the spec and code were not read. Owner feedback group is a non-standard subsection name, as requested; consider moving its lines into Added/Changed at release.
 - 2026-12-01: M9 ☑ in ROADMAP; CHANGELOG Unreleased Added gained 5 share-card lines and Changed gained a line on the iOS photo-add permission text.
 - 2026-12-01: Source was the user-supplied M9 summary; spec and code were not read. Carlo does not run tests.
+- 2026-12-01: M10 ☑ in ROADMAP; CHANGELOG Unreleased Added gained 9 Origins map lines; the Stats Consumption/Average persistence fix went to Fixed, not Changed (no schema change in M10).
+- 2026-12-01: Source was the user-supplied M10 summary; spec and code were not read. Carlo does not run tests.

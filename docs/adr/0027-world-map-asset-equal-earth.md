@@ -1,6 +1,6 @@
 # ADR-0027: World map asset — Natural Earth 1:110m, Equal Earth, compact binary built by a Dart tool
 
-- Status: Accepted · 2026-11-30 (to be implemented in M10)
+- Status: Accepted · 2026-11-30 (implemented in M10)
 - Supersedes ADR-0004 (keeps its decision — bundled public-domain Natural Earth, `CustomPainter`, no
   network — and fixes the source version, projection, asset format and build process).
 

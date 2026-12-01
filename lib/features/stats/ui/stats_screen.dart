@@ -12,6 +12,7 @@ import 'stats_providers.dart';
 import 'widgets/average_card.dart';
 import 'widgets/brew_time_card.dart';
 import 'widgets/consumption_card.dart';
+import 'widgets/origins_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stats_period_bar.dart';
 import 'widgets/summary_tiles.dart';
@@ -84,8 +85,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    final range = ref.watch(statsRangeProvider(index == 0 ? 7 : index));
+    final range = watchStatsRange(ref, context);
     if (range.hasError) {
       return Center(child: Text(context.l10n.commonLoadError));
     }
@@ -111,6 +111,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
         SummaryTiles(tiles: _tiles(context, totals)),
         const SizedBox(height: Spacing.m),
         ConsumptionCard(range: r),
+        const SizedBox(height: Spacing.m),
+        OriginsCard(range: r),
         const SizedBox(height: Spacing.m),
         AverageCard(range: r),
         const SizedBox(height: Spacing.m),
