@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-12-01
+
+### Fixed
+- Release signature check reads apksigner's output case-insensitively and prints it on failure (rc.3 was never published).
+
 ## [1.0.0-rc.3] - 2026-12-01
 
 ### Fixed
