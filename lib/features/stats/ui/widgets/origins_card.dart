@@ -6,7 +6,9 @@ import '../../../../app/router.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../data/origin_stats.dart';
 import '../../data/stats_period.dart';
+import '../keep_last.dart';
 import '../map/origins_map.dart';
 import '../origin_rows.dart';
 import '../stats_providers.dart';
@@ -14,7 +16,7 @@ import 'stats_card.dart';
 
 /// The Stats tab's "Origins" card: a static map, the top three countries and
 /// "Open map"; the whole card opens the map page.
-class OriginsCard extends ConsumerWidget {
+class OriginsCard extends ConsumerStatefulWidget {
   /// Creates the card for [range].
   const OriginsCard({required this.range, super.key});
 
@@ -22,7 +24,15 @@ class OriginsCard extends ConsumerWidget {
   final StatsRange range;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OriginsCard> createState() => _OriginsCardState();
+}
+
+class _OriginsCardState extends ConsumerState<OriginsCard> {
+  final _rows = KeepLast<OriginRows, StatsRange>();
+
+  @override
+  Widget build(BuildContext context) {
+    final range = widget.range;
     final l10n = context.l10n;
     final map = ref.watch(worldMapProvider);
     final (:rows, :items) = watchOriginRows(ref, l10n, range);
@@ -33,7 +43,7 @@ class OriginsCard extends ConsumerWidget {
         child: const SizedBox.shrink(),
       );
     }
-    final data = rows.value;
+    final data = _rows(rows, range);
     final world = map.value;
     if (data == null || world == null) {
       return StatsCard(
@@ -47,36 +57,32 @@ class OriginsCard extends ConsumerWidget {
         l10n.mapTopItem(name(r.key!), r.brews),
     ].join(' · ');
     final empty = data.countries.isEmpty && data.custom.isEmpty;
+    void open() => context.push(AppRoutes.statsOrigins);
     return Semantics(
       button: true,
       label: empty ? null : l10n.mapPreviewSemantics(top),
       excludeSemantics: !empty,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.card),
-        onTap: () => context.push(AppRoutes.statsOrigins),
-        child: StatsCard(
-          title: l10n.mapTitle,
-          emptyHint: empty ? l10n.mapNoOrigins : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: Spacing.s),
-              OriginsMap(
-                map: world,
-                brewsByIso: data.brewsByIso,
-                semanticLabel: (iso) => iso,
-              ),
-              const SizedBox(height: Spacing.s),
-              if (top.isNotEmpty) Text(top),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: () => context.push(AppRoutes.statsOrigins),
-                  child: Text(l10n.mapOpen),
-                ),
-              ),
-            ],
-          ),
+      onTap: open,
+      child: StatsCard(
+        onTap: open,
+        title: l10n.mapTitle,
+        emptyHint: empty ? l10n.mapNoOrigins : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: Spacing.s),
+            OriginsMap(
+              map: world,
+              brewsByIso: data.brewsByIso,
+              semanticLabel: (iso) => iso,
+            ),
+            const SizedBox(height: Spacing.s),
+            if (top.isNotEmpty) Text(top),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(onPressed: open, child: Text(l10n.mapOpen)),
+            ),
+          ],
         ),
       ),
     );

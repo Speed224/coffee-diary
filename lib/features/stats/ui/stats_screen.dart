@@ -85,8 +85,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    final range = ref.watch(statsRangeProvider(index == 0 ? 7 : index));
+    final range = watchStatsRange(ref, context);
     if (range.hasError) {
       return Center(child: Text(context.l10n.commonLoadError));
     }
@@ -107,8 +106,6 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       );
     }
     return ListView(
-      // Keeps the Consumption card (chip state) built when scrolled away.
-      scrollCacheExtent: const ScrollCacheExtent.pixels(1500),
       padding: const EdgeInsets.all(Spacing.m),
       children: [
         SummaryTiles(tiles: _tiles(context, totals)),

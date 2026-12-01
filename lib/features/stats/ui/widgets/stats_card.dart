@@ -13,6 +13,7 @@ class StatsCard extends StatelessWidget {
     this.subtitle,
     this.header,
     this.emptyHint,
+    this.onTap,
     super.key,
   });
 
@@ -31,47 +32,54 @@ class StatsCard extends StatelessWidget {
   /// A one-line hint shown instead of the content.
   final String? emptyHint;
 
+  /// Makes the whole card tappable (ripple clipped to the card).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hint = emptyHint;
     final muted = theme.colorScheme.onSurfaceVariant;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: theme.textTheme.titleMedium),
-            ),
-            if (subtitle != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Spacing.xs),
-                child: Text(
-                  subtitle!,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
+      clipBehavior: onTap == null ? null : Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(Spacing.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(title, style: theme.textTheme.titleMedium),
               ),
-            if (hint != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Spacing.s),
-                child: Text(
-                  hint,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              if (subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.xs),
+                  child: Text(
+                    subtitle!,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
                 ),
-              )
-            else ...[
-              if (header != null)
+              if (hint != null)
                 Padding(
                   padding: const EdgeInsets.only(top: Spacing.s),
-                  child: header,
-                ),
-              const SizedBox(height: Spacing.m),
-              child,
+                  child: Text(
+                    hint,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  ),
+                )
+              else ...[
+                if (header != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Spacing.s),
+                    child: header,
+                  ),
+                const SizedBox(height: Spacing.m),
+                child,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
