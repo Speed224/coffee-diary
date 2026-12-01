@@ -2,6 +2,7 @@ import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +81,33 @@ void main() {
       expect(left('Settings'), lessThan(left('Diary')));
       expect(find.text('Handedness'), findsOneWidget, reason: 'tab kept');
     });
+    // The test font is ~1 em per glyph, far wider than Roboto: 480 dp here
+    // leaves the margin a real 360 dp phone gets (probed with Roboto).
+    testWidgets('center: destinations packed in the middle, evenly', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(480, 780)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpCoffeeDiary(
+        tester,
+        settings: const AppSettings(handedness: Handedness.center),
+      );
+      final rects = [
+        for (final e in find.byType(NavigationDestination).evaluate())
+          tester.getRect(find.byWidget(e.widget)),
+      ];
+      expect(rects.first.left, greaterThan(Spacing.m), reason: 'left margin');
+      expect(480 - rects.last.right, closeTo(rects.first.left, 0.5));
+      for (final r in rects) {
+        expect(r.width, closeTo(rects.first.width, 0.5));
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].left, closeTo(rects[i - 1].right, 0.5));
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('primary action FAB', () {
@@ -97,6 +125,45 @@ void main() {
         expect(find.text('New brew'), findsOneWidget);
       },
     );
+
+    testWidgets('appears and disappears instantly between tabs', (
+      tester,
+    ) async {
+      await pumpCoffeeDiary(tester);
+      Future<void> tapOneFrame(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pump(); // a single frame: no scale, fade or exit copy
+      }
+
+      void fullyShown(String text) {
+        expect(find.text(text), findsOneWidget);
+        for (final t in tester.widgetList<ScaleTransition>(
+          find.ancestor(
+            of: find.text(text),
+            matching: find.byType(ScaleTransition),
+          ),
+        )) {
+          expect(t.scale.value, 1);
+        }
+      }
+
+      await _tapNav(tester, 'Stats');
+      await tapOneFrame('Stock');
+      fullyShown('Add coffee');
+      expect(find.byTooltip('Add coffee from photo'), findsOneWidget);
+      await tapOneFrame('Stats');
+      expect(find.text('Add coffee'), findsNothing);
+      await tapOneFrame('Diary');
+      fullyShown('New brew');
+      await tapOneFrame('Stock');
+      fullyShown('Add coffee');
+      expect(find.text('New brew'), findsNothing);
+    });
   });
 
   group('settings screen', () {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +9,6 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/choice_sheet.dart';
-import '../../../core/ui/section_header.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/origin_stats.dart';
@@ -16,16 +17,25 @@ import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
 import '../data/world_map.dart';
 import 'keep_last.dart';
+import 'map/map_filters.dart';
 import 'map/map_legend.dart';
+import 'map/origin_list.dart';
 import 'map/origins_map.dart';
 import 'origin_rows.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
-import 'widgets/stats_period_bar.dart';
 
-/// Full-screen origins map: shaded countries, the same period bar as the
-/// Stats tab, and the countries listed under the map (the accessible way to
-/// read it). Tapping a country or row lists its coffees in a sheet.
+/// Share of the screen height the map takes at least (owner, rc.5).
+const double mapScreenShare = 0.5;
+
+/// Height the list under the map always keeps, in dp.
+const double mapListMinHeight = 3 * Sizes.minTouch;
+
+/// Full-screen origins map: map data caption, legend, the framed map and the
+/// countries listed under it (the accessible way to read it); the filters
+/// (period shared with the Stats tab, metric, method, roaster, process) open
+/// from the bottom bar. Tapping a coloured country or a row lists its coffees
+/// in a sheet.
 class OriginsMapScreen extends ConsumerStatefulWidget {
   /// Creates the page.
   const OriginsMapScreen({super.key});
@@ -85,7 +95,7 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     final query = groupStatsProvider((
       group: StatsGroup.coffee,
       range: range,
-      originId: itemId,
+      filter: ref.read(mapViewProvider).filter.withOrigin(itemId),
     ));
     // Listening keeps the auto-dispose query alive until it has answered.
     final sub = ref.listenManual(query, (_, _) {});
@@ -120,34 +130,51 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     final l10n = context.l10n;
     final rangeAsync = watchStatsRange(ref, context);
     final world = ref.watch(worldMapProvider);
+    final view = ref.watch(mapViewProvider);
     final range = _lastRange = rangeAsync.value ?? _lastRange;
     Widget body = const Center(child: CircularProgressIndicator());
     if (world.hasError || rangeAsync.hasError) {
       body = Center(child: Text(l10n.commonLoadError));
     } else if (range != null && world.hasValue) {
-      final (:rows, :items) = watchOriginRows(ref, l10n, range);
+      final (:rows, :items) = watchOriginRows(
+        ref,
+        l10n,
+        range,
+        filter: view.filter,
+        metric: view.metric,
+      );
       if (rows.hasError) {
         body = Center(child: Text(l10n.commonLoadError));
       } else {
         final data = _rows(rows, range);
         if (data != null) {
-          body = _body(context, world.requireValue, _rows.key!, data, items);
+          body = _body(
+            context,
+            world.requireValue,
+            _rows.key!,
+            data,
+            items,
+            view.metric,
+          );
         }
       }
     }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mapTitle)),
       body: body,
-      bottomNavigationBar: const SafeArea(child: StatsPeriodBar()),
+      bottomNavigationBar: const MapFiltersBar(),
     );
   }
 
+  /// Caption, legend, the framed map (half the screen at least, never
+  /// squeezing the list under [mapListMinHeight]) and the scrolling list.
   Widget _body(
     BuildContext context,
     WorldMap world,
     StatsRange range,
     OriginRows data,
     Map<String, CatalogItem> items,
+    MapMetric metric,
   ) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
@@ -158,75 +185,84 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
       for (final i in items.values)
         if (i.builtInKey != null) i.builtInKey!: i.id,
     };
-    final empty =
-        data.countries.isEmpty && data.custom.isEmpty && data.unknownBrews == 0;
-    Widget row(GroupStat r, {bool onMap = false}) => ListTile(
-      title: Text(catalogLabel(l10n, items[r.key]!)),
-      subtitle: Text(
-        '${l10n.statsBrewCount(r.brews)} · ${l10n.mapCoffeeCount(r.coffees)}',
-      ),
-      trailing: onMap ? MapScaleSwatch(shade: mapScaleClass(r.brews)) : null,
-      onTap: () => _select(r.key!, range, data, items),
+    final shades = data.shades(metric);
+    // build() watches the view, so reading the filter here stays current.
+    final filterCount = ref.read(mapViewProvider).filter.count;
+    final screen = MediaQuery.sizeOf(context);
+    final target = math.max(
+      screen.height * mapScreenShare,
+      screen.width * world.height / world.width,
     );
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OriginsMap(
-          map: world,
-          brewsByIso: data.brewsByIso,
-          selected: _selected,
-          interactive: true,
-          semanticLabel: (iso) => l10n.mapCountrySemantics(
-            catalogLabel(l10n, items[idByIso[iso]]!),
-            l10n.statsBrewCount(data.brewsByIso[iso] ?? 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.m,
+            Spacing.s,
+            Spacing.m,
+            Spacing.xs,
           ),
-          onCountryTap: (iso) {
-            final id = idByIso[iso];
-            if (id != null) _select(id, range, data, items);
-          },
+          child: Text(l10n.mapAttribution, style: muted),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          child: MapLegend(metric: metric),
+        ),
+        const SizedBox(height: Spacing.s),
         Expanded(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final map = Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
-                sliver: SliverList.list(
-                  children: [
-                    const MapLegend(),
-                    const SizedBox(height: Spacing.xs),
-                    Text(l10n.mapAttribution, style: muted),
-                  ],
+                child: OriginsMap(
+                  map: world,
+                  shades: shades,
+                  selected: _selected,
+                  interactive: true,
+                  hint: shades.isEmpty ? null : l10n.mapTapHint,
+                  semanticLabel: (iso) => l10n.mapCountrySemantics(
+                    catalogLabel(l10n, items[idByIso[iso]]!),
+                    mapMetricText(l10n, metric, data.byIso[iso]!),
+                  ),
+                  onCountryTap: (iso) {
+                    final id = idByIso[iso];
+                    if (id != null) _select(id, range, data, items);
+                  },
                 ),
-              ),
-              if (empty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: Text(l10n.statsPeriodEmpty)),
-                )
-              else
-                SliverList.list(
+              );
+              final list = OriginList(
+                data: data,
+                items: items,
+                metric: metric,
+                shrinkWrap: box.maxHeight < 2 * mapListMinHeight,
+                onTap: (id) => _select(id, range, data, items),
+                onClearFilters: filterCount == 0
+                    ? null
+                    : () => ref
+                          .read(mapViewProvider.notifier)
+                          .setFilter(StatsFilter.none),
+              );
+              // Very large text: the header leaves no room for both, so map
+              // and list scroll together.
+              if (list.shrinkWrap) {
+                return ListView(
                   children: [
-                    if (data.countries.isNotEmpty) ...[
-                      SectionHeader(l10n.mapCountries),
-                      for (final r in data.countries) row(r, onMap: true),
-                    ],
-                    if (data.custom.isNotEmpty) ...[
-                      SectionHeader(l10n.mapOtherOrigins),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.m,
-                        ),
-                        child: Text(l10n.mapOtherOriginsHint, style: muted),
-                      ),
-                      for (final r in data.custom) row(r),
-                    ],
-                    if (data.unknownBrews > 0)
-                      ListTile(
-                        title: Text(l10n.mapUnknownOrigin),
-                        subtitle: Text(l10n.statsBrewCount(data.unknownBrews)),
-                      ),
+                    SizedBox(height: target, child: map),
+                    list,
                   ],
-                ),
-            ],
+                );
+              }
+              return Column(
+                children: [
+                  SizedBox(
+                    height: math.min(target, box.maxHeight - mapListMinHeight),
+                    child: map,
+                  ),
+                  Expanded(child: list),
+                ],
+              );
+            },
           ),
         ),
       ],

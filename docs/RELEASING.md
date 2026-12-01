@@ -110,7 +110,7 @@ Example: `git tag -a v1.0.0-rc.1 -m "Coffee Diary 1.0.0-rc.1" <merge-commit>`.
 
 `release.yml` then builds the signed APKs (and the iOS build), writes `SHA256SUMS.txt` and creates the
 GitHub Release. The release notes contain the CHANGELOG section, the install steps and the demo data
-file `coffee-diary-demo.zip`.
+file `demo-data-coffee-diary.zip`.
 
 If a release fails: fix it in a new PR and tag the next build number. Do not move the old tag.
 
@@ -132,3 +132,8 @@ If a release fails: fix it in a new PR and tag the next build number. Do not mov
 - Publish `docs/store/privacy-policy.html` at `https://speed224.dev/coffee-diary/privacy`.
 - Play and App Store texts live in `fastlane/metadata/`. Re-check the Data safety and privacy answers in
   [docs/specs/m11-release.md](specs/m11-release.md) §6.3 before each submission.
+
+## 7. If the repository goes public
+
+- `tool/release/release_notes.sh` says "the repository is private" and asks to stay signed in: change that line and give a direct download link instead.
+- Run a secret scan of the whole history and review `docs/agents/*` before switching (M11 Q1).

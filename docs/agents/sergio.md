@@ -192,3 +192,55 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Identity for silent re-auth comes from the authorizer (Play services' account), never from the API's own answer; bound retries also on "same token again".
 - Every release-safety invariant that lives in Android XML gets a static Dart test (manifest + NSC); guard regexes list every socket/image-network API, not just HttpClient.
 - Rules used twice (sameAccount, forget/disconnect texts) become one named helper at once; split >300-line files with `part` to keep privates private.
+## 2026-12-01 (explicit cloud backup entry, owner rc.5)
+- Destination rows come from data: `for (t in BackupTarget.values) if (offered.contains(t) || t == active)` over `backupTargetsProvider`; no platform branch except the existing iOS hint. Keep the active destination visible even when it is no longer offered (Drive without Play services).
+- Default `googleAuthProvider` in tests has no channel handler, so `isAvailable` is false: folder-only unless a `FakeGoogleAuth` is overridden.
+- iOS widget cases: `variant: TargetPlatformVariant.only(TargetPlatform.iOS)` resets the override for you.
+- ARB edits: the files round-trip exactly through `json.dumps(indent=2, ensure_ascii=False)`, so a small python script can add/remove/rename keys in place.
+## 2026-12-01 (owner feedback 2: keyboard Save, centered nav, FAB animation)
+- FormPage hides the default Save while `viewInsets.bottom > 0`; custom `actions` (timer bar) stay padded by the inset and drop their own Save in compact mode. Keyboard tests now assert "Save hidden, back after `resetViewInsets`".
+- NavigationBar has no padding param but wraps its Row in `SafeArea`: injecting side `MediaQuery.padding` packs destinations in the middle while the background stays full width.
+- Probe real label widths by loading Roboto from `$FLUTTER/bin/cache/artifacts/material_fonts` with `FontLoader` in a throwaway test (the test font is ~1 em per glyph, far wider). IT "Impostazioni" is 84 dp at 12 sp: a fixed 4 x 63 dp band would wrap it mid-word.
+- Scaffold FAB slot: null <-> widget transitions keep an exiting copy for 200 ms even with `FloatingActionButtonAnimator.noAnimation`; an always non-null slot (`SizedBox.shrink`) plus `noAnimation` makes tab switches instant.
+## 2026-12-01 (owner feedback 2: row actions, long press)
+- One kit for record menus: `core/ui/record_actions.dart` (`EntityAction` + `runEntityAction` + `RecordActionsButton` for the three dots + `RecordActions` long-press wrapper with `showMenu` at the press point, haptics and semantics custom actions). `entity_list_page.dart` re-exports it, so every `EntityListPage` got long press for free.
+- Menu rule: if a tap opens the detail, the menu has Edit; if a tap already edits (equipment, catalog values, bags), it does not.
+- Navigation actions run inside `runEntityAction`, so `ctx.push` is awaited until the route pops: harmless, but a delete that must leave the screen pops with the screen's context (the menu's context may be gone after the row disappears).
+- `Feedback.forLongPress` sends `HapticFeedback.vibrate` with null arguments: mocks of `SystemChannels.platform` must accept `String?`.
+- Feature-level action lists (`coffeeActions`, `lotActions` in `stock/ui/stock_actions.dart`) are shared by the list card and the detail screen instead of private enums + switch per screen.
+## 2026-12-01 (owner feedback 2: share capture, website link)
+- A capture after a theme switch caught chip borders still animating from the old theme (Material `Chip` animates its side): key a captured subtree per option set (`ObjectKey(options)`) so it starts at its final state. Dump both PNGs from a test and Read them to see such diffs.
+- `FitTextHeight` resets its fit on every rebuild: reuse the identical widget instance (cached `_card`) so busy-state `setState` does not restart it, and report readiness through a `ValueNotifier` + `ValueListenableBuilder` instead of `setState`.
+- Pixel sanity check for captures: dominant color must equal the card background and >= 1% of pixels must differ; real `toImage` in a widget test needs a loop of `runAsync(delay)` + `pump()` (the capture awaits two `endOfFrame`s).
+- Opening a URL needs no `<queries>`: `startActivity` is not a package query; catch `ActivityNotFoundException` and answer false. `flutter build apk` can fail on a stale `GeneratedPluginRegistrant` (integration_test) after another agent's run: just rebuild.
+- Scratchpad is shared with other agents: prefix log names (`sergio-...`) and identify my own `flutter_tester` by parent PID before killing it.
+## 2026-12-01 (owner feedback 2: share card redesign, save to gallery)
+- A flexible photo band = `Column[Expanded(photo), ConstrainedBox(maxHeight: avail - minPhoto, FitTextHeight(shrinkWrap: true))]`; `shrinkWrap` is a `NeverScrollable` `SingleChildScrollView` (sizes to min(child, max), clips). An `OverflowBox` always takes the max.
+- Measure fits with Roboto in a throwaway test (`FLUTTER_ROOT` env + `FontLoader`, a `debugPrint` in `_check`); chips and spacing do not shrink with text scale, so cut rows (recipe as one line, roaster on the eyebrow) instead of hoping for scale.
+- With a photo and a backdrop in the PNG, the card background is no longer the most common colour: the capture sanity check uses ">= 5 % background and >= 1 % other".
+- Gallery save: MediaStore insert with `IS_PENDING` in a `@RequiresApi(Q)` helper, "unsupported" below 29 (no WRITE_EXTERNAL_STORAGE); iOS `PHPhotoLibrary.requestAuthorization(for: .addOnly)`.
+- A SnackBar covers the bottom action icons in widget tests: `removeCurrentSnackBar()` before tapping them again. Shared ARB/DESIGN edits by other agents: stage only my hunks (`git apply --cached`).
+## 2026-12-01 (owner feedback 2, item 6: known coffee from a label, bag facts)
+- Bag facts (roast date, weight, price) are rules in `label_bag_facts.dart` + words in `label_bag_words.dart`; a date counts only next to a roast heading (same line, or the nearest heading-only line for vertical stamps like label 1). Tests pin "today" via `scanToday` in `scan_kit.dart`.
+- The review pops a sealed `ScanOutcome` (`CoffeePrefill` | `ScanAddBag`); the coffee form owns the photo, so it hands it over by removing it from `_taken` before `pushReplacement` to the lot form, which deletes it on discard.
+- `HandedActionPair` overflows in a narrow card at 360 dp (the secondary is not flexible): inside cards use an `OverflowBar` with handed `textDirection`/alignment.
+- Shared ARB files carry other agents' uncommitted keys: stage only mine with a blob from `git show HEAD:<arb>` + my keys, `git hash-object -w` and `git update-index --cacheinfo`; then commit the index (not `git commit -- <paths>`, which takes the working file).
+- A widget test piped through `| tail` shows nothing until it ends: always run with `timeout` + `--timeout` and write to a `sergio-*` scratch file.
+## 2026-12-01 (owner feedback 2: splash theme, capped bag lists, SnackBars, detail speed)
+- Material 1.11 `SnackBar.persist` defaults to `action != null`: every SnackBar goes through `snackOn` (persist false, 6 s with an action). Never hand-build `showSnackBar` chains.
+- `setSplashScreenTheme` themes must not rely on night qualifiers: explicit `_light`/`_dark` colors and a renamed `splash_icon_dark` (tool/brand target updated). `Resources.ID_NULL` resets to follow-system.
+- Other agents keep the shared worktree uncompilable: test and build in a throwaway `git worktree add --detach` in the scratchpad (copy `*.g.dart`), and stage shared ARB files as HEAD+my keys via `git hash-object -w` + `git update-index --cacheinfo`.
+- Python: `open(dst, 'w').write(f(src))` truncates before `f` reads when src == dst; compute first, then open.
+- Detail speed: derive per-id providers from the list provider that is already loaded (no cold query, no empty first frame) and precache photos with the same `ResizeImage` key the detail uses (`PhotoField.imageOf`). Measure with `PROBE` debugPrints in a throwaway profile build plus a seed hook in `main.dart`.
+## 2026-12-02 (owner feedback 2: origins map rework)
+- A `DoubleTapGestureRecognizer` delays every single tap by its window: for instant feedback drop double-tap and zoom with +/- buttons; test "selected on the first `pump()` after `tapAt`".
+- Map in a frame taller than its aspect: "cover" fit inside `InteractiveViewer(constrained: false)`; tap/test coordinates via the painted box's `localToGlobal` (handles pan and zoom). Set the initial transform before the viewer exists (no listeners yet).
+- Fixed header + list layouts must survive text scale 2 at 640 dp: nested `LayoutBuilder` for the room left, and a scroll fallback when map + list floor do not fit; button rows in sheets use `OverflowBar`.
+- Filters on stats SQL: bind params with a running `?n`; `+b.method_id` keeps the range on `brews_brewed_at`, so the plan test still holds with every filter on.
+- Shared ARBs with other agents: stage only my keys by building HEAD + my keys into a blob (`git hash-object -w` + `git update-index --cacheinfo`), not `git add` of the file.
+## 2026-12-02 (Rita round 2 fixes: B1 discard guard, kit bar)
+- Rita B1: a controller marked dirty before `FormPage` mounts (prefill in `didChangeDependencies`) was lost; `FormPage` now seeds `_dirty` from `controller.dirty` in `initState`. Any "dirty from the start" flow needs a Back -> "Discard changes?" test; verify it fails without the fix.
+- Rita: no hand-built `OverflowBar` pairs in features: `HandedButtonBar(primary, secondary)` in `core/ui/handed.dart` (stacks, never squeezes); `HandedActionPair` stays for bottom areas.
+- Rita: `core/platform` must not import `core/settings`; channel calls live in `ScreenChannel`, settings syncs (`splashThemeSyncProvider`) live under `lib/app/`.
+- Rita: no side effects on every `build` (precache): guard by a `(path, width)` record in state. Remove ARB keys as soon as their last use goes.
+- Empty lists caused by user filters say so and offer "Clear filters" (reuse `mapFiltersClear`), not the generic period-empty text.

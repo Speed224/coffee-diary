@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../ui/confirm_dialog.dart';
+import '../ui/snack.dart';
 import 'depletion.dart';
 import 'stock_providers.dart';
 
@@ -26,9 +27,7 @@ Future<void> resolveDepletion(
     try {
       await repo.setArchived(id, archived);
     } on Exception {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.commonSaveError)));
+      snackOn(messenger, l10n.commonSaveError);
     }
   }
 
@@ -44,19 +43,16 @@ Future<void> resolveDepletion(
   }
   final archived = result.archived.toList();
   if (archived.isEmpty) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(l10n.lotArchivedSnackCount(archived.length)),
-        action: SnackBarAction(
-          label: l10n.commonUndo,
-          onPressed: () async {
-            for (final id in archived) {
-              await setArchived(id, false);
-            }
-          },
-        ),
-      ),
-    );
+  snackOn(
+    messenger,
+    l10n.lotArchivedSnackCount(archived.length),
+    action: SnackBarAction(
+      label: l10n.commonUndo,
+      onPressed: () async {
+        for (final id in archived) {
+          await setArchived(id, false);
+        }
+      },
+    ),
+  );
 }

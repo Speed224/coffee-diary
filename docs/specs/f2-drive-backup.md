@@ -13,7 +13,7 @@ Everything else stays offline.
 
 | # | Decision |
 |---|---|
-| GD1 | **Android "Backup location" → "Google Drive (Google account, needs internet)"** replaces the F1 SAF Drive entry. The app creates or reuses **My Drive › Coffee Diary** and keeps `coffee-diary-backup.zip` in it. The "Folder on this phone or another app" option is unchanged. |
+| GD1 | **Android "Cloud backup" row (Google Drive, Google account, needs internet)** replaces the F1 SAF Drive entry. The app creates or reuses **My Drive › Coffee Diary** and keeps `coffee-diary-backup.zip` in it. The "Folder on this phone or another app" option is unchanged. |
 | GD2 | Auth = our own channel `coffee_diary/google_auth` on `play-services-auth` **AuthorizationClient**. Scope **`drive.file` only**. No Google sign-in screen of our own and no stored token. Google Play services shows the account chooser and consent and caches the token. |
 | GD3 | API = **Drive REST v3, about six calls on `dart:io` `HttpClient`**. No pub package (`googleapis`, `http` and `google_sign_in` were rejected in ADR-0037). |
 | GD4 | **iOS keeps the Files flow** (ADR-0036), owner answer Q3: the minimum for now. The Google Drive app's File Provider is a normal folder in the picker; "Coffee Diary" is created inside. No iOS OAuth client, no `Info.plist` change. Only the hint copy changes. **Verified on the simulator only; unverified on a real device** (the owner has no iPhone; the simulator cannot run the Google Drive app). |
@@ -265,8 +265,16 @@ class DriveBackup {
 
 ## 7. UI and strings
 UI wiring (Sergio, S3), files `features/settings/ui/backup_location_section.dart` and `backup_status.dart`:
-- The sheet is unchanged in shape: two options on Android with Play services, folder picker directly
-  otherwise. Drive keeps `Icons.add_to_drive`.
+- *Amended 2026-12-01 (owner request on 1.0.0-rc.5: make cloud backup explicit, not hidden in "Backup
+  location").* No picker sheet. The Automatic backup section lists one row per destination the device
+  offers: **Cloud backup** (`backupCloud`, `Icons.add_to_drive`; only with Play services, or while Drive is
+  the active destination) and **Backup to a folder** (`backupFolder`; iOS shows only this one, with
+  `backupLocationHintIos`). Inactive subtitles: `backupCloudConnect` / `backupTargetFolderHint`; the active
+  row shows its label ("Google Drive · email › Coffee Diary" or the folder) and is followed by the
+  switch, "Back up now" (status line) and Disconnect / Stop using this folder. Tapping the active row
+  picks again (another account or folder). One active destination: tapping the other one first confirms
+  (`backupSwitchToDrive` + `backupSwitchMessage`, or `backupSwitchToFolder` +
+  `backupSwitchFromDriveMessage`; button `backupSwitch`), then `chooseLocation(target)` as before.
 - `chooseLocation` catches `GoogleAuthException`:
   - `offline` → SnackBar `backupDriveOffline`.
   - `notSetUp` → `backupDriveNotSetUp`.
@@ -278,18 +286,26 @@ UI wiring (Sergio, S3), files `features/settings/ui/backup_location_section.dart
   - `storageFull` → `backupErrorStorageFull`.
   - `unavailable` with `DriveBackup.owns(location)` → `backupErrorDriveAccess`.
   - Red only when `state.failing`.
-- The "Stop using this location" row for a Drive location reads `backupDisconnectDrive` with the message
+- The forget row (under the Cloud backup row) when Drive is active reads `backupDisconnectDrive` with the message
   `backupDisconnectDriveMessage`. Same action (`forgetLocation`), which revokes through `release`.
 
 Strings (Dario, D1; EN template + IT; "Coffee Diary" and "Google Drive" are never translated):
 
 | Key | EN | IT |
 |---|---|---|
-| `backupTargetDriveHint` (changed) | Google account, needs internet. Backups go to a Coffee Diary folder in your Drive. | Account Google, richiede internet. I backup vanno nella cartella Coffee Diary del tuo Drive. |
+| `backupCloud` (2026-12-01) | Cloud backup | Backup su cloud |
+| `backupCloudConnect` (2026-12-01) | Google Drive · Connect your account | Google Drive · Collega il tuo account |
+| `backupFolder` (2026-12-01) | Backup to a folder | Backup in una cartella |
+| `backupSwitchToDrive` (2026-12-01) | Use Google Drive instead of the folder? | Usare Google Drive invece della cartella? |
+| `backupSwitchToFolder` (2026-12-01) | Use a folder instead of Google Drive? | Usare una cartella invece di Google Drive? |
+| `backupSwitchMessage` (2026-12-01) | The old backup file stays where it is. | Il vecchio file di backup resta dov’è. |
+| `backupSwitchFromDriveMessage` (2026-12-01) | The backup file stays in Drive and the app’s access to your Drive is removed. | Il file di backup resta su Drive e l’accesso dell’app al tuo Drive viene rimosso. |
+| `backupSwitch` (2026-12-01) | Switch | Cambia |
+| `backupForget` (2026-12-01) | Stop using this folder | Smetti di usare questa cartella |
 | `backupLocationHintIos` (changed) | Pick a folder, e.g. iCloud Drive or Google Drive. A Coffee Diary folder is created inside. | Scegli una cartella, ad esempio iCloud Drive o Google Drive. Al suo interno viene creata una cartella Coffee Diary. |
-| `backupLocationNone` (unchanged) | — | — |
+| `backupLocationNone`, `backupLocation`, `backupLocationChoose`, `backupTargetDrive(Hint)`, `backupTargetFolder` | removed 2026-12-01 (no sheet) | |
 | `backupErrorOffline` | Waiting for internet. The backup runs when you’re online. | In attesa di internet. Il backup parte appena sei online. |
-| `backupErrorDriveAccess` | Google Drive access was removed. Choose Google Drive again to reconnect. | L’accesso a Google Drive è stato rimosso. Scegli di nuovo Google Drive per ricollegarlo. |
+| `backupErrorDriveAccess` | Google Drive access was removed. Tap Cloud backup to reconnect. | L’accesso a Google Drive è stato rimosso. Tocca Backup su cloud per ricollegarlo. |
 | `backupErrorStorageFull` | No space left at the backup location. Free some space; it will be retried. | Spazio esaurito nella posizione del backup. Libera spazio: verrà ritentato. |
 | `backupDriveOffline` | No internet connection. Connect and try again. | Nessuna connessione a internet. Collegati e riprova. |
 | `backupDriveNotSetUp` | Google sign-in isn’t set up for this version of the app. | L’accesso Google non è configurato per questa versione dell’app. |
@@ -386,7 +402,7 @@ Set `A=dev.speed224.coffeediary` and `APK=build/app/outputs/flutter-apk/app-arm6
    - Repeat after 2 minutes.
 4. **The pin must not break Drive (hard requirement, GD5).** Same install, with the broad
    `*.googleapis.com` pin in place. Prove both:
-   - (a) **Play services authorization works:** Settings → Backup location → Google Drive → account chooser
+   - (a) **Play services authorization works:** Settings → Cloud backup → account chooser
      and consent appear, and a token comes back. Also a silent re-authorization: force-stop the app, reopen
      it, "Back up now" succeeds without UI.
    - (b) **The Drive REST calls from Dart's `HttpClient` work:** the "Coffee Diary" folder and

@@ -87,12 +87,12 @@ jobs:
       - run: dart run build_runner build
       - name: Build the demo backup with the real backup writer
         env:
-          DEMO_OUT: build/demo/coffee-diary-demo.zip
+          DEMO_OUT: build/demo/demo-data-coffee-diary.zip
         run: flutter test test/tool/demo_data_test.dart
       - uses: actions/upload-artifact@v5
         with:
           name: demo
-          path: build/demo/coffee-diary-demo.zip
+          path: build/demo/demo-data-coffee-diary.zip
           if-no-files-found: error
 
   publish:

@@ -51,7 +51,7 @@ abstract final class AppRoutes {
   static const String privacy = '/settings/privacy';
   static const String coffeeNew = '/coffees/new';
 
-  /// Label review (`extra`: a `ScanRequest`); pops a `CoffeePrefill?`.
+  /// Label review (`extra`: a `ScanRequest`); pops a `ScanOutcome?`.
   static const String scan = '/scan';
 
   /// Full-screen photo viewer (`extra`: the absolute file path).
@@ -81,7 +81,7 @@ abstract final class AppRoutes {
   /// Edit form of coffee [id].
   static String coffeeEdit(String id) => '/coffees/$id/edit';
 
-  /// New-bag form of coffee [coffeeId].
+  /// New-bag form of coffee [coffeeId] (`extra`: an optional `ScanAddBag`).
   static String lotNew(String coffeeId) => '/coffees/$coffeeId/lots/new';
 
   /// Edit form of bag [id].
@@ -201,7 +201,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Opened without its request (restored state, deep link): go back.
         redirect: (context, state) =>
             state.extra is ScanRequest ? null : AppRoutes.diary,
-        pageBuilder: (context, state) => MaterialPage<CoffeePrefill>(
+        pageBuilder: (context, state) => MaterialPage<ScanOutcome>(
           fullscreenDialog: true,
           key: state.pageKey,
           child: ScanReviewScreen(request: state.extra as ScanRequest),
@@ -234,8 +234,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/coffees/:coffeeId/lots/new',
-        builder: (context, state) =>
-            LotFormScreen(coffeeId: state.pathParameters['coffeeId']),
+        builder: (context, state) => LotFormScreen(
+          coffeeId: state.pathParameters['coffeeId'],
+          fromScan: state.extra is ScanAddBag
+              ? state.extra! as ScanAddBag
+              : null,
+        ),
       ),
       GoRoute(
         path: '/lots/:lotId/edit',

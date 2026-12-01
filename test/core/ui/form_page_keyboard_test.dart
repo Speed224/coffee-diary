@@ -18,21 +18,59 @@ Future<void> _pumpWithKeyboard(WidgetTester tester, Widget page) async {
   await tester.pumpAndSettle();
 }
 
-void _expectAboveKeyboard(WidgetTester tester, Finder f) {
-  expect(f.hitTestable(), findsOneWidget);
-  expect(
-    tester.getRect(f).bottom,
-    lessThanOrEqualTo(_screen.height - _keyboard),
-  );
-}
+bool _focused(WidgetTester tester, Key key) => tester
+    .widget<EditableText>(
+      find.descendant(of: find.byKey(key), matching: find.byType(EditableText)),
+    )
+    .focusNode
+    .hasFocus;
 
 void main() {
-  testWidgets('default Save button sits above the keyboard', (tester) async {
+  testWidgets('keyboard open hides Save; closing it shows Save again', (
+    tester,
+  ) async {
     await _pumpWithKeyboard(
       tester,
       FormPage(title: 'Form', onSave: () async {}, children: [TextFormField()]),
     );
-    _expectAboveKeyboard(tester, find.widgetWithText(FilledButton, 'Save'));
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(save, findsNothing);
+    // The field is laid out above the keyboard (body resized by the inset).
+    expect(
+      tester.getRect(find.byType(TextFormField)).bottom,
+      lessThanOrEqualTo(_screen.height - _keyboard),
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Next moves to the next field, Done on the last unfocuses', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      FormPage(
+        title: 'Form',
+        onSave: () async {},
+        children: [
+          TextFormField(
+            key: const Key('a'),
+            textInputAction: TextInputAction.next,
+          ),
+          TextFormField(key: const Key('b')),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const Key('a')));
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(_focused(tester, const Key('a')), isFalse);
+    expect(_focused(tester, const Key('b')), isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(_focused(tester, const Key('b')), isFalse);
   });
 
   testWidgets('tapping outside a field unfocuses it', (tester) async {

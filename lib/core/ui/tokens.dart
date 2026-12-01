@@ -33,6 +33,10 @@ abstract final class Sizes {
   /// Illustrative icon in an empty state.
   static const double emptyStateIcon = 48;
 
+  /// Narrowest destination in the centered bottom navigation (center
+  /// handedness); a wider label widens every destination.
+  static const double navCenterItem = 72;
+
   /// Height of the timer button.
   static const double timerHeight = 72;
 
@@ -51,9 +55,6 @@ abstract final class Sizes {
   /// Same, for a list with a small FAB stacked above the main one
   /// (88 + 40 + 16).
   static const double fabStackClearance = 144;
-
-  /// Height of the photo band on the share card.
-  static const double shareCardPhoto = 48;
 
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;

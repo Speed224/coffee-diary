@@ -12,6 +12,7 @@ import '../../../core/ui/tokens.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
 import '../data/stock_overview.dart';
+import 'stock_actions.dart';
 import 'widgets/coffee_stock_card.dart';
 
 /// The Stock tab: searchable list of coffees with the grams left per bag.
@@ -67,17 +68,29 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                       bottom: Sizes.fabStackClearance,
                     ),
                     itemCount: shown.length,
-                    itemBuilder: (context, i) => CoffeeStockCard(
-                      stock: shown[i],
-                      defaultThreshold: defaultThreshold,
-                      onTap: () => context.push(
-                        AppRoutes.coffee(shown[i].view.coffee.id),
-                      ),
-                    ),
+                    itemBuilder: (context, i) =>
+                        _card(shown[i], defaultThreshold),
                   ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _card(CoffeeStock stock, int defaultThreshold) {
+    final id = stock.view.coffee.id;
+    return CoffeeStockCard(
+      key: ValueKey(id),
+      stock: stock,
+      defaultThreshold: defaultThreshold,
+      onTap: () => context.push(AppRoutes.coffee(id)),
+      actions: coffeeActions(
+        context,
+        ref,
+        coffeeId: id,
+        bagCount: stock.active.length + stock.archived.length,
+      ),
+      inUseMessage: context.l10n.stockInUseError,
     );
   }
 

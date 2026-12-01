@@ -83,6 +83,7 @@ class ScanService {
   Future<CoffeePrefill> accept(
     Iterable<ScanSuggestion> chosen, {
     String? notes,
+    BagFacts? bag,
   }) async {
     final texts = <ScanField, String>{};
     final ids = <CatalogKind, List<String>>{};
@@ -96,7 +97,12 @@ class ScanService {
       final list = ids.putIfAbsent(kind, () => []);
       if (!list.contains(id)) list.add(id);
     }
-    return CoffeePrefill(texts: texts, itemIds: ids, notes: notes);
+    return CoffeePrefill(
+      texts: texts,
+      itemIds: ids,
+      notes: notes,
+      bag: bag ?? const BagFacts(),
+    );
   }
 
   /// Frees the recognizer.

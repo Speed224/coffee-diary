@@ -6,6 +6,7 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/export/zip.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/platform/google_auth.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_file_transfer.dart';
+import 'fake_google_auth.dart';
 import 'pump_app.dart';
 import 'temp_dir.dart';
 import 'test_db.dart';
@@ -87,7 +89,8 @@ class DataRig {
 }
 
 /// Pumps the real app at phone size, goes to Settings and, with [openPage],
-/// into Settings > Backup & export. Reuses [files] / [store] when given.
+/// into Settings > Backup & export. Google [auth] defaults to a device
+/// without Play services (folder only). Reuses [files] / [store] when given.
 Future<DataRig> pumpData(
   WidgetTester tester, {
   BackupState state = const BackupState(),
@@ -97,6 +100,7 @@ Future<DataRig> pumpData(
   bool openPage = true,
   Size? size,
   List<Override> overrides = const [],
+  FakeGoogleAuth? auth,
 }) async {
   if (size == null) {
     usePhoneView(tester);
@@ -115,6 +119,10 @@ Future<DataRig> pumpData(
       fileTransferProvider.overrideWithValue(fake),
       tempDirProvider.overrideWithValue(() async => root),
       supportDirProvider.overrideWithValue(() async => root),
+      // Folder only unless a test brings its own Google auth.
+      googleAuthProvider.overrideWithValue(
+        auth ?? (FakeGoogleAuth()..available = false),
+      ),
       ...overrides,
     ],
   );

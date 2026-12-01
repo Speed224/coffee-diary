@@ -17,7 +17,7 @@ const _labels = {
 void main() {
   for (final entry in _labels.entries.take(1)) {
     for (final h in [Handedness.left]) {
-      testWidgets('real brew form, keyboard open, timer running: '
+      testWidgets('real brew form, keyboard open: timer stays, Save hides: '
           '${entry.key} $h', (tester) async {
         final (start, bloom, pour, stop) = entry.value;
         final rig = await BrewRig.pump(
@@ -38,7 +38,14 @@ void main() {
             of: bar,
             matching: find.bySubtype<ButtonStyleButton>(),
           );
-          expect(buttons, findsAtLeastNWidgets(2), reason: state);
+          expect(buttons, findsAtLeastNWidgets(1), reason: state);
+          // Typing hides Save; the timer controls stay.
+          expect(
+            find.descendant(of: bar, matching: find.text('Save')),
+            findsNothing,
+            reason: state,
+          );
+          expect(find.byTooltip('Save'), findsNothing, reason: state);
           for (final b in buttons.evaluate()) {
             final f = find.byWidget(b.widget);
             expect(f.hitTestable(), findsOneWidget, reason: state);
@@ -70,6 +77,11 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(rig.awake.isOn, isFalse);
         await check('stopped');
+        expect(find.byTooltip('Resume'), findsOneWidget); // now the outer one
+        // Closing the keyboard brings Save back.
+        tester.view.resetViewInsets();
+        await tester.pump();
+        expect(rig.button('Save'), findsOneWidget);
       });
     }
   }

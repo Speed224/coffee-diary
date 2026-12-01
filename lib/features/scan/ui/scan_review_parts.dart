@@ -1,10 +1,14 @@
 import 'dart:io';
 
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/chips_field.dart';
+import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/photo_thumb.dart';
 import '../../../core/ui/tokens.dart';
+import '../data/scan_models.dart';
 
 /// The photographed sides (tap = full screen) and the "Add another side"
 /// button while there is room.
@@ -89,6 +93,94 @@ class ScanAllText extends StatelessWidget {
           title: Text(l10n.scanAddToNotes),
           value: addToNotes,
           onChanged: onAddToNotes,
+        ),
+      ],
+    );
+  }
+}
+
+/// The bag values read (roast date, weight, price) as chips.
+class ScanBagRow extends StatelessWidget {
+  /// Shows the facts of [bag] that have a value.
+  const ScanBagRow({
+    required this.bag,
+    required this.selected,
+    required this.onChanged,
+    super.key,
+  });
+
+  /// The values read.
+  final BagFacts bag;
+
+  /// The facts that go into the bag.
+  final Set<BagFact> selected;
+
+  /// Called with the new selection.
+  final ValueChanged<Set<BagFact>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    return ChipsField<BagFact>(
+      label: l10n.scanBag,
+      options: bag.present.toList(),
+      selected: selected,
+      onChanged: onChanged,
+      labelOf: (f) => switch (f) {
+        BagFact.roastDate =>
+          '${l10n.fieldRoastDate}: '
+              '${DateFormat.yMMMd(locale).format(bag.roastDate!)}',
+        BagFact.weight => '${bag.weightGrams} ${l10n.unitGramsSuffix}',
+        BagFact.price =>
+          '${l10n.fieldPrice}: '
+              '${NumberFormat('0.00', locale).format(bag.price)}',
+      },
+      multiple: true,
+    );
+  }
+}
+
+/// Reading (no [sides]), failed or "nothing found" with the sides above.
+class ScanStatus extends StatelessWidget {
+  /// Shows the spinner while [sides] is null.
+  const ScanStatus({required this.sides, required this.failed, super.key});
+
+  /// The sides row; null while reading.
+  final Widget? sides;
+
+  /// Whether the reading failed (else nothing was found).
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final top = sides;
+    if (top == null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Spacing.m,
+          children: [const CircularProgressIndicator(), Text(l10n.scanReading)],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(padding: const EdgeInsets.all(Spacing.m), child: top),
+        Expanded(
+          child: failed
+              ? EmptyState(
+                  icon: Icons.error_outline,
+                  title: l10n.scanFailedTitle,
+                  message: l10n.scanFailedMessage,
+                )
+              : EmptyState(
+                  icon: Icons.search_off,
+                  title: l10n.scanNothingTitle,
+                  message: l10n.scanNothingMessage,
+                ),
         ),
       ],
     );

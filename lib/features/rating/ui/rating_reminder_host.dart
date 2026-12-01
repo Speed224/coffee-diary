@@ -9,6 +9,7 @@ import '../../../core/brew/brews_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/rating/rating_providers.dart';
+import '../../../core/ui/snack.dart';
 
 /// Runs the rating-reminder service for the whole app (ADR-0017).
 ///
@@ -81,20 +82,17 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
   void _showPrompt(BrewEntry entry) {
     if (!mounted) return;
     final l10n = context.l10n;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.ratingPromptMessage(brewTitle(l10n, entry))),
-          duration: _promptDuration,
-          action: SnackBarAction(
-            label: l10n.ratingRate,
-            onPressed: () => unawaited(
-              ref.read(routerProvider).push(AppRoutes.brewRate(entry.brew.id)),
-            ),
-          ),
+    snack(
+      context,
+      l10n.ratingPromptMessage(brewTitle(l10n, entry)),
+      duration: _promptDuration,
+      action: SnackBarAction(
+        label: l10n.ratingRate,
+        onPressed: () => unawaited(
+          ref.read(routerProvider).push(AppRoutes.brewRate(entry.brew.id)),
         ),
-      );
+      ),
+    );
   }
 
   @override

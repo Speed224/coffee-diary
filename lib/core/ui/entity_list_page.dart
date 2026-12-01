@@ -1,57 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../db/repository_exceptions.dart';
 import '../l10n/l10n.dart';
 import '../settings/settings_providers.dart';
-import 'confirm_dialog.dart';
 import 'empty_state.dart';
 import 'handed.dart';
+import 'record_actions.dart';
 import 'section_header.dart';
 import 'tokens.dart';
 
-/// The question asked before an [EntityAction] runs.
-class EntityConfirm {
-  /// Creates a confirmation; [destructive] paints the button with the error color.
-  const EntityConfirm({
-    required this.title,
-    required this.confirmLabel,
-    this.message,
-    this.destructive = false,
-  });
-
-  /// Dialog title.
-  final String title;
-
-  /// Optional body text.
-  final String? message;
-
-  /// Label of the confirming button.
-  final String confirmLabel;
-
-  /// Whether the action deletes something.
-  final bool destructive;
-}
-
-/// An item of a row's menu (hide, archive, delete, ...).
-class EntityAction {
-  /// Creates an action; [confirm] is asked first when set.
-  const EntityAction({
-    required this.label,
-    required this.onSelected,
-    this.confirm,
-  });
-
-  /// Menu text.
-  final String label;
-
-  /// Runs the action. `InUseException` and other `Exception`s are reported by
-  /// the page; the action itself needs no try/catch.
-  final Future<void> Function(BuildContext context) onSelected;
-
-  /// Optional confirmation shown before [onSelected].
-  final EntityConfirm? confirm;
-}
+export 'record_actions.dart';
 
 /// A row of an [EntityListPage].
 class EntityRow {
@@ -107,7 +65,8 @@ class EntitySection {
 /// [sections] null means loading, [failed] shows a load error, and no rows at
 /// all shows the empty state. Row actions run through one handler: an optional
 /// confirm, then `on InUseException` shows [inUseMessage] and any other
-/// `Exception` shows `commonSaveError`, both in a SnackBar on this page.
+/// `Exception` shows `commonSaveError` ([runEntityAction]); long press on a
+/// row opens the same menu as its three dots ([RecordActions]).
 class EntityListPage extends ConsumerWidget {
   /// Creates the page. [onAdd] needs an [addLabel].
   const EntityListPage({
@@ -150,51 +109,23 @@ class EntityListPage extends ConsumerWidget {
   /// Snackbar text when an action throws `InUseException`.
   final String? inUseMessage;
 
-  Future<void> _run(BuildContext context, EntityAction action) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    void show(String text) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-    try {
-      final confirm = action.confirm;
-      if (confirm != null) {
-        final ok = await showConfirmDialog(
-          context: context,
-          title: confirm.title,
-          message: confirm.message,
-          confirmLabel: confirm.confirmLabel,
-          destructive: confirm.destructive,
-        );
-        if (!ok || !context.mounted) return;
-      }
-      await action.onSelected(context);
-    } on InUseException {
-      show(inUseMessage ?? l10n.commonSaveError);
-    } on Exception {
-      show(l10n.commonSaveError);
-    }
-  }
-
-  Widget _row(BuildContext context, EntityRow row) => ListTile(
+  Widget _row(BuildContext context, EntityRow row) => RecordActions(
     key: ValueKey(row.id),
-    leading: row.icon == null ? null : Icon(row.icon),
-    title: Text(row.title),
-    subtitle: row.subtitle == null ? null : Text(row.subtitle!),
-    onTap: row.onTap,
-    trailing: _trailing(context, row),
+    actions: row.actions,
+    inUseMessage: inUseMessage,
+    child: ListTile(
+      leading: row.icon == null ? null : Icon(row.icon),
+      title: Text(row.title),
+      subtitle: row.subtitle == null ? null : Text(row.subtitle!),
+      onTap: row.onTap,
+      trailing: _trailing(row),
+    ),
   );
 
-  Widget? _trailing(BuildContext context, EntityRow row) {
+  Widget? _trailing(EntityRow row) {
     final menu = row.actions.isEmpty
         ? null
-        : PopupMenuButton<EntityAction>(
-            onSelected: (action) => _run(context, action),
-            itemBuilder: (_) => [
-              for (final a in row.actions)
-                PopupMenuItem(value: a, child: Text(a.label)),
-            ],
-          );
+        : RecordActionsButton(actions: row.actions, inUseMessage: inUseMessage);
     final extra = row.trailing;
     if (extra == null || menu == null) return extra ?? menu;
     return Row(mainAxisSize: MainAxisSize.min, children: [extra, menu]);

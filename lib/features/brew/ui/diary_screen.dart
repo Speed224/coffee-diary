@@ -39,6 +39,22 @@ class DiaryScreen extends ConsumerWidget {
       },
       actions: [
         EntityAction(
+          icon: Icons.edit_outlined,
+          label: l10n.brewEdit,
+          onSelected: (ctx) => ctx.push(AppRoutes.brewEdit(id)),
+        ),
+        EntityAction(
+          icon: Icons.star_outline,
+          label: e.rating == null ? l10n.ratingRate : l10n.ratingEdit,
+          onSelected: (ctx) => ctx.push(AppRoutes.brewRate(id)),
+        ),
+        EntityAction(
+          icon: Icons.share_outlined,
+          label: l10n.shareCardAction,
+          onSelected: (ctx) => ctx.push(AppRoutes.brewShare(id)),
+        ),
+        EntityAction(
+          icon: Icons.delete_outline,
           label: l10n.commonDelete,
           confirm: EntityConfirm(
             title: l10n.brewDeleteTitle,

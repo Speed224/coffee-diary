@@ -19,7 +19,9 @@ import 'timer_action_button.dart';
 ///
 /// While the keyboard is open (`viewInsets.bottom > 0`) it shrinks to one
 /// compact row (time, icon-only secondary, smaller pill; 72 dp) so the form
-/// keeps room. Same actions, same handedness, same 500 ms guard.
+/// keeps room. It drops the Save actions there (like every FormPage, Save
+/// hides while typing) and keeps the timer controls; same handedness, same
+/// 500 ms guard.
 class BrewTimerBar extends StatefulWidget {
   /// Creates the bar over [timer].
   const BrewTimerBar({
@@ -173,6 +175,18 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
     final hasMarks = timerCaption(l10n, widget.timer) == null;
+    final timeCell = running
+        ? time
+        : _editTimes(l10n, Center(widthFactor: 1, child: time));
+    // Typing hides Save (FormPage rule): only timer controls stay.
+    final t = widget.timer;
+    final pill = t.nextAction == null
+        ? null
+        : timerActionButton(context, _pill(l10n), big: true, compact: true);
+    final second = secondary == null || t.status == TimerStatus.idle
+        ? null
+        : timerActionButton(context, secondary, big: false, compact: true);
+    final outer = pill ?? second;
     return timerBarFrame(
       context,
       Stack(
@@ -180,23 +194,9 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           HandedActionArea(
             dense: true,
             child: HandedActionPair(
-              inner: running
-                  ? time
-                  : _editTimes(l10n, Center(widthFactor: 1, child: time)),
-              primary: timerActionButton(
-                context,
-                _pill(l10n),
-                big: true,
-                compact: true,
-              ),
-              secondary: secondary == null
-                  ? null
-                  : timerActionButton(
-                      context,
-                      secondary,
-                      big: false,
-                      compact: true,
-                    ),
+              primary: outer ?? timeCell,
+              secondary: pill == null ? null : second,
+              inner: outer == null ? null : timeCell,
             ),
           ),
           if (hasMarks)

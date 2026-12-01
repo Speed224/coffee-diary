@@ -173,17 +173,59 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     if (widget.view == null) await _readLabel();
   }
 
+  /// First-bag fields that already have a value.
+  Set<BagFact> get _bagFilled {
+    final bag = _firstBag;
+    if (bag == null) return const {};
+    return {
+      if (bag.roastDate != null) BagFact.roastDate,
+      if (bag.weight.text.trim().isNotEmpty) BagFact.weight,
+      if (bag.price.text.trim().isNotEmpty) BagFact.price,
+    };
+  }
+
   Future<void> _readLabel() async {
     final photo = _photo;
     if (photo == null) return;
-    final prefill = await context.push<CoffeePrefill>(
+    final outcome = await context.push<ScanOutcome>(
       AppRoutes.scan,
       extra: ScanRequest(
         images: [_original?.path ?? _store.fileOf(photo).path],
         filled: _filled,
+        newCoffee: widget.view == null,
+        bagFilled: _bagFilled,
       ),
     );
-    if (prefill == null || !mounted) return;
+    if (!mounted) return;
+    switch (outcome) {
+      case null:
+        return;
+      case ScanAddBag():
+        _addBagInstead(outcome);
+      case CoffeePrefill():
+        _fill(outcome);
+    }
+  }
+
+  /// The label is a coffee the user has: this form gives way to its bag
+  /// form, handing over the photo if it is to be kept.
+  void _addBagInstead(ScanAddBag outcome) {
+    final photo = _photo;
+    final handed = outcome.usePhoto && photo != null && _taken.remove(photo);
+    unawaited(
+      GoRouter.of(context).pushReplacement(
+        AppRoutes.lotNew(outcome.coffeeId),
+        extra: outcome.withPhoto(handed ? photo : null),
+      ),
+    );
+  }
+
+  void _fill(CoffeePrefill prefill) {
+    _firstBag?.prefill(
+      weightGrams: prefill.bag.weightGrams,
+      roastDate: prefill.bag.roastDate,
+      price: prefill.bag.price,
+    );
     setState(() {
       for (final e in prefill.texts.entries) {
         switch (e.key) {

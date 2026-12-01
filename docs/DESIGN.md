@@ -50,6 +50,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
   Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
+  The bar follows handedness: right reverses the order; center keeps the left order but packs the
+  destinations in a middle band with equal empty space at both outer edges (`Handedness.navSideInset`, fed
+  through the bar's own SafeArea so its background stays full width). Each centered destination is
+  `Sizes.navCenterItem` (72 dp) or the widest label (selected style, label scale clamped to 1.3, labels may
+  shrink to 85 %) plus `Spacing.s`; on 360 dp in Italian with large text it falls back to the full width.
+  Switching tabs shows, hides and moves the FABs with no animation (`FloatingActionButtonAnimator.noAnimation`,
+  the slot is an empty box on tabs without an action).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
   the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
@@ -71,8 +78,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
   offline Drive backup is neutral, never red — F2).
   The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
-  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (location;
-  then switch, "Back up now" with status, "Stop using this location"). Export first asks Share / Save to in
+  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
+  destination: "Cloud backup" = Google Drive, Android with Play services only, and "Backup to a folder";
+  under the active one the switch, "Back up now" with status, "Disconnect Google Drive" / "Stop using this
+  folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
   results carry Undo). Error text uses `colorScheme.error`; no other status colors.
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
@@ -102,7 +111,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     problems are SnackBars.
 - **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is the full-width period bar
   (12 weeks · 12 months · All) pinned at the bottom of the tab, just above the navigation bar (thumb zone;
-  full width, so handedness does not apply); the origins map page (M10) puts the same bar at its bottom.
+  full width, so handedness does not apply); the origins map page sets the same period from its Filters sheet (rc.5).
   Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
   Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
   `EmptyState` and no period bar.
@@ -142,11 +151,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
-  The Save area (or custom `actions`) stays in `bottomNavigationBar` (so snackbars float above it) but is
-  padded by `viewInsets.bottom`: Scaffold never lifts the bottom bar above the keyboard (it hid the running
-  timer on iOS), and the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
+  The Save area **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
+  "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
+  keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
+  snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
+  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
   (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
-  `TextInputAction.next`. Covered by `form_page_keyboard_test.dart` (300 dp keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  `TextInputAction.next` (moves to the next field); single-line text fields keep the default Done (unfocuses);
+  multi-line notes keep Enter for new lines (Back closes). Covered by `form_page_keyboard_test.dart` (300 dp
+  keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
@@ -165,6 +178,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
   mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
+- `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
+  primary on the hand's edge and the secondary inside it, stacking (primary at the bottom, same edge) instead of
+  squeezing when the row does not fit, e.g. the scan match card and the map filters sheet at 360 dp in Italian.
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
@@ -187,6 +203,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   replace flow, in M4 to pick a recipe and in F1 for the backup location. `subtitleOf` (pick sheet only) adds a
   wrapping second line per tile (null = none). Tests close a tall sheet with `handlePopRoute()`: at 360x640 the
   sheet fills the screen, so a tap at the corner hits the sheet, not the barrier.
+- Popup, `MenuAnchor` and dropdown menus are themed once in `theme.dart` (`popupMenuTheme`, `menuTheme`,
+  `dropdownMenuTheme`): `Radii.card` shape, `surfaceContainer`, no tint. Never override them locally.
 - `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
@@ -243,7 +261,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   wide in EN and IT, all three handedness modes (probed, not committed). While the keyboard is open
   (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
-  (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.
+  (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a
+  Resume then takes the outer slot) and keeps every timer control, so a running timer stays reachable.
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
   stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
@@ -307,8 +326,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - F1 strings (D1): grinder form and list (`grinderClick*`, `grinderRpm*`, `grinderRange*`, `grinderClickRange` and
   `grinderRpmRange` joined ` · `, `unitClicks` plural over a decimal `num`, `unitRpm`, `fieldPricePerKg`), splits
   (`brewSplit*`), kit tooltips (`commonDecrease`, `commonIncrease`, `commonClear`; `commonDone` is gone), timer setting
-  hints (`settingsTimerHapticsHint`, `settingsTimerSoundHint`) and the backup location choice (`backupLocationChoose`,
-  `backupTarget*`, `backupLocationHintIos`). "Coffee Diary" (folder name) and "Google Drive" are never translated.
+  hints (`settingsTimerHapticsHint`, `settingsTimerSoundHint`) and the backup destination rows (`backupCloud*`,
+  `backupFolder`, `backupSwitch*`, `backupTargetFolderHint`, `backupLocationHintIos`; the F1 sheet is gone). "Coffee Diary" (folder name) and "Google Drive" are never translated.
   Italian: "scatti", "giri/min", "passo", "Versata", "Fine +m:ss".
 
 ## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
@@ -350,18 +369,29 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ribbon. `paintCoffeeMark(canvas, size, CoffeeMarkColors, {fill})` is pure (M11's tool calls it);
   `CoffeeMarkColors.of(scheme)` follows the theme, `brandLight`/`brandDark` carry paper, `mono` is for the themed icon.
   Brand hex values live only in `BrandColors` (`theme.dart`). The ribbon is the **only decorative red** in the app.
-- **`ShareCard`** (`features/share/ui/share_card.dart`): fixed `shareCardSize` 360 x 450 (4:5), captured at
-  `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked), its own `Material`
-  (chips need one), `MediaQuery.withNoTextScaling`, padding `Spacing.l`.
-  Anatomy: photo band 48 dp (`shareCardPhoto`) (optional, `Radii.card`, cover) -> body in `FitTextHeight` (kit: full width, text scale 1.0 -> 0.7 in 0.05 steps until it fits, scaling only below that; settles over a few frames) -> footer
-  (hairline, `CoffeeMark` 18 + app name). Body: icon circle + eyebrow (circle only without photo), title (2 lines,
-  `headlineSmall` w600) with the score (`displayMedium`, `displaySmall` with photo, "/10") on the right, subtitle, up to 3 lines, neutral recipe
-  chips, taste line, green flavor chips (`StatusTone.positive`), italic notes (4 lines, 2 with photo, quote icon in `tertiary`).
-  Caps: one line per row, "..." everywhere; with a photo the body is compact (4 dp spacing) and chips are `StatusChip(dense: true)`; the realistic full card
-  (3 lines, 6+6 chips, 2 note lines) fits at text scale 0.8 with photo (Roboto), higher without; beyond 0.7 it
-  scales, never overflows. The origin line (flag) uses `bodyLarge`.
-- Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
-  `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
+- **`ShareCard`** (`features/share/ui/share_card.dart`, body in `share_card_body.dart`): fixed `shareCardSize` 360 x 450
+  (4:5), captured at `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked) and
+  `MediaQuery.withNoTextScaling`. The image is a neutral backdrop (`outlineVariant` of the picked theme,
+  `shareCardMargin` = `Spacing.m`) with the card inside: a `Material` in `surface` with the app's card shape
+  (`Radii.card`), so it reads as a rounded card in any chat (owner feedback 2026-12-01).
+  **With a photo** (full-bleed at the top, `BoxFit.cover`, centered crop, never stretched): the text keeps its natural
+  height and the band takes all the rest, never less than `shareCardPhotoMinFraction` (1/3) of the card; only then
+  `FitTextHeight(shrinkWrap: true)` shrinks the text. The body is compact there: 4 dp rows, `displaySmall` score,
+  the roaster on the eyebrow line, the recipe as one " · " line instead of chips, notes 1 line. **Without a photo**:
+  icon circle + eyebrow, the body in a filling `FitTextHeight` (text scale 1.0 -> 0.7 in 0.05 steps, scaling only
+  below that), notes 3 lines. Footer: hairline (`Spacing.s`), `CoffeeMark` 18 + app name.
+  Body: title (2 lines, `headlineSmall` w600) with the score ("/10") on the right, subtitle, up to 3 lines, neutral
+  recipe chips, taste line, green flavor chips (`StatusTone.positive`, `dense`), italic notes (quote icon in `tertiary`).
+  Fit with Roboto: the realistic full brew card (3 lines, 6 recipe + 6 flavor chips, notes) fits at text scale 0.8 with
+  photo (band at its minimum) and 0.7 without; a short coffee card keeps scale 1.0 with a larger band.
+- **Preview:** the exact image (what you see is what is exported) on a lifted frame (outline + elevation shadow), so a
+  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle in the app bar
+  (`IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save (tonal) in a `HandedActionPair`; Save opens
+  `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
+  "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
+  Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.
+- Tokens: `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
+  `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}", "Salvata in Galleria").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
 ### App icon and splash (M11, ADR-0031, spec m11 §2)
 - **Mark:** the `CoffeeMark` (ink cup, cherry-red ribbon) on warm paper, rendered by `tool/brand` through the
@@ -374,6 +404,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Splash:** paper background with the mark centered, **night paper in dark mode**, no animation, no text. Android
   12+ uses the system splash (background color only, mark from the icon); older and iOS use the mark bitmap.
   Flutter's first frame paints `surface` (same colors), so splash to app has no white flash.
+- **Splash follows the app theme on Android 13+:** when Theme is Light or Dark, the app sends it on the screen
+  channel (`splashTheme`) and `SplashScreen.setSplashScreenTheme` picks `LaunchTheme.Light` / `LaunchTheme.Dark`
+  (explicit colors and `splash_icon` / `splash_icon_dark`, no night qualifier) for the next launches; System resets
+  it. Android 12 and older and iOS have no such API: their splash follows the system theme (accepted).
 - **Orientation:** portrait only on both platforms (iPhone only); no landscape layouts to design.
 - **Checks:** icon readable at 48 px; mark contrast on paper and on night paper >= 4.5:1 (ink and cream roles);
   no hex outside `theme.dart` in Dart code.
@@ -387,12 +421,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Dots:** a country with brews whose bounding box is under 6 dp at the current zoom also gets a 4 dp dot at its
   anchor (class colour, `mapDotOutline` ring); the dot is tapped with 12 dp of extra slop. `WorldMapPainter.dotsAt`
   is the one rule for paint and hit testing; dots shrink away as the user zooms in.
-- **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders 0.5 dp, selection 2 dp.
-- **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): pinch/drag
-  1x-8x, **double-tap zooms 2.5x at the tap point, double-tap again resets** (one hand); taps resolve through
-  `WorldMap.hitTest`. The single tap waits for the double-tap window (about 300 ms).
+- **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders of countries with data 1 dp, selection 2 dp.
+- **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): in a rounded
+  outlined frame (`Radii.card`, `outline`) at least half the screen high, covering it (pan for the rest), with the
+  hint "Tap a coloured country" under it and **+ / − zoom buttons** (48 dp, tonal, bottom corner on the handed side;
+  pinch too, 1x-8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
+  (`mapScale.last`), tappable; without data: flat `mapLand`, no border, not tappable.
+- **Map page order:** map data caption, legend (follows the metric), framed map, scrolling list. The bottom bar holds
+  one handed "Filters" button (period · n filters) opening a sheet of picker fields: period (shared with Stats),
+  colour by (brews, coffee used, coffees, average score), method, roaster, process.
 - **Semantics:** one button node per country with brews (24 dp at its anchor, `mapCountrySemantics`, `selected`);
   the list under the map is the full accessible reading.
-- **`MapLegend`**: caption "Brews" plus five swatches with ranges, wrapping at large text; one label
-  (`mapLegendSemantics`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
-- **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) under the legend on the map page.
+- **`MapLegend(metric)`**: the metric name plus five swatches with the metric's ranges (`MapMetric.steps`),
+  wrapping at large text; one label (`mapLegendScale`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
+- **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) first on the map page, above the legend.

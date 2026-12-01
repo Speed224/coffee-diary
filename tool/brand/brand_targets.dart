@@ -106,7 +106,7 @@ final List<BrandTarget> brandTargets = [
       CoffeeMarkColors.brandLight.withoutPaper(),
     ),
     BrandTarget.square(
-      '$_android/drawable-night-$d/splash_icon.png',
+      '$_android/drawable-$d/splash_icon_dark.png',
       (240 * f).round(),
       BrandKind.splashIcon12,
       CoffeeMarkColors.brandDark.withoutPaper(),

@@ -46,7 +46,11 @@ class _AverageCardState extends ConsumerState<AverageCard> {
         ref.watch(catalogItemsProvider(CatalogKind.origin)).value ?? const [];
     final rows = _rows(
       ref.watch(
-        groupStatsProvider((group: group, range: widget.range, originId: null)),
+        groupStatsProvider((
+          group: group,
+          range: widget.range,
+          filter: StatsFilter.none,
+        )),
       ),
       widget.range,
     );

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/database_provider.dart';
 import '../../../core/utils/clock.dart';
+import '../data/origin_stats.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
@@ -108,16 +109,39 @@ final consumptionProvider = StreamProvider.autoDispose
           ref.watch(statsRepositoryProvider).watchConsumption(range),
     );
 
-/// Group aggregates of a range (M10 passes [originId]).
+/// Group aggregates of a range, narrowed by a [StatsFilter] (the map).
 final groupStatsProvider = StreamProvider.autoDispose
     .family<
       List<GroupStat>,
-      ({StatsGroup group, StatsRange range, String? originId})
+      ({StatsGroup group, StatsRange range, StatsFilter filter})
     >(
       (ref, q) => ref
           .watch(statsRepositoryProvider)
-          .watchGroups(q.group, q.range, originId: q.originId),
+          .watchGroups(q.group, q.range, filter: q.filter),
     );
+
+/// What the origins map shows: its colour metric and its filters.
+typedef MapView = ({MapMetric metric, StatsFilter filter});
+
+/// The origins map's metric and filters, in memory only (the period is the
+/// shared [statsPeriodProvider]).
+class MapViewController extends Notifier<MapView> {
+  @override
+  MapView build() => (metric: MapMetric.brews, filter: StatsFilter.none);
+
+  /// Colours the map by [metric].
+  void setMetric(MapMetric metric) =>
+      state = (metric: metric, filter: state.filter);
+
+  /// Applies [filter].
+  void setFilter(StatsFilter filter) =>
+      state = (metric: state.metric, filter: filter);
+}
+
+/// The chosen [MapView]; forgotten when the app closes.
+final mapViewProvider = NotifierProvider<MapViewController, MapView>(
+  MapViewController.new,
+);
 
 /// Brew-time quartiles per method.
 final brewTimesProvider = StreamProvider.autoDispose

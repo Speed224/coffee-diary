@@ -441,9 +441,14 @@
   "@commonUndo": {
     "description": "Snackbar action."
   },
-  "commonNotNow": "Not now",
-  "@commonNotNow": {
-    "description": "Button that dismisses a suggestion."
+  "commonShowMore": "Show {count} more",
+  "@commonShowMore": {
+    "description": "Row that expands a capped list (e.g. bags of a coffee) to show the hidden items.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "statsUnknownMethod": "Unknown method",
   "@statsUnknownMethod": {
@@ -1338,13 +1343,37 @@
       }
     }
   },
-  "backupLocation": "Backup location",
-  "@backupLocation": {
-    "description": "Row: where the automatic backup is kept."
+  "backupCloud": "Cloud backup",
+  "@backupCloud": {
+    "description": "Row: automatic backup to Google Drive (Android)."
   },
-  "backupLocationNone": "Choose where to keep a copy, e.g. iCloud Drive or Google Drive",
-  "@backupLocationNone": {
-    "description": "Subtitle of the backup location row when none is set."
+  "backupCloudConnect": "Google Drive · Connect your account",
+  "@backupCloudConnect": {
+    "description": "Subtitle of the Cloud backup row while Google Drive is not connected; tapping connects."
+  },
+  "backupFolder": "Backup to a folder",
+  "@backupFolder": {
+    "description": "Row: automatic backup to a folder picked with the system file picker."
+  },
+  "backupSwitchToDrive": "Use Google Drive instead of the folder?",
+  "@backupSwitchToDrive": {
+    "description": "Confirm title: switch the automatic backup from a folder to Google Drive."
+  },
+  "backupSwitchToFolder": "Use a folder instead of Google Drive?",
+  "@backupSwitchToFolder": {
+    "description": "Confirm title: switch the automatic backup from Google Drive to a folder."
+  },
+  "backupSwitchMessage": "The old backup file stays where it is.",
+  "@backupSwitchMessage": {
+    "description": "Message of the switch-to-Google-Drive confirmation."
+  },
+  "backupSwitchFromDriveMessage": "The backup file stays in Drive and the app’s access to your Drive is removed.",
+  "@backupSwitchFromDriveMessage": {
+    "description": "Message of the switch-to-folder confirmation (leaving Google Drive)."
+  },
+  "backupSwitch": "Switch",
+  "@backupSwitch": {
+    "description": "Confirm button: switch the automatic backup destination."
   },
   "backupLocationRejected": "That location can’t be used for backups. Try another one.",
   "@backupLocationRejected": {
@@ -1391,9 +1420,9 @@
   "@backupErrorFailed": {
     "description": "Backup error: write failed."
   },
-  "backupForget": "Stop using this location",
+  "backupForget": "Stop using this folder",
   "@backupForget": {
-    "description": "Row: forget the backup location."
+    "description": "Row and dialog title: stop backing up to the folder."
   },
   "backupForgetMessage": "Automatic backup will stop. The file already there is not deleted.",
   "@backupForgetMessage": {
@@ -1792,29 +1821,13 @@
       }
     }
   },
-  "backupLocationChoose": "Where should backups go?",
-  "@backupLocationChoose": {
-    "description": "Title of the sheet that picks the backup location type."
-  },
-  "backupTargetDrive": "Google Drive",
-  "@backupTargetDrive": {
-    "description": "Backup location option (brand, not translated)."
-  },
-  "backupTargetFolder": "Folder on this phone or another app",
-  "@backupTargetFolder": {
-    "description": "Backup location option: a folder picked with the system file picker."
-  },
-  "backupTargetDriveHint": "Google account, needs internet. Backups go to a Coffee Diary folder in your Drive.",
-  "@backupTargetDriveHint": {
-    "description": "Hint under the Google Drive option."
-  },
   "backupTargetFolderHint": "Creates a Coffee Diary folder in the folder you pick, e.g. Documents.",
   "@backupTargetFolderHint": {
-    "description": "Hint under the folder option."
+    "description": "Subtitle of the Backup to a folder row on Android before it is used."
   },
   "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive or Google Drive. A Coffee Diary folder is created inside.",
   "@backupLocationHintIos": {
-    "description": "Subtitle of the backup location row on iOS before a choice."
+    "description": "Subtitle of the Backup to a folder row on iOS before it is used."
   },
   "grinderClicksTitle": "Clicks",
   "@grinderClicksTitle": {
@@ -2065,14 +2078,6 @@
   "@mapNoOrigins": {
     "description": "Empty hint of the origins card."
   },
-  "mapLegendTitle": "Brews",
-  "@mapLegendTitle": {
-    "description": "Caption of the map colour legend."
-  },
-  "mapLegendSemantics": "Colour scale: lighter 1 brew, darker 100 or more",
-  "@mapLegendSemantics": {
-    "description": "Screen reader label of the map legend."
-  },
   "mapAttribution": "Map data: Natural Earth. Borders are approximate.",
   "@mapAttribution": {
     "description": "Credit caption under the map."
@@ -2178,6 +2183,24 @@
   "@aboutLicenses": {
     "description": "Settings About row opening the licenses page."
   },
+  "aboutWebsite": "Website",
+  "@aboutWebsite": {
+    "description": "Settings About row opening the app's page on the developer's website in the browser."
+  },
+  "aboutPrivacyOnline": "Online version: {address}",
+  "@aboutPrivacyOnline": {
+    "description": "Link at the end of the privacy page to the same statement on the website.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "speed224.dev/coffee-diary/privacy"
+      }
+    }
+  },
+  "linkOpenFailed": "No app on this device can open the link.",
+  "@linkOpenFailed": {
+    "description": "Snack bar when no browser can open a web link."
+  },
   "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
   "@aboutPrivacyBody": {
     "description": "Privacy page text; paragraphs separated by a blank line."
@@ -2186,7 +2209,7 @@
   "@backupErrorOffline": {
     "description": "Backup status when Google Drive could not be reached (neutral, not an error)."
   },
-  "backupErrorDriveAccess": "Google Drive access was removed. Choose Google Drive again to reconnect.",
+  "backupErrorDriveAccess": "Google Drive access was removed. Tap Cloud backup to reconnect.",
   "@backupErrorDriveAccess": {
     "description": "Backup status when the Drive grant is gone."
   },
@@ -2213,5 +2236,164 @@
   "backupDisconnectDriveMessage": "Automatic backup stops and the app’s access to your Drive is removed. The backup file stays in Drive.",
   "@backupDisconnectDriveMessage": {
     "description": "Message of the Disconnect Google Drive dialog."
+  },
+  "scanMatchOne": "You already have “{name}” by {roaster}. Add a bag?",
+  "@scanMatchOne": {
+    "description": "Match card title: the label is a coffee the user already has.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "roaster": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMatchOneNoRoaster": "You already have “{name}”. Add a bag?",
+  "@scanMatchOneNoRoaster": {
+    "description": "Match card title for a coffee saved without roaster.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMatchSeveral": "This may be a coffee you already have. Add a bag?",
+  "@scanMatchSeveral": {
+    "description": "Match card title when several saved coffees are close."
+  },
+  "scanAddBag": "Add bag",
+  "@scanAddBag": {
+    "description": "Match card primary action: add a bag to the existing coffee."
+  },
+  "scanDifferentCoffee": "It’s a different coffee",
+  "@scanDifferentCoffee": {
+    "description": "Match card secondary action: hide the card, create a new coffee."
+  },
+  "scanUsePhoto": "Use this photo for this coffee",
+  "@scanUsePhoto": {
+    "description": "Switch on the match card when the existing coffee has no photo."
+  },
+  "scanBag": "Bag",
+  "@scanBag": {
+    "description": "Review row of the bag values read (roast date, weight, price)."
+  },
+  "shareCardDark": "Dark card",
+  "@shareCardDark": {
+    "description": "Tooltip and label of the sun/moon toggle on the share card preview (selected = dark card)."
+  },
+  "shareCardSave": "Save",
+  "@shareCardSave": {
+    "description": "Tooltip of the Save icon on the share card preview; opens the destination menu."
+  },
+  "shareCardSaveTitle": "Save the card",
+  "@shareCardSaveTitle": {
+    "description": "Title of the share card save menu."
+  },
+  "shareCardSaveGallery": "Gallery",
+  "@shareCardSaveGallery": {
+    "description": "Save menu option: add the image to the photo gallery."
+  },
+  "shareCardSaveChoose": "Choose location…",
+  "@shareCardSaveChoose": {
+    "description": "Save menu option: the system Save to… picker."
+  },
+  "shareCardSavedGallery": "Saved to Gallery",
+  "@shareCardSavedGallery": {
+    "description": "SnackBar after saving the share card to the gallery."
+  },
+  "shareCardGalleryUnsupported": "This Android version can’t save to the Gallery: choose a location.",
+  "@shareCardGalleryUnsupported": {
+    "description": "SnackBar on Android 8–9 before the Save to… picker opens instead."
+  },
+  "shareCardGalleryDenied": "Allow Coffee Diary to add photos in Settings.",
+  "@shareCardGalleryDenied": {
+    "description": "SnackBar when iOS photo library access was refused."
+  },
+  "mapZoomIn": "Zoom in",
+  "@mapZoomIn": {
+    "description": "Tooltip of the + button on the origins map."
+  },
+  "mapZoomOut": "Zoom out",
+  "@mapZoomOut": {
+    "description": "Tooltip of the − button on the origins map."
+  },
+  "mapTapHint": "Tap a coloured country",
+  "@mapTapHint": {
+    "description": "Hint under the origins map: only countries with data are tappable."
+  },
+  "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
+  "@mapFiltersButton": {
+    "description": "Bottom button of the origins map: the chosen period and how many filters are on; opens the filters.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "example": "12 months"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersTitle": "Map filters",
+  "@mapFiltersTitle": {
+    "description": "Title of the origins map filters sheet."
+  },
+  "mapFilterPeriod": "Period",
+  "@mapFilterPeriod": {
+    "description": "Origins map filter: the stats period."
+  },
+  "mapFilterMetric": "Colour by",
+  "@mapFilterMetric": {
+    "description": "Origins map filter: what colours the map."
+  },
+  "mapFilterAll": "All",
+  "@mapFilterAll": {
+    "description": "Origins map filter value: no filter."
+  },
+  "mapFiltersClear": "Clear filters",
+  "@mapFiltersClear": {
+    "description": "Origins map filters sheet: removes method, roaster and process filters."
+  },
+  "mapFiltersEmpty": "No brews match these filters",
+  "@mapFiltersEmpty": {
+    "description": "Origins list when the active filters leave no brews."
+  },
+  "mapMetric": "{metric, select, brews{Brews} grams{Coffee used (g)} coffees{Coffees} rating{Average score} other{}}",
+  "@mapMetric": {
+    "description": "What colours the origins map; also the legend caption.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "mapLegendScale": "Colour scale, {metric}: lighter {low}, darker {high}",
+  "@mapLegendScale": {
+    "description": "Screen reader label of the origins map legend.",
+    "placeholders": {
+      "metric": {
+        "type": "String",
+        "example": "Brews"
+      },
+      "low": {
+        "type": "String",
+        "example": "1–2"
+      },
+      "high": {
+        "type": "String",
+        "example": "100+"
+      }
+    }
+  },
+  "mapAverageScore": "Average {score}",
+  "@mapAverageScore": {
+    "description": "Average overall score of an origin in the map list.",
+    "placeholders": {
+      "score": {
+        "type": "String",
+        "example": "8.4"
+      }
+    }
   }
 }

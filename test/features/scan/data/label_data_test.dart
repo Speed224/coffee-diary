@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_labels.dart';
 import 'package:coffee_diary/features/scan/data/label_aliases.dart';
+import 'package:coffee_diary/features/scan/data/label_bag_words.dart';
 import 'package:coffee_diary/features/scan/data/label_keywords.dart';
 import 'package:coffee_diary/features/scan/data/scan_models.dart';
 import 'package:coffee_diary/features/scan/data/text_fold.dart';
@@ -50,5 +51,12 @@ void main() {
         }
       }
     }
+  });
+
+  test('bag words: a heading is roast or expiry, every month is named', () {
+    final roast = roastDateHeadings.map(_compact).toSet();
+    expect(expiryHeadings.map(_compact).where(roast.contains), isEmpty);
+    expect(monthNames.values.toSet(), {for (var m = 1; m <= 12; m++) m});
+    expect(monthNames.keys.where((k) => k != foldText(k)), isEmpty);
   });
 }

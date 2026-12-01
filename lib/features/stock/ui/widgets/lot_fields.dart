@@ -125,6 +125,13 @@ class LotFieldsController extends ChangeNotifier {
     }
   }
 
+  /// Fills the given values (a label read); null values are left alone.
+  void prefill({int? weightGrams, DateTime? roastDate, double? price}) {
+    if (weightGrams != null) weight.text = '$weightGrams';
+    if (price != null) this.price.text = _priceText(price, _locale)!;
+    if (roastDate != null) this.roastDate = roastDate;
+  }
+
   /// The weight as typed, or null when blank or not a whole number.
   int? get weightGrams {
     final value = parseDecimal(weight.text);

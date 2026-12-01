@@ -86,6 +86,9 @@ const _labels = <({String file, Set<String> picked, Set<String> offered})>[
   ),
 ];
 
+/// Bag facts per real label (the others print none).
+final _bags = {'label_honduras_anaerobic': (DateTime.utc(2026, 2, 23), null)};
+
 String _id(ScanSuggestion s) => '${s.field.name}:${s.itemId ?? s.text}';
 
 void main() {
@@ -106,6 +109,9 @@ void main() {
         containsAll(label.offered),
         reason: label.file,
       );
+      final (roast, grams) = _bags[label.file] ?? (null, null);
+      expect(scan.bag.roastDate, roast, reason: label.file);
+      expect(scan.bag.weightGrams, grams, reason: label.file);
     }
   });
 }
