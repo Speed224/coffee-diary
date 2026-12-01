@@ -197,3 +197,14 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Default `googleAuthProvider` in tests has no channel handler, so `isAvailable` is false: folder-only unless a `FakeGoogleAuth` is overridden.
 - iOS widget cases: `variant: TargetPlatformVariant.only(TargetPlatform.iOS)` resets the override for you.
 - ARB edits: the files round-trip exactly through `json.dumps(indent=2, ensure_ascii=False)`, so a small python script can add/remove/rename keys in place.
+## 2026-12-01 (owner feedback 2: keyboard Save, centered nav, FAB animation)
+- FormPage hides the default Save while `viewInsets.bottom > 0`; custom `actions` (timer bar) stay padded by the inset and drop their own Save in compact mode. Keyboard tests now assert "Save hidden, back after `resetViewInsets`".
+- NavigationBar has no padding param but wraps its Row in `SafeArea`: injecting side `MediaQuery.padding` packs destinations in the middle while the background stays full width.
+- Probe real label widths by loading Roboto from `$FLUTTER/bin/cache/artifacts/material_fonts` with `FontLoader` in a throwaway test (the test font is ~1 em per glyph, far wider). IT "Impostazioni" is 84 dp at 12 sp: a fixed 4 x 63 dp band would wrap it mid-word.
+- Scaffold FAB slot: null <-> widget transitions keep an exiting copy for 200 ms even with `FloatingActionButtonAnimator.noAnimation`; an always non-null slot (`SizedBox.shrink`) plus `noAnimation` makes tab switches instant.
+## 2026-12-01 (owner feedback 2: row actions, long press)
+- One kit for record menus: `core/ui/record_actions.dart` (`EntityAction` + `runEntityAction` + `RecordActionsButton` for the three dots + `RecordActions` long-press wrapper with `showMenu` at the press point, haptics and semantics custom actions). `entity_list_page.dart` re-exports it, so every `EntityListPage` got long press for free.
+- Menu rule: if a tap opens the detail, the menu has Edit; if a tap already edits (equipment, catalog values, bags), it does not.
+- Navigation actions run inside `runEntityAction`, so `ctx.push` is awaited until the route pops: harmless, but a delete that must leave the screen pops with the screen's context (the menu's context may be gone after the row disappears).
+- `Feedback.forLongPress` sends `HapticFeedback.vibrate` with null arguments: mocks of `SystemChannels.platform` must accept `String?`.
+- Feature-level action lists (`coffeeActions`, `lotActions` in `stock/ui/stock_actions.dart`) are shared by the list card and the detail screen instead of private enums + switch per screen.

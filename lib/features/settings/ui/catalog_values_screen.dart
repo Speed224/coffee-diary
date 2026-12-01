@@ -78,6 +78,7 @@ class CatalogValuesScreen extends ConsumerWidget {
                       context.push(AppRoutes.catalogValueEdit(kind, item.id)),
                   actions: [
                     EntityAction(
+                      icon: Icons.delete_outline,
                       label: l10n.commonDelete,
                       onSelected: (ctx) =>
                           _delete(ctx, ref, item, sorted, used[item.id] ?? 0),

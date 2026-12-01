@@ -42,6 +42,7 @@ class RecipesScreen extends ConsumerWidget {
         onTap: () => context.push(AppRoutes.recipeEdit(r.id)),
         actions: [
           EntityAction(
+            icon: Icons.delete_outline,
             label: l10n.commonDelete,
             confirm: EntityConfirm(
               title: l10n.recipeDeleteTitle,

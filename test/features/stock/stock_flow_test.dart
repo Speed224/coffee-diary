@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
+import 'package:coffee_diary/features/stock/ui/coffee_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -195,6 +196,24 @@ void main() {
       expect(await db.select(db.lots).get(), isEmpty);
       // Back on the list, now empty.
       expect(find.text('No coffees yet'), findsOneWidget);
+    });
+
+    testWidgets('card three dots: Edit opens the coffee form', (tester) async {
+      final db = createTestDb();
+      await _seed(Fixtures(db));
+      await _openStock(tester, db: db);
+
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byType(Card).first,
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      expect(find.text('Share card'), findsOneWidget);
+      await _tapText(tester, 'Edit');
+      expect(find.byType(CoffeeFormScreen), findsOneWidget);
+      expect(find.text('Kenya AA'), findsWidgets);
     });
   });
 

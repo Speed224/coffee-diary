@@ -6,6 +6,7 @@ import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
 import '../../../../core/ui/photo_thumb.dart';
+import '../../../../core/ui/record_actions.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/stock_overview.dart';
 import 'lot_tile.dart';
@@ -17,6 +18,8 @@ class CoffeeStockCard extends ConsumerWidget {
     required this.stock,
     required this.defaultThreshold,
     required this.onTap,
+    this.actions = const [],
+    this.inUseMessage,
     super.key,
   });
 
@@ -29,6 +32,12 @@ class CoffeeStockCard extends ConsumerWidget {
   /// Opens the detail screen.
   final VoidCallback onTap;
 
+  /// The coffee's menu (three dots and long press).
+  final List<EntityAction> actions;
+
+  /// SnackBar text when an action throws `InUseException`.
+  final String? inUseMessage;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -40,7 +49,7 @@ class CoffeeStockCard extends ConsumerWidget {
       if (coffee.roaster != null) coffee.roaster!,
       for (final o in origins) catalogLabel(l10n, o),
     ].join(' · ');
-    return Card(
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(
         horizontal: Spacing.m,
@@ -61,6 +70,12 @@ class CoffeeStockCard extends ConsumerWidget {
                       ),
                 title: Text(coffee.name, style: theme.textTheme.titleMedium),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
+                trailing: actions.isEmpty
+                    ? null
+                    : RecordActionsButton(
+                        actions: actions,
+                        inUseMessage: inUseMessage,
+                      ),
               ),
               if (stock.active.isEmpty)
                 ListTile(
@@ -83,6 +98,11 @@ class CoffeeStockCard extends ConsumerWidget {
           ),
         ),
       ),
+    );
+    return RecordActions(
+      actions: actions,
+      inUseMessage: inUseMessage,
+      child: card,
     );
   }
 }

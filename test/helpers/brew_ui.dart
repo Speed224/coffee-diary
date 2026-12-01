@@ -21,7 +21,8 @@ import 'test_db.dart';
 
 /// Haptics and click sounds seen on `SystemChannels.platform`.
 class PlatformLog {
-  /// Haptic types such as `HapticFeedbackType.heavyImpact`, in order.
+  /// Haptic types such as `HapticFeedbackType.heavyImpact` (`vibrate` for
+  /// a plain vibration, e.g. a long press), in order.
   final List<String> haptics = [];
 
   /// Number of `SystemSound.play` calls.
@@ -43,7 +44,7 @@ PlatformLog mockPlatformChannel() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
     if (call.method == 'HapticFeedback.vibrate') {
-      log.haptics.add(call.arguments as String);
+      log.haptics.add(call.arguments as String? ?? 'vibrate');
     } else if (call.method == 'SystemSound.play') {
       log.sounds++;
     }
