@@ -13,7 +13,7 @@ Everything else stays offline.
 
 | # | Decision |
 |---|---|
-| GD1 | **Android "Backup location" → "Google Drive (Google account, needs internet)"** replaces the F1 SAF Drive entry. The app creates or reuses **My Drive › Coffee Diary** and keeps `coffee-diary-backup.zip` in it. The "Folder on this phone or another app" option is unchanged. |
+| GD1 | **Android "Cloud backup" row (Google Drive, Google account, needs internet)** replaces the F1 SAF Drive entry. The app creates or reuses **My Drive › Coffee Diary** and keeps `coffee-diary-backup.zip` in it. The "Folder on this phone or another app" option is unchanged. |
 | GD2 | Auth = our own channel `coffee_diary/google_auth` on `play-services-auth` **AuthorizationClient**. Scope **`drive.file` only**. No Google sign-in screen of our own and no stored token. Google Play services shows the account chooser and consent and caches the token. |
 | GD3 | API = **Drive REST v3, about six calls on `dart:io` `HttpClient`**. No pub package (`googleapis`, `http` and `google_sign_in` were rejected in ADR-0037). |
 | GD4 | **iOS keeps the Files flow** (ADR-0036), owner answer Q3: the minimum for now. The Google Drive app's File Provider is a normal folder in the picker; "Coffee Diary" is created inside. No iOS OAuth client, no `Info.plist` change. Only the hint copy changes. **Verified on the simulator only; unverified on a real device** (the owner has no iPhone; the simulator cannot run the Google Drive app). |
@@ -286,7 +286,7 @@ UI wiring (Sergio, S3), files `features/settings/ui/backup_location_section.dart
   - `storageFull` → `backupErrorStorageFull`.
   - `unavailable` with `DriveBackup.owns(location)` → `backupErrorDriveAccess`.
   - Red only when `state.failing`.
-- The "Stop using this folder" row for a Drive location reads `backupDisconnectDrive` with the message
+- The forget row (under the Cloud backup row) when Drive is active reads `backupDisconnectDrive` with the message
   `backupDisconnectDriveMessage`. Same action (`forgetLocation`), which revokes through `release`.
 
 Strings (Dario, D1; EN template + IT; "Coffee Diary" and "Google Drive" are never translated):
@@ -402,7 +402,7 @@ Set `A=dev.speed224.coffeediary` and `APK=build/app/outputs/flutter-apk/app-arm6
    - Repeat after 2 minutes.
 4. **The pin must not break Drive (hard requirement, GD5).** Same install, with the broad
    `*.googleapis.com` pin in place. Prove both:
-   - (a) **Play services authorization works:** Settings → Backup location → Google Drive → account chooser
+   - (a) **Play services authorization works:** Settings → Cloud backup → account chooser
      and consent appear, and a token comes back. Also a silent re-authorization: force-stop the app, reopen
      it, "Back up now" succeeds without UI.
    - (b) **The Drive REST calls from Dart's `HttpClient` work:** the "Coffee Diary" folder and
