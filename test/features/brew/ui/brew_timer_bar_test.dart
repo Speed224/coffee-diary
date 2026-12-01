@@ -147,9 +147,9 @@ void main() {
       final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
       await h.pump(tester, locale: 'it');
       await h.tap(tester, 'Avvia');
-      expect(find.text('Fine pre-infusione'), findsOneWidget);
+      expect(find.text('Fine blooming'), findsOneWidget);
       expect(find.text('Ferma'), findsOneWidget);
-      await h.tap(tester, 'Fine pre-infusione');
+      await h.tap(tester, 'Fine blooming');
       expect(find.text('Versata 1'), findsOneWidget);
       await h.tap(tester, 'Ferma');
       expect(find.text('Salva'), findsOneWidget);
@@ -441,7 +441,7 @@ void main() {
                 )
               : (
                   start: 'Avvia',
-                  bloom: 'Fine pre-infusione',
+                  bloom: 'Fine blooming',
                   stop: 'Ferma',
                   save: 'Salva',
                   resume: 'Riprendi',

@@ -50,7 +50,7 @@ const _en = _L(
 const _it = _L(
   settings: AppSettings(locale: Locale('it')),
   start: 'Avvia',
-  bloom: 'Fine pre-infusione',
+  bloom: 'Fine blooming',
   pour: _pourIt,
   stop: 'Ferma',
   resume: 'Riprendi',
