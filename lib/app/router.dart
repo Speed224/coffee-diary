@@ -25,6 +25,7 @@ import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
+import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
@@ -37,6 +38,9 @@ abstract final class AppRoutes {
   static const String diary = '/diary';
   static const String stock = '/stock';
   static const String stats = '/stats';
+
+  /// The origins map page (opened from the Stats tab).
+  static const String statsOrigins = '/stats/origins';
   static const String settings = '/settings';
 
   /// Backup and export page.
@@ -175,6 +179,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Full-screen routes: top level, so they open above the tab shell.
       // `/coffees/new` must stay before `/coffees/:coffeeId`.
+      GoRoute(
+        path: AppRoutes.statsOrigins,
+        builder: (context, state) => const OriginsMapScreen(),
+      ),
       GoRoute(
         path: AppRoutes.coffeeNew,
         builder: (context, state) =>

@@ -1,0 +1,84 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/router.dart';
+import '../../../../core/catalog/catalog_labels.dart';
+import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/tokens.dart';
+import '../../data/stats_period.dart';
+import '../map/origins_map.dart';
+import '../origin_rows.dart';
+import '../stats_providers.dart';
+import 'stats_card.dart';
+
+/// The Stats tab's "Origins" card: a static map, the top three countries and
+/// "Open map"; the whole card opens the map page.
+class OriginsCard extends ConsumerWidget {
+  /// Creates the card for [range].
+  const OriginsCard({required this.range, super.key});
+
+  /// The chosen period's range.
+  final StatsRange range;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final map = ref.watch(worldMapProvider);
+    final (:rows, :items) = watchOriginRows(ref, l10n, range);
+    if (map.hasError || rows.hasError) {
+      return StatsCard(
+        title: l10n.mapTitle,
+        emptyHint: l10n.commonLoadError,
+        child: const SizedBox.shrink(),
+      );
+    }
+    final data = rows.value;
+    final world = map.value;
+    if (data == null || world == null) {
+      return StatsCard(
+        title: l10n.mapTitle,
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    String name(String key) => catalogLabel(l10n, items[key]!);
+    final top = [
+      for (final r in data.countries.take(3))
+        l10n.mapTopItem(name(r.key!), r.brews),
+    ].join(' · ');
+    final empty = data.countries.isEmpty && data.custom.isEmpty;
+    return Semantics(
+      button: true,
+      label: empty ? null : l10n.mapPreviewSemantics(top),
+      excludeSemantics: !empty,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.card),
+        onTap: () => context.push(AppRoutes.statsOrigins),
+        child: StatsCard(
+          title: l10n.mapTitle,
+          emptyHint: empty ? l10n.mapNoOrigins : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: Spacing.s),
+              OriginsMap(
+                map: world,
+                brewsByIso: data.brewsByIso,
+                semanticLabel: (iso) => iso,
+              ),
+              const SizedBox(height: Spacing.s),
+              if (top.isNotEmpty) Text(top),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: () => context.push(AppRoutes.statsOrigins),
+                  child: Text(l10n.mapOpen),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
