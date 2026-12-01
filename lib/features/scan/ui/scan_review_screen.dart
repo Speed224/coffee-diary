@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_flow.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_providers.dart';
 import '../../stock/data/coffees_repository.dart';
@@ -155,9 +156,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       );
       if (mounted) router.pop(prefill);
     } on Exception {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
+      snackOn(messenger, error);
       if (mounted) setState(() => _filling = false);
     }
   }
