@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
@@ -8,6 +9,7 @@ import 'package:coffee_diary/core/photos/photo_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -107,6 +109,41 @@ void main() {
     expect(rig.files.saved.single, endsWith('.png'));
     expect(find.text('File saved'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a theme switch gates Share until the card settles; a tap in '
+      'the same frame shares the settled card', (tester) async {
+    final rig = await _pump(tester, photo: true);
+    await _open(tester, rig);
+    await untilTrue(
+      tester,
+      () => find.byType(SwitchListTile).evaluate().length == 2,
+    );
+    await tester.tap(find.text('Dark'));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNull);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNotNull);
+
+    await tester.tap(find.text('Light'));
+    await tester.tap(find.text('Share…'));
+    await untilIdle(tester);
+    expect(find.text('Couldn’t create the image. Try again.'), findsNothing);
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find
+          .ancestor(
+            of: find.byType(ShareCard),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first,
+    );
+    final settled = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: shareCardPixelRatio);
+      final png = await image.toByteData(format: ImageByteFormat.png);
+      image.dispose();
+      return png!.buffer.asUint8List();
+    });
+    expect(rig.files.shared.single.readAsBytesSync(), settled);
   });
 
   testWidgets('no photo and no notes: no switches', (tester) async {

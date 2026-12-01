@@ -7,13 +7,15 @@ import 'package:material_ui/material_ui.dart';
 /// place. Below [minScale] it falls back to scaling the whole child.
 ///
 /// The fit settles over a few frames (one retry per frame, post-layout); use
-/// `pumpAndSettle` in tests.
+/// `pumpAndSettle` in tests. [onSettled] tells after each frame whether the
+/// fit is final, so a capture can wait for it.
 class FitTextHeight extends StatefulWidget {
   /// Creates the fitter.
   const FitTextHeight({
     required this.child,
     this.minScale = 0.7,
     this.step = 0.05,
+    this.onSettled,
     super.key,
   });
 
@@ -25,6 +27,10 @@ class FitTextHeight extends StatefulWidget {
 
   /// Text scale decrement per retry.
   final double step;
+
+  /// Called after every frame that laid the child out: true when the child
+  /// fits (or the whole-child fallback is on), false while still shrinking.
+  final ValueChanged<bool>? onSettled;
 
   @override
   State<FitTextHeight> createState() => FitTextHeightState();
@@ -52,10 +58,14 @@ class FitTextHeightState extends State<FitTextHeight> {
   }
 
   void _check() {
-    if (!mounted || _fallback) return;
+    if (!mounted) return;
     final box = _box;
     final size = _childKey.currentContext?.size;
-    if (box == null || size == null || size.height <= box.height + 0.5) return;
+    final fits =
+        _fallback ||
+        (box != null && size != null && size.height <= box.height + 0.5);
+    widget.onSettled?.call(fits);
+    if (fits || box == null || size == null) return;
     setState(() {
       final next = ((_scale - widget.step) * 100).round() / 100;
       if (next < widget.minScale - 1e-6) {

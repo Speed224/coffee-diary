@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:coffee_diary/core/l10n/l10n.dart';
@@ -25,13 +26,61 @@ void main() {
         ),
       ),
     );
-    // `endOfFrame` needs a frame (pumped here), `toImage` needs real async.
-    final capture = tester.runAsync(() => captureShareCard(key));
-    await tester.pump();
-    final bytes = (await capture)!;
-    expect(bytes.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10]);
-    final header = ByteData.sublistView(bytes);
+    const options = ShareCardOptions(brightness: Brightness.light);
+    // `endOfFrame` needs pumped frames, `toImage` needs real async time.
+    Uint8List? bytes;
+    unawaited(
+      captureShareCard(
+        key,
+        background: ShareCard.backgroundOf(options),
+      ).then((b) => bytes = b),
+    );
+    for (var i = 0; i < 200 && bytes == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(bytes, isNotNull);
+    expect(bytes!.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10]);
+    final header = ByteData.sublistView(bytes!);
     expect(header.getUint32(16), 1080);
     expect(header.getUint32(20), 1350);
+  });
+
+  group('shareCardLooksBroken', () {
+    const paper = Color(0xFF16120F);
+    const ink = Color(0xFFEFE6DC);
+    // 30 x 30 px of [fill], with [inked] px of ink in the first rows.
+    ByteData image(Color fill, int inked) {
+      final data = ByteData(30 * 30 * 4);
+      for (var i = 0; i < 30 * 30; i++) {
+        final c = i < inked ? ink : fill;
+        data.setUint32(
+          i * 4,
+          (c.r * 255).round() << 24 |
+              (c.g * 255).round() << 16 |
+              (c.b * 255).round() << 8 |
+              (c.a * 255).round(),
+        );
+      }
+      return data;
+    }
+
+    test('a card with content on its background is fine', () {
+      expect(shareCardLooksBroken(image(paper, 300), 30, paper), isFalse);
+    });
+
+    test('all black, transparent or bare background is broken', () {
+      expect(
+        shareCardLooksBroken(image(const Color(0xFF000000), 30), 30, paper),
+        isTrue,
+      );
+      expect(
+        shareCardLooksBroken(image(const Color(0x00000000), 30), 30, paper),
+        isTrue,
+      );
+      expect(shareCardLooksBroken(image(paper, 0), 30, paper), isTrue);
+    });
   });
 }

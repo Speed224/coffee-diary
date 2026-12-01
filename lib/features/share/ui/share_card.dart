@@ -25,6 +25,7 @@ class ShareCard extends StatelessWidget {
     required this.data,
     required this.options,
     this.photo,
+    this.onSettled,
     super.key,
   });
 
@@ -37,11 +38,22 @@ class ShareCard extends StatelessWidget {
   /// Decoded photo provider, or null for a card without photo band.
   final ImageProvider? photo;
 
+  /// Whether the text fit has settled, after every frame (see
+  /// [FitTextHeight.onSettled]); a capture waits for true.
+  final ValueChanged<bool>? onSettled;
+
+  /// The background every pixel of the card's padding has, for [options].
+  static Color backgroundOf(ShareCardOptions options) =>
+      _themeOf(options).colorScheme.surface;
+
+  static ThemeData _themeOf(ShareCardOptions options) =>
+      options.brightness == Brightness.dark
+      ? AppTheme.dark()
+      : AppTheme.light();
+
   @override
   Widget build(BuildContext context) {
-    final theme = options.brightness == Brightness.dark
-        ? AppTheme.dark()
-        : AppTheme.light();
+    final theme = _themeOf(options);
     final showPhoto = options.photo && photo != null;
     return Theme(
       data: theme,
@@ -72,6 +84,7 @@ class ShareCard extends StatelessWidget {
                   ],
                   Expanded(
                     child: FitTextHeight(
+                      onSettled: onSettled,
                       child: _Body(
                         data: data,
                         showIcon: !showPhoto,

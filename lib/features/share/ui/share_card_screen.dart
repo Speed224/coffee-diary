@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -129,6 +131,26 @@ class _PreviewState extends ConsumerState<_Preview> {
   bool _precaching = false;
   bool _busy = false;
 
+  /// Holds the decoded photo in the image cache while it is offered, so the
+  /// card never paints a photo band that is still decoding.
+  ImageStreamCompleterHandle? _photoHold;
+
+  /// The card whose text fit has settled; Share and Save wait until it is the
+  /// card shown now. A notifier, so reporting it does not rebuild the card (a
+  /// rebuild restarts the fit).
+  final _settled = ValueNotifier<ShareCard?>(null);
+
+  /// The card widget, reused while its inputs are unchanged: an identical
+  /// widget is not rebuilt, so the busy state does not restart the fit.
+  ShareCard? _card;
+
+  @override
+  void dispose() {
+    _photoHold?.dispose();
+    _settled.dispose();
+    super.dispose();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -148,6 +170,8 @@ class _PreviewState extends ConsumerState<_Preview> {
     if (path == _photoFor) return;
     _photoFor = path;
     _photo = null;
+    _photoHold?.dispose();
+    _photoHold = null;
     if (path == null) {
       if (mounted) setState(() => _precaching = false);
       return;
@@ -162,10 +186,38 @@ class _PreviewState extends ConsumerState<_Preview> {
       ok = null;
     }
     if (!mounted || _photoFor != path) return;
+    if (ok != null) {
+      _photoHold = provider
+          .resolve(createLocalImageConfiguration(context))
+          .completer
+          ?.keepAlive();
+    }
     setState(() {
       _photo = ok;
       _precaching = false;
     });
+  }
+
+  /// Completes when the card shown now has settled (a tap can land in the
+  /// same frame as a theme or photo switch); after [timeout] the capture goes
+  /// ahead and its own pixel check decides.
+  Future<void> _untilSettled({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    if (identical(_settled.value, _card)) return;
+    final done = Completer<void>();
+    void check() {
+      if (identical(_settled.value, _card) && !done.isCompleted) {
+        done.complete();
+      }
+    }
+
+    _settled.addListener(check);
+    try {
+      await done.future.timeout(timeout, onTimeout: () {});
+    } finally {
+      _settled.removeListener(check);
+    }
   }
 
   Future<void> _deliver(ExportDestination to) async {
@@ -178,7 +230,11 @@ class _PreviewState extends ConsumerState<_Preview> {
         context,
         message: l10n.shareCardWorking,
         task: () async {
-          final bytes = await captureShareCard(_boundary);
+          await _untilSettled();
+          final bytes = await captureShareCard(
+            _boundary,
+            background: ShareCard.backgroundOf(_options!),
+          );
           final file = await transfer.newExportFile(
             shareCardFileName(DateTime.now()),
           );
@@ -204,6 +260,23 @@ class _PreviewState extends ConsumerState<_Preview> {
     final options = _options!;
     final idle = !_busy && !_precaching;
     final showPhotoSwitch = data.hasPhoto && _photo != null;
+    final card = _card;
+    if (card == null ||
+        card.data != data ||
+        card.options != options ||
+        card.photo != _photo) {
+      late final ShareCard next;
+      next = ShareCard(
+        // A fresh subtree per option set: themed parts (chip borders) would
+        // otherwise animate from the old theme and be captured mid-way.
+        key: ObjectKey(options),
+        data: data,
+        options: options,
+        photo: _photo,
+        onSettled: (fits) => _settled.value = fits ? next : null,
+      );
+      _card = next;
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shareCardTitle)),
       body: Column(
@@ -217,14 +290,7 @@ class _PreviewState extends ConsumerState<_Preview> {
                   label: l10n.shareCardSemantics(data.title),
                   child: ExcludeSemantics(
                     child: FittedBox(
-                      child: RepaintBoundary(
-                        key: _boundary,
-                        child: ShareCard(
-                          data: data,
-                          options: options,
-                          photo: _photo,
-                        ),
-                      ),
+                      child: RepaintBoundary(key: _boundary, child: _card),
                     ),
                   ),
                 ),
@@ -264,23 +330,29 @@ class _PreviewState extends ConsumerState<_Preview> {
               onChanged: (v) =>
                   setState(() => _options = options.copyWith(notes: v)),
             ),
-          HandedActionArea(
-            child: HandedActionPair(
-              primary: FilledButton.icon(
-                onPressed: idle
-                    ? () => _deliver(ExportDestination.share)
-                    : null,
-                icon: const Icon(Icons.share_outlined),
-                label: Text(l10n.exportShare),
-              ),
-              secondary: FilledButton.tonalIcon(
-                onPressed: idle
-                    ? () => _deliver(ExportDestination.saveAs)
-                    : null,
-                icon: const Icon(Icons.save_alt),
-                label: Text(l10n.exportSaveAs),
-              ),
-            ),
+          ValueListenableBuilder(
+            valueListenable: _settled,
+            builder: (context, settled, _) {
+              final ready = idle && identical(settled, _card);
+              return HandedActionArea(
+                child: HandedActionPair(
+                  primary: FilledButton.icon(
+                    onPressed: ready
+                        ? () => _deliver(ExportDestination.share)
+                        : null,
+                    icon: const Icon(Icons.share_outlined),
+                    label: Text(l10n.exportShare),
+                  ),
+                  secondary: FilledButton.tonalIcon(
+                    onPressed: ready
+                        ? () => _deliver(ExportDestination.saveAs)
+                        : null,
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(l10n.exportSaveAs),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
