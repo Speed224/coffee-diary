@@ -98,6 +98,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Natural Earth map data is credited in the app's licences.
 
 ### Changed
+- App id is now `dev.speed224.coffeediary` (was `io.github.speed224.coffeediary`): a fresh install is needed; export your data first and import it after.
 - iOS asks for photo-add permission with a clear explanation when you save a share card to Photos.
 - Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.
 - Local database upgraded to version 7 with a faster index on brew dates; existing data is migrated automatically.

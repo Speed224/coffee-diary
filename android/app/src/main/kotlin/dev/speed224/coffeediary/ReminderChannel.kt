@@ -1,4 +1,4 @@
-package io.github.speed224.coffeediary
+package dev.speed224.coffeediary
 
 import android.Manifest
 import android.app.Activity

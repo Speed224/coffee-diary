@@ -45,7 +45,7 @@ Takes about 15 minutes in a desktop browser. Use the Google account whose Drive 
    `https://www.googleapis.com/auth/drive.file` → **Update** → **Save**. Add no other scope.
 6. **Clients → Create client → Android**:
    - Name: `Android debug`.
-   - Package name: `io.github.speed224.coffeediary`.
+   - Package name: `dev.speed224.coffeediary`.
    - SHA-1 certificate fingerprint: run the command below on **the Mac that builds the APK you install**
      (the coordinator can run it and send you the value; it is not secret):
      ```
@@ -361,7 +361,7 @@ server helper lives in `test/helpers/fake_drive_server.dart`.
 ## 10. Spike and telemetry verification (S1; paste the outputs into the PR)
 Use the Android emulator with a **Google Play** system image (API 35+) and a Google account that is a test
 user. Build `flutter build apk --release --split-per-abi` on the Mac whose debug SHA-1 is registered (§1.6).
-Set `A=io.github.speed224.coffeediary` and `APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+Set `A=dev.speed224.coffeediary` and `APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
 (x86_64 APK for an x86 emulator).
 1. Permissions: `aapt2 dump permissions $APK` shows exactly `POST_NOTIFICATIONS`, `VIBRATE`, `INTERNET`,
    `ACCESS_NETWORK_STATE` and `$A.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.

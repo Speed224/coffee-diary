@@ -53,7 +53,7 @@ PRODUCT: Android via Google Play and/or APK on GitHub Releases; iOS TBD. Constra
    tag, enrol in Play App Signing **with our existing key** (PEPK export) so GitHub and Play installs update
    each other, and use a separate upload key. iOS: compile check only; TestFlight needs the Apple Developer
    Program (owner question) and adds signing secrets in a later ADR.
-5. **Developer verification:** register `io.github.speed224.coffeediary` and the certificate in the Play
+5. **Developer verification:** register `dev.speed224.coffeediary` and the certificate in the Play
    Console or Android Developer Console before global enforcement (2027); tracked in ROADMAP.
 
 ## Consequences
