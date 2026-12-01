@@ -238,3 +238,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Fixed header + list layouts must survive text scale 2 at 640 dp: nested `LayoutBuilder` for the room left, and a scroll fallback when map + list floor do not fit; button rows in sheets use `OverflowBar`.
 - Filters on stats SQL: bind params with a running `?n`; `+b.method_id` keeps the range on `brews_brewed_at`, so the plan test still holds with every filter on.
 - Shared ARBs with other agents: stage only my keys by building HEAD + my keys into a blob (`git hash-object -w` + `git update-index --cacheinfo`), not `git add` of the file.
+## 2026-12-02 (Rita round 2 fixes: B1 discard guard, kit bar)
+- Rita B1: a controller marked dirty before `FormPage` mounts (prefill in `didChangeDependencies`) was lost; `FormPage` now seeds `_dirty` from `controller.dirty` in `initState`. Any "dirty from the start" flow needs a Back -> "Discard changes?" test; verify it fails without the fix.
+- Rita: no hand-built `OverflowBar` pairs in features: `HandedButtonBar(primary, secondary)` in `core/ui/handed.dart` (stacks, never squeezes); `HandedActionPair` stays for bottom areas.
+- Rita: `core/platform` must not import `core/settings`; channel calls live in `ScreenChannel`, settings syncs (`splashThemeSyncProvider`) live under `lib/app/`.
+- Rita: no side effects on every `build` (precache): guard by a `(path, width)` record in state. Remove ARB keys as soon as their last use goes.
+- Empty lists caused by user filters say so and offer "Clear filters" (reuse `mapFiltersClear`), not the generic period-empty text.
