@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database_provider.dart';
@@ -5,6 +6,7 @@ import '../../../core/utils/clock.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
+import '../data/world_map.dart';
 
 /// The stats repository on the app database.
 final statsRepositoryProvider = Provider<StatsRepository>(
@@ -92,3 +94,8 @@ final bagsBoughtProvider = StreamProvider.autoDispose
     .family<BagsBought, StatsRange>(
       (ref, range) => ref.watch(statsRepositoryProvider).watchBagsBought(range),
     );
+
+/// The decoded world map; decoded once per app run.
+final worldMapProvider = FutureProvider<WorldMap>(
+  (ref) async => WorldMap.decode(await rootBundle.load(worldMapAsset)),
+);

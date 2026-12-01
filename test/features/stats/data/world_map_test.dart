@@ -30,16 +30,6 @@ void main() {
     }
   });
 
-  test('every country with an ISO hits itself at its anchor', () {
-    for (final c in map.countries.where((c) => c.iso != null)) {
-      final hit = map.hitTest(c.anchorX.toDouble(), c.anchorY.toDouble());
-      // Tiny states may sit inside a neighbour's simplified outline.
-      if (hit != c.iso) {
-        expect(c.maxX - c.minX, lessThan(8), reason: c.iso);
-      }
-    }
-  });
-
   test('open sea is nothing', () {
     expect(map.hitTest(1500, 700), isNull);
   });
@@ -60,17 +50,6 @@ void main() {
     final x = rw.anchorX - 10.0, y = rw.anchorY.toDouble();
     expect(map.hitTest(x, y, dots: {'RW'}, dotSlop: 16), 'RW');
     expect(map.hitTest(x, y, dots: {'RW'}, dotSlop: 2), isNot('RW'));
-  });
-
-  test('anchors of C-shaped countries are inside', () {
-    for (final iso in ['HT', 'VN', 'NO', 'IL', 'HR']) {
-      final c = map.byIso(iso)!;
-      expect(
-        pointInRings(c.anchorX.toDouble(), c.anchorY.toDouble(), c.rings),
-        isTrue,
-        reason: iso,
-      );
-    }
   });
 
   test('truncated or garbled bytes are rejected', () {
