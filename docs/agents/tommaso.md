@@ -197,3 +197,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## 2026-12-01 (demo data)
 - Seeded demo data must respect domain rules (brew date >= bag purchase, stock >= 0); assert them in the existing test, not just row counts.
 - Deterministic way to drain "finished" bags: prefer them for 2 of 3 brews and clamp the last dose to the remaining grams so they end at exactly 0 g.
+
+## 2026-12-01 (large demo profile)
+- `DEMO_PROFILE=large` (helper `test/tool/demo_data_large.dart`) plans brews in memory first (error-diffused daily counts for an exact total, weekly/seasonal weights), then inserts bags with `archived = remaining == 0`.
+- A bag every 13 days left 22 brews without stock; every 10 days gives none. Assert `unstocked == 0` when tuning volumes.
+- Drift `Expression<bool>` has no `&` without importing drift.dart; filter custom origins in Dart instead.

@@ -16,6 +16,7 @@ import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
@@ -52,9 +53,7 @@ class BrewDetailScreen extends ConsumerWidget {
     try {
       await action();
     } on Exception {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.commonSaveError)));
+      snackOn(messenger, l10n.commonSaveError);
     }
   }
 

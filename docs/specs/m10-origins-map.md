@@ -14,6 +14,30 @@ they made in the chosen period. Tapping a country lists its coffees. Custom orig
 without an origin are listed under the map. No new dependency, no network, no schema change; the bundled
 asset is ≈ 18 KB.
 
+## Owner feedback rc.5 (2026-12-01): map rework
+Supersedes G2 (colour), G3 (period bar), G4 (tap on a country without brews), G7 (double-tap) and §4.1/§4.3
+where they differ; the rest stands.
+- **Frame:** the interactive map sits in a rounded outlined frame (`Radii.card`, `outline`), with the hint
+  `mapTapHint` ("Tap a coloured country") under it and **+ / − buttons** (48 dp, ×2 per press, 1×–8×) in the
+  bottom corner of the handed side. Pinch zoom stays.
+- **Instant tap:** no double-tap gesture any more (its arena wait delayed every tap by ~300 ms); the map
+  answers `onTapUp` and the outline shows on the next frame.
+- **Tappable = coloured:** countries with data get their shade and a solid 1 dp border (`mapScale.last`);
+  countries without data are flat `mapLand` with no border and are not tappable (`originsMapHit` answers
+  only for shaded countries). The `mapNoBrewsFrom` SnackBar remains only as a guard.
+- **Size:** the frame is at least half the screen height (`max(0.5 × screen height, width × h / w)`), never
+  leaving the list under it less than `3 × 48` dp; the map covers the frame (one side fits, the other pans),
+  first centred on the countries with data.
+- **Order:** map data caption, legend, map, list (the list scrolls; the header does not).
+- **Filters** (bottom bar button "12 months · Filters", handed; a sheet of `PickerField`s, applied live):
+  period (`statsPeriodProvider`, shared with the Stats tab), colour metric (`MapMetric`: brews (default), coffee
+  used in g, coffees, average score; each with its own five legend steps), method, roaster, process. They
+  combine; list order and colours follow the metric. State: `mapViewProvider` (memory only).
+- **Queries:** `StatsRepository.watchGroups(group, range, filter: StatsFilter(originId, methodId, roaster,
+  processId))` (replaces `originId:`); method uses `+b.method_id` so the range keeps `brews_brewed_at`, roaster
+  compares `LOWER(c.roaster)`, process is an `EXISTS` on `coffee_catalog_items` (PK). The query-plan test
+  covers the fully filtered statement. No schema change.
+
 ## 0. Product decisions (owner delegated until the first final version)
 Each item is a **Coordinator decision — validate at final test**.
 

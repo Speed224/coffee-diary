@@ -68,6 +68,6 @@ void main() {
     expect(out.countries.first.coffees, 3);
     expect(out.custom.map((r) => r.key), ['u1']);
     expect(out.unknownBrews, 4);
-    expect(out.brewsByIso, {'ET': 12, 'CO': 5, 'KE': 5});
+    expect(out.shades(MapMetric.brews), {'ET': 3, 'CO': 2, 'KE': 2});
   });
 }

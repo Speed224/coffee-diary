@@ -30,10 +30,14 @@ class GrindersScreen extends ConsumerWidget {
         onTap: () => context.push(AppRoutes.grinderEdit(g.id)),
         actions: [
           EntityAction(
+            icon: g.archived
+                ? Icons.unarchive_outlined
+                : Icons.archive_outlined,
             label: g.archived ? l10n.commonUnarchive : l10n.commonArchive,
             onSelected: (_) => repo.setArchived(g.id, !g.archived),
           ),
           EntityAction(
+            icon: Icons.delete_outline,
             label: l10n.commonDelete,
             confirm: EntityConfirm(
               title: l10n.grinderDeleteTitle,

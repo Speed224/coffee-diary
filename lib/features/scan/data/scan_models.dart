@@ -83,6 +83,50 @@ class ScanSuggestion {
       'ScanSuggestion($key "$text" ${score.toStringAsFixed(2)})';
 }
 
+/// A bag field the scan can fill (the coffee form's first bag, a new bag).
+enum BagFact {
+  /// Roast date, next to a roast heading.
+  roastDate,
+
+  /// Net weight in grams.
+  weight,
+
+  /// Price, with a currency mark.
+  price,
+}
+
+/// What a label says about the bag itself.
+class BagFacts {
+  /// Creates the facts; every value is optional.
+  const BagFacts({this.roastDate, this.weightGrams, this.price});
+
+  /// Roast date (date-only UTC), never in the future.
+  final DateTime? roastDate;
+
+  /// Net weight in whole grams (ounces converted).
+  final int? weightGrams;
+
+  /// Price as printed.
+  final double? price;
+
+  /// The facts that have a value, in form order.
+  Set<BagFact> get present => {
+    if (roastDate != null) BagFact.roastDate,
+    if (weightGrams != null) BagFact.weight,
+    if (price != null) BagFact.price,
+  };
+
+  /// Only the facts in [keep].
+  BagFacts only(Set<BagFact> keep) => BagFacts(
+    roastDate: keep.contains(BagFact.roastDate) ? roastDate : null,
+    weightGrams: keep.contains(BagFact.weight) ? weightGrams : null,
+    price: keep.contains(BagFact.price) ? price : null,
+  );
+
+  @override
+  String toString() => 'BagFacts($roastDate, $weightGrams g, $price)';
+}
+
 /// The result of reading a label.
 class LabelScan {
   /// Creates a scan result.
@@ -90,7 +134,12 @@ class LabelScan {
     this.suggestions = const [],
     this.preselected = const {},
     this.lines = const [],
+    this.bag = const BagFacts(),
   });
+
+  /// Roast date, weight and price read from the label. Each is read only with
+  /// its heading, unit or currency, so all are offered preselected.
+  final BagFacts bag;
 
   /// Grouped by [ScanField] order, best first.
   final List<ScanSuggestion> suggestions;
@@ -111,23 +160,76 @@ class LabelScan {
 /// What the coffee form passes to the review route (`extra`).
 class ScanRequest {
   /// Creates a request; `images[0]` is the coffee photo's source.
-  const ScanRequest({required this.images, this.filled = const {}});
+  const ScanRequest({
+    required this.images,
+    this.filled = const {},
+    this.newCoffee = false,
+    this.bagFilled = const {},
+  });
 
   /// Image paths, front first.
   final List<String> images;
 
   /// Fields the form already has a value for (no preselection).
   final Set<ScanField> filled;
+
+  /// A new coffee: the review offers the bag facts and the coffees the user
+  /// already has ("Add a bag?").
+  final bool newCoffee;
+
+  /// Bag fields the form already has a value for (no preselection).
+  final Set<BagFact> bagFilled;
+}
+
+/// What the review pops: a [CoffeePrefill] or a [ScanAddBag].
+sealed class ScanOutcome {
+  const ScanOutcome();
+}
+
+/// "Add a bag" to coffee [coffeeId] instead of creating a new coffee.
+class ScanAddBag extends ScanOutcome {
+  /// Creates the outcome; [bag] prefills the bag form.
+  const ScanAddBag({
+    required this.coffeeId,
+    this.bag = const BagFacts(),
+    this.usePhoto = false,
+    this.photoPath,
+  });
+
+  /// The coffee the label is.
+  final String coffeeId;
+
+  /// Bag values to prefill.
+  final BagFacts bag;
+
+  /// Whether the photo becomes that coffee's photo (it had none).
+  final bool usePhoto;
+
+  /// The stored photo handed to the bag form (set by the coffee form when
+  /// [usePhoto]); it is saved with the bag or deleted.
+  final String? photoPath;
+
+  /// A copy carrying the stored [photoPath].
+  ScanAddBag withPhoto(String? photoPath) => ScanAddBag(
+    coffeeId: coffeeId,
+    bag: bag,
+    usePhoto: usePhoto,
+    photoPath: photoPath,
+  );
 }
 
 /// The values the review hands back to the coffee form.
-class CoffeePrefill {
+class CoffeePrefill extends ScanOutcome {
   /// Creates a prefill.
   const CoffeePrefill({
     this.texts = const {},
     this.itemIds = const {},
     this.notes,
+    this.bag = const BagFacts(),
   });
+
+  /// Values for the first bag.
+  final BagFacts bag;
 
   /// roaster, name, region, farm.
   final Map<ScanField, String> texts;

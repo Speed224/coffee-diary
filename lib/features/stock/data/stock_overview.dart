@@ -27,7 +27,7 @@ class CoffeeStock {
   /// Active bags, oldest roast first (use first).
   final List<LotStock> active;
 
-  /// Archived bags.
+  /// Archived bags, in the same order.
   final List<LotStock> archived;
 }
 
@@ -86,13 +86,19 @@ int _byRoasterThenName(Coffee a, Coffee b) {
   return a.name.toLowerCase().compareTo(b.name.toLowerCase());
 }
 
+/// Oldest first: roast date, then purchase date, then creation; unknown
+/// dates go last.
 int _byUseOrder(LotStock a, LotStock b) {
-  final da = a.lot.roastDate;
-  final db = b.lot.roastDate;
-  if (da != db) {
-    if (da == null) return 1;
-    if (db == null) return -1;
-    return da.compareTo(db);
-  }
+  final byRoast = _oldestFirst(a.lot.roastDate, b.lot.roastDate);
+  if (byRoast != 0) return byRoast;
+  final byPurchase = _oldestFirst(a.lot.purchaseDate, b.lot.purchaseDate);
+  if (byPurchase != 0) return byPurchase;
   return a.lot.createdAt.compareTo(b.lot.createdAt);
+}
+
+int _oldestFirst(DateTime? a, DateTime? b) {
+  if (a == b) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return a.compareTo(b);
 }

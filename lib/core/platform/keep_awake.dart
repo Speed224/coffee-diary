@@ -1,32 +1,17 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Keeps the screen on while the brew timer runs (ADR-0014).
-///
-/// Best effort: a missing handler (tests, unsupported platform) or a native
-/// failure is swallowed, because the timer works without it.
+import 'screen_channel.dart';
+
+/// Keeps the screen on while the brew timer runs (ADR-0014), best effort.
 class KeepAwake {
-  /// Creates the service; [channel] is injectable for tests.
-  const KeepAwake({this.channel = defaultChannel});
+  /// Creates the service; [screen] is injectable for tests.
+  const KeepAwake({this.screen = const ScreenChannel()});
 
-  /// The channel the native side listens on.
-  static const MethodChannel defaultChannel = MethodChannel(
-    'coffee_diary/screen',
-  );
-
-  /// The channel used.
-  final MethodChannel channel;
+  /// The native channel used.
+  final ScreenChannel screen;
 
   /// Turns the screen wake lock on or off.
-  Future<void> set(bool on) async {
-    try {
-      await channel.invokeMethod<void>('keepAwake', on);
-    } on PlatformException {
-      // Best effort.
-    } on MissingPluginException {
-      // No native handler on this platform.
-    }
-  }
+  Future<void> set(bool on) => screen.invoke('keepAwake', on);
 }
 
 /// The keep-awake service; tests override it with a recording fake.

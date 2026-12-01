@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/data_ui.dart';
+import '../../helpers/fake_google_auth.dart';
 import '../../helpers/fixtures.dart';
 
 typedef _Look = ({
@@ -72,7 +73,12 @@ void main() {
     group('phone 360x640, ${look.name}', () {
       testWidgets('data page: undo row, then import sheet and replace '
           'confirmation', (t) async {
-        final rig = await pumpData(t, settings: look.settings);
+        // Play services present: the Cloud backup row shows too.
+        final rig = await pumpData(
+          t,
+          settings: look.settings,
+          auth: FakeGoogleAuth(),
+        );
         final file = await backupOf(t, _fillCoffee);
         rig.files.pick = file;
         await t.tap(find.text(look.importRow));
@@ -100,6 +106,7 @@ void main() {
         await t.pumpAndSettle();
         await seeText(t, look.undoRow);
         await _scrollAll(t);
+        expect(find.byIcon(Icons.add_to_drive), findsOneWidget);
       });
     });
   }

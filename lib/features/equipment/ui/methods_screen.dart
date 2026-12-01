@@ -37,11 +37,15 @@ class MethodsScreen extends ConsumerWidget {
         onTap: () => context.push(AppRoutes.methodEdit(m.id)),
         actions: [
           EntityAction(
+            icon: m.archived
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
             label: m.archived ? l10n.methodShow : l10n.methodHide,
             onSelected: (_) => repo.setArchived(m.id, !m.archived),
           ),
           if (m.isBuiltIn)
             EntityAction(
+              icon: Icons.restart_alt,
               label: l10n.methodReset,
               confirm: EntityConfirm(
                 title: l10n.methodResetTitle,
@@ -51,6 +55,7 @@ class MethodsScreen extends ConsumerWidget {
             )
           else
             EntityAction(
+              icon: Icons.delete_outline,
               label: l10n.commonDelete,
               confirm: EntityConfirm(
                 title: l10n.methodDeleteTitle,

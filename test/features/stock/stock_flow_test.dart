@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
+import 'package:coffee_diary/features/stock/ui/coffee_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -168,6 +169,50 @@ void main() {
       expect(find.byType(NavigationBar, skipOffstage: false), findsOneWidget);
     });
 
+    testWidgets('bags: oldest first, five shown, Show N more expands', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final coffee = await fx.coffee(name: 'Kenya AA');
+      DateTime day(int d) => DateTime(2026, 1, d);
+      // Expected order: 103, 102 (same roast, older purchase first), 104,
+      // 105, 106, 101, then 107 without a roast date.
+      await fx.lot(coffee, weight: 101, roastDate: day(5));
+      await fx.lot(
+        coffee,
+        weight: 102,
+        roastDate: day(1),
+        purchaseDate: day(3),
+      );
+      await fx.lot(
+        coffee,
+        weight: 103,
+        roastDate: day(1),
+        purchaseDate: day(2),
+      );
+      for (final (w, d) in [(104, 2), (105, 3), (106, 4)]) {
+        await fx.lot(coffee, weight: w, roastDate: day(d));
+      }
+      await fx.lot(coffee, weight: 107);
+      await _openStock(tester, db: db);
+
+      Finder bag(int w) => find.text('$w of $w g left');
+      final shown = [103, 102, 104, 105, 106];
+      for (final w in shown) {
+        expect(bag(w), findsOneWidget);
+      }
+      expect(bag(101), findsNothing);
+      expect(bag(107), findsNothing);
+      final ys = [for (final w in shown) tester.getTopLeft(bag(w)).dy];
+      expect(ys, orderedEquals([...ys]..sort()));
+
+      await _tapText(tester, 'Show 2 more');
+      expect(bag(101), findsOneWidget);
+      expect(bag(107), findsOneWidget);
+      expect(find.text('Show 2 more'), findsNothing);
+    });
+
     testWidgets('delete coffee asks first and removes it', (tester) async {
       final db = createTestDb();
       final fx = Fixtures(db);
@@ -195,6 +240,24 @@ void main() {
       expect(await db.select(db.lots).get(), isEmpty);
       // Back on the list, now empty.
       expect(find.text('No coffees yet'), findsOneWidget);
+    });
+
+    testWidgets('card three dots: Edit opens the coffee form', (tester) async {
+      final db = createTestDb();
+      await _seed(Fixtures(db));
+      await _openStock(tester, db: db);
+
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byType(Card).first,
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      expect(find.text('Share card'), findsOneWidget);
+      await _tapText(tester, 'Edit');
+      expect(find.byType(CoffeeFormScreen), findsOneWidget);
+      expect(find.text('Kenya AA'), findsWidgets);
     });
   });
 

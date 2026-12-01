@@ -75,19 +75,26 @@ class StatsRepository {
 
   /// One row per group, unordered; rank with `rankByAverage`.
   ///
-  /// [originId] keeps only the brews of coffees with that origin.
+  /// [filter] keeps only the brews it matches (all its fields combine).
   Stream<List<GroupStat>> watchGroups(
     StatsGroup group,
     StatsRange r, {
-    String? originId,
-  }) => _groups(r, group: group, originId: originId);
+    StatsFilter filter = StatsFilter.none,
+  }) => _groups(r, group: group, filter: filter);
 
   Stream<List<GroupStat>> _groups(
     StatsRange r, {
     StatsGroup? group,
-    String? originId,
+    StatsFilter filter = StatsFilter.none,
   }) {
+    final originId = filter.originId;
     final joinOrigin = originId != null || (group?.joinsOrigin ?? false);
+    final variables = <Variable<Object>>[_at(r.from), _at(r.to)];
+    String bind(String value) {
+      variables.add(Variable<String>(value));
+      return '?${variables.length}';
+    }
+
     final sql = StringBuffer('SELECT ')
       ..write(group == null ? 'NULL' : group.key)
       ..write(' AS k, ${group?.label ?? 'NULL'} AS label, ')
@@ -116,16 +123,25 @@ class StatsRepository {
       );
     }
     sql.write('WHERE b.brewed_at >= ?1 AND b.brewed_at < ?2');
-    if (originId != null) sql.write(' AND o.item_id = ?3');
+    if (originId != null) sql.write(' AND o.item_id = ${bind(originId)}');
+    // The unary + keeps the range on brews_brewed_at (index rule).
+    final methodId = filter.methodId;
+    if (methodId != null) sql.write(' AND +b.method_id = ${bind(methodId)}');
+    final roaster = filter.roaster;
+    if (roaster != null) sql.write(' AND LOWER(c.roaster) = ${bind(roaster)}');
+    final processId = filter.processId;
+    if (processId != null) {
+      sql.write(
+        ' AND EXISTS (SELECT 1 FROM '
+        '${_db.coffeeCatalogItems.actualTableName} p WHERE p.coffee_id = c.id '
+        'AND p.item_id = ${bind(processId)})',
+      );
+    }
     if (group != null) sql.write(' GROUP BY k');
     return _db
         .customSelect(
           sql.toString(),
-          variables: [
-            _at(r.from),
-            _at(r.to),
-            if (originId != null) Variable<String>(originId),
-          ],
+          variables: variables,
           readsFrom: {
             _db.brews,
             _db.lots,

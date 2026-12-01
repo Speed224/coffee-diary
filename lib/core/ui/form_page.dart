@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import 'confirm_dialog.dart';
 import 'handed.dart';
+import 'snack.dart';
 import 'tokens.dart';
 
 /// Lets fields that are not plain form inputs flag the page as edited.
@@ -22,7 +23,9 @@ class FormPageController {
 }
 
 /// A full-screen form: app bar, scrolling fields and a handed Save button
-/// (or a custom bottom area, see [actions]).
+/// (or a custom bottom area, see [actions]). Save hides while the keyboard
+/// is open; text fields end editing with their keyboard action (Next moves
+/// on, Done unfocuses).
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -58,7 +61,9 @@ class FormPage extends ConsumerStatefulWidget {
 
   /// Replaces the bottom Save area (e.g. the brew timer bar).
   ///
-  /// Null keeps the handed Save button. `save` is null while saving and runs
+  /// Null keeps the handed Save button, hidden while the keyboard is open.
+  /// A custom area stays above the keyboard and must hide its own Save
+  /// there (`viewInsets.bottom > 0`). `save` is null while saving and runs
   /// the same validate, saving and error path as that button.
   final Widget Function(BuildContext context, VoidCallback? save)? actions;
 
@@ -74,6 +79,8 @@ class _FormPageState extends ConsumerState<FormPage> {
   @override
   void initState() {
     super.initState();
+    // A parent may flag edits before this page mounts (e.g. a scan prefill).
+    _dirty = widget.guardDiscard && (widget.controller?.dirty ?? false);
     widget.controller?._onDirty = _markDirty;
   }
 
@@ -114,9 +121,7 @@ class _FormPageState extends ConsumerState<FormPage> {
       done = true;
     } on Exception {
       if (mounted) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        snackOn(messenger, message);
       }
     } finally {
       // Any failure (also an Error) restores the guard and re-enables Save.
@@ -142,39 +147,45 @@ class _FormPageState extends ConsumerState<FormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_dirty,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _confirmDiscard();
-    },
-    child: Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: Form(
-          key: _formKey,
-          onChanged: _markDirty,
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.all(Spacing.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Spacing.m,
-              children: widget.children,
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: Form(
+            key: _formKey,
+            onChanged: _markDirty,
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(Spacing.m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Spacing.m,
+                children: widget.children,
+              ),
             ),
           ),
         ),
-      ),
-      // Scaffold never lifts the bottom bar above the keyboard, so pad it by
-      // the inset. The body is sized by max(bar height, inset): no double
-      // resize, and snackbars still float above the bar.
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: widget.actions != null
-            ? widget.actions!(context, _saving ? null : _save)
+        // While the keyboard is open the Save area hides: a Save floating on
+        // the keyboard reads as "confirm this field" and leaves the form.
+        // Done, Back or a tap outside closes the keyboard and brings it back.
+        // Custom [actions] (the brew timer) stay, padded by the inset because
+        // Scaffold never lifts the bottom bar; they hide their own Save. The
+        // body is sized by max(bar height, inset): no double resize.
+        bottomNavigationBar: widget.actions != null
+            ? Padding(
+                padding: EdgeInsets.only(bottom: keyboard),
+                child: widget.actions!(context, _saving ? null : _save),
+              )
+            : keyboard > 0
+            ? null
             : HandedActionArea(
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
@@ -182,6 +193,6 @@ class _FormPageState extends ConsumerState<FormPage> {
                 ),
               ),
       ),
-    ),
-  );
+    );
+  }
 }

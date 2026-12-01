@@ -81,11 +81,11 @@ void _barsAreThumbSized(WidgetTester tester, {required int expected}) {
   }
 }
 
-void _saveReachable(WidgetTester tester, String label, {double inset = 0}) {
+void _saveReachable(WidgetTester tester, String label) {
   final save = find.widgetWithText(FilledButton, label);
   expect(save.hitTestable(), findsOneWidget);
   final r = tester.getRect(save);
-  expect(r.bottom, lessThanOrEqualTo(_screen.height - inset));
+  expect(r.bottom, lessThanOrEqualTo(_screen.height));
   expect(r.left, greaterThanOrEqualTo(0));
   expect(r.right, lessThanOrEqualTo(_screen.width));
 }
@@ -126,41 +126,48 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('Save stays reachable while typing notes', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          phone: true,
-          settings: l.settings,
-          seed: (fx) async {
-            await _unrated(fx);
-          },
-        );
-        await tapAndSettle(tester, find.byTooltip(l.rate));
-        await tapScore(tester, l.overall, 8);
-        tester.view.viewInsets = const FakeViewPadding(bottom: _keyboard);
-        addTearDown(tester.view.resetViewInsets);
-        await tester.pump();
+      testWidgets(
+        'Save hides while typing notes, back when the keyboard closes',
+        (tester) async {
+          final rig = await BrewRig.pump(
+            tester,
+            phone: true,
+            settings: l.settings,
+            seed: (fx) async {
+              await _unrated(fx);
+            },
+          );
+          await tapAndSettle(tester, find.byTooltip(l.rate));
+          await tapScore(tester, l.overall, 8);
+          final notes = find.widgetWithText(TextFormField, l.notes);
+          await _scrollTo(tester, notes);
+          await tester.tap(notes);
+          await tester.pump();
+          // Real order: the tap opens the keyboard, which scrolls the caret
+          // into the now shorter body.
+          tester.view.viewInsets = const FakeViewPadding(bottom: _keyboard);
+          addTearDown(tester.view.resetViewInsets);
+          await tester.enterText(notes, _longNotes);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          // Typing hides Save; Back / Done closes the keyboard and shows it.
+          expect(find.widgetWithText(FilledButton, l.save), findsNothing);
+          // The field being typed in is above the keyboard too.
+          expect(
+            tester.getRect(notes).bottom,
+            lessThanOrEqualTo(_screen.height - _keyboard),
+          );
 
-        final notes = find.widgetWithText(TextFormField, l.notes);
-        await _scrollTo(tester, notes);
-        await tester.tap(notes);
-        await tester.pump();
-        await tester.enterText(notes, _longNotes);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        _saveReachable(tester, l.save, inset: _keyboard);
-        // The field being typed in is above the keyboard too.
-        expect(
-          tester.getRect(notes).bottom,
-          lessThanOrEqualTo(_screen.height - _keyboard),
-        );
-
-        await tapSave(tester, label: l.save);
-        expect(find.byType(RatingScreen), findsNothing);
-        final rows = await rig.db.select(rig.db.ratings).get();
-        expect(rows.single.notes, _longNotes);
-        expect(tester.takeException(), isNull);
-      });
+          tester.view.resetViewInsets();
+          await tester.pump();
+          _saveReachable(tester, l.save);
+          await tapSave(tester, label: l.save);
+          expect(find.byType(RatingScreen), findsNothing);
+          final rows = await rig.db.select(rig.db.ratings).get();
+          expect(rows.single.notes, _longNotes);
+          expect(tester.takeException(), isNull);
+        },
+      );
     });
   }
 }

@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
 import 'package:drift/drift.dart'
@@ -99,9 +100,29 @@ void main() {
     expect(origin.singleWhere((g) => g.key == null).brews, 2);
 
     final only = await repo
-        .watchGroups(StatsGroup.coffee, range, originId: 'origin:ET')
+        .watchGroups(
+          StatsGroup.coffee,
+          range,
+          filter: const StatsFilter(originId: 'origin:ET'),
+        )
         .first;
     expect(only.map((g) => g.key).toSet(), {a, b});
+
+    // Filters combine: roaster (any case) and process.
+    await fx.linkBuiltIn(a, CatalogKind.process, 'washed');
+    await fx.linkBuiltIn(c, CatalogKind.process, 'washed');
+    final narrowed = await repo
+        .watchGroups(
+          StatsGroup.coffee,
+          range,
+          filter: const StatsFilter(
+            roaster: 'rossi',
+            processId: 'process:washed',
+            methodId: 'method:v60',
+          ),
+        )
+        .first;
+    expect(narrowed.map((g) => g.key).toSet(), {a});
   });
 
   test('consumption: every bucket, ascending, zeros included', () async {
@@ -158,7 +179,16 @@ void main() {
           await r.watchGroups(g, big).first;
         }
         await r
-            .watchGroups(StatsGroup.origin, big, originId: 'origin:ET')
+            .watchGroups(
+              StatsGroup.origin,
+              big,
+              filter: const StatsFilter(
+                originId: 'origin:ET',
+                methodId: 'method:v60',
+                roaster: 'rossi',
+                processId: 'process:washed',
+              ),
+            )
             .first;
         await r.watchConsumption(big).first;
         await r.watchBrewTimes(big).first;

@@ -31,3 +31,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01: F2 (Google Drive backup) noted in ROADMAP under the table, as F1 was; the "F2" ID already names M2 Stock in the table, so future readers may confuse them. Consider a distinct ID (e.g. "F2-Drive") at the next owner feedback round.
 - 2026-12-01: CHANGELOG Unreleased Added gained 5 Drive backup lines (kept the "Google Drive backup (F2)" lead); no Changed line since F2 has no schema change; the INTERNET permission and ML Kit telemetry pin are technical and were left out (belong in ARCHITECTURE if not there).
 - 2026-12-01: Used the user-supplied F2 summary as the source; spec and code were not read.
+- 2026-12-02: rc.6 release prep: CHANGELOG [1.0.0-rc.6] section and Play 7.txt files (en 440, it 495 chars; it-IT needed two trims to fit 500). check_version.sh passes.
+- 2026-12-02: Kept M11 ◐ in ROADMAP (device test and store gates still open). Source was the coordinator's rc.6 list; spec and code were not read.

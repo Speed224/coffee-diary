@@ -203,6 +203,26 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
         borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
       ),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      shape: cardShape,
+      color: scheme.surfaceContainer,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        shape: const WidgetStatePropertyAll(cardShape),
+        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+    ),
+    dropdownMenuTheme: DropdownMenuThemeData(
+      menuStyle: MenuStyle(
+        shape: const WidgetStatePropertyAll(cardShape),
+        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       border: field,
       enabledBorder: field.copyWith(

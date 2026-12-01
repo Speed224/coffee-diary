@@ -54,7 +54,13 @@ class ReviewRig {
   bool closed = false;
 
   /// What the review popped (null = skipped or still open).
-  CoffeePrefill? result;
+  ScanOutcome? outcome;
+
+  /// The popped prefill, if the review filled the form.
+  CoffeePrefill? get result => switch (outcome) {
+    final CoffeePrefill p => p,
+    _ => null,
+  };
 
   /// The in-memory database.
   late AppDatabase db;
@@ -80,6 +86,7 @@ class ReviewRig {
   Future<void> open(
     List<File> images, {
     Set<ScanField> filled = const {},
+    bool newCoffee = false,
     AppSettings settings = const AppSettings(),
     bool phone = false,
     List<Override> overrides = const [],
@@ -101,16 +108,17 @@ class ReviewRig {
     final context = tester.element(find.byType(Scaffold).first);
     unawaited(
       GoRouter.of(context)
-          .push<CoffeePrefill>(
+          .push<ScanOutcome>(
             AppRoutes.scan,
             extra: ScanRequest(
               images: [for (final f in images) f.path],
               filled: filled,
+              newCoffee: newCoffee,
             ),
           )
           .then((value) {
             closed = true;
-            result = value;
+            outcome = value;
           }),
     );
     await tester.pump();

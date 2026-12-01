@@ -139,3 +139,52 @@ List<GroupStat> rankByAverage(
   });
   return rated;
 }
+
+/// Narrows the grouped stats queries; a null field does not filter.
+/// Filters combine (AND).
+class StatsFilter {
+  /// Creates a filter.
+  const StatsFilter({
+    this.originId,
+    this.methodId,
+    this.roaster,
+    this.processId,
+  });
+
+  /// No filter.
+  static const none = StatsFilter();
+
+  /// Only coffees with this origin item.
+  final String? originId;
+
+  /// Only brews made with this method.
+  final String? methodId;
+
+  /// Only coffees of this roaster, lower case (a `StatsGroup.roaster` key).
+  final String? roaster;
+
+  /// Only coffees with this process item.
+  final String? processId;
+
+  /// How many fields filter.
+  int get count => [originId, methodId, roaster, processId].nonNulls.length;
+
+  /// This filter narrowed to the origin [id].
+  StatsFilter withOrigin(String id) => StatsFilter(
+    originId: id,
+    methodId: methodId,
+    roaster: roaster,
+    processId: processId,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is StatsFilter &&
+      other.originId == originId &&
+      other.methodId == methodId &&
+      other.roaster == roaster &&
+      other.processId == processId;
+
+  @override
+  int get hashCode => Object.hash(originId, methodId, roaster, processId);
+}

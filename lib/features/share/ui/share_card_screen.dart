@@ -1,14 +1,21 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/backup/backup_service.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/export/data_transfer.dart';
 import '../../../core/export/export_names.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_providers.dart';
+import '../../../core/platform/file_transfer.dart';
 import '../../../core/rating/rating_providers.dart';
+import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/snack.dart';
@@ -18,6 +25,8 @@ import '../data/share_card_data.dart';
 import '../data/share_card_mapper.dart';
 import 'share_card.dart';
 import 'share_card_capture.dart';
+
+part 'share_card_preview.dart';
 
 /// What the preview shows a card of.
 sealed class ShareTarget {
@@ -42,7 +51,7 @@ final class ShareCoffee extends ShareTarget {
   final String coffeeId;
 }
 
-/// Preview of the share card with its options, Share and Save to (spec m9 §4.2).
+/// Preview of the share card with its options, Share and Save (spec m9 §4.2).
 ///
 /// This wrapper waits for the data and builds the card model; a missing row
 /// closes the screen with a message.
@@ -109,181 +118,5 @@ class ShareCardScreen extends ConsumerWidget {
       );
     }
     return _Preview(data: data);
-  }
-}
-
-class _Preview extends ConsumerStatefulWidget {
-  const _Preview({required this.data});
-
-  final ShareCardData data;
-
-  @override
-  ConsumerState<_Preview> createState() => _PreviewState();
-}
-
-class _PreviewState extends ConsumerState<_Preview> {
-  final _boundary = GlobalKey();
-  ShareCardOptions? _options;
-  ImageProvider? _photo;
-  String? _photoFor;
-  bool _precaching = false;
-  bool _busy = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _options ??= ShareCardOptions(brightness: Theme.of(context).brightness);
-    _loadPhoto();
-  }
-
-  @override
-  void didUpdateWidget(_Preview old) {
-    super.didUpdateWidget(old);
-    _loadPhoto();
-  }
-
-  /// Precaches the photo once per path; an unreadable file means no photo.
-  Future<void> _loadPhoto() async {
-    final path = widget.data.photoPath;
-    if (path == _photoFor) return;
-    _photoFor = path;
-    _photo = null;
-    if (path == null) {
-      if (mounted) setState(() => _precaching = false);
-      return;
-    }
-    final file = ref.read(photoStoreProvider).fileOf(path);
-    final provider = ResizeImage(FileImage(file), width: 1080);
-    setState(() => _precaching = true);
-    ImageProvider? ok = provider;
-    try {
-      await precacheImage(provider, context, onError: (_, _) => ok = null);
-    } on Exception {
-      ok = null;
-    }
-    if (!mounted || _photoFor != path) return;
-    setState(() {
-      _photo = ok;
-      _precaching = false;
-    });
-  }
-
-  Future<void> _deliver(ExportDestination to) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final transfer = ref.read(dataTransferProvider);
-    setState(() => _busy = true);
-    try {
-      final file = await runWithProgress(
-        context,
-        message: l10n.shareCardWorking,
-        task: () async {
-          final bytes = await captureShareCard(_boundary);
-          final file = await transfer.newExportFile(
-            shareCardFileName(DateTime.now()),
-          );
-          await file.writeAsBytes(bytes, flush: true);
-          return file;
-        },
-      );
-      final saved = await transfer.deliver(file, to, 'image/png');
-      if (saved && to == ExportDestination.saveAs) {
-        snackOn(messenger, l10n.exportSaved);
-      }
-    } on Exception {
-      snackOn(messenger, l10n.shareCardFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final data = widget.data;
-    final options = _options!;
-    final idle = !_busy && !_precaching;
-    final showPhotoSwitch = data.hasPhoto && _photo != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.shareCardTitle)),
-      body: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(Spacing.m),
-              child: Center(
-                child: Semantics(
-                  image: true,
-                  label: l10n.shareCardSemantics(data.title),
-                  child: ExcludeSemantics(
-                    child: FittedBox(
-                      child: RepaintBoundary(
-                        key: _boundary,
-                        child: ShareCard(
-                          data: data,
-                          options: options,
-                          photo: _photo,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
-            child: SegmentedButton<Brightness>(
-              segments: [
-                ButtonSegment(
-                  value: Brightness.light,
-                  label: Text(l10n.settingsThemeLight),
-                ),
-                ButtonSegment(
-                  value: Brightness.dark,
-                  label: Text(l10n.settingsThemeDark),
-                ),
-              ],
-              selected: {options.brightness},
-              onSelectionChanged: (s) => setState(
-                () => _options = options.copyWith(brightness: s.first),
-              ),
-            ),
-          ),
-          if (showPhotoSwitch)
-            SwitchListTile(
-              title: Text(l10n.shareCardPhoto),
-              value: options.photo,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(photo: v)),
-            ),
-          if (data.hasNotes)
-            SwitchListTile(
-              title: Text(l10n.shareCardNotes),
-              value: options.notes,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(notes: v)),
-            ),
-          HandedActionArea(
-            child: HandedActionPair(
-              primary: FilledButton.icon(
-                onPressed: idle
-                    ? () => _deliver(ExportDestination.share)
-                    : null,
-                icon: const Icon(Icons.share_outlined),
-                label: Text(l10n.exportShare),
-              ),
-              secondary: FilledButton.tonalIcon(
-                onPressed: idle
-                    ? () => _deliver(ExportDestination.saveAs)
-                    : null,
-                icon: const Icon(Icons.save_alt),
-                label: Text(l10n.exportSaveAs),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

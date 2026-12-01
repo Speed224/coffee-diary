@@ -28,6 +28,10 @@ class CoffeeHeader extends ConsumerWidget {
   /// The coffee with its catalog values.
   final CoffeeView view;
 
+  /// Width of the header photo on a full-width screen.
+  static double photoWidth(BuildContext context) =>
+      MediaQuery.sizeOf(context).width - 2 * Spacing.m;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;

@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
+import 'package:coffee_diary/features/share/ui/share_card_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -121,6 +122,35 @@ void main() {
       expect(await rig.brews(), isEmpty);
       expect(find.text('No brews yet'), findsOneWidget);
       expect(await LotsRepository(rig.db).remainingGrams(lotId), 250);
+    });
+
+    testWidgets('long press: Edit opens the form, Share opens the card', (
+      tester,
+    ) async {
+      final rig = await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await fx.brew(lot, 18, brewedAt: _day(0));
+        },
+      );
+      Future<void> longPressPick(String action) async {
+        rig.platform.clear();
+        await tester.longPress(find.text('Kenya'));
+        await tester.pumpAndSettle();
+        expect(rig.platform.haptics, isNotEmpty);
+        for (final item in ['Edit', 'Rate', 'Share card', 'Delete']) {
+          expect(find.text(item), findsWidgets);
+        }
+        await tapAndSettle(tester, find.text(action).last);
+      }
+
+      await longPressPick('Edit');
+      expect(find.byType(BrewFormScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+
+      await longPressPick('Share card');
+      expect(find.byType(ShareCardScreen), findsOneWidget);
     });
   });
 

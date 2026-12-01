@@ -1,6 +1,8 @@
 package dev.speed224.coffeediary
 
 import android.content.Intent
+import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -37,6 +39,10 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "splashTheme" -> {
+                        setSplashTheme(call.arguments as? String)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -54,6 +60,22 @@ class MainActivity : FlutterActivity() {
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (stale) intent.removeExtra(EXTRA_BREW_ID) else channel.readTap(intent)
         setIntent(intent)
+    }
+
+    /**
+     * Android 13+: the splash of the next launches follows the app theme
+     * ("light" / "dark"); anything else resets it to follow the system.
+     * Older versions always follow the system (DESIGN.md).
+     */
+    private fun setSplashTheme(mode: String?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        splashScreen.setSplashScreenTheme(
+            when (mode) {
+                "light" -> R.style.LaunchTheme_Light
+                "dark" -> R.style.LaunchTheme_Dark
+                else -> Resources.ID_NULL
+            },
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

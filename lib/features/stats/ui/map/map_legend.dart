@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,41 +37,59 @@ class MapScaleSwatch extends StatelessWidget {
   }
 }
 
-/// Caption "Brews" and the five swatches with their ranges ("1–2" … "100+").
-/// One screen-reader label describes the whole scale.
+/// The metric name and the five swatches with their ranges ("1–2" …
+/// "100+"), from [MapMetric.steps]. One screen-reader label describes the
+/// whole scale.
 class MapLegend extends StatelessWidget {
-  /// Creates the legend.
-  const MapLegend({super.key});
+  /// Creates the legend of [metric].
+  const MapLegend({this.metric = MapMetric.brews, super.key});
 
-  /// Range text of shade [i] (0-based) from [mapScaleSteps].
-  static String rangeLabel(NumberFormat format, int i) {
-    final from = mapScaleSteps[i];
-    if (i == mapScaleSteps.length - 1) return '${format.format(from)}+';
-    return '${format.format(from)}–${format.format(mapScaleSteps[i + 1] - 1)}';
+  /// The metric that colours the map.
+  final MapMetric metric;
+
+  /// Range text of shade [i] (0-based) of [metric] in [locale].
+  static String rangeLabel(String locale, MapMetric metric, int i) {
+    final steps = metric.steps;
+    final format = metric.decimals == 0
+        ? NumberFormat.decimalPattern(locale)
+        : NumberFormat.decimalPatternDigits(
+            locale: locale,
+            decimalDigits: metric.decimals,
+          );
+    final from = steps[i];
+    if (i == steps.length - 1) return '${format.format(from)}+';
+    final to = steps[i + 1] - math.pow(10, -metric.decimals);
+    if (to <= from) return format.format(from);
+    return '${format.format(from)}–${format.format(to)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final format = NumberFormat.decimalPattern(l10n.localeName);
+    final locale = l10n.localeName;
     final textStyle = ChartStyle.of(context).label;
+    final last = metric.steps.length - 1;
     return Semantics(
       container: true,
-      label: l10n.mapLegendSemantics,
+      label: l10n.mapLegendScale(
+        l10n.mapMetric(metric.name),
+        rangeLabel(locale, metric, 0),
+        rangeLabel(locale, metric, last),
+      ),
       child: ExcludeSemantics(
         child: Wrap(
           spacing: Spacing.m,
           runSpacing: Spacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(l10n.mapLegendTitle, style: textStyle),
-            for (var i = 0; i < mapScaleSteps.length; i++)
+            Text(l10n.mapMetric(metric.name), style: textStyle),
+            for (var i = 0; i <= last; i++)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: Spacing.xs,
                 children: [
                   MapScaleSwatch(shade: i + 1),
-                  Text(rangeLabel(format, i), style: textStyle),
+                  Text(rangeLabel(locale, metric, i), style: textStyle),
                 ],
               ),
           ],

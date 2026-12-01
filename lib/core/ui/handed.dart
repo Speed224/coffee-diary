@@ -28,6 +28,18 @@ extension HandedLayout on Handedness {
       this == Handedness.right ? count - 1 - i : i,
   ];
 
+  /// Empty space at each outer edge of a bottom navigation [width] wide.
+  ///
+  /// Center packs [count] destinations of [item] dp in the middle (never
+  /// below the full width); left and right use the whole bar.
+  double navSideInset({
+    required double width,
+    required int count,
+    required double item,
+  }) => this == Handedness.center
+      ? ((width - count * item) / 2).clamp(0, width / 2)
+      : 0;
+
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);
@@ -147,6 +159,48 @@ class HandedActionPair extends ConsumerWidget {
         spacing: Spacing.m,
         children: left ? children : children.reversed.toList(),
       ),
+    );
+  }
+}
+
+/// A primary button with a [secondary] beside it, for cards and sheets.
+///
+/// The primary sits on the hand's edge (right, left or centered) with the
+/// secondary on its inner side; when the row does not fit (narrow cards,
+/// long labels, large text) the two stack with the primary at the bottom,
+/// aligned to the same edge. The physical order does not mirror in RTL.
+/// Unlike [HandedActionPair] it never squeezes a label: it wraps.
+class HandedButtonBar extends ConsumerWidget {
+  /// Creates the bar.
+  const HandedButtonBar({
+    required this.primary,
+    required this.secondary,
+    super.key,
+  });
+
+  /// The main action, on the hand's side.
+  final Widget primary;
+
+  /// The companion action, on the inner side.
+  final Widget secondary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hand = ref.watch(handednessProvider);
+    final center = hand == Handedness.center;
+    // Left-handed lays the row out right-to-left, so the primary (last)
+    // lands at the left edge; stacked, it is at the bottom.
+    return OverflowBar(
+      spacing: Spacing.s,
+      overflowSpacing: Spacing.s,
+      textDirection: hand == Handedness.left
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      alignment: center ? MainAxisAlignment.center : MainAxisAlignment.end,
+      overflowAlignment: center
+          ? OverflowBarAlignment.center
+          : OverflowBarAlignment.end,
+      children: [secondary, primary],
     );
   }
 }

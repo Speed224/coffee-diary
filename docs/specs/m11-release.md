@@ -1,5 +1,7 @@
 # M11 — Release readiness (spec)
 
+> **Amended 2026-12-01 (coordinator):** release files are now named with a readable prefix first: `phone-coffee-diary-<name>-arm64-v8a.apk`, `old-phone-coffee-diary-<name>-armeabi-v7a.apk`, `emulator-coffee-diary-<name>-x86_64.apk`, `google-play-coffee-diary-<name>.aab`, `debug-symbols-coffee-diary-<name>.zip`, `demo-data-coffee-diary.zip` (owner request; direct download links 404 on a private repo, so the notes name the file instead). Older names below are historical.
+
 Owner: **Arturo** · Distribution (PRODUCT "Platforms and distribution"), N3, N4 · Branch `feat/m11-release`
 (off `chore/app-id`, i.e. `main` with M0–M10, F1 and the app id `dev.speed224.coffeediary`) · ADR-0023 (split
 APKs), ADR-0030/**ADR-0031** (brand painter → icon, splash, store graphics), **ADR-0032** (versioning, signing,

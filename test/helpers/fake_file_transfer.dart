@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 
@@ -36,6 +37,24 @@ class FakeFileTransfer implements FileTransfer {
     if (error != null) throw error;
     saved.add(fileName);
     return saveResult;
+  }
+
+  /// Images passed to [saveImageToGallery], in order.
+  final List<({Uint8List bytes, String fileName, String album})> gallery = [];
+
+  /// What [saveImageToGallery] returns.
+  GallerySaveStatus galleryResult = GallerySaveStatus.saved;
+
+  @override
+  Future<GallerySaveStatus> saveImageToGallery(
+    Uint8List bytes, {
+    required String fileName,
+    required String album,
+  }) async {
+    final error = deliverError;
+    if (error != null) throw error;
+    gallery.add((bytes: bytes, fileName: fileName, album: album));
+    return galleryResult;
   }
 
   @override
@@ -113,4 +132,16 @@ class FakeFileTransfer implements FileTransfer {
 
   @override
   Future<void> endBackgroundWork(int? id) async => background.add('end:$id');
+
+  /// URLs passed to [openUrl], in order.
+  final List<String> openedUrls = [];
+
+  /// What [openUrl] returns (false = no browser).
+  bool openUrlResult = true;
+
+  @override
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    return openUrlResult;
+  }
 }

@@ -52,13 +52,27 @@ enum BackupTarget {
   folder,
 }
 
+/// How saving an image to the photo gallery went.
+enum GallerySaveStatus {
+  /// Saved.
+  saved,
+
+  /// The OS cannot do it without a storage permission (Android 8 and 9):
+  /// the caller offers the "save as" picker instead.
+  unsupported,
+
+  /// The user refused photo library access (iOS).
+  denied,
+}
+
 /// The picked location does not allow a durable grant.
 class BackupLocationRejected implements Exception {
   /// Creates the exception.
   const BackupLocationRejected();
 }
 
-/// Share, save, open and backup-location access through the OS (ADR-0019).
+/// Share, save, open, backup-location access and web links through the OS
+/// (ADR-0019).
 ///
 /// [ChannelFileTransfer] is the implementation; `DataTransfer` and the backup
 /// service depend on the interface only.
@@ -71,6 +85,14 @@ abstract interface class FileTransfer {
     File file, {
     required String fileName,
     required String mimeType,
+  });
+
+  /// Adds the PNG [bytes] to the photo gallery as [fileName] (Android:
+  /// Pictures/[album]; iOS: the photo library, add-only).
+  Future<GallerySaveStatus> saveImageToGallery(
+    Uint8List bytes, {
+    required String fileName,
+    required String album,
   });
 
   /// Opens the system file picker; a local copy of the pick, null when
@@ -99,6 +121,10 @@ abstract interface class FileTransfer {
 
   /// Ends the background work started by [beginBackgroundWork].
   Future<void> endBackgroundWork(int? id);
+
+  /// Opens the https [url] in the system browser; false when no app can open
+  /// it. The app itself loads nothing.
+  Future<bool> openUrl(String url);
 }
 
 /// The [FileTransfer] on the `coffee_diary/files` platform channel.
@@ -143,6 +169,23 @@ class ChannelFileTransfer implements FileTransfer {
         'mimeType': mimeType,
       }) ??
       false;
+
+  @override
+  Future<GallerySaveStatus> saveImageToGallery(
+    Uint8List bytes, {
+    required String fileName,
+    required String album,
+  }) async {
+    final name = await _invoke<String>('saveImageToGallery', {
+      'bytes': bytes,
+      'fileName': fileName,
+      'album': album,
+    });
+    return GallerySaveStatus.values.firstWhere(
+      (s) => s.name == name,
+      orElse: () => throw PlatformException(code: 'io', message: name),
+    );
+  }
 
   @override
   Future<File?> openFile() async {
@@ -200,6 +243,10 @@ class ChannelFileTransfer implements FileTransfer {
     if (id == null) return;
     await _invoke<void>('endBackgroundWork', {'id': id});
   }
+
+  @override
+  Future<bool> openUrl(String url) async =>
+      await _invoke<bool>('openUrl', {'url': url}) ?? false;
 }
 
 /// The file transfer; tests override it with `FakeFileTransfer`.
