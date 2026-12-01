@@ -6,6 +6,12 @@ set -euo pipefail
 name="${1:?usage: release_notes.sh <version name>}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
+repo="${GITHUB_REPOSITORY:-Speed224/coffee-diary}"
+echo "## ⬇️ [Download for your phone (Android)](https://github.com/$repo/releases/download/v$name/coffee-diary-$name-arm64-v8a.apk)"
+echo
+echo "Open this link on the phone, install the APK. Other files below are for other devices."
+echo
+
 # The section body, without its heading, up to the next "## [".
 awk -v h="## [$name] - " '
   index($0, h) == 1 { on = 1; next }
