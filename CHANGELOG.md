@@ -116,6 +116,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - New app icon and splash screen.
 - Settings → About shows the app version, the privacy policy and the open-source licenses.
 
+- Google Drive backup (F2) on Android: sign in with your Google account and the app keeps one backup file in a "Coffee Diary" folder in your Drive, updated after changes.
+- Google Drive backup waits for internet and uploads when you are back online; the status turns red if no backup succeeded for more than 7 days.
+- "Disconnect Google Drive" removes the app's access; the backup file stays in your Drive.
+- The app only sees Drive files it created itself.
+- Everything else in the app still works fully offline.
+
 ### Changed
 - The app runs in portrait orientation only.
 - Release builds are signed with the release key and checked before they are published.
