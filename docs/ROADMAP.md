@@ -19,6 +19,8 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 
 Base (M1–M6) is built before the "nice to have" milestones.
 
+F1 (owner feedback round 1, after M7 and M8) ☑: grinder clicks and RPM, bag price per kg, timer cues, backup location, handedness tab order. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

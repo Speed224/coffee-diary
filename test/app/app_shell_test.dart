@@ -61,14 +61,49 @@ void main() {
       expect(find.text('No brews yet'), findsOneWidget);
     });
 
-    testWidgets('selected destination follows the tapped tab', (tester) async {
+    testWidgets('right-handed: Settings, Stats, Stock, Diary left to right', (
+      tester,
+    ) async {
       await pumpCoffeeDiary(tester);
+      double left(String label) => tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(label),
+            ),
+          )
+          .dx;
+      expect(left('Settings'), lessThan(left('Stats')));
+      expect(left('Stats'), lessThan(left('Stock')));
+      expect(left('Stock'), lessThan(left('Diary')));
+
       NavigationBar bar() => tester.widget(find.byType(NavigationBar));
-      expect(bar().selectedIndex, 0);
+      expect(bar().selectedIndex, 3, reason: 'Diary is the rightmost');
       await _tapNav(tester, 'Settings');
-      expect(bar().selectedIndex, 3);
-      await _tapNav(tester, 'Stock');
-      expect(bar().selectedIndex, 1);
+      expect(bar().selectedIndex, 0);
+      expect(find.text('Handedness'), findsOneWidget);
+    });
+
+    testWidgets('left-handed: Diary first; handedness reorders live', (
+      tester,
+    ) async {
+      await pumpCoffeeDiary(
+        tester,
+        settings: const AppSettings(handedness: Handedness.left),
+      );
+      double left(String label) => tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(label),
+            ),
+          )
+          .dx;
+      expect(left('Diary'), lessThan(left('Stock')));
+      await _tapNav(tester, 'Settings');
+      await _choose<Handedness>(tester, tile: 'Handedness', option: 'Right');
+      expect(left('Settings'), lessThan(left('Diary')));
+      expect(find.text('Handedness'), findsOneWidget, reason: 'tab kept');
     });
   });
 

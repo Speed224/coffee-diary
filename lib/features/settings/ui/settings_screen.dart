@@ -169,12 +169,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
           SettingTile<bool>(
             title: l10n.settingsTimerHaptics,
+            subtitle: l10n.settingsTimerHapticsHint,
             icon: Icons.vibration,
             value: s.timerHaptics,
             onChanged: (v) => change((x) => x.copyWith(timerHaptics: v)),
           ),
           SettingTile<bool>(
             title: l10n.settingsTimerSound,
+            subtitle: l10n.settingsTimerSoundHint,
             icon: Icons.volume_up_outlined,
             value: s.timerSound,
             onChanged: (v) => change((x) => x.copyWith(timerSound: v)),

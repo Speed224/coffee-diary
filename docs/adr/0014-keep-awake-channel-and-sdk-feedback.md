@@ -1,6 +1,7 @@
 # ADR-0014: Keep-awake through a small platform channel; timer haptics and sound from the SDK
 
-- Status: Accepted · 2026-11-30 (to be implemented in M4)
+- Status: Accepted · 2026-11-30 (to be implemented in M4). Haptics and sound superseded by ADR-0034 (F1);
+  keep-awake still accepted.
 - Replaces the *planned* `wakelock_plus` entry in ARCHITECTURE (never added).
 
 ## Context

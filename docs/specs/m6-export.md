@@ -29,7 +29,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | E7 | **Replace** deletes everything on the phone and loads the backup, **settings included** (theme, language, handedness may change at once). |
 | E8 | **Nothing is half-imported:** a damaged file, a file from a newer app ("update the app") or one with impossible values is refused whole, with a reason; the data is untouched. |
 | E9 | **Undo:** before every import the app keeps a private copy of the current data. The result SnackBar has "Undo" (no confirm: it is right after the import), and the page shows "Undo the last import" until the next import. That row asks first (destructive confirm: "Go back to your data of {date}?" · "Changes made since then will be lost."). Undo **swaps**: it keeps a copy of the current data before restoring, so an undo can itself be undone (the row stays, dated at the undo). *(Amended 2026-11-30, Rita M6.)* |
-| E10 | **Automatic backup is off by default.** "Backup location" opens the system picker — iOS: choose a **folder** (the app writes `coffee-diary-backup.zip` in it); Android: choose **where to save the backup file** (Drive, device…). Choosing a location turns automatic backup on and backs up at once. |
+| E10 | **Automatic backup is off by default.** "Backup location" opens the system picker — iOS: choose a **folder** (the app writes `coffee-diary-backup.zip` in it); Android: choose **where to save the backup file** (Drive, device…). Choosing a location turns automatic backup on and backs up at once. *(Location changed in F1: Drive option + "Coffee Diary" folder, ADR-0036.)* |
 | E11 | **When:** 2 minutes after the last change while the app is open, and right away when the app is left; if the app was closed before that, on the next start. No daily schedule (nothing changes while the app is closed). "Back up now" is always available. |
 | E12 | **One rolling backup file**, replaced each time (a safety copy for a lost phone, not a history). The switch's hint says so and points to Export for copies to keep. |
 | E13 | **Location gone or access lost** (folder deleted, Drive file removed, signed out): automatic backups pause, the Settings row and the page show "Can't reach the backup location. Choose it again." No notification. Other failures retry on the next change. |
@@ -296,7 +296,7 @@ One function `importErrorMessage(AppLocalizations, ImportException)` (Dario's st
   temperature, totalTime, bloomEnd, pours, brewNotes, overall, aroma, acidity, body, sweetness, aftertaste,
   flavors, ratingNotes, brewId`. Labels via `methodLabel`, `catalogLabel`; ratio = the diary's ratio
   (`brewRatio` with the method's basis), 1 decimal; times = whole seconds (floor); pours = seconds joined
-  with `; `; scores from `RatingEntry.scores`.
+  with `; `; scores from `RatingEntry.scores`. *(F1 adds `grindClicks`, `grindRpm` right after `grindSetting`.)*
 - `BrewCsvRow` = `BrewEntry` (M4/M5) + coffee items + rating flavors. Data comes from
   `BrewsRepository.watchDiary().first` (reversed: oldest first) and
   `CatalogRepository.itemsByOwner(CatalogLink link)` → `Map<ownerId, List<CatalogItem>>` — one new method
@@ -407,6 +407,7 @@ final fileTransferProvider = Provider<FileTransfer>((ref) => const ChannelFileTr
   the task) / `endBackgroundTask`.
 
 ## 4. Automatic backup — `lib/core/backup/` (ADR-0021, Sergio)
+> Backup location changed in F1 (ADR-0036, spec f1 §4.9): `BackupTarget` drive/folder, tree refs on Android.
 
 ### 4.1 State — `backup_state.dart`
 ```dart

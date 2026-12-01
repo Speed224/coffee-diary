@@ -441,10 +441,6 @@
   "@commonUndo": {
     "description": "Snackbar action."
   },
-  "commonDone": "Done",
-  "@commonDone": {
-    "description": "Button that confirms a multiple selection."
-  },
   "commonNotNow": "Not now",
   "@commonNotNow": {
     "description": "Button that dismisses a suggestion."
@@ -881,7 +877,7 @@
   "@timerResume": {
     "description": "Timer button: continue after a stop."
   },
-  "timerPhaseBloom": "Bloom",
+  "timerPhaseBloom": "Blooming",
   "@timerPhaseBloom": {
     "description": "Timer caption while the bloom runs."
   },
@@ -901,22 +897,13 @@
   "@brewTimesTitle": {
     "description": "Title of the edit-times page."
   },
-  "brewTotalTime": "Total time",
+  "brewTotalTime": "Total",
   "@brewTotalTime": {
-    "description": "Field label: total brew time."
+    "description": "Times: total row label."
   },
-  "brewBloomEnd": "Bloom ends at",
-  "@brewBloomEnd": {
-    "description": "Field label: when the bloom ended."
-  },
-  "brewPourN": "Pour {n} at",
-  "@brewPourN": {
-    "description": "Field label: when pour n happened.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
+  "brewBloom": "Blooming",
+  "@brewBloom": {
+    "description": "Times: bloom row label."
   },
   "brewAddPour": "Add pour",
   "@brewAddPour": {
@@ -926,7 +913,7 @@
   "@brewClearTimes": {
     "description": "Button: remove every time."
   },
-  "brewBloomAt": "Bloom {time}",
+  "brewBloomAt": "Blooming {time}",
   "@brewBloomAt": {
     "description": "Marks summary: bloom ended at time.",
     "placeholders": {
@@ -1103,7 +1090,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -1804,5 +1791,199 @@
         }
       }
     }
+  },
+  "backupLocationChoose": "Where should backups go?",
+  "@backupLocationChoose": {
+    "description": "Title of the sheet that picks the backup location type."
+  },
+  "backupTargetDrive": "Google Drive",
+  "@backupTargetDrive": {
+    "description": "Backup location option (brand, not translated)."
+  },
+  "backupTargetFolder": "Folder on this phone or another app",
+  "@backupTargetFolder": {
+    "description": "Backup location option: a folder picked with the system file picker."
+  },
+  "backupTargetDriveHint": "One backup file. To keep it in a folder, tap New folder, name it Coffee Diary and save inside.",
+  "@backupTargetDriveHint": {
+    "description": "Hint under the Google Drive option."
+  },
+  "backupTargetFolderHint": "Creates a Coffee Diary folder in the folder you pick, e.g. Documents.",
+  "@backupTargetFolderHint": {
+    "description": "Hint under the folder option."
+  },
+  "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive. A Coffee Diary folder is created inside.",
+  "@backupLocationHintIos": {
+    "description": "Subtitle of the backup location row on iOS before a choice."
+  },
+  "grinderClicksTitle": "Clicks",
+  "@grinderClicksTitle": {
+    "description": "Form section: the grinder's numbered dial."
+  },
+  "grinderClickMin": "Min clicks",
+  "@grinderClickMin": {
+    "description": "Grinder form field: lowest dial position."
+  },
+  "grinderClickMax": "Max clicks",
+  "@grinderClickMax": {
+    "description": "Grinder form field: highest dial position."
+  },
+  "grinderClickStep": "Step",
+  "@grinderClickStep": {
+    "description": "Grinder form: size of one adjustment, chips like 1, 0.5."
+  },
+  "grinderRpmTitle": "Speed (RPM)",
+  "@grinderRpmTitle": {
+    "description": "Form section: motor speed of an electric grinder."
+  },
+  "grinderRpmMin": "Min RPM",
+  "@grinderRpmMin": {
+    "description": "Grinder form field: lowest speed."
+  },
+  "grinderRpmMax": "Max RPM",
+  "@grinderRpmMax": {
+    "description": "Grinder form field: highest speed."
+  },
+  "grinderRpmHint": "For electric grinders with variable speed",
+  "@grinderRpmHint": {
+    "description": "Helper under the speed section."
+  },
+  "grinderRangeBoth": "Fill in both min and max",
+  "@grinderRangeBoth": {
+    "description": "Grinder form error: only one end of a range given."
+  },
+  "grinderRangeOrder": "Max must be higher than min",
+  "@grinderRangeOrder": {
+    "description": "Grinder form error: range upside down or empty."
+  },
+  "grinderRangeSteps": "The range must fit whole steps of {step}",
+  "@grinderRangeSteps": {
+    "description": "Grinder form error: max minus min is not a multiple of the step.",
+    "placeholders": {
+      "step": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grinderRangeTooMany": "Use at most 2,000 steps",
+  "@grinderRangeTooMany": {
+    "description": "Grinder form error: the dial has too many positions."
+  },
+  "grinderRpmMultiple": "Use a multiple of 10",
+  "@grinderRpmMultiple": {
+    "description": "Grinder form error: speed must be a multiple of 10."
+  },
+  "grinderClickRange": "{min}–{max} clicks",
+  "@grinderClickRange": {
+    "description": "Grinder list subtitle: dial range.",
+    "placeholders": {
+      "min": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "max": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grinderRpmRange": "{min}–{max} rpm",
+  "@grinderRpmRange": {
+    "description": "Grinder list subtitle: speed range.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "unitClicks": "{count, plural, =1{1 click} other{{count} clicks}}",
+  "@unitClicks": {
+    "description": "A grinder dial position, e.g. 24 clicks or 24.5 clicks.",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unitRpm": "{value} rpm",
+  "@unitRpm": {
+    "description": "A grinder speed, e.g. 1200 rpm.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldPricePerKg": "Price per kg",
+  "@fieldPricePerKg": {
+    "description": "Bag form field: price per kilogram, kept in step with the bag price."
+  },
+  "brewSplit": "+{time}",
+  "@brewSplit": {
+    "description": "Time since the previous mark, e.g. +0:35.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitAfterLast": "+{time} after the last pour",
+  "@brewSplitAfterLast": {
+    "description": "Helper under Total: time since the last mark.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitEnd": "Total {total} (+{time})",
+  "@brewSplitEnd": {
+    "description": "Timeline: total time and the time since the last mark, when finished.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewSplitNow": "+{time}",
+  "@brewSplitNow": {
+    "description": "Timeline: time since the last mark while the timer runs.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDecrease": "Decrease",
+  "@commonDecrease": {
+    "description": "Tooltip of a minus button."
+  },
+  "commonIncrease": "Increase",
+  "@commonIncrease": {
+    "description": "Tooltip of a plus button."
+  },
+  "commonClear": "Clear",
+  "@commonClear": {
+    "description": "Tooltip of a button that empties a value."
+  },
+  "settingsTimerHapticsHint": "Works even with touch feedback off",
+  "@settingsTimerHapticsHint": {
+    "description": "Subtitle of the timer vibration setting."
+  },
+  "settingsTimerSoundHint": "Silent in silent or vibrate mode; uses the notification volume",
+  "@settingsTimerSoundHint": {
+    "description": "Subtitle of the timer sound setting."
+  },
+  "brewTimesBlockTitle": "Times",
+  "@brewTimesBlockTitle": {
+    "description": "Header of the bounded times block."
   }
 }

@@ -5,12 +5,14 @@ enum CatalogKind {
   /// Country of origin; keys are ISO 3166-1 alpha-2 codes.
   origin(
     multiple: false,
-    sortByLabel: true,
+    sortByLabel: false,
+    // By production, USDA FAS 2025/26 (July 2026), then FAOSTAT 2024
+    // (spec f1 §2.8).
     builtInKeys: [
-      'AO', 'AU', 'BI', 'BO', 'BR', 'CD', 'CI', 'CM', 'CN', 'CO', 'CR', 'CU', //
-      'DO', 'EC', 'ET', 'GT', 'HN', 'HT', 'ID', 'IN', 'JM', 'KE', 'LA', 'MG',
-      'MM', 'MW', 'MX', 'NI', 'NP', 'PA', 'PE', 'PG', 'PH', 'PR', 'RW', 'SV',
-      'TH', 'TL', 'TW', 'TZ', 'UG', 'US', 'VE', 'VN', 'YE', 'ZM', 'ZW',
+      'BR', 'VN', 'CO', 'ID', 'ET', 'UG', 'IN', 'HN', 'PE', 'MX', 'GT', 'NI', //
+      'CN', 'TZ', 'CI', 'CR', 'CD', 'TH', 'KE', 'MG', 'PG', 'SV', 'VE', 'CM',
+      'LA', 'PH', 'YE', 'DO', 'BO', 'EC', 'RW', 'MW', 'TL', 'MM', 'ZM', 'AO',
+      'BI', 'JM', 'PA', 'CU', 'HT', 'US', 'TW', 'PR', 'ZW', 'NP', 'AU',
     ],
   ),
 

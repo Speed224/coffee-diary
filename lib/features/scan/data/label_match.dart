@@ -9,7 +9,9 @@ int maxEdits(int length) => length >= 11 ? 2 : (length >= 6 ? 1 : 0);
 /// A heading found at the start of a line ("Origin:", "Lavorazione").
 typedef Heading = ({ScanField field, int tokenCount});
 
-/// The field keyword that starts [tokens], longest first, tolerating typos.
+/// The field keyword that starts [tokens], longest first, tolerating typos
+/// only against keywords of as many words ("Torrefattor!" is not
+/// "torrefatto da").
 Heading? headingAt(LabelLexicon lex, List<String> tokens) {
   final limit = tokens.length < 4 ? tokens.length : 4;
   for (var k = limit; k >= 1; k--) {
@@ -26,13 +28,32 @@ Heading? headingAt(LabelLexicon lex, List<String> tokens) {
     if (allowed == 0) continue;
     for (final e in lex.keywords.entries) {
       for (final kw in e.value) {
-        if (boundedDistance(compact, kw.compact, allowed) != null) {
+        if (kw.tokens.length == k &&
+            boundedDistance(compact, kw.compact, allowed) != null) {
           return (field: e.key, tokenCount: k);
         }
       }
     }
   }
   return null;
+}
+
+/// How many leading [tokens] are made of [phrases] ("a product of …"); at
+/// least one token is always left.
+int leadingRun(List<String> tokens, List<Phrase> phrases) {
+  var from = 0;
+  for (var moved = true; moved && from < tokens.length;) {
+    moved = false;
+    for (final p in phrases) {
+      if (p.tokens.length < tokens.length - from &&
+          findRun(tokens.sublist(from), p.tokens, 0) == 0) {
+        from += p.tokens.length;
+        moved = true;
+        break;
+      }
+    }
+  }
+  return from;
 }
 
 /// Token indexes covered by any of [phrases].

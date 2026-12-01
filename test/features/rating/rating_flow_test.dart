@@ -196,7 +196,8 @@ void main() {
         tester,
         find.widgetWithText(CheckboxListTile, 'Berry'),
       );
-      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Done'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Berry, Smoky jam'), findsOneWidget);
 

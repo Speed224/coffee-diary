@@ -1,0 +1,18 @@
+[
+ [
+  {"text": "NOWHERE", "left": 0.316, "top": 0.3839, "width": 0.3764, "height": 0.0526, "confidence": 0.43},
+  {"text": "FUTURE COFFEE ROASTERS", "left": 0.3639, "top": 0.4375, "width": 0.2812, "height": 0.0135, "confidence": 0.77},
+  {"text": "Alto el vapor", "left": 0.3674, "top": 0.4922, "width": 0.2958, "height": 0.0443, "confidence": 0.8},
+  {"text": "Delfina Porras", "left": 0.4062, "top": 0.5328, "width": 0.1944, "height": 0.0224, "confidence": 0.86},
+  {"text": "Costa Rica", "left": 0.3979, "top": 0.5969, "width": 0.2083, "height": 0.0266, "confidence": 0.89},
+  {"text": "Santa María de Dota - Tarrazú", "left": 0.3333, "top": 0.6297, "width": 0.3438, "height": 0.0161, "confidence": 0.83},
+  {"text": "dried plum . muscovado sugar . gianduia", "left": 0.2965, "top": 0.674, "width": 0.4076, "height": 0.0193, "confidence": 0.81},
+  {"text": "variety", "left": 0.2674, "top": 0.712, "width": 0.0785, "height": 0.0214, "confidence": 0.75},
+  {"text": "proces", "left": 0.6569, "top": 0.7135, "width": 0.0632, "height": 0.0193, "confidence": 0.88},
+  {"text": "masl", "left": 0.4778, "top": 0.7151, "width": 0.0472, "height": 0.013, "confidence": 0.8},
+  {"text": "moka", "left": 0.2701, "top": 0.7365, "width": 0.0604, "height": 0.0161, "confidence": 0.85},
+  {"text": "natural", "left": 0.6569, "top": 0.7365, "width": 0.0764, "height": 0.0167, "confidence": 0.8},
+  {"text": "1850", "left": 0.4764, "top": 0.738, "width": 0.0569, "height": 0.0146, "confidence": 0.83},
+  {"text": "2100", "left": 0.4729, "top": 0.7604, "width": 0.0604, "height": 0.0146, "confidence": 0.89}
+ ]
+]

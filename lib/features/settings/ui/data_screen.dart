@@ -20,8 +20,7 @@ import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/section_header.dart';
-import '../../../core/ui/setting_tile.dart';
-import 'backup_status.dart';
+import 'backup_location_section.dart';
 import 'import_error_dialog.dart';
 import 'import_sheet.dart';
 
@@ -36,7 +35,6 @@ class DataScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final state = ref.watch(backupStateProvider).value ?? const BackupState();
     final snapshot = ref.watch(importSnapshotDateProvider).value;
-    final location = state.location;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.dataTitle)),
       body: ListView(
@@ -75,53 +73,12 @@ class DataScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          SectionHeader(l10n.dataSectionBackup),
-          ActionTile(
-            icon: Icons.folder_outlined,
-            title: l10n.backupLocation,
-            subtitle: location?.label ?? l10n.backupLocationNone,
-            onTap: () => _chooseLocation(context, ref),
-          ),
-          if (location != null) ...[
-            SettingTile<bool>(
-              title: l10n.backupAuto,
-              subtitle: l10n.backupAutoHint,
-              icon: Icons.sync,
-              value: state.auto,
-              onChanged: (on) => _guard(
-                context,
-                () => ref.read(backupServiceProvider).setAuto(on),
-              ),
-            ),
-            ActionTile(
-              icon: Icons.backup_outlined,
-              title: l10n.backupNow,
-              subtitle: backupStatusText(l10n, state, locale, showOff: false),
-              error: state.lastError != null,
-              onTap: state.running ? null : () => _backUpNow(context, ref),
-            ),
-            ActionTile(
-              icon: Icons.link_off,
-              title: l10n.backupForget,
-              onTap: () => _forget(context, ref),
-            ),
-          ],
+          ...backupSection(context, ref, state, locale),
         ],
       ),
     );
   }
 }
-
-void _snack(BuildContext context, String message, {SnackBarAction? action}) =>
-    _snackOn(ScaffoldMessenger.of(context), message, action: action);
-
-void _snackOn(
-  ScaffoldMessengerState messenger,
-  String message, {
-  SnackBarAction? action,
-}) => messenger
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(message), action: action));
 
 /// The strings in the language [settings] will apply; [fallback] when they
 /// follow the system or name a language the app doesn't ship.
@@ -134,20 +91,6 @@ AppLocalizations _l10nFor(AppSettings settings, AppLocalizations fallback) {
     return fallback;
   }
   return lookupAppLocalizations(locale);
-}
-
-/// Runs [action]; a failure shows [message] (default: the export failure).
-Future<void> _guard(
-  BuildContext context,
-  Future<void> Function() action, {
-  String? message,
-}) async {
-  final text = message ?? context.l10n.exportFailed;
-  try {
-    await action();
-  } on Exception {
-    if (context.mounted) _snack(context, text);
-  }
 }
 
 Future<void> _export(
@@ -184,10 +127,10 @@ Future<void> _export(
       csv ? 'text/csv' : 'application/zip',
     );
     if (saved && to.value == ExportDestination.saveAs && context.mounted) {
-      _snack(context, l10n.exportSaved);
+      snack(context, l10n.exportSaved);
     }
   } on Exception {
-    if (context.mounted) _snack(context, l10n.exportFailed);
+    if (context.mounted) snack(context, l10n.exportFailed);
   }
 }
 
@@ -244,7 +187,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   final after = mode == ImportMode.replace
       ? _l10nFor(plan.settings, l10n)
       : l10n;
-  _snackOn(
+  snackOn(
     messenger,
     mode == ImportMode.merge ? after.importMerged : after.importReplaced,
     action: SnackBarAction(
@@ -301,65 +244,11 @@ Future<void> _undo(
     if (context.mounted) {
       await showImportError(context, problem);
     } else {
-      _snackOn(messenger, importErrorMessage(l10n, problem));
+      snackOn(messenger, importErrorMessage(l10n, problem));
     }
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
   }
-  _snackOn(messenger, l10n.importUndone);
-}
-
-Future<void> _chooseLocation(BuildContext context, WidgetRef ref) async {
-  final l10n = context.l10n;
-  final service = ref.read(backupServiceProvider);
-  final before = service.state;
-  try {
-    final after = await runWithProgress(
-      context,
-      message: l10n.backupRunning,
-      task: service.chooseLocation,
-    );
-    final changed =
-        after.location?.ref != before.location?.ref ||
-        after.lastAttemptAt != before.lastAttemptAt;
-    if (changed && after.lastError == null && context.mounted) {
-      _snack(context, l10n.backupDone);
-    }
-  } on BackupLocationRejected {
-    if (context.mounted) _snack(context, l10n.backupLocationRejected);
-  } on Exception {
-    if (context.mounted) _snack(context, l10n.commonSaveError);
-  }
-}
-
-Future<void> _backUpNow(BuildContext context, WidgetRef ref) async {
-  final l10n = context.l10n;
-  final service = ref.read(backupServiceProvider);
-  try {
-    final after = await runWithProgress(
-      context,
-      message: l10n.backupRunning,
-      task: service.backUpNow,
-    );
-    if (after.lastError == null && context.mounted) {
-      _snack(context, l10n.backupDone);
-    }
-  } on Exception {
-    // The service records its own failures; this is a picker or busy error.
-    if (context.mounted) _snack(context, l10n.commonSaveError);
-  }
-}
-
-Future<void> _forget(BuildContext context, WidgetRef ref) async {
-  final l10n = context.l10n;
-  final service = ref.read(backupServiceProvider);
-  final ok = await showConfirmDialog(
-    context: context,
-    title: l10n.backupForget,
-    message: l10n.backupForgetMessage,
-    confirmLabel: l10n.backupForget,
-  );
-  if (!ok || !context.mounted) return;
-  await _guard(context, service.forgetLocation, message: l10n.commonSaveError);
+  snackOn(messenger, l10n.importUndone);
 }

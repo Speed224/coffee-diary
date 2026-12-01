@@ -25,7 +25,7 @@ class GrindersScreen extends ConsumerWidget {
       EntityRow row(Grinder g) => EntityRow(
         id: g.id,
         title: g.name,
-        subtitle: g.notes?.split('\n').first,
+        subtitle: grinderScaleSummary(l10n, g) ?? g.notes?.split('\n').first,
         icon: grinderIcon,
         onTap: () => context.push(AppRoutes.grinderEdit(g.id)),
         actions: [

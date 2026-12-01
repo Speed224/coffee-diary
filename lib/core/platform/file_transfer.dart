@@ -35,6 +35,15 @@ enum BackupWriteStatus {
   failed,
 }
 
+/// Where the automatic backup can go (ADR-0036).
+enum BackupTarget {
+  /// One document on Google Drive (Android, only when its provider exists).
+  drive,
+
+  /// A folder: a "Coffee Diary" folder is created or reused inside the pick.
+  folder,
+}
+
 /// The picked location does not allow a durable grant.
 class BackupLocationRejected implements Exception {
   /// Creates the exception.
@@ -60,8 +69,18 @@ abstract interface class FileTransfer {
   /// cancelled.
   Future<File?> openFile();
 
+  /// The places the backup can go on this device; always has `folder`.
+  Future<Set<BackupTarget>> backupTargets();
+
   /// Lets the user pick where the automatic backup goes; null when cancelled.
-  Future<BackupLocation?> chooseBackupLocation({required String fileName});
+  ///
+  /// For [BackupTarget.folder] the platform creates or reuses a [folderName]
+  /// folder inside the pick and puts [fileName] there.
+  Future<BackupLocation?> chooseBackupLocation({
+    required String fileName,
+    required String folderName,
+    BackupTarget target = BackupTarget.folder,
+  });
 
   /// Writes [file] to [at], replacing the previous backup there.
   Future<({BackupWriteStatus status, BackupLocation? refreshed})> writeBackup(
@@ -129,11 +148,29 @@ class ChannelFileTransfer implements FileTransfer {
   }
 
   @override
+  Future<Set<BackupTarget>> backupTargets() async {
+    try {
+      final names = await _invoke<List<Object?>>('backupTargets');
+      final targets = {
+        for (final t in BackupTarget.values)
+          if (names?.contains(t.name) ?? false) t,
+      };
+      return {...targets, BackupTarget.folder};
+    } on MissingPluginException {
+      return {BackupTarget.folder};
+    }
+  }
+
+  @override
   Future<BackupLocation?> chooseBackupLocation({
     required String fileName,
+    required String folderName,
+    BackupTarget target = BackupTarget.folder,
   }) async {
     final map = await _invoke<Map<Object?, Object?>>('chooseBackupLocation', {
       'fileName': fileName,
+      'folderName': folderName,
+      'target': target.name,
     });
     final ref = map?['ref'];
     final label = map?['label'];

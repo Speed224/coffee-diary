@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.BinaryMessenger
@@ -19,6 +21,11 @@ import java.util.concurrent.Executors
 private const val REQUEST_SAVE = 4721
 private const val REQUEST_OPEN = 4722
 private const val REQUEST_CHOOSE = 4723
+private const val REQUEST_CHOOSE_TREE = 4724
+
+/** Google Drive's documents provider (ADR-0036); it has no tree support, only single documents. */
+private const val DRIVE_AUTHORITY = "com.google.android.apps.docs.storage"
+private const val DEFAULT_FOLDER = "Coffee Diary"
 
 /** Mirrors `maxDataJsonBytes` (32 MiB) of the Dart import reader, plus room for photos. */
 private const val MAX_OPEN_BYTES = (32L + 512L) shl 20
@@ -30,7 +37,13 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val main = Handler(Looper.getMainLooper())
 
     /** The one picker that is open; [file] is what "save as" will copy. */
-    private class Pending(val code: Int, val result: MethodChannel.Result, val file: File?)
+    private class Pending(
+        val code: Int,
+        val result: MethodChannel.Result,
+        val file: File?,
+        val fileName: String? = null,
+        val folderName: String? = null,
+    )
 
     private var pending: Pending? = null
 
@@ -49,6 +62,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 "share" -> share(call, result)
                 "saveAs" -> saveAs(call, result)
                 "openFile" -> openFile(result)
+                "backupTargets" -> result.success(backupTargets())
                 "chooseBackupLocation" -> chooseBackupLocation(call, result)
                 "writeBackup" -> writeBackup(call, result)
                 "releaseBackupLocation" -> {
@@ -108,23 +122,61 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
         launch(REQUEST_OPEN, intent, result, null)
     }
 
-    /** On Android the backup location is the backup FILE itself (Drive has no folder picker). */
-    private fun chooseBackupLocation(call: MethodCall, result: MethodChannel.Result) {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/zip")
-            .putExtra(Intent.EXTRA_TITLE, call.argument<String>("fileName") ?: "coffee-diary-backup.zip")
-            .addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
-            )
-        launch(REQUEST_CHOOSE, intent, result, null)
+    /** `drive` only when Google Drive's provider is installed (declared in `<queries>`); always `folder`. */
+    private fun backupTargets(): List<String> {
+        val drive = try {
+            activity.packageManager.resolveContentProvider(DRIVE_AUTHORITY, 0) != null
+        } catch (e: Exception) {
+            false
+        }
+        return if (drive) listOf("drive", "folder") else listOf("folder")
     }
 
-    private fun launch(code: Int, intent: Intent, result: MethodChannel.Result, file: File?) {
+    private val persistFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+
+    /**
+     * `target: drive` is a single document (Drive cannot grant folders); `target: folder` is a tree grant in
+     * which the "Coffee Diary" folder and the file are created on the result (ADR-0036).
+     */
+    private fun chooseBackupLocation(call: MethodCall, result: MethodChannel.Result) {
+        val fileName = call.argument<String>("fileName") ?: "coffee-diary-backup.zip"
+        val folderName = call.argument<String>("folderName") ?: DEFAULT_FOLDER
+        if (call.argument<String>("target") == "drive") {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/zip")
+                .putExtra(Intent.EXTRA_TITLE, fileName)
+                .addFlags(persistFlags)
+            // Spike (ADR-0036): Drive's root id is not readable by apps (the provider is protected) and is
+            // per account, so only a current Drive document is a usable hint.
+            lastDrive()?.let {
+                intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, it)
+            }
+            launch(REQUEST_CHOOSE, intent, result, null)
+        } else {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(persistFlags)
+            launch(REQUEST_CHOOSE_TREE, intent, result, null, fileName, folderName)
+        }
+    }
+
+    private val prefs get() = activity.getSharedPreferences("coffee_diary_files", Activity.MODE_PRIVATE)
+
+    /** The Drive document chosen last time (device-local hint for where the picker should open). */
+    private fun lastDrive(): Uri? = prefs.getString("lastDriveRef", null)
+        ?.let { Uri.parse(it) }?.takeIf { it.authority == DRIVE_AUTHORITY }
+
+    private fun launch(
+        code: Int,
+        intent: Intent,
+        result: MethodChannel.Result,
+        file: File?,
+        fileName: String? = null,
+        folderName: String? = null,
+    ) {
         if (pending != null) return result.error("busy", "A picker is already open", null)
-        pending = Pending(code, result, file)
+        pending = Pending(code, result, file, fileName, folderName)
         try {
             activity.startActivityForResult(intent, code)
         } catch (e: ActivityNotFoundException) {
@@ -162,16 +214,25 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 target.path
             }
             REQUEST_CHOOSE -> chosen(uri, data, request.result)
+            REQUEST_CHOOSE_TREE -> chosenTree(uri, data, request.fileName!!, request.folderName!!, request.result)
         }
         return true
     }
 
+    /** Backups need to read the location's presence and write it: both grants or none. */
+    private fun takeGrant(uri: Uri, data: Intent) {
+        val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        if (data.flags and both != both) throw SecurityException("read and write access are required")
+        activity.contentResolver.takePersistableUriPermission(uri, both)
+    }
+
+    private fun providerLabel(uri: Uri): String? = activity.packageManager
+        .resolveContentProvider(uri.authority ?: "", 0)
+        ?.loadLabel(activity.packageManager)?.toString()
+
     private fun chosen(uri: Uri, data: Intent, result: MethodChannel.Result) {
         try {
-            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            // Backups need to read the file's presence and write it: both grants or none.
-            if (data.flags and both != both) throw SecurityException("read and write access are required")
-            activity.contentResolver.takePersistableUriPermission(uri, both)
+            takeGrant(uri, data)
         } catch (e: SecurityException) {
             return result.error("notPersistable", e.message, null)
         }
@@ -179,6 +240,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             .resolveContentProvider(uri.authority ?: "", 0)
             ?.loadLabel(activity.packageManager)?.toString()
         val name = displayName(uri) ?: uri.lastPathSegment ?: ""
+        if (uri.authority == DRIVE_AUTHORITY) prefs.edit().putString("lastDriveRef", uri.toString()).apply()
         result.success(
             mapOf(
                 "ref" to uri.toString(),
@@ -187,9 +249,109 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
         )
     }
 
+    /** Tree result: grant, then make sure the folder and file exist; the stored ref is the tree URI. */
+    private fun chosenTree(
+        tree: Uri,
+        data: Intent,
+        fileName: String,
+        folderName: String,
+        result: MethodChannel.Result,
+    ) {
+        // A grant that existed before this pick may be the current backup location (same folder re-picked).
+        val alreadyGranted = activity.contentResolver.persistedUriPermissions.any { it.uri == tree }
+        try {
+            takeGrant(tree, data)
+        } catch (e: SecurityException) {
+            return result.error("notPersistable", e.message, null)
+        }
+        background(result) {
+            val file = try {
+                resolveTarget(tree, fileName, folderName)
+            } catch (e: Exception) {
+                null
+            }
+            if (file == null) {
+                if (!alreadyGranted) release(tree.toString())
+                throw TreeRejected()
+            }
+            val treeRoot = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val picked = displayName(treeRoot) ?: ""
+            val provider = providerLabel(tree)
+            val label = listOfNotNull(provider?.takeIf { it.isNotEmpty() }, picked.takeIf { it.isNotEmpty() })
+                .joinToString(" \u00b7 ")
+            mapOf("ref" to tree.toString(), "label" to (if (picked == folderName) label else "$label \u203a $folderName"))
+        }
+    }
+
+    private class TreeRejected : Exception("This location can't hold the backup folder")
+
+    /**
+     * The backup file inside the "Coffee Diary" folder of [tree]: the picked folder when it already has
+     * that name, else a child directory of that name (found or created); the file is found or created.
+     * Null when the provider refuses to create it.
+     */
+    private fun resolveTarget(tree: Uri, fileName: String, folderName: String): Uri? {
+        val resolver = activity.contentResolver
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val root = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
+        val dir = if (displayName(root) == folderName) {
+            root
+        } else {
+            findChild(tree, rootId, folderName, directory = true)
+                ?: DocumentsContract.createDocument(resolver, root, Document.MIME_TYPE_DIR, folderName)
+                ?: return null
+        }
+        val dirId = DocumentsContract.getDocumentId(dir)
+        return findChild(tree, dirId, fileName, directory = false)
+            ?: DocumentsContract.createDocument(resolver, dir, "application/zip", fileName)
+    }
+
+    /** A child of [parentId] under [tree] with exactly [name]; null when none. */
+    private fun findChild(tree: Uri, parentId: String, name: String, directory: Boolean): Uri? {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+        val projection = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+        )
+        activity.contentResolver.query(children, projection, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val isDir = c.getString(2) == Document.MIME_TYPE_DIR
+                if (c.getString(1) == name && isDir == directory) {
+                    return DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))
+                }
+            }
+        }
+        return null
+    }
+
     private fun writeBackup(call: MethodCall, result: MethodChannel.Result) {
         val file = File(call.argument<String>("path") ?: return bad(result))
         val uri = Uri.parse(call.argument<String>("ref") ?: return bad(result))
+        if (DocumentsContract.isTreeUri(uri)) {
+            val fileName = call.argument<String>("fileName") ?: file.name
+            val folderName = call.argument<String>("folderName") ?: DEFAULT_FOLDER
+            return background(result) {
+                val granted = activity.contentResolver.persistedUriPermissions
+                    .any { it.uri == uri && it.isReadPermission && it.isWritePermission }
+                if (!granted) return@background status("unavailable")
+                try {
+                    // A deleted folder or file is re-created, so backups never pause for it.
+                    val target = resolveTarget(uri, fileName, folderName)
+                        ?: return@background status("unavailable")
+                    writeTo(file, target)
+                    status("ok")
+                } catch (e: FileNotFoundException) {
+                    status("unavailable")
+                } catch (e: SecurityException) {
+                    status("unavailable")
+                } catch (e: IllegalArgumentException) {
+                    status("unavailable")
+                } catch (e: IOException) {
+                    status("failed")
+                }
+            }
+        }
         background(result) {
             val granted = activity.contentResolver.persistedUriPermissions
                 .any { it.uri == uri && it.isReadPermission && it.isWritePermission }
@@ -275,6 +437,8 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             try {
                 val value = work()
                 main.post { result.success(value) }
+            } catch (e: TreeRejected) {
+                main.post { result.error("notPersistable", e.message, null) }
             } catch (e: Exception) {
                 main.post { result.error("io", e.message, null) }
             }

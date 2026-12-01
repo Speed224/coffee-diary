@@ -56,7 +56,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 7;
+  static const int latestSchemaVersion = 8;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -121,6 +121,17 @@ class AppDatabase extends _$AppDatabase {
       },
       from6To7: (m, schema) async {
         await m.create(schema.brewsBrewedAt);
+      },
+      from7To8: (m, schema) async {
+        await m.addColumn(schema.grinders, schema.grinders.clickMin);
+        await m.addColumn(schema.grinders, schema.grinders.clickMax);
+        await m.addColumn(schema.grinders, schema.grinders.clickStep);
+        await m.addColumn(schema.grinders, schema.grinders.rpmMin);
+        await m.addColumn(schema.grinders, schema.grinders.rpmMax);
+        await m.addColumn(schema.brews, schema.brews.grindClicks);
+        await m.addColumn(schema.brews, schema.brews.grindRpm);
+        await m.addColumn(schema.recipes, schema.recipes.grindClicks);
+        await m.addColumn(schema.recipes, schema.recipes.grindRpm);
       },
     ),
     beforeOpen: (details) async {

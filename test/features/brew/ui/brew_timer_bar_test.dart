@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_timer.dart';
+import 'package:coffee_diary/features/brew/ui/widgets/brew_timeline.dart';
 import 'package:coffee_diary/features/brew/ui/widgets/brew_timer_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,7 +138,7 @@ void main() {
       for (var i = 1; i <= maxPourMarks; i++) {
         await h.tap(tester, 'Pour $i');
       }
-      expect(find.textContaining('Pour '), findsNothing);
+      expect(_button('Pour ${maxPourMarks + 1}'), findsNothing);
       expect(find.text('Stop'), findsOneWidget);
       expect(h.timer.pours, hasLength(maxPourMarks));
     });
@@ -146,9 +147,9 @@ void main() {
       final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
       await h.pump(tester, locale: 'it');
       await h.tap(tester, 'Avvia');
-      expect(find.text('Fine pre-infusione'), findsOneWidget);
+      expect(find.text('Fine blooming'), findsOneWidget);
       expect(find.text('Ferma'), findsOneWidget);
-      await h.tap(tester, 'Fine pre-infusione');
+      await h.tap(tester, 'Fine blooming');
       expect(find.text('Versata 1'), findsOneWidget);
       await h.tap(tester, 'Ferma');
       expect(find.text('Salva'), findsOneWidget);
@@ -313,7 +314,7 @@ void main() {
       await h.pump(tester);
       await h.tap(tester, 'Start');
       expect(_timeArea(), findsNothing);
-      expect(find.text('Bloom'), findsOneWidget);
+      expect(find.text('Blooming'), findsOneWidget);
       await tester.tap(find.text('0:00'), warnIfMissed: false);
       await tester.pump();
       expect(h.edits, 0);
@@ -332,7 +333,7 @@ void main() {
       await h.wait(tester, const Duration(seconds: 15));
       await h.tap(tester, 'Stop');
       expect(_timeArea(), findsOneWidget);
-      expect(find.textContaining('Bloom'), findsOneWidget);
+      expect(find.textContaining('Blooming'), findsOneWidget);
       expect(find.textContaining('Pour 1'), findsWidgets);
       expect(find.text('Brewing'), findsNothing);
       await tester.tap(find.byType(InkWell).first);
@@ -340,14 +341,12 @@ void main() {
       expect(h.edits, 1);
     });
 
-    testWidgets('caption says Brewing while running past the bloom', (
+    testWidgets('caption says Brewing while running with no mark', (
       tester,
     ) async {
-      final h = _Harness(phases: const TimerPhases(bloom: true));
+      final h = _Harness();
       await h.pump(tester);
       await h.tap(tester, 'Start');
-      expect(find.text('Bloom'), findsOneWidget);
-      await h.tap(tester, 'End bloom');
       expect(find.text('Brewing'), findsOneWidget);
     });
   });
@@ -442,7 +441,7 @@ void main() {
                 )
               : (
                   start: 'Avvia',
-                  bloom: 'Fine pre-infusione',
+                  bloom: 'Fine blooming',
                   stop: 'Ferma',
                   save: 'Salva',
                   resume: 'Riprendi',
@@ -510,6 +509,26 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(BrewTimerBar)).height, lessThan(201));
       expect(find.text('3:00:00'), findsOneWidget);
+    });
+  });
+
+  group('timeline', () {
+    testWidgets('replaces the marks caption: phase label, then the strip', (
+      tester,
+    ) async {
+      final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
+      await h.pump(tester);
+      expect(find.text('Tap to enter times'), findsOneWidget);
+      expect(find.byType(BrewTimeline), findsNothing);
+      await h.tap(tester, 'Start');
+      expect(find.text('Blooming'), findsOneWidget);
+      await h.tap(tester, 'End bloom');
+      await h.tap(tester, 'Pour 1');
+      expect(find.byType(BrewTimeline), findsOneWidget);
+      expect(find.textContaining('Pour 1'), findsWidgets);
+      await h.tap(tester, 'Stop');
+      expect(find.byType(BrewTimeline), findsOneWidget);
+      expect(find.textContaining('Total '), findsOneWidget);
     });
   });
 }

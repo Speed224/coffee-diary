@@ -146,6 +146,8 @@ void main() {
       waterTempC: 93,
       grinderId: 'g1',
       grindSetting: '14',
+      grindClicks: 24.5,
+      grindRpm: 1200,
       totalTimeMs: 180000,
       bloomEndMs: 40000,
       pourMarksMs: const [70000, 110000],
@@ -157,7 +159,12 @@ void main() {
     final json = full.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
       'id', 'lotId', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
-      'beverageGrams', 'waterTempC', 'grinderId', 'grindSetting', //
+      'beverageGrams',
+      'waterTempC',
+      'grinderId',
+      'grindSetting',
+      'grindClicks',
+      'grindRpm', //
       'totalTimeMs', 'bloomEndMs', 'pourMarksMs', 'notes', 'brewedAt', //
       'createdAt', 'updatedAt', //
     });
@@ -242,12 +249,18 @@ void main() {
       id: 'g1',
       name: 'Niche',
       archived: false,
+      clickMin: 0,
+      clickMax: 40,
+      clickStep: 0.5,
+      rpmMin: 400,
+      rpmMax: 1200,
       createdAt: t1,
       updatedAt: t2,
     );
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
-      'id', 'name', 'notes', 'archived', 'createdAt', 'updatedAt', //
+      'id', 'name', 'notes', 'archived', 'clickMin', 'clickMax', 'clickStep', //
+      'rpmMin', 'rpmMax', 'createdAt', 'updatedAt', //
     });
     expect(Grinder.fromJson(wire(json), serializer: exportSerializer), row);
   });
@@ -290,7 +303,8 @@ void main() {
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
       'id', 'methodId', 'name', 'doseGrams', 'waterGrams', 'beverageGrams', //
-      'waterTempC', 'grinderId', 'grindSetting', 'notes', 'createdAt',
+      'waterTempC', 'grinderId', 'grindSetting', 'grindClicks', 'grindRpm',
+      'notes', 'createdAt',
       'updatedAt',
     });
     expect(Recipe.fromJson(wire(json), serializer: exportSerializer), row);

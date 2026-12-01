@@ -1,8 +1,8 @@
+import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -227,7 +227,7 @@ void main() {
       await rig.tapTimer('Stop', after: _s(40));
       await tester.pumpAndSettle();
       await rig.openTimes(time: '1:10');
-      await rig.type('Total time', '3:00');
+      await rig.type('Total', '3:00');
       await tapSave(tester);
       expect(find.text('3:00'), findsOneWidget);
       await rig.save();
@@ -308,10 +308,10 @@ void main() {
       await rig.type('Water', '600');
       await rig.openTimes();
       // Cold brew has no bloom or pours: only the total.
-      expect(find.widgetWithText(TextFormField, 'Total time'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Total'), findsOneWidget);
       expect(find.text('Add pour'), findsNothing);
-      expect(find.text('Bloom ends at'), findsNothing);
-      await rig.type('Total time', '18:00:00');
+      expect(find.text('Blooming'), findsNothing);
+      await rig.type('Total', '18:00:00');
       await tapSave(tester);
       expect(find.text('18:00:00'), findsOneWidget);
       await rig.save();
@@ -343,14 +343,11 @@ void main() {
       await rig.openTimes();
 
       Future<void> tryTotal(String text, String error) async {
-        await rig.type('Total time', text);
+        await rig.type('Total', text);
         await tapSave(tester);
         expect(find.text(error), findsOneWidget, reason: text);
         expect(find.text('Edit times'), findsWidgets);
-        expect(
-          find.widgetWithText(TextFormField, 'Total time'),
-          findsOneWidget,
-        );
+        expect(find.widgetWithText(TextFormField, 'Total'), findsOneWidget);
       }
 
       await tryTotal('0:00', 'Enter 0:01 or more');
@@ -358,7 +355,7 @@ void main() {
       await tryTotal('1:75', 'Use m:ss or h:mm:ss');
       await tryTotal('49:00:00', 'At most 48 h');
 
-      await rig.type('Total time', '45'); // plain seconds
+      await rig.type('Total', '45'); // plain seconds
       await tapSave(tester);
       expect(find.text('0:45'), findsOneWidget);
     });
@@ -372,27 +369,27 @@ void main() {
       await rig.openTimes();
 
       await tapText(tester, 'Add pour');
-      expect(find.text('Pour 1 at'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
       // A pour without a total.
-      await rig.type('Pour 1 at', '0:30');
+      await rig.type('1', '0:30');
       await tapSave(tester);
       expect(find.text('Enter the total time first'), findsWidgets);
 
-      await rig.type('Total time', '3:00');
-      await rig.type('Bloom ends at', '0:40');
+      await rig.type('Total', '3:00');
+      await rig.type('Blooming', '0:40');
       await tapSave(tester);
       expect(find.text('Must be after the bloom ends'), findsOneWidget);
 
-      await rig.type('Pour 1 at', '3:00');
+      await rig.type('1', '3:00');
       await tapSave(tester);
       expect(find.text('Must be before the total time'), findsOneWidget);
 
       await tapText(tester, 'Add pour');
-      await rig.type('Pour 1 at', '1:00');
+      await rig.type('1', '1:00');
       await tapSave(tester);
       expect(find.text('Required'), findsOneWidget, reason: 'empty pour 2');
 
-      await rig.type('Pour 2 at', '1:00');
+      await rig.type('2', '1:00');
       await tapSave(tester);
       expect(find.text('Already exists'), findsWidgets);
 
@@ -401,10 +398,10 @@ void main() {
         tester,
         find.byIcon(Icons.remove_circle_outline).first,
       );
-      expect(find.text('Pour 2 at'), findsNothing);
-      expect(rig.fieldText('Pour 1 at'), '1:00');
+      expect(find.text('2'), findsNothing);
+      expect(rig.fieldText('1'), '1:00');
       await tapSave(tester);
-      expect(find.text('Bloom 0:40 · Pour 1 1:00'), findsOneWidget);
+      expect(find.textContaining('Pour 1 +0:20'), findsOneWidget);
       await rig.save();
 
       final brew = await rig.onlyBrew();
@@ -594,55 +591,55 @@ void main() {
   });
 
   group('feedback', () {
-    testWidgets('haptics and clicks per event, keep-awake while running', (
-      tester,
-    ) async {
+    testWidgets('cues per event, keep-awake while running', (tester) async {
       final rig = await BrewRig.pump(tester);
       await rig.openNewBrew();
       await rig.type('Dose', '18');
-      rig.platform.clear();
+      expect(rig.cues.prepares, 1);
       await rig.tapTimer('Start');
       await rig.tapTimer('End bloom', after: _s(20));
       await rig.tapTimer('Pour 1', after: _s(20));
       await rig.tapTimer('Stop', after: _s(20));
       await rig.tapTimer('Resume', after: _s(5));
       await rig.tapTimer('Stop', after: _s(5));
-      expect(rig.platform.haptics, [
-        'HapticFeedbackType.heavyImpact', // start
-        'HapticFeedbackType.mediumImpact', // bloom
-        'HapticFeedbackType.mediumImpact', // pour
-        'HapticFeedbackType.heavyImpact', // stop
-        'HapticFeedbackType.heavyImpact', // resume
-        'HapticFeedbackType.heavyImpact', // stop
+      expect(rig.cues.plays.map((p) => p.cue), [
+        TimerCue.edge, // start
+        TimerCue.mark, // bloom
+        TimerCue.mark, // pour
+        TimerCue.edge, // stop
+        TimerCue.edge, // resume
+        TimerCue.edge, // stop
       ]);
-      expect(rig.platform.sounds, 6);
+      expect(rig.cues.plays.every((p) => p.vibrate && p.sound), isTrue);
       expect(rig.awake.calls, [true, false, true, false]);
     });
 
-    testWidgets('haptics off keeps the click; sound off keeps the haptic', (
-      tester,
-    ) async {
+    testWidgets('haptics off keeps the sound', (tester) async {
       final rig = await BrewRig.pump(
         tester,
         settings: const AppSettings(timerHaptics: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, isEmpty);
-      expect(rig.platform.sounds, 1);
+      expect(rig.cues.plays.single, (
+        cue: TimerCue.edge,
+        vibrate: false,
+        sound: true,
+      ));
     });
 
-    testWidgets('sound off keeps the haptic', (tester) async {
+    testWidgets('sound off keeps the vibration', (tester) async {
       final rig = await BrewRig.pump(
         tester,
         settings: const AppSettings(timerSound: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, ['HapticFeedbackType.heavyImpact']);
-      expect(rig.platform.sounds, 0);
+      expect(rig.cues.plays.single, (
+        cue: TimerCue.edge,
+        vibrate: true,
+        sound: false,
+      ));
     });
 
     testWidgets('both off: silent', (tester) async {
@@ -651,10 +648,8 @@ void main() {
         settings: const AppSettings(timerHaptics: false, timerSound: false),
       );
       await rig.openNewBrew();
-      rig.platform.clear();
       await rig.tapTimer('Start');
-      expect(rig.platform.haptics, isEmpty);
-      expect(rig.platform.sounds, 0);
+      expect(rig.cues.plays, isEmpty);
     });
 
     testWidgets('keep-awake setting off: never turned on', (tester) async {
@@ -687,23 +682,6 @@ void main() {
       expect(find.byType(BrewFormScreen), findsNothing);
       expect(rig.awake.isOn, isFalse);
       expect(await rig.brews(), isEmpty);
-    });
-
-    testWidgets('a platform error in feedback does not break the timer', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      // After opening: Material taps click through the same channel.
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            SystemChannels.platform,
-            (_) async => throw PlatformException(code: 'nope'),
-          );
-      rig.platform.clear();
-      await rig.tapTimer('Start');
-      expect(rig.button('Stop'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   });
 }

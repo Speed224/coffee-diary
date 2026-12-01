@@ -6,6 +6,7 @@ import '../../../../core/db/app_database.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/stock/lots_repository.dart';
+import '../../../../core/stock/stock_math.dart' as math;
 import '../../../../core/ui/date_field.dart';
 import '../../../../core/ui/number_field.dart';
 import '../../../../core/ui/tokens.dart';
@@ -22,6 +23,10 @@ class LotFieldsController extends ChangeNotifier {
   LotFieldsController({Lot? lot, DateTime? today, String? locale})
     : weight = TextEditingController(text: lot?.weightGrams.toString()),
       price = TextEditingController(text: _priceText(lot?.price, locale)),
+      pricePerKg = TextEditingController(
+        text: _priceText(math.pricePerKg(lot?.price, lot?.weightGrams), locale),
+      ),
+      _locale = locale,
       threshold = TextEditingController(
         text: lot?.lowStockThresholdGrams?.toString(),
       ),
@@ -29,13 +34,28 @@ class LotFieldsController extends ChangeNotifier {
       _roastDate = lot?.roastDate,
       _purchaseDate = lot == null
           ? calendarDateUtc(today ?? DateTime.now())
-          : lot.purchaseDate;
+          : lot.purchaseDate {
+    _priceSeen = price.text;
+    _perKgSeen = pricePerKg.text;
+    _weightSeen = weight.text;
+    weight.addListener(_onWeight);
+    price.addListener(_onPrice);
+    pricePerKg.addListener(_onPerKg);
+  }
 
   /// Weight in grams.
   final TextEditingController weight;
 
   /// Price as typed.
   final TextEditingController price;
+
+  /// Price per kilogram as typed; derived from [price] and the weight unless it
+  /// was typed last (the anchor, OF8).
+  final TextEditingController pricePerKg;
+
+  final String? _locale;
+  bool _perKgAnchor = false;
+  bool _writing = false;
 
   /// Low-stock threshold in grams (blank = settings default).
   final TextEditingController threshold;
@@ -58,6 +78,51 @@ class LotFieldsController extends ChangeNotifier {
   set purchaseDate(DateTime? value) {
     _purchaseDate = value;
     notifyListeners();
+  }
+
+  // Writes [target] without feeding the change back; blank when [value] is null.
+  void _write(TextEditingController target, double? value) {
+    _writing = true;
+    target.text = _priceText(value, _locale) ?? '';
+    _writing = false;
+    if (target == price) _priceSeen = target.text;
+    if (target == pricePerKg) _perKgSeen = target.text;
+  }
+
+  // Last text seen per controller: selection and focus changes also notify.
+  late String _priceSeen, _perKgSeen, _weightSeen;
+
+  void _onPrice() {
+    if (_writing || price.text == _priceSeen) return;
+    _priceSeen = price.text;
+    _perKgAnchor = false;
+    _write(pricePerKg, math.pricePerKg(parseDecimal(price.text), weightGrams));
+  }
+
+  void _onPerKg() {
+    if (_writing || pricePerKg.text == _perKgSeen) return;
+    _perKgSeen = pricePerKg.text;
+    _perKgAnchor = true;
+    _write(
+      price,
+      math.priceFromPerKg(parseDecimal(pricePerKg.text), weightGrams),
+    );
+  }
+
+  void _onWeight() {
+    if (weight.text == _weightSeen) return;
+    _weightSeen = weight.text;
+    if (_perKgAnchor) {
+      // Per kg is kept; the price follows (kept as is until a weight exists).
+      final perKg = parseDecimal(pricePerKg.text);
+      final next = math.priceFromPerKg(perKg, weightGrams);
+      if (next != null) _write(price, next);
+    } else {
+      _write(
+        pricePerKg,
+        math.pricePerKg(parseDecimal(price.text), weightGrams),
+      );
+    }
   }
 
   /// The weight as typed, or null when blank or not a whole number.
@@ -88,6 +153,7 @@ class LotFieldsController extends ChangeNotifier {
   void dispose() {
     weight.dispose();
     price.dispose();
+    pricePerKg.dispose();
     threshold.dispose();
     notes.dispose();
     super.dispose();
@@ -149,12 +215,28 @@ class LotFields extends ConsumerWidget {
             value: controller.purchaseDate,
             onChanged: (d) => controller.purchaseDate = d,
           ),
-          NumberField(
-            label: l10n.fieldPrice,
-            controller: controller.price,
-            decimals: 2,
-            min: 0,
-            max: 1000000,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Spacing.m,
+            children: [
+              Expanded(
+                child: NumberField(
+                  label: l10n.fieldPrice,
+                  controller: controller.price,
+                  decimals: 2,
+                  min: 0,
+                  max: 1000000,
+                ),
+              ),
+              Expanded(
+                child: NumberField(
+                  label: l10n.fieldPricePerKg,
+                  controller: controller.pricePerKg,
+                  decimals: 2,
+                  min: 0,
+                ),
+              ),
+            ],
           ),
           NumberField(
             label: l10n.fieldLowStock,

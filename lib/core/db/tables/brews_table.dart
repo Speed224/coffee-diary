@@ -49,6 +49,12 @@ class Brews extends Table with EntityColumns {
   /// Free-text grind setting.
   TextColumn get grindSetting => text().nullable()();
 
+  /// Grinder click position (0-999, up to 2 decimals; ADR-0035).
+  RealColumn get grindClicks => real().nullable()();
+
+  /// Grinder speed in revolutions per minute (10-5000; ADR-0035).
+  IntColumn get grindRpm => integer().nullable()();
+
   /// Total brew time in milliseconds.
   IntColumn get totalTimeMs => integer().nullable()();
 

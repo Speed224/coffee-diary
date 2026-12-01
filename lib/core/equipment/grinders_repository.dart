@@ -4,17 +4,50 @@ import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
+import 'grind_scale.dart';
 
 /// Form values of a grinder (immutable).
 class GrinderDraft {
   /// Creates a draft.
-  const GrinderDraft({required this.name, this.notes});
+  const GrinderDraft({
+    required this.name,
+    this.notes,
+    this.clickMin,
+    this.clickMax,
+    this.clickStep,
+    this.rpmMin,
+    this.rpmMax,
+  });
 
   /// Display name (required, may repeat across grinders).
   final String name;
 
   /// Free notes; blank is stored as null.
   final String? notes;
+
+  /// Lowest click position; clicks are all set or all null (ADR-0035).
+  final double? clickMin;
+
+  /// Highest click position.
+  final double? clickMax;
+
+  /// Distance between click positions (one of `clickSteps`).
+  final double? clickStep;
+
+  /// Lowest motor speed in RPM; both RPM values are set or both null.
+  final int? rpmMin;
+
+  /// Highest motor speed in RPM.
+  final int? rpmMax;
+
+  /// Throws when the scales break `checkGrinderScales`.
+  void _checkScales() => checkGrinderScales(
+    clickMin: clickMin,
+    clickMax: clickMax,
+    clickStep: clickStep,
+    rpmMin: rpmMin,
+    rpmMax: rpmMax,
+  );
 }
 
 /// Reads and writes grinders.
@@ -37,6 +70,7 @@ class GrindersRepository {
   /// Adds a grinder and returns the row (for create-on-the-spot pickers).
   Future<Grinder> create(GrinderDraft draft) async {
     final name = requireName(draft.name);
+    draft._checkScales();
     final now = _now().toUtc();
     return await _db
         .into(_db.grinders)
@@ -45,19 +79,31 @@ class GrindersRepository {
             id: newId(),
             name: name,
             notes: Value(blankToNull(draft.notes)),
+            clickMin: Value(draft.clickMin),
+            clickMax: Value(draft.clickMax),
+            clickStep: Value(draft.clickStep),
+            rpmMin: Value(draft.rpmMin),
+            rpmMax: Value(draft.rpmMax),
             createdAt: now,
             updatedAt: now,
           ),
         );
   }
 
-  /// Updates a grinder's name and notes.
+  /// Updates a grinder's name, notes and scales (a draft without scales clears
+  /// them).
   Future<void> update(String id, GrinderDraft draft) async {
     final name = requireName(draft.name);
+    draft._checkScales();
     await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
       GrindersCompanion(
         name: Value(name),
         notes: Value(blankToNull(draft.notes)),
+        clickMin: Value(draft.clickMin),
+        clickMax: Value(draft.clickMax),
+        clickStep: Value(draft.clickStep),
+        rpmMin: Value(draft.rpmMin),
+        rpmMax: Value(draft.rpmMax),
         updatedAt: Value(_now().toUtc()),
       ),
     );

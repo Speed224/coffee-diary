@@ -25,7 +25,7 @@ class CatalogField extends ConsumerWidget {
   /// Ids of the chosen items (at most one for single-valued kinds).
   final List<String> selectedIds;
 
-  /// Called with the new ids after the sheet closes with a choice.
+  /// Called with the new ids when the sheet closes with a different set.
   final ValueChanged<List<String>> onChanged;
 
   @override
@@ -59,7 +59,9 @@ class CatalogField extends ConsumerWidget {
           onCreate: create,
           groupOf: grouped ? (i) => catalogGroupLabel(l10n, i) : null,
         );
-        if (picked != null) onChanged([for (final i in picked) i.id]);
+        final ids = [for (final i in picked) i.id];
+        // Closing without a change is not an edit (no dirty flag, no rebuild).
+        if (!_sameSet(ids, selectedIds)) onChanged(ids);
       } else {
         final picked = await showChoiceSheet<CatalogItem?>(
           context: context,
@@ -87,3 +89,6 @@ class CatalogField extends ConsumerWidget {
     );
   }
 }
+
+bool _sameSet(List<String> a, List<String> b) =>
+    a.length == b.length && a.toSet().containsAll(b);

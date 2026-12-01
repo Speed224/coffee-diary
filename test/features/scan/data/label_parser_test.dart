@@ -214,6 +214,15 @@ void main() {
       final dark = parse(['cioccolato fondente']);
       expect(offered(dark, ScanField.flavor), {'flavor:flavor:darkChocolate'});
     });
+
+    test('a heading covers the lines below that list its field', () {
+      final scan = parse(['Origin', 'Ethiopia', 'Kenya', 'Cherry']);
+      for (final id in ['origin:ET', 'origin:KE']) {
+        expect(only(scan, ScanField.origin, id).score, closeTo(0.9, 1e-9));
+      }
+      // "Cherry" is no origin: the list ends, the bare flavor has no context.
+      expect(only(scan, ScanField.flavor).score, closeTo(0.4, 1e-9));
+    });
   });
 
   group('new values', () {

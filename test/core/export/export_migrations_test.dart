@@ -164,7 +164,29 @@ void main() {
     expect(exportSteps[6]!({'x': 1}), {'x': 1});
   });
 
-  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6']) {
+  test(
+    'v7: grinder without scales, recipe and brew with a grind setting',
+    () async {
+      final (_, plan) = await readFixture('v7.json');
+      expect(plan.sourceSchemaVersion, 7);
+      final grinder = plan.rows['grinders']!.single as Grinder;
+      expect(grinder.clickMin, isNull);
+      expect(grinder.rpmMax, isNull);
+      final recipe = plan.rows['recipes']!.single as Recipe;
+      expect(
+        (recipe.grindSetting, recipe.grindClicks, recipe.grindRpm),
+        ('15', null, null),
+      );
+      final brew = plan.rows['brews']!.single as Brew;
+      expect(
+        (brew.grindSetting, brew.grindClicks, brew.grindRpm),
+        ('14', null, null),
+      );
+      expect(exportSteps[7]!({'x': 1}), {'x': 1});
+    },
+  );
+
+  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {
     test(
       '$name can be replace-imported and re-exports as the current version',
       () async {

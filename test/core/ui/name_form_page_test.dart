@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/ui/form_page.dart';
 import 'package:coffee_diary/core/ui/name_form_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,8 @@ Future<void> _open(
   String? initialName,
   String? initialNotes,
   String? Function(String)? nameError,
+  List<Widget> children = const [],
+  FormPageController? controller,
 }) async {
   await pumpApp(
     tester,
@@ -28,6 +31,8 @@ Future<void> _open(
                 initialName: initialName,
                 initialNotes: initialNotes,
                 nameError: nameError,
+                controller: controller,
+                children: children,
                 onSave: (name, notes) async =>
                     saved.add((name: name, notes: notes)),
               ),
@@ -155,5 +160,26 @@ void main() {
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
     expect(find.text('Grinder form'), findsOneWidget);
+  });
+
+  testWidgets('children sit between the name and the notes', (tester) async {
+    await _open(tester, <_Saved>[], children: const [Text('extra field')]);
+    final name = tester.getTopLeft(_field('Name')).dy;
+    final extra = tester.getTopLeft(find.text('extra field')).dy;
+    final notes = tester.getTopLeft(_field('Notes')).dy;
+    expect(extra, greaterThan(name));
+    expect(notes, greaterThan(extra));
+  });
+
+  testWidgets('the controller marks the form dirty for the discard guard', (
+    tester,
+  ) async {
+    final controller = FormPageController();
+    await _open(tester, <_Saved>[], controller: controller);
+    controller.markDirty();
+    await tester.pump();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
   });
 }

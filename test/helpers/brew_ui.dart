@@ -12,6 +12,7 @@ import 'equipment_ui.dart';
 import 'fake_brew_clock.dart';
 import 'fake_keep_awake.dart';
 import 'fake_reminder_scheduler.dart';
+import 'fake_timer_cues.dart';
 import 'fixtures.dart';
 import 'pump_app.dart';
 import 'test_db.dart';
@@ -62,6 +63,7 @@ class BrewRig {
     this.clock,
     this.awake,
     this.platform,
+    this.cues,
     this.scheduler,
   ) : fx = Fixtures(db);
 
@@ -79,6 +81,9 @@ class BrewRig {
 
   /// Haptics and sounds.
   final PlatformLog platform;
+
+  /// Records the timer cues (no native channel in widget tests).
+  final FakeTimerCues cues;
 
   /// Records the reminder calls (no native channel in widget tests).
   final FakeReminderScheduler scheduler;
@@ -106,19 +111,21 @@ class BrewRig {
     await seed?.call(Fixtures(db));
     final fakeClock = clock ?? FakeBrewClock();
     final awake = FakeKeepAwake();
+    final cues = FakeTimerCues();
     final reminders = scheduler ?? FakeReminderScheduler();
     await pumpCoffeeDiary(
       tester,
       db: db,
       settings: settings,
       scheduler: reminders,
+      cues: cues,
       overrides: [
         brewClockProvider.overrideWithValue(fakeClock),
         keepAwakeProvider.overrideWithValue(awake),
         ...overrides,
       ],
     );
-    return BrewRig._(tester, db, fakeClock, awake, platform, reminders);
+    return BrewRig._(tester, db, fakeClock, awake, platform, cues, reminders);
   }
 
   /// Every stored brew, oldest first.

@@ -101,7 +101,14 @@ void main() {
       [
         'brewedAt', 'coffee', 'roaster', 'origin', 'process', 'roastLevel', //
         'variety', 'roastDate', 'method', 'recipe', 'grinder', 'grindSetting',
-        'dose', 'water', 'yield', 'ratio', 'temperature', 'totalTime',
+        'grindClicks',
+        'grindRpm',
+        'dose',
+        'water',
+        'yield',
+        'ratio',
+        'temperature',
+        'totalTime',
         'bloomEnd', 'pours', 'brewNotes', 'overall', 'aroma', 'acidity', 'body',
         'sweetness', 'aftertaste', 'flavors', 'ratingNotes', 'brewId',
       ],
@@ -175,6 +182,8 @@ void main() {
       grinderId: grinder,
       recipeId: recipe,
       grindSetting: '14',
+      grindClicks: 24.5,
+      grindRpm: 1200,
       totalTimeMs: 185999,
       bloomEndMs: 40500,
       pourMarksMs: [70000, 110250],
@@ -196,6 +205,8 @@ void main() {
     expect(row['Recipe'], 'Basic');
     expect(row['Grinder'], 'Niche');
     expect(row['Grind setting'], '14');
+    expect(row['Clicks'], '24.5');
+    expect(row['RPM'], '1200');
     expect(row['Dose (g)'], '15');
     expect(row['Water (g)'], '250');
     expect(row['Ratio'], '16.7');

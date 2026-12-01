@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../platform/file_transfer.dart';
 import 'backup_state.dart';
 
+/// The folder the backup file lives in (a brand name, never translated).
+const String backupFolderName = 'Coffee Diary';
+
 /// Keeps one rolling backup file up to date at a user-chosen location
 /// (ADR-0021): it writes 2 minutes after the last change, at once when the
 /// app leaves the foreground, and on the next start when a change was still
@@ -97,8 +100,12 @@ class BackupService {
   /// Lets the user pick the location, turns automatic backup on and writes
   /// once. Returns the new state (unchanged when cancelled). Throws
   /// [BackupLocationRejected] when the location cannot be kept.
-  Future<BackupState> chooseLocation() async {
-    final picked = await _files.chooseBackupLocation(fileName: fileName);
+  Future<BackupState> chooseLocation(BackupTarget target) async {
+    final picked = await _files.chooseBackupLocation(
+      fileName: fileName,
+      folderName: backupFolderName,
+      target: target,
+    );
     if (picked == null) return _state;
     final old = _state.location;
     if (old != null && old.ref != picked.ref) {

@@ -1,4 +1,5 @@
 import '../../../core/platform/ocr_page.dart';
+import 'label_layout.dart';
 import 'label_lexicon.dart';
 import 'label_match.dart';
 import 'scan_models.dart';
@@ -16,7 +17,7 @@ final _weightRe = RegExp(
   caseSensitive: false,
 );
 final _altitudeRe = RegExp(
-  r'\b\d{3,4}(?:\s?-\s?\d{3,4})?\s?(?:m|masl|msnm|mslm|mamsl)\b',
+  r'\b\d{3,4}(?:\s?[-–]\s?\d{3,4})?\s?(?:m|mt|mts|msl|masl|msnm|mslm|mamsl)\b',
   caseSensitive: false,
 );
 final _dateRe = RegExp(
@@ -73,7 +74,8 @@ class ScanLine {
   /// Whether the line is skipped (weights, dates, …).
   final bool noise;
 
-  /// The field announced by a heading on this or the previous line.
+  /// The field announced by a heading on this line or above it, or listed
+  /// by the line.
   final ScanField? context;
 
   /// The line is just a heading ("Notes"); its field goes to the next line.
@@ -94,56 +96,94 @@ class ScanLine {
 
 final _headingGapRe = RegExp(r'^[\s:\-–—|=.]+');
 
-/// Prepares [page]: noise, headings and the context each line inherits.
+/// Prepares [page]: noise, headings and the context each line inherits from
+/// a heading (by layout, [headingValues]) or from being a list
+/// ([listField]).
 List<ScanLine> prepareLines(int pageNo, OcrPage page, LabelLexicon lex) {
-  final out = <ScanLine>[];
-  ScanField? pending;
-  for (var i = 0; i < page.lines.length; i++) {
-    final ocr = page.lines[i];
-    final raw = ocr.text.trim();
-    final tokens = foldedTokens(raw);
-    final words = [for (final t in tokens) t.text];
-    final noise = isNoise(raw) && !lex.hasExact(words.join());
-    if (noise || tokens.isEmpty) {
-      out.add(
-        ScanLine(page: pageNo, index: i, ocr: ocr, tokens: tokens, noise: true),
-      );
-      continue;
-    }
+  final count = page.lines.length;
+  final tokens = <List<FoldedToken>>[];
+  final noise = <bool>[];
+  final headings = <int, (Heading, String)>{};
+  for (var i = 0; i < count; i++) {
+    final raw = page.lines[i].text.trim();
+    final toks = foldedTokens(raw);
+    final words = [for (final t in toks) t.text];
+    tokens.add(toks);
+    noise.add(toks.isEmpty || (isNoise(raw) && !lex.hasExact(words.join())));
+    if (noise[i]) continue;
     final heading = headingAt(lex, words);
-    if (heading != null) {
-      final from = tokens[heading.tokenCount - 1].end;
-      final rest = raw.substring(from).replaceFirst(_headingGapRe, '').trim();
-      final empty = !RegExp(r'[\p{L}\d]', unicode: true).hasMatch(rest);
-      pending = empty ? heading.field : null;
-      out.add(
-        ScanLine(
-          page: pageNo,
-          index: i,
-          ocr: ocr,
-          tokens: tokens,
-          noise: false,
-          context: heading.field,
-          headingOnly: empty,
-          restRaw: empty ? '' : rest,
-        ),
-      );
-    } else {
-      out.add(
-        ScanLine(
-          page: pageNo,
-          index: i,
-          ocr: ocr,
-          tokens: tokens,
-          noise: false,
-          context: pending,
-          restRaw: pending == null ? '' : raw,
-        ),
-      );
-      pending = null;
+    if (heading == null) continue;
+    final from = toks[heading.tokenCount - 1].end;
+    headings[i] = (
+      heading,
+      raw.substring(from).replaceFirst(_headingGapRe, '').trim(),
+    );
+  }
+  final inherited = <int, ScanField>{};
+  for (final MapEntry(key: i, value: (heading, rest)) in headings.entries) {
+    if (_hasText.hasMatch(rest)) continue;
+    bool sameField(int j) => matchSpans(lex, [
+      for (final t in tokens[j]) t.text,
+    ]).any((s) => s.entries.any((e) => e.field == heading.field));
+    final at = headingValues(page.lines, i, headings.keys.toSet(), sameField);
+    for (final v in at) {
+      inherited.putIfAbsent(v, () => heading.field);
     }
   }
-  return out;
+  return [
+    for (var i = 0; i < count; i++)
+      _line(pageNo, i, page.lines[i], tokens[i], noise[i], headings[i], () {
+        final raw = page.lines[i].text.trim();
+        return inherited[i] ??
+            listField(lex, raw, [for (final t in tokens[i]) t.text]);
+      }),
+  ];
+}
+
+final _hasText = RegExp(r'[\p{L}\d]', unicode: true);
+
+ScanLine _line(
+  int pageNo,
+  int i,
+  OcrLine ocr,
+  List<FoldedToken> tokens,
+  bool noise,
+  (Heading, String)? heading,
+  ScanField? Function() context,
+) {
+  if (noise) {
+    return ScanLine(
+      page: pageNo,
+      index: i,
+      ocr: ocr,
+      tokens: tokens,
+      noise: true,
+    );
+  }
+  if (heading != null) {
+    final (h, rest) = heading;
+    final empty = !_hasText.hasMatch(rest);
+    return ScanLine(
+      page: pageNo,
+      index: i,
+      ocr: ocr,
+      tokens: tokens,
+      noise: false,
+      context: h.field,
+      headingOnly: empty,
+      restRaw: empty ? '' : rest,
+    );
+  }
+  final ctx = context();
+  return ScanLine(
+    page: pageNo,
+    index: i,
+    ocr: ocr,
+    tokens: tokens,
+    noise: false,
+    context: ctx,
+    restRaw: ctx == null ? '' : ocr.text.trim(),
+  );
 }
 
 String _capitalizeWords(String s) => s
@@ -186,39 +226,9 @@ String? webRoasterName(String raw) {
   return null;
 }
 
-ScanSuggestion _text(ScanField field, String text, double score) =>
+/// A text suggestion of [field], in display case.
+ScanSuggestion textSuggestion(ScanField field, String text, double score) =>
     ScanSuggestion(field: field, text: displayCase(text), score: score);
-
-/// Roaster guesses that need no catalog: "Roasted by: x", lines with a roaster
-/// word, web addresses, and the largest line of the front [eligible] lines.
-List<ScanSuggestion> roasterGuesses(
-  List<ScanLine> lines,
-  LabelLexicon lex,
-  List<ScanLine> eligible,
-) {
-  final out = <ScanSuggestion>[];
-  for (final l in lines) {
-    final web = webRoasterName(l.raw);
-    if (web != null) {
-      out.add(_text(ScanField.roaster, web, ScanScores.roasterWeb));
-    }
-    if (l.noise) continue;
-    if (l.context == ScanField.roaster && l.restRaw.length >= 2) {
-      out.add(_text(ScanField.roaster, l.restRaw, ScanScores.roasterBy));
-    } else if (l.context == null &&
-        l.raw.length <= 60 &&
-        coveredBy(l.words, lex.roasterWords).isNotEmpty) {
-      out.add(_text(ScanField.roaster, l.raw, ScanScores.roasterLine));
-    }
-  }
-  if (eligible.isNotEmpty) {
-    final largest = eligible.reduce(
-      (a, b) => b.ocr.height > a.ocr.height ? b : a,
-    );
-    out.add(_text(ScanField.roaster, largest.raw, ScanScores.roasterLargest));
-  }
-  return out;
-}
 
 bool _adjacent(ScanLine a, ScanLine b) {
   final ha = a.ocr.height;
@@ -255,7 +265,9 @@ List<ScanSuggestion> nameGuesses(List<ScanLine> eligible, double maxHeight) {
   for (var i = 0; i < eligible.length; i++) {
     final first = eligible[i];
     if (_nameShape(first.raw)) {
-      out.add(_text(ScanField.name, first.raw, score(first.ocr.height)));
+      out.add(
+        textSuggestion(ScanField.name, first.raw, score(first.ocr.height)),
+      );
     }
     var run = first;
     var text = first.raw;
@@ -265,7 +277,9 @@ List<ScanSuggestion> nameGuesses(List<ScanLine> eligible, double maxHeight) {
       run = eligible[j];
       text = '$text ${run.raw}';
       if (run.ocr.height > height) height = run.ocr.height;
-      if (_nameShape(text)) out.add(_text(ScanField.name, text, score(height)));
+      if (_nameShape(text)) {
+        out.add(textSuggestion(ScanField.name, text, score(height)));
+      }
     }
   }
   return out;

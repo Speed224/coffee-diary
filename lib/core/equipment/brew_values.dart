@@ -3,6 +3,7 @@ import 'dart:math';
 import '../db/app_database.dart';
 import '../utils/text.dart';
 import 'brew_field.dart';
+import 'grind_scale.dart';
 
 /// The numeric, grinder and grind values of a brew or recipe (immutable).
 class BrewValues {
@@ -14,6 +15,8 @@ class BrewValues {
     this.waterTempC,
     this.grinderId,
     this.grindSetting,
+    this.grindClicks,
+    this.grindRpm,
   });
 
   /// Coffee dose in grams.
@@ -34,8 +37,14 @@ class BrewValues {
   /// Free-text grind setting.
   final String? grindSetting;
 
+  /// Grinder click position (ADR-0035).
+  final double? grindClicks;
+
+  /// Grinder speed in revolutions per minute (ADR-0035).
+  final int? grindRpm;
+
   /// These values with every one whose field is not in [fields] set to null.
-  /// The dose is always kept.
+  /// The dose is always kept; clicks and RPM belong to the grind setting.
   BrewValues only(Set<BrewField> fields) => BrewValues(
     doseGrams: doseGrams,
     waterGrams: fields.contains(BrewField.water) ? waterGrams : null,
@@ -43,6 +52,8 @@ class BrewValues {
     waterTempC: fields.contains(BrewField.temperature) ? waterTempC : null,
     grinderId: fields.contains(BrewField.grinder) ? grinderId : null,
     grindSetting: fields.contains(BrewField.grindSetting) ? grindSetting : null,
+    grindClicks: fields.contains(BrewField.grindSetting) ? grindClicks : null,
+    grindRpm: fields.contains(BrewField.grindSetting) ? grindRpm : null,
   );
 
   /// The fields that have a value (the dose included).
@@ -53,7 +64,8 @@ class BrewValues {
     for (final f in BrewField.values)
       if (amountOf(f) != null) f,
     if (grinderId != null) BrewField.grinder,
-    if (grindSetting != null) BrewField.grindSetting,
+    if (grindSetting != null || grindClicks != null || grindRpm != null)
+      BrewField.grindSetting,
   };
 
   /// The numeric value of a grams or Celsius field; null for other fields.
@@ -94,6 +106,27 @@ BrewValues checkBrewValues(BrewValues v) {
       );
     }
   }
+  final clicks = v.grindClicks;
+  if (clicks != null) {
+    if (!clicks.isFinite) {
+      throw ArgumentError.value(clicks, 'grindClicks', 'not finite');
+    }
+    if (clicks < minClicks || clicks > maxClicks) {
+      throw RangeError.value(
+        clicks,
+        'grindClicks',
+        'out of $minClicks-$maxClicks',
+      );
+    }
+    final scaled = clicks * 100;
+    if ((scaled - scaled.round()).abs() > 1e-6) {
+      throw ArgumentError.value(clicks, 'grindClicks', 'more than 2 decimals');
+    }
+  }
+  final rpm = v.grindRpm;
+  if (rpm != null && (rpm < minRpm || rpm > maxRpm)) {
+    throw RangeError.value(rpm, 'grindRpm', 'out of $minRpm-$maxRpm');
+  }
   return BrewValues(
     doseGrams: v.doseGrams,
     waterGrams: v.waterGrams,
@@ -101,6 +134,8 @@ BrewValues checkBrewValues(BrewValues v) {
     waterTempC: v.waterTempC,
     grinderId: v.grinderId,
     grindSetting: blankToNull(v.grindSetting),
+    grindClicks: clicks,
+    grindRpm: rpm,
   );
 }
 
@@ -123,5 +158,7 @@ extension RecipeValues on Recipe {
     waterTempC: waterTempC,
     grinderId: grinderId,
     grindSetting: grindSetting,
+    grindClicks: grindClicks,
+    grindRpm: grindRpm,
   );
 }

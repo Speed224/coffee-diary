@@ -111,3 +111,31 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-11-30 (M8 S2): `BrewMethod` row has no `methodIcon`; use `MethodIcon.parse(method.icon)` then `methodIconData`. Lazy `ListView` children are not built until scrolled: widget tests `scrollUntilVisible` before tapping chips of lower cards.
 - 2026-11-30 (M8 S2): A failing widget test can leave the runner hanging ("Cannot close sink"); run with `timeout` and fix the failing test rather than waiting. Never kill by name: only own PIDs.
 - 2026-11-30 (M8 S2): Keep shell changes to one `_Destination` entry + one router branch (M7 adds a Stock FAB in the same file); adding a tab shifts `selectedIndex` of Settings in `app_shell_test`.
+
+## 2026-11-30 — F1 S3 (timer cues)
+- New pbxproj ids must be checked with `grep` for collisions: `...AF01/AF02` already belonged to InfoPlist.strings and gave "Unexpected duplicate tasks" in Xcode (analyze and Gradle did not notice). Use an unused prefix.
+- A fresh worktree has no drift/l10n generated code: run `dart run build_runner build -d` before `flutter analyze`.
+- Test helper overrides cannot be stacked: a provider overridden in `testOverrides` and again in a rig fails ("override twice"). Pass the fake through `testOverrides(cues:)` / `pumpCoffeeDiary(cues:)`.
+- Release APK check: `aapt2 dump permissions` (build-tools in ~/Library/Android/sdk) and `unzip -v` for Stored WAVs both passed with `noCompress += "wav"`.
+## 2026-11-30 (F1 S4 backup location)
+- Spike: Drive's provider is protected (adb `content query` -> SecurityException) and DocumentsUI only lists roots of signed-in accounts, so no Drive root id can be read or hard-coded: first Drive pick sends no `EXTRA_INITIAL_URI`; native keeps the last Drive document ref in SharedPreferences as the hint. Drive provider resolves via `<queries><provider>` even without an account; emulator tree picker shows only local storage.
+- Tree mode: ref = tree URI; `writeBackup` re-resolves folder and file under the tree each time (heals deletions); Dart `writeBackup` signature unchanged, native derives file name from the temp file and uses the constant folder name.
+- adb is not on PATH (`~/Library/Android/sdk/platform-tools/adb`); a `-s emulator-5554` wrapper script plus a uiautomator "tap by text/content-desc" script made the SAF pickers drivable. A physical device was also attached: always pass `-s`.
+- Adding `subtitleOf` to `showPickSheet` (pick mode only) was needed before Dario's version landed; expect a merge duplicate. No Swift files were added (no pbxproj change).
+## 2026-11-30 (F1 S1 data)
+- Schema bump v7 to v8: temporarily cut `onUpgrade`/steps import from `app_database.dart`, run `build_runner` + `make-migrations`, restore, rerun both; commit `drift_schema_v8.json`, `schema_v8.dart`, `schema.dart`, `.steps.dart`. Update `migration_test` aliases with perl (`v7.`, `DatabaseAtV7`, `newVersion`, `migrateAndValidate(db, N)`), plus the older hand-written `migration_v6_v7_test`.
+- Parallel branches: code that needs strings another agent adds (`unitClicks`, `unitRpm`) cannot compile alone; add them locally uncommitted (with the same keys), test, then restore the clean ARBs before committing and tell the coordinator the merge order.
+- Origin order is data only (`sortByLabel: false` plus ordered `builtInKeys`); the old "sorts by Italian label" test had to be rewritten, custom origins sort after built-ins.
+- Generic serializer key-set tests (`export_serializer_test`) list every column: add new columns there at once.
+## 2026-11-30 (F1 S2 screens)
+- Controllers that format numbers need the locale: create them as `late final` fields first touched in `build` (not `initState`), instead of a provider or `didChangeDependencies` flag; dispose is safe because build always ran.
+- Cross-field validators: add an `extraValidator` hook to `NumberField` (runs after built-ins, also on empty) rather than a second field widget; the check reads sibling controllers at Save time.
+- Two-way derived fields (price / per kg): one `_writing` guard around programmatic writes plus a single anchor flag keeps listeners from looping; import pure helpers with a prefix when the controller field has the same name.
+- Handed nav: wrap `NavigationBar` in `Directionality(ltr)` and re-apply the ambient direction on each destination; tests read tab positions via `getTopLeft().dx`.
+- A shared sheet cap (`constraints.maxHeight = 85%`) is enough to leave a barrier strip; test with 40 options at 360x640 and tap near the top. Existing timer-bar tests that assumed the old marks caption need updating, not the widget.
+## 2026-12-01 (OCR release fix)
+- Release-only failures: AGP R8 full mode keeps library class names but drops implicit `<init>()`; ML Kit's `MlKitInitProvider` builds `ComponentRegistrar`s by reflection, so OCR "failed" only in release. Keep rule in `android/app/proguard-rules.pro` (wired via `proguardFiles`); guarded by `test/tool/release_keep_rules_test.dart`. Always test native features on a `--release` APK (`logcat --pid`), not only debug integration tests.
+- Apple Silicon AVD `coffee_pixel` is arm64: install `app-arm64-v8a-release.apk` (x86_64 fails with NO_MATCHING_ABIS).
+- Recording real OCR: temporary integration test polls `<cache>/labels`; host feeds photos with `adb exec-in run-as <pkg> sh -c 'cat > cache/labels/x.jpg' < x.jpg`. Keep `confidence` in fixtures (the parser uses it).
+- Parser layout rules live in `label_layout.dart` (heading binds to the value beside it or below in its column; continues while a line ends with a separator or names the same field; list lines of one needs-context kind get that context). Name candidates skip vertical boxes (width < height), confidence < 0.5, roaster lines and logos on them.
+- Fuzzy headings must match the keyword's token count ("torrefattor" matched "torrefatto da"); `displayCase` leaves 3-letter shouting ("RUM") as is.

@@ -60,7 +60,8 @@ const Map<ScanField, List<String>> fieldKeywords = {
     'notas aromaticas', 'perfil sensorial', 'na xicara', 'notas sensoriais',
     'notas de prova', 'notes aromatiques', 'en tasse', 'profil aromatique',
     'dans la tasse', 'tassennoten', 'in der tasse', 'geschmacksprofil',
-    'aromaprofil', 'sensorik',
+    'aromaprofil', 'sensorik', 'cup characteristics', 'degustazione',
+    'tastes like',
   ],
   ScanField.region: [
     'region', 'regione', 'regiao', 'departamento', 'zona', 'zone', //
@@ -103,9 +104,14 @@ const List<String> boilerplateWords = [
   'poids net', 'nettogewicht', 'best before', 'da consumarsi entro',
   'consumir preferentemente antes', 'consumir de preferencia', 'a consommer',
   'mindestens haltbar bis', 'lot', 'lotto', 'lote', 'charge', 'altitude',
-  'altitudine', 'altitud', 'altitude', 'hohe', 'harvest', 'raccolto',
+  'altitudine', 'altitud', 'altitude', 'hohe', 'elevation', 'masl', 'msl',
+  'msnm', 'mslm', 'mamsl', 'm s l m', 'm a s l', 'mt', 'mts', 'metri',
+  'meters', 'metres', 'above sea level', 'sul livello del mare',
+  'sobre el nivel del mar', 'harvest', 'raccolto',
   'cosecha', 'colheita', 'recolte', 'ernte', 'freshly roasted',
   'fresh roasted', 'roasted on', 'roast date', 'data di tostatura',
+  'tostato il', 'torrefatto il', 'tostado el', 'torrado em', 'torrefie le',
+  'gerostet am',
   'fecha de tueste', 'data de torra', 'date de torrefaction', 'rostdatum',
   'product of', 'prodotto di', 'producto de', 'produto de', 'produit de',
   'produkt aus',
@@ -180,6 +186,16 @@ const List<String> newValueFillers = [
   'com', 'mit', 'avec', 'notes of', 'note di', 'notas de', 'hints of',
   'sentori di', 'un', 'una', 'the', 'a', 'an',
 ];
+
+/// Characters that separate the values of a list ("Apple, Lime / Plum").
+const List<String> listSeparators = [',', ';', '/', '&', '+', '·', '•', '|'];
+
+/// Separators that count only before a space ("rose. melon", "Dota - Tarrazú"),
+/// so "1.5", "St.Helena" or "Yirga-Chefe" stay whole.
+const List<String> spacedListSeparators = ['.', '-', '–', '—'];
+
+/// Words that separate the values of a list.
+const List<String> listWords = ['and', 'e', 'y', 'und', 'et'];
 
 /// Where an unknown value on a field's line goes (default: the same field).
 const Map<ScanField, ScanField> newValueTarget = {

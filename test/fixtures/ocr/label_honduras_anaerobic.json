@@ -1,0 +1,29 @@
+[
+ [
+  {"text": "Whole Bean Caffè in Grani", "left": 0.5736, "top": 0.2234, "width": 0.1882, "height": 0.0151, "confidence": 0.71},
+  {"text": "HONDURAS", "left": 0.2618, "top": 0.2536, "width": 0.1882, "height": 0.0385, "confidence": 0.78},
+  {"text": "RUASTED", "left": 0.6264, "top": 0.2896, "width": 0.0215, "height": 0.0391, "confidence": 0.31},
+  {"text": "INCA EL PUENTE ANAEROBIC", "left": 0.2972, "top": 0.3031, "width": 0.2694, "height": 0.0208, "confidence": 0.74},
+  {"text": "Siagle Origin", "left": 0.2861, "top": 0.3427, "width": 0.1229, "height": 0.024, "confidence": 0.72},
+  {"text": "REGION", "left": 0.2875, "top": 0.3818, "width": 0.0493, "height": 0.0146, "confidence": 0.82},
+  {"text": "Marcala", "left": 0.2861, "top": 0.4036, "width": 0.059, "height": 0.0135, "confidence": 0.87},
+  {"text": "TI(ter", "left": 0.5757, "top": 0.4156, "width": 0.0236, "height": 0.0078, "confidence": 0.32},
+  {"text": "eDO", "left": 0.5646, "top": 0.4193, "width": 0.041, "height": 0.0479, "confidence": 0.39},
+  {"text": "SATO IL / ROASTED ON", "left": 0.6847, "top": 0.4193, "width": 0.025, "height": 0.1146, "confidence": 0.7},
+  {"text": "23/02/2026", "left": 0.7146, "top": 0.4229, "width": 0.0292, "height": 0.1016, "confidence": 0.88},
+  {"text": "ALTITUDE", "left": 0.4243, "top": 0.4323, "width": 0.0625, "height": 0.0146, "confidence": 0.74},
+  {"text": "FARM", "left": 0.2882, "top": 0.4349, "width": 0.0361, "height": 0.0125, "confidence": 0.82},
+  {"text": "Finca El Puente 1550 mt", "left": 0.2861, "top": 0.451, "width": 0.1965, "height": 0.0172, "confidence": 0.83},
+  {"text": "moka", "left": 0.5757, "top": 0.4625, "width": 0.0236, "height": 0.0073, "confidence": 0.74},
+  {"text": "PROCESS", "left": 0.4896, "top": 0.4823, "width": 0.0701, "height": 0.0141, "confidence": 0.85},
+  {"text": "VARIETY", "left": 0.2826, "top": 0.4839, "width": 0.0563, "height": 0.0135, "confidence": 0.83},
+  {"text": "Catuai", "left": 0.2826, "top": 0.5036, "width": 0.0444, "height": 0.0146, "confidence": 0.86},
+  {"text": "Natural anaerobic", "left": 0.4958, "top": 0.5042, "width": 0.1306, "height": 0.0135, "confidence": 0.84},
+  {"text": "FLAVOR NOTES", "left": 0.2806, "top": 0.5344, "width": 0.1062, "height": 0.0156, "confidence": 0.84},
+  {"text": "AN RO", "left": 0.6278, "top": 0.5458, "width": 0.0542, "height": 0.0365, "confidence": 0.46},
+  {"text": "Pineapple, Honey, Raisin", "left": 0.2799, "top": 0.5573, "width": 0.1833, "height": 0.0177, "confidence": 0.81},
+  {"text": "TALIAN", "left": 0.6174, "top": 0.5615, "width": 0.0326, "height": 0.0406, "confidence": 0.42},
+  {"text": "2iglan ale", "left": 0.166, "top": 0.7771, "width": 0.8375, "height": 0.1714, "confidence": 0.37},
+  {"text": "TORREFATTOR! FIRENZE 2013", "left": 0.4875, "top": 0.9089, "width": 0.441, "height": 0.0385, "confidence": 0.68}
+ ]
+]

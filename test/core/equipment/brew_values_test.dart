@@ -238,4 +238,77 @@ void main() {
     expect(r.grinderId, 'g');
     expect(r.grindSetting, '15');
   });
+
+  group('grind clicks and RPM (ADR-0035)', () {
+    const all = BrewValues(doseGrams: 15, grindClicks: 24.5, grindRpm: 1200);
+
+    test('only keeps them with the grind setting and drops them without', () {
+      final kept = all.only({BrewField.grindSetting});
+      expect((kept.grindClicks, kept.grindRpm), (24.5, 1200));
+      final dropped = all.only({BrewField.grinder});
+      expect((dropped.grindClicks, dropped.grindRpm), (null, null));
+      expect(dropped.doseGrams, 15);
+    });
+
+    test('present reports grindSetting for either value alone', () {
+      expect(
+        const BrewValues(doseGrams: 1, grindClicks: 3).present,
+        contains(BrewField.grindSetting),
+      );
+      expect(
+        const BrewValues(doseGrams: 1, grindRpm: 100).present,
+        contains(BrewField.grindSetting),
+      );
+      expect(
+        const BrewValues(doseGrams: 1).present,
+        isNot(contains(BrewField.grindSetting)),
+      );
+    });
+
+    test('checkBrewValues keeps valid values and checks the limits', () {
+      final v = checkBrewValues(all);
+      expect((v.grindClicks, v.grindRpm), (24.5, 1200));
+      expect(
+        checkBrewValues(const BrewValues(doseGrams: 15, grindClicks: 0))
+            .grindClicks,
+        0,
+      );
+      for (final bad in [
+        const BrewValues(doseGrams: 15, grindClicks: 1000),
+        const BrewValues(doseGrams: 15, grindClicks: -1),
+        const BrewValues(doseGrams: 15, grindRpm: 9),
+        const BrewValues(doseGrams: 15, grindRpm: 5001),
+      ]) {
+        expect(() => checkBrewValues(bad), throwsRangeError);
+      }
+      for (final bad in [
+        const BrewValues(doseGrams: 15, grindClicks: 1.234),
+        const BrewValues(doseGrams: 15, grindClicks: double.infinity),
+        const BrewValues(doseGrams: 15, grindClicks: double.nan),
+      ]) {
+        expect(() => checkBrewValues(bad), throwsArgumentError);
+      }
+      // Not checked against a step or a grinder: any value inside the limits.
+      expect(
+        checkBrewValues(const BrewValues(doseGrams: 15, grindRpm: 1234))
+            .grindRpm,
+        1234,
+      );
+    });
+
+    test('Recipe.values and Brew.values carry both columns', () {
+      final t = DateTime.utc(2026);
+      final r = Recipe(
+        id: 'r',
+        methodId: 'm',
+        name: 'n',
+        doseGrams: 18,
+        grindClicks: 12.25,
+        grindRpm: 800,
+        createdAt: t,
+        updatedAt: t,
+      ).values;
+      expect((r.grindClicks, r.grindRpm), (12.25, 800));
+    });
+  });
 }

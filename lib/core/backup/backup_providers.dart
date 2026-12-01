@@ -37,6 +37,11 @@ final backupServiceProvider = Provider<BackupService>((ref) {
   return service;
 });
 
+/// Where this device can keep the backup (Drive is Android-only).
+final backupTargetsProvider = FutureProvider<Set<BackupTarget>>(
+  (ref) => ref.watch(fileTransferProvider).backupTargets(),
+);
+
 /// The backup state, live.
 final backupStateProvider = StreamProvider<BackupState>(
   (ref) => ref.watch(backupServiceProvider).states,

@@ -11,7 +11,7 @@ const _screen = Size(360, 640);
 /// Start, bloom and pour labels per language.
 const _labels = {
   'en': ('Start', 'End bloom', 'Pour 1', 'Stop'),
-  'it': ('Avvia', 'Fine pre-infusione', 'Versata 1', 'Ferma'),
+  'it': ('Avvia', 'Fine blooming', 'Versata 1', 'Ferma'),
 };
 
 void main() {
