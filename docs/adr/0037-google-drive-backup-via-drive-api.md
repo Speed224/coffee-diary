@@ -146,7 +146,7 @@ F1 test). It creates its own folder, which has the same name.
 ## Owner configuration and secrets
 - Owner setup: a Google Cloud project with the Drive API enabled; a Google Auth Platform consent screen
   (External, Testing, the owner as test user, scope `drive.file`, **no logo**); one Android OAuth client per
-  signing certificate (package `io.github.speed224.coffeediary` + SHA-1). Step-by-step in the spec §1.
+  signing certificate (package `dev.speed224.coffeediary` + SHA-1). Step-by-step in the spec §1.
 - **Nothing secret exists and nothing goes into the app or the repo.** Android clients have no client secret,
   and `AuthorizationClient` takes no client ID. Project ID, client IDs and SHA-1s are non-secret
   identifiers, recorded in 1Password ("Coffee Diary — Google Cloud") for reference only. Do not create a
