@@ -226,3 +226,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `HandedActionPair` overflows in a narrow card at 360 dp (the secondary is not flexible): inside cards use an `OverflowBar` with handed `textDirection`/alignment.
 - Shared ARB files carry other agents' uncommitted keys: stage only mine with a blob from `git show HEAD:<arb>` + my keys, `git hash-object -w` and `git update-index --cacheinfo`; then commit the index (not `git commit -- <paths>`, which takes the working file).
 - A widget test piped through `| tail` shows nothing until it ends: always run with `timeout` + `--timeout` and write to a `sergio-*` scratch file.
+## 2026-12-01 (owner feedback 2: splash theme, capped bag lists, SnackBars, detail speed)
+- Material 1.11 `SnackBar.persist` defaults to `action != null`: every SnackBar goes through `snackOn` (persist false, 6 s with an action). Never hand-build `showSnackBar` chains.
+- `setSplashScreenTheme` themes must not rely on night qualifiers: explicit `_light`/`_dark` colors and a renamed `splash_icon_dark` (tool/brand target updated). `Resources.ID_NULL` resets to follow-system.
+- Other agents keep the shared worktree uncompilable: test and build in a throwaway `git worktree add --detach` in the scratchpad (copy `*.g.dart`), and stage shared ARB files as HEAD+my keys via `git hash-object -w` + `git update-index --cacheinfo`.
+- Python: `open(dst, 'w').write(f(src))` truncates before `f` reads when src == dst; compute first, then open.
+- Detail speed: derive per-id providers from the list provider that is already loaded (no cold query, no empty first frame) and precache photos with the same `ResizeImage` key the detail uses (`PhotoField.imageOf`). Measure with `PROBE` debugPrints in a throwaway profile build plus a seed hook in `main.dart`.
