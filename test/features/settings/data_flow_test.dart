@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
@@ -187,33 +188,72 @@ void main() {
   });
 
   group('automatic backup', () {
-    testWidgets('choose a location: auto on, status Last backup', (t) async {
+    testWidgets('backup to a folder: auto on, status Last backup', (t) async {
       final rig = await pumpData(t);
       rig.files.chosen = _place;
-      await seeText(t, 'Backup location');
-      await t.tap(find.text('Backup location'));
+      await seeText(t, 'Backup to a folder');
+      await t.tap(find.text('Backup to a folder'));
       await untilIdle(t);
       expect(find.text('Backup saved'), findsOneWidget);
       await seeText(t, 'Back up now');
       expect(find.textContaining('Last backup: '), findsOneWidget);
+      expect(find.text('Drive/Coffee'), findsOneWidget);
       expect(rig.store.state.auto, isTrue);
       expect(rig.files.writes.single.ref, 'r');
       expect(rig.files.writtenBytes.single, greaterThan(0));
     });
 
-    testWidgets('pick Google Drive: starts the Drive authorization', (t) async {
+    testWidgets('cloud backup: starts the Drive authorization', (t) async {
       final auth = FakeGoogleAuth()..cancel = true;
       final rig = await pumpData(
         t,
         overrides: [googleAuthProvider.overrideWithValue(auth)],
       );
-      await seeText(t, 'Backup location');
-      await t.tap(find.text('Backup location'));
-      await t.pumpAndSettle();
-      await _tapBusy(t, 'Google Drive');
+      await seeText(t, 'Google Drive · Connect your account');
+      await _tapBusy(t, 'Cloud backup');
       expect(auth.requests, ['true:null']);
       expect(rig.files.writes, isEmpty);
       expect(rig.store.state.location, isNull);
     });
+
+    testWidgets('folder active: cloud backup asks before switching', (t) async {
+      final auth = FakeGoogleAuth()..cancel = true;
+      final rig = await pumpData(
+        t,
+        state: const BackupState(location: _place, auto: true),
+        settings: _it,
+        overrides: [googleAuthProvider.overrideWithValue(auth)],
+      );
+      const title = 'Usare Google Drive invece della cartella?';
+      await seeText(t, 'Backup su cloud');
+      await _tapText(t, 'Backup su cloud');
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.text('Il vecchio file di backup resta dov’è.'),
+        findsOneWidget,
+      );
+      await _tapText(t, 'Annulla');
+      expect(auth.requests, isEmpty);
+      await _tapText(t, 'Backup su cloud');
+      await _tapBusy(t, 'Cambia');
+      expect(auth.requests, ['true:null']);
+      expect(rig.store.state.location, _place);
+    });
+
+    testWidgets('iOS: only the folder row, with the iCloud Drive hint', (
+      t,
+    ) async {
+      await pumpData(
+        t,
+        overrides: [
+          googleAuthProvider.overrideWithValue(
+            FakeGoogleAuth()..available = false,
+          ),
+        ],
+      );
+      await seeText(t, 'Backup to a folder');
+      expect(find.textContaining('iCloud Drive'), findsOneWidget);
+      expect(find.text('Cloud backup'), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
 }

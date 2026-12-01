@@ -265,8 +265,16 @@ class DriveBackup {
 
 ## 7. UI and strings
 UI wiring (Sergio, S3), files `features/settings/ui/backup_location_section.dart` and `backup_status.dart`:
-- The sheet is unchanged in shape: two options on Android with Play services, folder picker directly
-  otherwise. Drive keeps `Icons.add_to_drive`.
+- *Amended 2026-12-01 (owner request on 1.0.0-rc.5: make cloud backup explicit, not hidden in "Backup
+  location").* No picker sheet. The Automatic backup section lists one row per destination the device
+  offers: **Cloud backup** (`backupCloud`, `Icons.add_to_drive`; only with Play services, or while Drive is
+  the active destination) and **Backup to a folder** (`backupFolder`; iOS shows only this one, with
+  `backupLocationHintIos`). Inactive subtitles: `backupCloudConnect` / `backupTargetFolderHint`; the active
+  row shows its label ("Google Drive · email › Coffee Diary" or the folder) and is followed by the
+  switch, "Back up now" (status line) and Disconnect / Stop using this folder. Tapping the active row
+  picks again (another account or folder). One active destination: tapping the other one first confirms
+  (`backupSwitchToDrive` + `backupSwitchMessage`, or `backupSwitchToFolder` +
+  `backupSwitchFromDriveMessage`; button `backupSwitch`), then `chooseLocation(target)` as before.
 - `chooseLocation` catches `GoogleAuthException`:
   - `offline` → SnackBar `backupDriveOffline`.
   - `notSetUp` → `backupDriveNotSetUp`.
@@ -278,18 +286,26 @@ UI wiring (Sergio, S3), files `features/settings/ui/backup_location_section.dart
   - `storageFull` → `backupErrorStorageFull`.
   - `unavailable` with `DriveBackup.owns(location)` → `backupErrorDriveAccess`.
   - Red only when `state.failing`.
-- The "Stop using this location" row for a Drive location reads `backupDisconnectDrive` with the message
+- The "Stop using this folder" row for a Drive location reads `backupDisconnectDrive` with the message
   `backupDisconnectDriveMessage`. Same action (`forgetLocation`), which revokes through `release`.
 
 Strings (Dario, D1; EN template + IT; "Coffee Diary" and "Google Drive" are never translated):
 
 | Key | EN | IT |
 |---|---|---|
-| `backupTargetDriveHint` (changed) | Google account, needs internet. Backups go to a Coffee Diary folder in your Drive. | Account Google, richiede internet. I backup vanno nella cartella Coffee Diary del tuo Drive. |
+| `backupCloud` (2026-12-01) | Cloud backup | Backup su cloud |
+| `backupCloudConnect` (2026-12-01) | Google Drive · Connect your account | Google Drive · Collega il tuo account |
+| `backupFolder` (2026-12-01) | Backup to a folder | Backup in una cartella |
+| `backupSwitchToDrive` (2026-12-01) | Use Google Drive instead of the folder? | Usare Google Drive invece della cartella? |
+| `backupSwitchToFolder` (2026-12-01) | Use a folder instead of Google Drive? | Usare una cartella invece di Google Drive? |
+| `backupSwitchMessage` (2026-12-01) | The old backup file stays where it is. | Il vecchio file di backup resta dov’è. |
+| `backupSwitchFromDriveMessage` (2026-12-01) | The backup file stays in Drive and the app’s access to your Drive is removed. | Il file di backup resta su Drive e l’accesso dell’app al tuo Drive viene rimosso. |
+| `backupSwitch` (2026-12-01) | Switch | Cambia |
+| `backupForget` (2026-12-01) | Stop using this folder | Smetti di usare questa cartella |
 | `backupLocationHintIos` (changed) | Pick a folder, e.g. iCloud Drive or Google Drive. A Coffee Diary folder is created inside. | Scegli una cartella, ad esempio iCloud Drive o Google Drive. Al suo interno viene creata una cartella Coffee Diary. |
-| `backupLocationNone` (unchanged) | — | — |
+| `backupLocationNone`, `backupLocation`, `backupLocationChoose`, `backupTargetDrive(Hint)`, `backupTargetFolder` | removed 2026-12-01 (no sheet) | |
 | `backupErrorOffline` | Waiting for internet. The backup runs when you’re online. | In attesa di internet. Il backup parte appena sei online. |
-| `backupErrorDriveAccess` | Google Drive access was removed. Choose Google Drive again to reconnect. | L’accesso a Google Drive è stato rimosso. Scegli di nuovo Google Drive per ricollegarlo. |
+| `backupErrorDriveAccess` | Google Drive access was removed. Tap Cloud backup to reconnect. | L’accesso a Google Drive è stato rimosso. Tocca Backup su cloud per ricollegarlo. |
 | `backupErrorStorageFull` | No space left at the backup location. Free some space; it will be retried. | Spazio esaurito nella posizione del backup. Libera spazio: verrà ritentato. |
 | `backupDriveOffline` | No internet connection. Connect and try again. | Nessuna connessione a internet. Collegati e riprova. |
 | `backupDriveNotSetUp` | Google sign-in isn’t set up for this version of the app. | L’accesso Google non è configurato per questa versione dell’app. |

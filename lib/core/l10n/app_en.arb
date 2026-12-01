@@ -1338,13 +1338,37 @@
       }
     }
   },
-  "backupLocation": "Backup location",
-  "@backupLocation": {
-    "description": "Row: where the automatic backup is kept."
+  "backupCloud": "Cloud backup",
+  "@backupCloud": {
+    "description": "Row: automatic backup to Google Drive (Android)."
   },
-  "backupLocationNone": "Choose where to keep a copy, e.g. iCloud Drive or Google Drive",
-  "@backupLocationNone": {
-    "description": "Subtitle of the backup location row when none is set."
+  "backupCloudConnect": "Google Drive · Connect your account",
+  "@backupCloudConnect": {
+    "description": "Subtitle of the Cloud backup row while Google Drive is not connected; tapping connects."
+  },
+  "backupFolder": "Backup to a folder",
+  "@backupFolder": {
+    "description": "Row: automatic backup to a folder picked with the system file picker."
+  },
+  "backupSwitchToDrive": "Use Google Drive instead of the folder?",
+  "@backupSwitchToDrive": {
+    "description": "Confirm title: switch the automatic backup from a folder to Google Drive."
+  },
+  "backupSwitchToFolder": "Use a folder instead of Google Drive?",
+  "@backupSwitchToFolder": {
+    "description": "Confirm title: switch the automatic backup from Google Drive to a folder."
+  },
+  "backupSwitchMessage": "The old backup file stays where it is.",
+  "@backupSwitchMessage": {
+    "description": "Message of the switch-to-Google-Drive confirmation."
+  },
+  "backupSwitchFromDriveMessage": "The backup file stays in Drive and the app’s access to your Drive is removed.",
+  "@backupSwitchFromDriveMessage": {
+    "description": "Message of the switch-to-folder confirmation (leaving Google Drive)."
+  },
+  "backupSwitch": "Switch",
+  "@backupSwitch": {
+    "description": "Confirm button: switch the automatic backup destination."
   },
   "backupLocationRejected": "That location can’t be used for backups. Try another one.",
   "@backupLocationRejected": {
@@ -1391,9 +1415,9 @@
   "@backupErrorFailed": {
     "description": "Backup error: write failed."
   },
-  "backupForget": "Stop using this location",
+  "backupForget": "Stop using this folder",
   "@backupForget": {
-    "description": "Row: forget the backup location."
+    "description": "Row and dialog title: stop backing up to the folder."
   },
   "backupForgetMessage": "Automatic backup will stop. The file already there is not deleted.",
   "@backupForgetMessage": {
@@ -1792,29 +1816,13 @@
       }
     }
   },
-  "backupLocationChoose": "Where should backups go?",
-  "@backupLocationChoose": {
-    "description": "Title of the sheet that picks the backup location type."
-  },
-  "backupTargetDrive": "Google Drive",
-  "@backupTargetDrive": {
-    "description": "Backup location option (brand, not translated)."
-  },
-  "backupTargetFolder": "Folder on this phone or another app",
-  "@backupTargetFolder": {
-    "description": "Backup location option: a folder picked with the system file picker."
-  },
-  "backupTargetDriveHint": "Google account, needs internet. Backups go to a Coffee Diary folder in your Drive.",
-  "@backupTargetDriveHint": {
-    "description": "Hint under the Google Drive option."
-  },
   "backupTargetFolderHint": "Creates a Coffee Diary folder in the folder you pick, e.g. Documents.",
   "@backupTargetFolderHint": {
-    "description": "Hint under the folder option."
+    "description": "Subtitle of the Backup to a folder row on Android before it is used."
   },
   "backupLocationHintIos": "Pick a folder, e.g. iCloud Drive or Google Drive. A Coffee Diary folder is created inside.",
   "@backupLocationHintIos": {
-    "description": "Subtitle of the backup location row on iOS before a choice."
+    "description": "Subtitle of the Backup to a folder row on iOS before it is used."
   },
   "grinderClicksTitle": "Clicks",
   "@grinderClicksTitle": {
@@ -2186,7 +2194,7 @@
   "@backupErrorOffline": {
     "description": "Backup status when Google Drive could not be reached (neutral, not an error)."
   },
-  "backupErrorDriveAccess": "Google Drive access was removed. Choose Google Drive again to reconnect.",
+  "backupErrorDriveAccess": "Google Drive access was removed. Tap Cloud backup to reconnect.",
   "@backupErrorDriveAccess": {
     "description": "Backup status when the Drive grant is gone."
   },

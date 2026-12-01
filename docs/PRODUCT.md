@@ -197,9 +197,11 @@ stock of coffee bags that decreases as brews are logged.
     "Undo the last import" on the page until the next import (destructive confirm first). Undo swaps: it
     keeps a copy of the current data before restoring, so an undo can itself be undone. *(Amended
     2026-11-30.)*
-  - E10: Automatic backup is off by default. "Backup location": Android — Google Drive (one file) or a folder,
-    where a "Coffee Diary" folder is created; iOS — a folder, "Coffee Diary" created inside (F1 OF13,
-    ADR-0036). Choosing it turns automatic backup on and backs up at once.
+  - E10: Automatic backup is off by default. Android — "Cloud backup" (Google Drive, one file) and "Backup to
+    a folder", where a "Coffee Diary" folder is created; iOS — only the folder, "Coffee Diary" created inside
+    (F1 OF13, ADR-0036, F2). One destination is active; choosing it turns automatic backup on and backs up at
+    once. *(Owner request 2026-12-01, rc.5: cloud backup is an explicit row, not inside "Backup location";
+    switching destination asks first.)*
   - E11: Backup 2 minutes after the last change while the app is open, right away when the app is left, or on
     the next start if the app was closed first. No schedule. "Back up now" always available.
   - E12: One rolling backup file, replaced each time (a safety copy, not a history); Export makes copies to

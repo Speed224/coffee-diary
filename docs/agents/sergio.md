@@ -192,3 +192,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Identity for silent re-auth comes from the authorizer (Play services' account), never from the API's own answer; bound retries also on "same token again".
 - Every release-safety invariant that lives in Android XML gets a static Dart test (manifest + NSC); guard regexes list every socket/image-network API, not just HttpClient.
 - Rules used twice (sameAccount, forget/disconnect texts) become one named helper at once; split >300-line files with `part` to keep privates private.
+## 2026-12-01 (explicit cloud backup entry, owner rc.5)
+- Destination rows come from data: `for (t in BackupTarget.values) if (offered.contains(t) || t == active)` over `backupTargetsProvider`; no platform branch except the existing iOS hint. Keep the active destination visible even when it is no longer offered (Drive without Play services).
+- Default `googleAuthProvider` in tests has no channel handler, so `isAvailable` is false: folder-only unless a `FakeGoogleAuth` is overridden.
+- iOS widget cases: `variant: TargetPlatformVariant.only(TargetPlatform.iOS)` resets the override for you.
+- ARB edits: the files round-trip exactly through `json.dumps(indent=2, ensure_ascii=False)`, so a small python script can add/remove/rename keys in place.

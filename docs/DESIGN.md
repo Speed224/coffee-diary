@@ -71,8 +71,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
   offline Drive backup is neutral, never red — F2).
   The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
-  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (location;
-  then switch, "Back up now" with status, "Stop using this location"). Export first asks Share / Save to in
+  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
+  destination: "Cloud backup" = Google Drive, Android with Play services only, and "Backup to a folder";
+  under the active one the switch, "Back up now" with status, "Disconnect Google Drive" / "Stop using this
+  folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
   results carry Undo). Error text uses `colorScheme.error`; no other status colors.
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
@@ -307,8 +309,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - F1 strings (D1): grinder form and list (`grinderClick*`, `grinderRpm*`, `grinderRange*`, `grinderClickRange` and
   `grinderRpmRange` joined ` · `, `unitClicks` plural over a decimal `num`, `unitRpm`, `fieldPricePerKg`), splits
   (`brewSplit*`), kit tooltips (`commonDecrease`, `commonIncrease`, `commonClear`; `commonDone` is gone), timer setting
-  hints (`settingsTimerHapticsHint`, `settingsTimerSoundHint`) and the backup location choice (`backupLocationChoose`,
-  `backupTarget*`, `backupLocationHintIos`). "Coffee Diary" (folder name) and "Google Drive" are never translated.
+  hints (`settingsTimerHapticsHint`, `settingsTimerSoundHint`) and the backup destination rows (`backupCloud*`,
+  `backupFolder`, `backupSwitch*`, `backupTargetFolderHint`, `backupLocationHintIos`; the F1 sheet is gone). "Coffee Diary" (folder name) and "Google Drive" are never translated.
   Italian: "scatti", "giri/min", "passo", "Versata", "Fine +m:ss".
 
 ## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
