@@ -1,4 +1,4 @@
-package io.github.speed224.coffeediary
+package dev.speed224.coffeediary
 
 import android.app.Activity
 import android.content.ActivityNotFoundException

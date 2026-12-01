@@ -1,4 +1,4 @@
-package io.github.speed224.coffeediary
+package dev.speed224.coffeediary
 
 import android.app.Notification
 import android.app.NotificationManager
