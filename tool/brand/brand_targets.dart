@@ -14,6 +14,10 @@ enum BrandKind {
   /// Launch image: transparent mark.
   splashMark(0.8),
 
+  /// Android 12+ splash icon: 240 dp canvas, the system masks the central
+  /// 160 dp circle, so the mark stays well inside it.
+  splashIcon12(0.5),
+
   /// Store banner: mark on paper.
   featureGraphic(0.6);
 
@@ -94,6 +98,18 @@ final List<BrandTarget> brandTargets = [
       (96 * f).round(),
       BrandKind.splashMark,
       CoffeeMarkColors.brandLight.withoutPaper(),
+    ),
+    BrandTarget.square(
+      '$_android/drawable-$d/splash_icon.png',
+      (240 * f).round(),
+      BrandKind.splashIcon12,
+      CoffeeMarkColors.brandLight.withoutPaper(),
+    ),
+    BrandTarget.square(
+      '$_android/drawable-night-$d/splash_icon.png',
+      (240 * f).round(),
+      BrandKind.splashIcon12,
+      CoffeeMarkColors.brandDark.withoutPaper(),
     ),
     BrandTarget.square(
       '$_android/drawable-night-$d/splash_mark.png',
