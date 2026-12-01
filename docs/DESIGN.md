@@ -111,7 +111,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     problems are SnackBars.
 - **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is the full-width period bar
   (12 weeks · 12 months · All) pinned at the bottom of the tab, just above the navigation bar (thumb zone;
-  full width, so handedness does not apply); the origins map page (M10) puts the same bar at its bottom.
+  full width, so handedness does not apply); the origins map page sets the same period from its Filters sheet (rc.5).
   Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
   Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
   `EmptyState` and no period bar.
@@ -418,12 +418,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Dots:** a country with brews whose bounding box is under 6 dp at the current zoom also gets a 4 dp dot at its
   anchor (class colour, `mapDotOutline` ring); the dot is tapped with 12 dp of extra slop. `WorldMapPainter.dotsAt`
   is the one rule for paint and hit testing; dots shrink away as the user zooms in.
-- **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders 0.5 dp, selection 2 dp.
-- **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): pinch/drag
-  1x-8x, **double-tap zooms 2.5x at the tap point, double-tap again resets** (one hand); taps resolve through
-  `WorldMap.hitTest`. The single tap waits for the double-tap window (about 300 ms).
+- **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders of countries with data 1 dp, selection 2 dp.
+- **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): in a rounded
+  outlined frame (`Radii.card`, `outline`) at least half the screen high, covering it (pan for the rest), with the
+  hint "Tap a coloured country" under it and **+ / − zoom buttons** (48 dp, tonal, bottom corner on the handed side;
+  pinch too, 1x-8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
+  (`mapScale.last`), tappable; without data: flat `mapLand`, no border, not tappable.
+- **Map page order:** map data caption, legend (follows the metric), framed map, scrolling list. The bottom bar holds
+  one handed "Filters" button (period · n filters) opening a sheet of picker fields: period (shared with Stats),
+  colour by (brews, coffee used, coffees, average score), method, roaster, process.
 - **Semantics:** one button node per country with brews (24 dp at its anchor, `mapCountrySemantics`, `selected`);
   the list under the map is the full accessible reading.
-- **`MapLegend`**: caption "Brews" plus five swatches with ranges, wrapping at large text; one label
-  (`mapLegendSemantics`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
-- **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) under the legend on the map page.
+- **`MapLegend(metric)`**: the metric name plus five swatches with the metric's ranges (`MapMetric.steps`),
+  wrapping at large text; one label (`mapLegendScale`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
+- **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) first on the map page, above the legend.

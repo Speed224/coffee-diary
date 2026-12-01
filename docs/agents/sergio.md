@@ -232,3 +232,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Other agents keep the shared worktree uncompilable: test and build in a throwaway `git worktree add --detach` in the scratchpad (copy `*.g.dart`), and stage shared ARB files as HEAD+my keys via `git hash-object -w` + `git update-index --cacheinfo`.
 - Python: `open(dst, 'w').write(f(src))` truncates before `f` reads when src == dst; compute first, then open.
 - Detail speed: derive per-id providers from the list provider that is already loaded (no cold query, no empty first frame) and precache photos with the same `ResizeImage` key the detail uses (`PhotoField.imageOf`). Measure with `PROBE` debugPrints in a throwaway profile build plus a seed hook in `main.dart`.
+## 2026-12-02 (owner feedback 2: origins map rework)
+- A `DoubleTapGestureRecognizer` delays every single tap by its window: for instant feedback drop double-tap and zoom with +/- buttons; test "selected on the first `pump()` after `tapAt`".
+- Map in a frame taller than its aspect: "cover" fit inside `InteractiveViewer(constrained: false)`; tap/test coordinates via the painted box's `localToGlobal` (handles pan and zoom). Set the initial transform before the viewer exists (no listeners yet).
+- Fixed header + list layouts must survive text scale 2 at 640 dp: nested `LayoutBuilder` for the room left, and a scroll fallback when map + list floor do not fit; button rows in sheets use `OverflowBar`.
+- Filters on stats SQL: bind params with a running `?n`; `+b.method_id` keeps the range on `brews_brewed_at`, so the plan test still holds with every filter on.
+- Shared ARBs with other agents: stage only my keys by building HEAD + my keys into a blob (`git hash-object -w` + `git update-index --cacheinfo`), not `git add` of the file.

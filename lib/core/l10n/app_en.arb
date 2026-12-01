@@ -2321,5 +2321,87 @@
   "shareCardGalleryDenied": "Allow Coffee Diary to add photos in Settings.",
   "@shareCardGalleryDenied": {
     "description": "SnackBar when iOS photo library access was refused."
+  },
+  "mapZoomIn": "Zoom in",
+  "@mapZoomIn": {
+    "description": "Tooltip of the + button on the origins map."
+  },
+  "mapZoomOut": "Zoom out",
+  "@mapZoomOut": {
+    "description": "Tooltip of the − button on the origins map."
+  },
+  "mapTapHint": "Tap a coloured country",
+  "@mapTapHint": {
+    "description": "Hint under the origins map: only countries with data are tappable."
+  },
+  "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
+  "@mapFiltersButton": {
+    "description": "Bottom button of the origins map: the chosen period and how many filters are on; opens the filters.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "example": "12 months"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersTitle": "Map filters",
+  "@mapFiltersTitle": {
+    "description": "Title of the origins map filters sheet."
+  },
+  "mapFilterPeriod": "Period",
+  "@mapFilterPeriod": {
+    "description": "Origins map filter: the stats period."
+  },
+  "mapFilterMetric": "Colour by",
+  "@mapFilterMetric": {
+    "description": "Origins map filter: what colours the map."
+  },
+  "mapFilterAll": "All",
+  "@mapFilterAll": {
+    "description": "Origins map filter value: no filter."
+  },
+  "mapFiltersClear": "Clear filters",
+  "@mapFiltersClear": {
+    "description": "Origins map filters sheet: removes method, roaster and process filters."
+  },
+  "mapMetric": "{metric, select, brews{Brews} grams{Coffee used (g)} coffees{Coffees} rating{Average score} other{}}",
+  "@mapMetric": {
+    "description": "What colours the origins map; also the legend caption.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "mapLegendScale": "Colour scale, {metric}: lighter {low}, darker {high}",
+  "@mapLegendScale": {
+    "description": "Screen reader label of the origins map legend.",
+    "placeholders": {
+      "metric": {
+        "type": "String",
+        "example": "Brews"
+      },
+      "low": {
+        "type": "String",
+        "example": "1–2"
+      },
+      "high": {
+        "type": "String",
+        "example": "100+"
+      }
+    }
+  },
+  "mapAverageScore": "Average {score}",
+  "@mapAverageScore": {
+    "description": "Average overall score of an origin in the map list.",
+    "placeholders": {
+      "score": {
+        "type": "String",
+        "example": "8.4"
+      }
+    }
   }
 }

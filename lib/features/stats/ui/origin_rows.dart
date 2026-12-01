@@ -9,20 +9,24 @@ import '../data/origin_stats.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
+import 'stats_format.dart';
 import 'stats_providers.dart';
 
-/// The origin rows of [range] split for the map, with the origin items they
-/// were resolved from; loading until both streams answered.
+/// The origin rows of [range] narrowed by [filter] and ordered by [metric],
+/// split for the map, with the origin items they were resolved from; loading
+/// until both streams answered.
 ({AsyncValue<OriginRows> rows, Map<String, CatalogItem> items}) watchOriginRows(
   WidgetRef ref,
   AppLocalizations l10n,
-  StatsRange range,
-) {
+  StatsRange range, {
+  StatsFilter filter = StatsFilter.none,
+  MapMetric metric = MapMetric.brews,
+}) {
   final groups = ref.watch(
     groupStatsProvider((
       group: StatsGroup.origin,
       range: range,
-      originId: null,
+      filter: filter,
     )),
   );
   final catalog = ref.watch(catalogItemsProvider(CatalogKind.origin));
@@ -41,7 +45,24 @@ import 'stats_providers.dart';
   }
 
   return (
-    rows: AsyncData(splitOrigins(groups.requireValue, items, labelOf)),
+    rows: AsyncData(
+      splitOrigins(groups.requireValue, items, labelOf, metric: metric),
+    ),
     items: items,
   );
 }
+
+/// The [metric] value of [row] as shown in the map list and semantics
+/// ("12 brews", "250 g", "3 coffees", "8.4"); "Not rated yet" without a score.
+String mapMetricText(AppLocalizations l10n, MapMetric metric, GroupStat row) =>
+    switch (metric) {
+      MapMetric.brews => l10n.statsBrewCount(row.brews),
+      MapMetric.grams => formatMass(l10n, row.grams),
+      MapMetric.coffees => l10n.mapCoffeeCount(row.coffees),
+      MapMetric.rating =>
+        row.rated > 0 && row.averageOverall != null
+            ? l10n.mapAverageScore(
+                formatScore(l10n.localeName, row.averageOverall!),
+              )
+            : l10n.ratingNotRated,
+    };

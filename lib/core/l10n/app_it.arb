@@ -447,5 +447,17 @@
   "shareCardSaveChoose": "Scegli posizione…",
   "shareCardSavedGallery": "Salvata in Galleria",
   "shareCardGalleryUnsupported": "Questa versione di Android non salva in Galleria: scegli una posizione.",
-  "shareCardGalleryDenied": "Consenti a Coffee Diary di aggiungere foto nelle Impostazioni."
+  "shareCardGalleryDenied": "Consenti a Coffee Diary di aggiungere foto nelle Impostazioni.",
+  "mapZoomIn": "Ingrandisci",
+  "mapZoomOut": "Riduci",
+  "mapTapHint": "Tocca un paese colorato",
+  "mapFiltersButton": "{period} · {count, plural, =0{Filtri} =1{1 filtro} other{{count} filtri}}",
+  "mapFiltersTitle": "Filtri della mappa",
+  "mapFilterPeriod": "Periodo",
+  "mapFilterMetric": "Colora per",
+  "mapFilterAll": "Tutti",
+  "mapFiltersClear": "Azzera filtri",
+  "mapMetric": "{metric, select, brews{Estrazioni} grams{Caffè usato (g)} coffees{Caffè} rating{Voto medio} other{}}",
+  "mapLegendScale": "Scala colori, {metric}: più chiaro {low}, più scuro {high}",
+  "mapAverageScore": "Media {score}"
 }

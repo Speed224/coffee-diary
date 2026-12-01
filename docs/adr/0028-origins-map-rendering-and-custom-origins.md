@@ -50,3 +50,8 @@ Custom origins (user-added catalog values) have no ISO code.
   country win over a nearby dot unless the tap is on the dot itself; the wide slop only helps when the tap
   lands on an unshaded country or the sea. Amended in place because the rule had not shipped yet (same
   milestone); later changes need a superseding ADR.
+- 2026-12-01 (owner feedback rc.5): the double-tap zoom is removed. A `DoubleTapGestureRecognizer` in the arena
+  held every single tap for the double-tap window (~300 ms), so the outline came late; the map now answers
+  `onTapUp` with no double-tap recognizer, and one-hand zoom moves to **+ / − buttons** (48 dp, handed side, ×2,
+  1×–8×). Only countries with data are tappable: `originsMapHit` drops a rule-4 hit on a country without data,
+  and such countries are drawn as flat land without borders. The hit order itself is unchanged.

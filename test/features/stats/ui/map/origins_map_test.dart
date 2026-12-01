@@ -1,9 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/features/stats/data/origin_stats.dart';
 import 'package:coffee_diary/features/stats/data/world_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/map_legend.dart';
 import 'package:coffee_diary/features/stats/ui/map/origins_map.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,20 +44,50 @@ void collect(SemanticsNode node, List<SemanticsNode> out) {
   });
 }
 
-void main() {
-  testWidgets('interactive map: one semantics node per country with brews, '
-      'tap hits the country and the dot', (tester) async {
-    final taps = <String>[];
-    await pumpKit(
-      tester,
-      OriginsMap(
+/// Pumps the interactive map in a 328 dp wide frame (right-handed); at 200
+/// dp the whole grid fits, taller frames cover it and pan.
+Future<void> pumpMap(
+  WidgetTester tester,
+  Map<String, int> shades, {
+  ValueChanged<String>? onTap,
+  double height = 200,
+}) => pumpKit(
+  tester,
+  ProviderScope(
+    overrides: [handednessProvider.overrideWithValue(Handedness.right)],
+    child: SizedBox(
+      height: height,
+      child: OriginsMap(
         map: fixture,
-        brewsByIso: const {'ET': 12, 'RW': 1},
+        shades: shades,
         interactive: true,
-        onCountryTap: taps.add,
+        hint: 'hint',
+        onCountryTap: onTap,
         semanticLabel: (iso) => 'label $iso',
       ),
-    );
+    ),
+  ),
+);
+
+/// Global position of grid point (x, y) on the painted (panned, zoomed) map.
+Offset onMap(WidgetTester tester, double x, double y) {
+  final box = tester.renderObject<RenderBox>(
+    find.descendant(
+      of: find.byType(InteractiveViewer),
+      matching: find.byType(CustomPaint),
+    ),
+  );
+  final fit = box.size.width / fixture.width;
+  return box.localToGlobal(Offset(x * fit, y * fit));
+}
+
+void main() {
+  testWidgets('interactive map: one semantics node per country with data, '
+      'an instant tap hits the country and the dot, land does nothing', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await pumpMap(tester, const {'ET': 3, 'RW': 1}, onTap: taps.add);
     final handle = tester.ensureSemantics();
     final nodes = <SemanticsNode>[];
     collect(tester.getSemantics(find.byType(OriginsMap)), nodes);
@@ -66,45 +100,57 @@ void main() {
       isTrue,
     );
 
-    final box = tester.getRect(find.byType(OriginsMap));
-    final fit = box.width / fixture.width;
-    // inside ET, then a few dp away from the RW dot but inside its slop
-    await tester.tapAt(box.topLeft + Offset(100 * fit, 100 * fit));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tapAt(box.topLeft + Offset(300 * fit + 10, 100 * fit));
-    await tester.pump(const Duration(milliseconds: 400));
+    // No double-tap recognizer: each tap answers on tap-up, without a wait.
+    await tester.tapAt(onMap(tester, 100, 100));
+    expect(taps, ['ET']);
+    await tester.tapAt(onMap(tester, 300, 100) + const Offset(10, 0));
     expect(taps, ['ET', 'RW']);
     handle.dispose();
   });
 
-  testWidgets('double-tap zooms to 2.5x, a second double-tap resets', (
-    tester,
-  ) async {
-    await pumpKit(
-      tester,
-      OriginsMap(
-        map: fixture,
-        brewsByIso: const {'ET': 12},
-        interactive: true,
-        semanticLabel: (iso) => iso,
-      ),
-    );
+  testWidgets('a country without data is not tappable; the frame covers '
+      'half a phone and zoom buttons step x2 within 1-8', (tester) async {
+    final taps = <String>[];
+    await pumpMap(tester, const {'RW': 1}, onTap: taps.add);
+    await tester.tapAt(onMap(tester, 100, 100)); // ET, no data
+    await tester.pump();
+    expect(taps, isEmpty);
+    expect(find.text('hint'), findsOneWidget);
+
+    await pumpMap(tester, const {'RW': 1}, onTap: taps.add, height: 320);
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
     double zoom() => viewer.transformationController!.value.getMaxScaleOnAxis();
-    Future<void> doubleTap() async {
-      final at = tester.getCenter(find.byType(OriginsMap));
-      await tester.tapAt(at);
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.tapAt(at);
-      await tester.pump(const Duration(milliseconds: 400));
+    // Cover: the 400x200 grid fills the frame's height, not only its width.
+    final paint = tester.getSize(
+      find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(
+      paint.height,
+      greaterThanOrEqualTo(
+        tester.getSize(find.byType(InteractiveViewer)).height,
+      ),
+    );
+    final zoomIn = find.byTooltip('Zoom in');
+    final zoomOut = find.byTooltip('Zoom out');
+    expect(tester.getSize(zoomIn).width, greaterThanOrEqualTo(48));
+    for (final expected in [2.0, 4.0, 8.0]) {
+      await tester.tap(zoomIn);
+      await tester.pump();
+      expect(zoom(), closeTo(expected, 1e-9));
     }
-
-    await doubleTap();
-    expect(zoom(), mapDoubleTapZoom);
-    await doubleTap();
-    expect(zoom(), 1);
+    await tester.tap(zoomIn); // disabled at 8x
+    await tester.pump();
+    expect(zoom(), closeTo(8, 1e-9));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(zoomOut);
+      await tester.pump();
+    }
+    expect(zoom(), closeTo(1, 1e-9));
   });
 
   testWidgets('legend shows the five ranges in the locale', (tester) async {
@@ -114,5 +160,14 @@ void main() {
       expect(find.text(r), findsOneWidget);
     }
     expect(find.byType(MapScaleSwatch), findsNWidgets(5));
+    await pumpKit(
+      tester,
+      const MapLegend(metric: MapMetric.rating),
+      locale: const Locale('it'),
+    );
+    expect(find.text('Voto medio'), findsOneWidget);
+    for (final r in ['1,0–4,9', '5,0–6,4', '6,5–7,4', '7,5–8,4', '8,5+']) {
+      expect(find.text(r), findsOneWidget);
+    }
   });
 }

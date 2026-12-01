@@ -73,7 +73,7 @@ class _OriginsCardState extends ConsumerState<OriginsCard> {
             const SizedBox(height: Spacing.s),
             OriginsMap(
               map: world,
-              brewsByIso: data.brewsByIso,
+              shades: data.shades(MapMetric.brews),
               semanticLabel: (iso) => iso,
             ),
             const SizedBox(height: Spacing.s),

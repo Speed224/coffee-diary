@@ -12,11 +12,15 @@ const double mapDotThreshold = 6;
 /// Radius in dp of a country dot.
 const double mapDotRadius = 4;
 
+/// Border width in dp of a country with data.
+const double mapShadedBorder = 1;
+
 /// Side in dp of a country's semantics node.
 const double mapSemanticsSide = 24;
 
-/// Paints the world map: land, shaded countries, dots for tiny ones and the
-/// selection outline (ADR-0026, ADR-0028). Hit testing lives in the widget.
+/// Paints the world map: flat land without borders, countries with data in
+/// their shade with a solid border, dots for tiny ones and the selection
+/// outline (ADR-0026, ADR-0028). Hit testing lives in the widget.
 class WorldMapPainter extends CustomPainter {
   /// Creates a painter; [classes] maps ISO to a shade 1..5 (absent = land).
   WorldMapPainter({
@@ -91,12 +95,23 @@ class WorldMapPainter extends CustomPainter {
     final unit = 1 / (fit * zoom());
     canvas.scale(fit);
     final fill = Paint()..style = PaintingStyle.fill;
+    // Countries without data: flat land, no border (not tappable). Countries
+    // with data: their shade and a solid border, drawn on top.
+    fill.color = style.mapLand;
+    final shaded = <int>[];
+    for (var i = 0; i < map.countries.length; i++) {
+      if (classes.containsKey(map.countries[i].iso)) {
+        shaded.add(i);
+      } else {
+        canvas.drawPath(paths.paths[i], fill);
+      }
+    }
     final border = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5 * unit
+      ..strokeWidth = mapShadedBorder * unit
       ..strokeJoin = StrokeJoin.round
-      ..color = style.mapBorder;
-    for (var i = 0; i < map.countries.length; i++) {
+      ..color = style.mapScale.last;
+    for (final i in shaded) {
       fill.color = _fill(map.countries[i].iso);
       canvas
         ..drawPath(paths.paths[i], fill)
@@ -168,7 +183,6 @@ class WorldMapPainter extends CustomPainter {
       oldDelegate.selected != selected ||
       !mapEquals(oldDelegate.classes, classes) ||
       oldDelegate.style.mapLand != style.mapLand ||
-      oldDelegate.style.mapBorder != style.mapBorder ||
       oldDelegate.style.mapSelected != style.mapSelected ||
       oldDelegate.style.mapDotOutline != style.mapDotOutline ||
       !listEquals(oldDelegate.style.mapScale, style.mapScale);
