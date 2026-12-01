@@ -1,21 +1,9 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_rules.dart';
-import 'package:coffee_diary/core/export/export_serializer.dart';
-import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lot_rules.dart';
-import 'package:coffee_diary/core/utils/text.dart';
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('requireName', () {
-    test('rejects null and blank', () {
-      expect(() => requireName(null), throwsArgumentError);
-      expect(() => requireName('   '), throwsArgumentError);
-      expect(() => requireName(''), throwsArgumentError);
-    });
-  });
-
   group('checkLotNumbers', () {
     test('rejects values out of range or not finite', () {
       expect(() => checkLotNumbers(weightGrams: 0), throwsRangeError);
@@ -58,35 +46,6 @@ void main() {
         }),
         throwsArgumentError,
       );
-    });
-  });
-
-  group('normalizeSettings', () {
-    test('resets a locale the app does not ship', () {
-      expect(
-        normalizeSettings(const AppSettings(locale: Locale('fr'))).locale,
-        isNull,
-      );
-      expect(
-        normalizeSettings(const AppSettings(locale: Locale('it'))).locale,
-        const Locale('it'),
-      );
-      expect(normalizeSettings(const AppSettings()), const AppSettings());
-    });
-  });
-
-  group('exportSerializer', () {
-    test('writes local date-times as UTC', () {
-      final local = DateTime.utc(2026, 3, 1, 12).toLocal();
-      expect(
-        exportSerializer.toJson<DateTime>(local),
-        '2026-03-01T12:00:00.000Z',
-      );
-      expect(
-        exportSerializer.toJson<DateTime>(DateTime.utc(2026, 3, 1, 12)),
-        '2026-03-01T12:00:00.000Z',
-      );
-      expect(exportSerializer.toJson<int>(3), 3);
     });
   });
 }

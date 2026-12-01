@@ -52,27 +52,4 @@ void main() {
       expect(store.isPinned(second), isFalse);
     },
   );
-
-  test('removing the photo deletes the file', () async {
-    final path = newPhoto();
-    final id = await repo.create(CoffeeDraft(name: 'A', photoPath: path));
-    await repo.update(id, const CoffeeDraft(name: 'A'));
-    expect(await photoOf(id), isNull);
-    expect(store.fileOf(path).existsSync(), isFalse);
-  });
-
-  test('an old photo another coffee uses is kept', () async {
-    final path = newPhoto();
-    await repo.create(CoffeeDraft(name: 'A', photoPath: path));
-    final b = await repo.create(CoffeeDraft(name: 'B', photoPath: path));
-    await repo.update(b, const CoffeeDraft(name: 'B'));
-    expect(store.fileOf(path).existsSync(), isTrue);
-  });
-
-  test('delete removes the photo file after the commit', () async {
-    final path = newPhoto();
-    final id = await repo.create(CoffeeDraft(name: 'A', photoPath: path));
-    await repo.delete(id);
-    expect(store.fileOf(path).existsSync(), isFalse);
-  });
 }

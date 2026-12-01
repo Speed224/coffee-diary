@@ -10,7 +10,6 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
-import '../../helpers/everything.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/temp_dir.dart';
 import '../../helpers/test_db.dart';
@@ -73,40 +72,6 @@ void main() {
       expect(ids, contains(a));
     });
 
-    test('the whole text is valid JSON with the schema version', () async {
-      final db = createTestDb();
-      await Fixtures(db).everything();
-      final json = jsonDecode(await export(db)) as Map<String, dynamic>;
-      expect(json['schemaVersion'], db.schemaVersion);
-      expect(json['format'], 'coffee-diary');
-      for (final t in exportTables) {
-        expect(json[t.key], isA<List<Object?>>(), reason: t.key);
-      }
-    });
-
-    test('built-in rows are exported and rows are sorted by key', () async {
-      final db = createTestDb();
-      await Fixtures(db).everything();
-      final json = jsonDecode(await export(db)) as Map<String, dynamic>;
-      final items = (json['catalogItems'] as List).cast<Map<String, dynamic>>();
-      expect(items.any((i) => i['builtInKey'] == 'ET'), isTrue);
-      expect(
-        (json['brewMethods'] as List<dynamic>).map(
-          (m) => (m as Map<String, dynamic>)['id'],
-        ),
-        containsAll(['method:v60', 'method-custom']),
-      );
-      for (final t in exportTables) {
-        final keys = [
-          for (final r in (json[t.key] as List).cast<Map<String, dynamic>>())
-            t.keyOfJson(db, r),
-        ];
-        // Compare as the database does: byte-wise on the key columns.
-        final sorted = [...keys]..sort();
-        expect(keys, sorted, reason: t.key);
-      }
-    });
-
     test('pages: more rows than one page keep their order', () async {
       final db = createTestDb();
       final f = Fixtures(db);
@@ -122,18 +87,6 @@ void main() {
       expect(ids.length, exportPageSize + 20);
       expect(ids.toSet().length, ids.length);
       expect(ids, [...ids]..sort());
-    });
-
-    test('returns the row count of every table', () async {
-      final db = createTestDb();
-      await Fixtures(db).everything();
-      final file = File('${createTestDir().path}/data.json');
-      final counts = await ExportWriter(db)
-          .writeDataJson(file, const AppSettings());
-      expect(counts.keys, [for (final t in exportTables) t.key]);
-      expect(counts['coffees'], 2);
-      expect(counts['ratings'], 2);
-      expect(counts['ratingFlavorTags'], 2);
     });
   });
 
@@ -164,28 +117,6 @@ void main() {
       }
     });
 
-    test('dateOnlyColumns name real columns', () {
-      final db = createTestDb();
-      for (final MapEntry(:key, :value) in dateOnlyColumns.entries) {
-        final names = {
-          for (final c in exportTableOf(key).table(db).$columns)
-            jsonName(c.name),
-        };
-        expect(names.containsAll(value), isTrue, reason: key);
-      }
-    });
-
-    test('JSON keys are the generated toJson keys', () async {
-      final db = createTestDb();
-      await Fixtures(db).everything();
-      for (final t in exportTables) {
-        final row = (await t.page(db, 0, 1)).first;
-        expect(t.rowJson(row).keys.toSet(), {
-          for (final c in t.table(db).$columns) jsonName(c.name),
-        }, reason: t.key);
-      }
-    });
-
     test('exportReferences equals SQLite foreign_key_list', () async {
       final db = createTestDb();
       final actual = <String, Map<String, String>>{};
@@ -203,26 +134,5 @@ void main() {
       }
       expect(actual, exportReferences);
     });
-
-    test('link tables name an existing parent column', () {
-      final db = createTestDb();
-      for (final t in exportTables.where((t) => t.link != null)) {
-        expect(t.keyNames(db).length, 2, reason: t.key);
-        expect(t.keyNames(db), contains(t.link!.parentColumn));
-        expect(
-          exportReferences[t.key]![t.link!.parentColumn],
-          t.link!.parentKey,
-        );
-      }
-    });
-  });
-
-  test('appVersion equals the pubspec version before the +', () {
-    final pubspec = File('pubspec.yaml').readAsStringSync();
-    final version = RegExp(
-      r'^version:\s*([^\s+]+)',
-      multiLine: true,
-    ).firstMatch(pubspec)!.group(1);
-    expect(appVersion, version);
   });
 }

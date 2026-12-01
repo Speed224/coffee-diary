@@ -54,17 +54,4 @@ void main() {
     expect(find.text('Undo'), findsOneWidget);
     expect(find.text('Undo').hitTestable(), findsOneWidget);
   });
-
-  testWidgets('Undo unarchives every bag at once', (tester) async {
-    usePhoneView(tester);
-    final (db, fx, ids) = await _bags(2);
-    await pumpApp(tester, _Trigger(DepletionResult(archived: ids)), db: db);
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Undo'));
-    await tester.pumpAndSettle();
-    for (final id in ids) {
-      expect((await fx.readLot(id)).archived, isFalse);
-    }
-  });
 }

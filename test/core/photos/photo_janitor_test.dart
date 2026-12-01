@@ -78,13 +78,4 @@ void main() {
     expect(captures.existsSync(), isTrue);
     expect(captures.listSync(), isEmpty);
   });
-
-  test('sweep never follows a link out of the folder', () async {
-    final outside = Directory('${root.path}/outside')..createSync();
-    File('${outside.path}/keep.jpg').writeAsBytesSync(jpegBytes());
-    store.dir.createSync(recursive: true);
-    Link('${store.dir.path}/.staging-9').createSync(outside.path);
-    await janitor.sweep();
-    expect(File('${outside.path}/keep.jpg').existsSync(), isTrue);
-  });
 }

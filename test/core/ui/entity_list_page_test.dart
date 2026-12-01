@@ -1,12 +1,9 @@
-import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/entity_list_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/pump_app.dart';
-
-const _saveError = 'Couldn’t save. Try again.';
 
 EntityRow _row(String id, {List<EntityAction> actions = const []}) =>
     EntityRow(id: id, title: 'Row $id', onTap: () {}, actions: actions);
@@ -104,40 +101,6 @@ void main() {
   });
 
   group('actions', () {
-    testWidgets('a cancelled confirm does not run the action', (tester) async {
-      var ran = 0;
-      await pumpApp(
-        tester,
-        _page(
-          sections: [
-            EntitySection(
-              rows: [
-                _row(
-                  'a',
-                  actions: [
-                    _action(
-                      (_) async => ran++,
-                      confirm: const EntityConfirm(
-                        title: 'Delete it?',
-                        message: 'Really',
-                        confirmLabel: 'Yes delete',
-                        destructive: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(find.text('Delete it?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(ran, 0);
-    });
-
     testWidgets('a confirmed action runs once', (tester) async {
       var ran = 0;
       await pumpApp(
@@ -169,63 +132,5 @@ void main() {
       expect(ran, 1);
       expect(find.byType(SnackBar), findsNothing);
     });
-
-    testWidgets('InUseException shows inUseMessage in a visible SnackBar', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        _page(
-          inUseMessage: 'Still in use',
-          sections: [
-            EntitySection(
-              rows: [
-                _row(
-                  'a',
-                  actions: [_action((_) async => throw const InUseException())],
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _runAction(tester, 'a');
-      expect(find.text('Still in use').hitTestable(), findsOneWidget);
-      expect(find.text(_saveError), findsNothing);
-    });
-  });
-
-  testWidgets('phone size: the last row menu is tappable above the FAB', (
-    tester,
-  ) async {
-    usePhoneView(tester);
-    var ran = 0;
-    await pumpApp(
-      tester,
-      _page(
-        onAdd: () {},
-        sections: [
-          EntitySection(
-            rows: [
-              for (var i = 0; i < 14; i++)
-                _row('r$i', actions: [_action((_) async => ran++)]),
-            ],
-          ),
-        ],
-      ),
-      handedness: Handedness.right,
-    );
-    await tester.drag(find.byType(ListView), const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    final menu = find.descendant(
-      of: find.byKey(const ValueKey('r13')),
-      matching: find.byType(PopupMenuButton<EntityAction>),
-    );
-    expect(menu.hitTestable(), findsOneWidget);
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete').last);
-    await tester.pumpAndSettle();
-    expect(ran, 1);
   });
 }

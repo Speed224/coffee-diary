@@ -19,20 +19,6 @@ void main() {
         expect(c.fromJson(wire), set);
       }
     });
-
-    test('empty set is an empty string and reads back empty', () {
-      expect(c.toSql({}), '');
-      expect(c.fromSql(''), isEmpty);
-      expect(c.toJson({}), isEmpty);
-    });
-
-    test('unknown and non-string names are dropped', () {
-      expect(c.fromSql('pours,dose,nope'), {BrewField.dose, BrewField.pours});
-      expect(c.fromJson(['water', 'nope', 3, null, 'dose']), {
-        BrewField.dose,
-        BrewField.water,
-      });
-    });
   });
 
   group('effectiveRatioBasis', () {

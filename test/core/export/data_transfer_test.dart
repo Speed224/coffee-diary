@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/export/export_names.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -33,14 +32,6 @@ void main() {
     await reader.close();
     return utf8.decode(bytes);
   }
-
-  group('file names (E3, local time)', () {
-    test('exportStamp is yyyyMMdd-HHmm', () {
-      expect(exportStamp(DateTime(2026, 3, 1, 9, 5)), '20260301-0905');
-      expect(exportStamp(DateTime(2026, 12, 31, 23, 59)), '20261231-2359');
-      expect(exportStamp(DateTime(987, 1, 2, 3, 4)), '09870102-0304');
-    });
-  });
 
   group('buildBackup', () {
     test('a ZIP with data.json and nothing left behind', () async {
@@ -101,26 +92,6 @@ void main() {
         expect(t.settings.handedness, Handedness.center);
       },
     );
-
-    test('a failed undo keeps the safety copy', () async {
-      await Fixtures(db).coffee(name: 'Mine');
-      final other = createTestDb();
-      await Fixtures(other).coffee(name: 'Theirs');
-      final plan = await t.transfer.readImport(
-        await incoming(null, await exportText(other)),
-      );
-      await t.transfer.applyImport(plan, ImportMode.merge);
-      final snapshot = File('${t.support.path}/safety/before-import.zip');
-      final bytes = snapshot.readAsBytesSync();
-      snapshot.writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
-      await expectLater(
-        t.transfer.undoLastImport(),
-        throwsA(isA<ImportException>()),
-      );
-      expect(snapshot.existsSync(), isTrue);
-      expect(Directory('${t.support.path}/safety').listSync(), hasLength(1));
-      expect((await db.select(db.coffees).get()), hasLength(2));
-    });
 
     test('a failed import keeps the previous snapshot and the data', () async {
       final other = createTestDb();

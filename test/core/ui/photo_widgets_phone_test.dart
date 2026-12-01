@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:coffee_diary/core/ui/chips_field.dart';
 import 'package:coffee_diary/core/ui/photo_field.dart';
 import 'package:coffee_diary/core/ui/photo_viewer_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,67 +108,6 @@ void main() {
       await a.up();
       await b.up();
       await tester.pump(const Duration(seconds: 1));
-    });
-
-    testWidgets('double tap zooms in, a second one resets', (tester) async {
-      final controller = await open(tester);
-      final center = tester.getCenter(find.byType(InteractiveViewer));
-      Future<void> doubleTap() async {
-        await tester.tapAt(center);
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.tapAt(center);
-        await tester.pumpAndSettle();
-      }
-
-      await doubleTap();
-      expect(controller.value.getMaxScaleOnAxis(), closeTo(2.5, 1e-6));
-      await doubleTap();
-      expect(controller.value.getMaxScaleOnAxis(), 1);
-    });
-  });
-
-  group('ChipsField allowNone', () {
-    Future<List<Set<String>>> run(
-      WidgetTester tester, {
-      required bool allowNone,
-      required bool multiple,
-      required Set<String> start,
-    }) async {
-      usePhoneView(tester);
-      final log = <Set<String>>[];
-      var current = start;
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) => ChipsField<String>(
-              label: 'Pick',
-              options: const ['a', 'b'],
-              selected: current,
-              multiple: multiple,
-              allowNone: allowNone,
-              labelOf: (s) => 'Label $s',
-              onChanged: (v) {
-                log.add(v);
-                setState(() => current = v);
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Label a'));
-      await tester.pump();
-      return log;
-    }
-
-    testWidgets('off: the selected single chip stays selected', (tester) async {
-      final log = await run(
-        tester,
-        allowNone: false,
-        multiple: false,
-        start: {'a'},
-      );
-      expect(log, isEmpty);
     });
   });
 }

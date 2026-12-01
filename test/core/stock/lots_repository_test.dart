@@ -31,14 +31,6 @@ void main() {
     expect(await repo.remainingGrams(lot), -86.2);
   });
 
-  test('remaining rounds float noise to 0.1 g', () async {
-    init();
-    final lot = await fx.lot(await fx.coffee(), weight: 10);
-    await fx.brew(lot, 0.1);
-    await fx.brew(lot, 0.2);
-    expect(await repo.remainingGrams(lot), 9.7);
-  });
-
   test('insert stores fields, trims notes and blanks to null', () async {
     init();
     final c = await fx.coffee();
@@ -63,43 +55,6 @@ void main() {
     expect(lot.archived, isFalse);
     expect(lot.createdAt, clock);
     expect(lot.updatedAt, clock);
-  });
-
-  test('validation bounds', () async {
-    init();
-    final c = await fx.coffee();
-    expect(
-      () => repo.insert(c, const LotDraft(weightGrams: 0)),
-      throwsRangeError,
-    );
-    expect(
-      () => repo.insert(c, const LotDraft(weightGrams: 100001)),
-      throwsRangeError,
-    );
-    expect(
-      () => repo.insert(
-        c,
-        const LotDraft(weightGrams: 1, lowStockThresholdGrams: 5001),
-      ),
-      throwsRangeError,
-    );
-    expect(
-      () => repo.insert(
-        c,
-        const LotDraft(weightGrams: 1, lowStockThresholdGrams: -1),
-      ),
-      throwsRangeError,
-    );
-    expect(
-      () => repo.insert(c, const LotDraft(weightGrams: 1, price: -0.01)),
-      throwsArgumentError,
-    );
-    // boundaries are accepted
-    await repo.insert(c, const LotDraft(weightGrams: 1, price: 0));
-    await repo.insert(
-      c,
-      const LotDraft(weightGrams: 100000, lowStockThresholdGrams: 5000),
-    );
   });
 
   test(

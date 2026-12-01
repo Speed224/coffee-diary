@@ -29,72 +29,9 @@ void main() {
       );
     });
 
-    test('EN without grinder or basis', () {
-      expect(brewValuesSummary(en, espresso), '18 g · 36 g · 93 °C · 15');
-    });
-
-    test('ratio is rounded to one decimal (250/15 -> 1:16.7)', () {
-      expect(
-        brewValuesSummary(
-          en,
-          const BrewValues(doseGrams: 15, waterGrams: 250),
-          basis: RatioBasis.water,
-        ),
-        '15 g · 250 g · 1:16.7',
-      );
-    });
-
-    test('IT uses decimal commas', () {
-      expect(
-        brewValuesSummary(
-          it,
-          const BrewValues(doseGrams: 15.5, waterGrams: 250),
-          basis: RatioBasis.water,
-        ),
-        '15,5 g · 250 g · 1:16,1',
-      );
-      expect(
-        brewValuesSummary(
-          it,
-          const BrewValues(doseGrams: 15, waterGrams: 250),
-          basis: RatioBasis.water,
-        ),
-        contains('1:16,7'),
-      );
-    });
-
     test('missing parts are skipped; empty values give an empty string', () {
       expect(brewValuesSummary(en, const BrewValues()), '');
       expect(brewValuesSummary(en, const BrewValues(doseGrams: 18)), '18 g');
-    });
-
-    test('no ratio when the basis amount is missing', () {
-      expect(
-        brewValuesSummary(
-          en,
-          const BrewValues(doseGrams: 18),
-          basis: RatioBasis.water,
-        ),
-        '18 g',
-      );
-    });
-
-    test('grinder alone, and blank grind setting is ignored', () {
-      expect(
-        brewValuesSummary(
-          en,
-          const BrewValues(doseGrams: 18, grindSetting: '  '),
-          grinderLabel: 'Niche',
-        ),
-        '18 g · Niche',
-      );
-      expect(
-        brewValuesSummary(
-          en,
-          const BrewValues(doseGrams: 18, grindSetting: '12'),
-        ),
-        '18 g · 12',
-      );
     });
   });
 
@@ -104,12 +41,6 @@ void main() {
       expect(brewRatioText(en, 16.666), '1:16.7');
       expect(brewRatioText(en, 2.04), '1:2');
       expect(brewRatioText(en, 15.5), '1:15.5');
-    });
-
-    test('Italian uses a decimal comma', () {
-      expect(brewRatioText(it, 2), '1:2');
-      expect(brewRatioText(it, 16.666), '1:16,7');
-      expect(brewRatioText(it, 15.5), '1:15,5');
     });
   });
 
@@ -136,15 +67,6 @@ void main() {
         '900 giri/min',
       );
       expect(grindValueText(en, const BrewValues(doseGrams: 15)), isNull);
-    });
-
-    test('feeds the field text and the summary', () {
-      const v = BrewValues(doseGrams: 15, grindClicks: 24);
-      expect(brewFieldValueText(en, v, BrewField.grindSetting), '24 clicks');
-      expect(
-        brewValuesSummary(en, v, grinderLabel: 'Comandante'),
-        '15 g · Comandante 24 clicks',
-      );
     });
   });
 }

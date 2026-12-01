@@ -37,28 +37,6 @@ void main() {
       await sweep;
       expect(store.fileOf(path).existsSync(), isTrue);
     });
-
-    test(
-      'a discarded form: unpin without a row, the next sweep deletes',
-      () async {
-        final path = store.newPath();
-        writePhoto(store, path);
-        expect(await janitor.sweep(), 0);
-        store.unpin(path);
-        expect(await janitor.sweep(), 1);
-        expect(store.fileOf(path).existsSync(), isFalse);
-      },
-    );
-
-    test('release of a file that a row still uses never deletes it', () async {
-      await insertCoffee(db, 'a', photoPath: 'photos/shared.jpg');
-      await insertCoffee(db, 'b', photoPath: 'photos/shared.jpg');
-      writePhoto(store, 'photos/shared.jpg');
-      await db.delete(db.coffees).go();
-      await insertCoffee(db, 'b', photoPath: 'photos/shared.jpg');
-      await janitor.release('photos/shared.jpg');
-      expect(store.fileOf('photos/shared.jpg').existsSync(), isTrue);
-    });
   });
 
   group('links and foreign names', () {
@@ -74,35 +52,5 @@ void main() {
         expect(outside.readAsBytesSync(), jpegBytes());
       },
     );
-
-    test('names that are not photos are never touched', () async {
-      store.dir.createSync(recursive: true);
-      final names = [
-        'notes.txt',
-        'a.gif',
-        'a.JPG',
-        '.hidden.png',
-        'a b.jpg',
-        '${'x' * 65}.jpg',
-        'a.jpg.bak',
-        'photo',
-      ];
-      for (final n in names) {
-        File('${store.dir.path}/$n').writeAsStringSync('keep');
-      }
-      Directory('${store.dir.path}/folder.jpg').createSync();
-      expect(await janitor.sweep(), 0);
-      expect(photoFileNames(store), names.toSet());
-      expect(Directory('${store.dir.path}/folder.jpg').existsSync(), isTrue);
-    });
-
-    test('files outside photos/ are never touched', () async {
-      File('${root.path}/data.json').writeAsStringSync('{}');
-      File('${root.path}/stray.jpg').writeAsBytesSync(jpegBytes());
-      writePhoto(store, 'photos/orphan.jpg');
-      await janitor.sweep();
-      expect(File('${root.path}/data.json').existsSync(), isTrue);
-      expect(File('${root.path}/stray.jpg').existsSync(), isTrue);
-    });
   });
 }

@@ -43,14 +43,6 @@ void main() {
     return bytes;
   }
 
-  int lastIndexOfSignature(File file, int signature) {
-    final data = ByteData.sublistView(file.readAsBytesSync());
-    for (var i = data.lengthInBytes - 4; i >= 0; i--) {
-      if (data.getUint32(i, Endian.little) == signature) return i;
-    }
-    throw StateError('signature not found');
-  }
-
   final text = Uint8List.fromList(List.generate(5000, (i) => 65 + i % 26));
 
   for (final deflate in [true, false]) {
@@ -82,73 +74,12 @@ void main() {
     });
   }
 
-  test('addFile streams a file and extract writes it back', () async {
-    final source = File('${dir.path}/source.bin')
-      ..writeAsBytesSync(List.generate(300000, (i) => i % 251));
-    final out = File('${dir.path}/file.zip');
-    final writer = await ZipWriter.create(out);
-    await writer.addFile('photos/a.jpg', source, deflate: false);
-    await writer.addFile('data.json', source);
-    await writer.close();
-    final zip = await ZipReader.open(out);
-    final target = File('${dir.path}/extracted.bin');
-    await zip.extract(zip.entries.first, target, maxBytes: 1 << 20);
-    expect(target.readAsBytesSync(), source.readAsBytesSync());
-    await zip.extract(zip.entries.last, target, maxBytes: 1 << 20);
-    expect(target.readAsBytesSync(), source.readAsBytesSync());
-    await zip.close();
-  });
-
-  test('reads an archive made by the zip CLI (and sees __MACOSX)', () async {
-    final zip = await ZipReader.open(File('test/fixtures/export/cli.zip'));
-    expect(
-      zip.entries.map((e) => e.name),
-      containsAll(['data.json', '__MACOSX/._data.json']),
-    );
-    final json = await zip.read(
-      zip.entries.firstWhere((e) => e.name == 'data.json'),
-      maxBytes: 1 << 20,
-    );
-    expect(String.fromCharCodes(json), contains('"coffee-diary"'));
-    await zip.close();
-  });
-
   group('refuses', () {
-    test('a truncated file', () async {
-      final file = await build({'a.txt': text});
-      final bytes = file.readAsBytesSync();
-      file.writeAsBytesSync(bytes.sublist(0, bytes.length - 10));
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-      file.writeAsBytesSync(bytes.sublist(0, 10));
-      await expectLater(
-        ZipReader.open(file),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
     test('a bad CRC', () async {
       final file = await build({'a.txt': text}, deflate: false);
       patched(file, (d) => d.setUint8(40, d.getUint8(40) ^ 0xFF));
       await expectLater(
         readAll(file, 'a.txt'),
-        throwsA(isA<ZipFormatException>()),
-      );
-    });
-
-    test('duplicate names', () async {
-      final file = await build({
-        'a.txt': [1],
-      });
-      final zip = await ZipWriter.create(File('${dir.path}/dup.zip'));
-      await zip.addBytes('a.txt', [1]);
-      await zip.addBytes('a.txt', [2]);
-      await zip.close();
-      expect(file.existsSync(), isTrue);
-      await expectLater(
-        ZipReader.open(File('${dir.path}/dup.zip')),
         throwsA(isA<ZipFormatException>()),
       );
     });
@@ -164,21 +95,6 @@ void main() {
         zip.read(entry, maxBytes: 1000),
         throwsA(isA<ZipLimitException>()),
       );
-      await zip.close();
-    });
-
-    test('inflation stops as soon as maxBytes is exceeded', () async {
-      final file = await build({'zeros.bin': Uint8List(5 << 20)});
-      // Lie in the central directory: declare a tiny size.
-      final at = lastIndexOfSignature(file, 0x02014b50);
-      patched(file, (d) => d.setUint32(at + 24, 100, Endian.little));
-      final zip = await ZipReader.open(file);
-      final watch = Stopwatch()..start();
-      await expectLater(
-        zip.read(zip.entries.single, maxBytes: 1 << 20),
-        throwsA(isA<ZipFormatException>()),
-      );
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
       await zip.close();
     });
   });

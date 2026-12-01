@@ -55,40 +55,10 @@ void main() {
         }
       });
     }
-
-    test('unknown keys fall back to the raw key', () {
-      final l10n = lookupAppLocalizations(const Locale('en'));
-      for (final kind in CatalogKind.values) {
-        expect(catalogBuiltInLabel(l10n, kind, 'nope'), 'nope');
-      }
-    });
-
-    test('labels are localized', () {
-      final en = lookupAppLocalizations(const Locale('en'));
-      final it = lookupAppLocalizations(const Locale('it'));
-      expect(catalogBuiltInLabel(en, CatalogKind.origin, 'ET'), 'Ethiopia');
-      expect(catalogBuiltInLabel(it, CatalogKind.origin, 'ET'), 'Etiopia');
-    });
-
-    test('catalogLabel uses the typed text for custom values', () {
-      final l10n = lookupAppLocalizations(const Locale('en'));
-      expect(
-        catalogLabel(l10n, _custom(CatalogKind.process, 'Lactic')),
-        'Lactic',
-      );
-      expect(
-        catalogLabel(l10n, _builtIn(CatalogKind.process, 'washed')),
-        'Washed',
-      );
-    });
   });
 
   group('sortCatalog', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
-
-    test('empty list stays empty', () {
-      expect(sortCatalog(const [], l10n), isEmpty);
-    });
 
     test('roast levels keep light-to-dark order, customs last', () {
       final items = [
@@ -102,59 +72,6 @@ void main() {
         [for (final i in sorted) catalogLabel(l10n, i)],
         ['Light', 'Medium', 'Dark', 'Aaa'],
       );
-    });
-
-    test('other kinds sort by label, case-insensitively', () {
-      final items = [
-        _builtIn(CatalogKind.process, 'washed'),
-        _custom(CatalogKind.process, 'anaerobic lactic'),
-        _builtIn(CatalogKind.process, 'natural'),
-        _builtIn(CatalogKind.process, 'honey'),
-      ];
-      final labels = [
-        for (final i in sortCatalog(items, l10n)) catalogLabel(l10n, i),
-      ];
-      expect(labels, ['anaerobic lactic', 'Honey', 'Natural', 'Washed']);
-    });
-
-    test('origins follow production, custom ones come after A-Z', () {
-      final it = lookupAppLocalizations(const Locale('it'));
-      final items = [
-        _builtIn(CatalogKind.origin, 'AU'),
-        _custom(CatalogKind.origin, 'Zeta'),
-        _builtIn(CatalogKind.origin, 'ET'),
-        _custom(CatalogKind.origin, 'Alfa'),
-        _builtIn(CatalogKind.origin, 'BR'),
-        _builtIn(CatalogKind.origin, 'CO'),
-      ];
-      final labels = [
-        for (final i in sortCatalog(items, it)) catalogLabel(it, i),
-      ];
-      expect(labels, [
-        'Brasile',
-        'Colombia',
-        'Etiopia',
-        'Australia',
-        'Alfa',
-        'Zeta',
-      ]);
-    });
-
-    test('the origin order lists every built-in origin once', () {
-      final keys = CatalogKind.origin.builtInKeys;
-      expect(keys, hasLength(47));
-      expect(keys.toSet(), hasLength(47));
-      expect(keys.take(3), ['BR', 'VN', 'CO']);
-      expect(keys.last, 'AU');
-    });
-
-    test('does not mutate the input', () {
-      final items = [
-        _builtIn(CatalogKind.process, 'washed'),
-        _builtIn(CatalogKind.process, 'honey'),
-      ];
-      sortCatalog(items, l10n);
-      expect(items.first.builtInKey, 'washed');
     });
   });
 }

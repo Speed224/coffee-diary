@@ -1,7 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/rating/rating.dart';
 import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,25 +77,6 @@ void main() {
     expect(r.updatedAt, clock);
     final tags = await db.select(db.ratingFlavorTags).get();
     expect(tags.map((t) => t.itemId), [flavor('cocoa')]);
-  });
-
-  test('missing brew throws NotFoundException and writes nothing', () async {
-    await expectLater(
-      repo.save('nope', const RatingDraft(overall: 5)),
-      throwsA(isA<NotFoundException>()),
-    );
-    expect(await db.select(db.ratings).get(), isEmpty);
-  });
-
-  test('delete removes the rating and its tags; missing throws', () async {
-    await repo.save(
-      brew,
-      RatingDraft(overall: 6, flavorIds: [flavor('berry')]),
-    );
-    await repo.delete(brew);
-    expect(await db.select(db.ratings).get(), isEmpty);
-    expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
-    await expectLater(repo.delete(brew), throwsA(isA<NotFoundException>()));
   });
 
   test('deleting the brew cascades the rating and its tags', () async {

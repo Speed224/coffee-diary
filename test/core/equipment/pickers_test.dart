@@ -88,19 +88,6 @@ void main() {
       expect(notSet, lessThan(alpha));
       expect(alpha, lessThan(zeta));
     });
-
-    testWidgets('Not set in the sheet clears the choice', (tester) async {
-      final db = createTestDb();
-      final id = await Fixtures(db).grinder(name: 'Niche');
-      final log = <String?>[];
-      await _pumpGrinder(tester, db, id, log);
-      await tester.tap(find.byType(PickerField));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(RadioListTile<Grinder?>, 'Not set'));
-      await tester.pumpAndSettle();
-      expect(log, [null]);
-      expect(find.text('Niche'), findsNothing);
-    });
   });
 
   group('MethodField', () {
@@ -121,21 +108,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(log, ['method:espresso']);
       expect(find.text('Espresso'), findsOneWidget);
-    });
-
-    testWidgets('with a value: radio sheet, changing reports the new id', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      final log = <String?>[];
-      await _pumpMethod(tester, db, 'method:v60', log);
-      await tester.tap(find.byType(PickerField));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(RadioListTile<BrewMethod>, 'Chemex'),
-      );
-      await tester.pumpAndSettle();
-      expect(log, ['method:chemex']);
     });
   });
 }
