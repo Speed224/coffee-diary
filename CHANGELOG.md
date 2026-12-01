@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-01
+
+### Fixed
+- Release builds no longer depend on downloading SQLite during the build: it is compiled from a vendored source (rc.1 was never published because that download failed).
+
 ## [1.0.0-rc.1] - 2026-12-01
 
 ### Added
