@@ -109,6 +109,11 @@ class BrewDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: l10n.shareCardAction,
+            onPressed: () => context.push(AppRoutes.brewShare(brewId)),
+          ),
           PopupMenuButton<_BrewAction>(
             onSelected: (a) => _onAction(context, ref, a),
             itemBuilder: (_) => [

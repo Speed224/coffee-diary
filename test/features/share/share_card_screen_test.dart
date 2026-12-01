@@ -1,0 +1,161 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/core/export/export_providers.dart';
+import 'package:coffee_diary/core/photos/photo_providers.dart';
+import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/features/share/ui/share_card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/coffee_photo_ui.dart';
+import '../../helpers/data_ui.dart';
+import '../../helpers/fake_file_transfer.dart';
+import '../../helpers/fixtures.dart';
+import '../../helpers/pump_app.dart';
+import '../../helpers/temp_dir.dart';
+
+const _tinyPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+
+class _Rig {
+  _Rig(this.files, this.temp, this.brew, this.coffee);
+  final FakeFileTransfer files;
+  final Directory temp;
+  final String brew, coffee;
+}
+
+/// The app at phone size with fakes, a rated brew `b` and its coffee `c`.
+Future<_Rig> _pump(
+  WidgetTester tester, {
+  String? brewNotes = 'Sweet and clean',
+  bool photo = false,
+  AppSettings settings = const AppSettings(),
+}) async {
+  usePhoneView(tester);
+  final files = FakeFileTransfer();
+  final temp = createTestDir();
+  final db = await pumpCoffeeDiary(
+    tester,
+    settings: settings,
+    overrides: [
+      fileTransferProvider.overrideWithValue(files),
+      tempDirProvider.overrideWithValue(() async => temp),
+    ],
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(Scaffold).first),
+  );
+  final fx = Fixtures(db);
+  final coffee = await fx.coffee(name: 'Kenya', roaster: 'Tosta');
+  if (photo) {
+    final file = container.read(photoStoreProvider).fileOf('photos/c.png');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(base64Decode(_tinyPng));
+    await insertPhotoPath(db, coffee, 'photos/c.png');
+  }
+  final lot = await fx.lot(coffee);
+  final brew = await fx.brew(lot, 18, water: 300);
+  await fx.rating(brew, 8, notes: brewNotes);
+  await tester.pumpAndSettle();
+  return _Rig(files, temp, brew, coffee);
+}
+
+Future<void> _open(WidgetTester tester, _Rig rig, {bool coffee = false}) async {
+  unawaited(
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push(
+      coffee
+          ? AppRoutes.coffeeShare(rig.coffee)
+          : AppRoutes.brewShare(rig.brew),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Finder _button(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(FilledButton));
+
+void main() {
+  testWidgets('share and save send a PNG from exports/, with no overflow', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    await _open(tester, rig);
+    expect(find.text('Share card'), findsOneWidget);
+    expect(find.byType(ShareCard), findsOneWidget);
+    // Right-handed: Save to... sits left of the primary Share....
+    expect(
+      tester.getTopLeft(find.text('Save to…')).dx,
+      lessThan(tester.getTopLeft(find.text('Share…')).dx),
+    );
+
+    await tester.tap(find.text('Share…'));
+    await untilIdle(tester);
+    expect(rig.files.shared, hasLength(1));
+    final shared = rig.files.shared.single;
+    expect(shared.path, startsWith('${rig.temp.path}/exports/'));
+    expect(shared.path, endsWith('.png'));
+    expect(shared.readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
+
+    await tester.tap(find.text('Save to…'));
+    await untilIdle(tester);
+    expect(rig.files.saved.single, endsWith('.png'));
+    expect(find.text('File saved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no photo and no notes: no switches', (tester) async {
+    final rig = await _pump(tester, brewNotes: null);
+    await _open(tester, rig);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
+  });
+
+  testWidgets('photo and notes switches turn the parts off', (tester) async {
+    final rig = await _pump(tester, photo: true);
+    await _open(tester, rig);
+    // File read and decode run in real time.
+    await untilTrue(
+      tester,
+      () => find.byType(SwitchListTile).evaluate().length == 2,
+    );
+    expect(find.widgetWithText(SwitchListTile, 'Notes'), findsOneWidget);
+    expect(find.widgetWithText(SwitchListTile, 'Photo'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sweet and clean'), findsNothing);
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('left-handed puts Share on the left', (tester) async {
+    final rig = await _pump(
+      tester,
+      settings: const AppSettings(handedness: Handedness.left),
+    );
+    await _open(tester, rig, coffee: true);
+    expect(
+      tester.getTopLeft(find.text('Share…')).dx,
+      lessThan(tester.getTopLeft(find.text('Save to…')).dx),
+    );
+  });
+
+  testWidgets('a failed delivery shows the error and re-enables the buttons', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    await _open(tester, rig);
+    rig.files.deliverError = Exception('boom');
+    await tester.tap(find.text('Share…'));
+    await untilIdle(tester);
+    expect(find.text('Couldn’t create the image. Try again.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNotNull);
+  });
+}

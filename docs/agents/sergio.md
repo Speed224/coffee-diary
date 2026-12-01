@@ -144,3 +144,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Drift row classes (`Brew`, `Coffee`, `Rating`, `CatalogItem`, `BrewMethod`) have const constructors: mapper tests build rows directly, no DB needed.
 - `brew.values` is an extension in `brew_timing.dart`; `effectiveRatioBasis` lives in `brew_field.dart`.
 - List literal `?expr` (null-aware element) replaces `whereType<String>()` when building part lists.
+## 2026-12-01 (M9 S2 share screen)
+- `captureShareCard` awaits `endOfFrame`, which never completes inside `tester.runAsync` alone: start `runAsync(capture)`, then `await tester.pump()`, then await it.
+- Tests that precache a file image need real time: `untilTrue` (data_ui) until the Photo switch shows; use a real decodable PNG (1x1 generated with zlib), not magic bytes.
+- Two `pumpCoffeeDiary` calls in one test create two databases (drift warning, flaky); one rig per test.
+- macOS `sed -i` needs `''`; use python for multi-line edits.
+- Opening a screen from a test: `unawaited(GoRouter.of(ctx).push(...))` then `pumpAndSettle`.
