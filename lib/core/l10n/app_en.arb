@@ -450,10 +450,6 @@
       }
     }
   },
-  "commonNotNow": "Not now",
-  "@commonNotNow": {
-    "description": "Button that dismisses a suggestion."
-  },
   "statsUnknownMethod": "Unknown method",
   "@statsUnknownMethod": {
     "description": "Stats row of a brew method that no longer exists."
@@ -2082,14 +2078,6 @@
   "@mapNoOrigins": {
     "description": "Empty hint of the origins card."
   },
-  "mapLegendTitle": "Brews",
-  "@mapLegendTitle": {
-    "description": "Caption of the map colour legend."
-  },
-  "mapLegendSemantics": "Colour scale: lighter 1 brew, darker 100 or more",
-  "@mapLegendSemantics": {
-    "description": "Screen reader label of the map legend."
-  },
   "mapAttribution": "Map data: Natural Earth. Borders are approximate.",
   "@mapAttribution": {
     "description": "Credit caption under the map."
@@ -2366,6 +2354,10 @@
   "mapFiltersClear": "Clear filters",
   "@mapFiltersClear": {
     "description": "Origins map filters sheet: removes method, roaster and process filters."
+  },
+  "mapFiltersEmpty": "No brews match these filters",
+  "@mapFiltersEmpty": {
+    "description": "Origins list when the active filters leave no brews."
   },
   "mapMetric": "{metric, select, brews{Brews} grams{Coffee used (g)} coffees{Coffees} rating{Average score} other{}}",
   "@mapMetric": {

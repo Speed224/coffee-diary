@@ -96,6 +96,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
           if (stock.active.isNotEmpty) ...[
             SectionHeader(l10n.coffeeBags),
             CappedList(
+              key: const ValueKey('active'),
               itemCount: stock.active.length,
               itemBuilder: (_, i) => tile(stock.active[i]),
             ),
@@ -103,6 +104,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
           if (stock.archived.isNotEmpty) ...[
             SectionHeader(l10n.coffeeArchivedBags),
             CappedList(
+              key: const ValueKey('archived'),
               itemCount: stock.archived.length,
               itemBuilder: (_, i) => tile(stock.archived[i]),
             ),

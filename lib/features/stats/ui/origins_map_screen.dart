@@ -186,6 +186,8 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
         if (i.builtInKey != null) i.builtInKey!: i.id,
     };
     final shades = data.shades(metric);
+    // build() watches the view, so reading the filter here stays current.
+    final filterCount = ref.read(mapViewProvider).filter.count;
     final screen = MediaQuery.sizeOf(context);
     final target = math.max(
       screen.height * mapScreenShare,
@@ -235,6 +237,11 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
                 metric: metric,
                 shrinkWrap: box.maxHeight < 2 * mapListMinHeight,
                 onTap: (id) => _select(id, range, data, items),
+                onClearFilters: filterCount == 0
+                    ? null
+                    : () => ref
+                          .read(mapViewProvider.notifier)
+                          .setFilter(StatsFilter.none),
               );
               // Very large text: the header leaves no room for both, so map
               // and list scroll together.

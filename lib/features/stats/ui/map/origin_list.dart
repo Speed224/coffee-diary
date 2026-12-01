@@ -20,8 +20,13 @@ class OriginList extends StatelessWidget {
     required this.metric,
     required this.onTap,
     this.shrinkWrap = false,
+    this.onClearFilters,
     super.key,
   });
+
+  /// Clears the map filters; non-null while any is active, so an empty list
+  /// blames the filters (with this action) rather than the period.
+  final VoidCallback? onClearFilters;
 
   /// Lays the rows out in full inside an outer scroll view (no own
   /// scrolling).
@@ -49,9 +54,25 @@ class OriginList extends StatelessWidget {
     if (data.countries.isEmpty &&
         data.custom.isEmpty &&
         data.unknownBrews == 0) {
-      return Padding(
+      final clear = onClearFilters;
+      return ListView(
+        shrinkWrap: shrinkWrap,
+        primary: false,
+        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.all(Spacing.m),
-        child: Center(child: Text(l10n.statsPeriodEmpty)),
+        children: [
+          Text(
+            clear == null ? l10n.statsPeriodEmpty : l10n.mapFiltersEmpty,
+            textAlign: TextAlign.center,
+          ),
+          if (clear != null)
+            Center(
+              child: TextButton(
+                onPressed: clear,
+                child: Text(l10n.mapFiltersClear),
+              ),
+            ),
+        ],
       );
     }
     Widget row(GroupStat r, {bool onMap = false}) {

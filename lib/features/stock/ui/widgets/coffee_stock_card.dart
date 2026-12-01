@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +18,7 @@ import 'coffee_header.dart';
 import 'lot_tile.dart';
 
 /// A coffee in the stock list: name, roaster, origin and its active bags.
-class CoffeeStockCard extends ConsumerWidget {
+class CoffeeStockCard extends ConsumerStatefulWidget {
   /// [defaultThreshold] is the settings low-stock default in grams.
   const CoffeeStockCard({
     required this.stock,
@@ -44,19 +45,33 @@ class CoffeeStockCard extends ConsumerWidget {
   final String? inUseMessage;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CoffeeStockCard> createState() => _CoffeeStockCardState();
+}
+
+class _CoffeeStockCardState extends ConsumerState<CoffeeStockCard> {
+  /// The photo (and width) already sent to the image cache.
+  (String, double)? _precached;
+
+  /// Decodes the detail's photo once per path while the card is on screen,
+  /// so opening the coffee shows it in the first frame.
+  void _precache(String path, File file) {
+    final width = CoffeeHeader.photoWidth(context);
+    if (_precached == (path, width)) return;
+    _precached = (path, width);
+    unawaited(PhotoField.precache(context, file, width));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stock = widget.stock;
+    final actions = widget.actions;
+    final inUseMessage = widget.inUseMessage;
     final l10n = context.l10n;
     final photoPath = stock.view.coffee.photoPath;
     final photo = photoPath == null
         ? null
         : ref.watch(photoStoreProvider).fileOf(photoPath);
-    // Decode the detail's photo while the card is on screen, so opening the
-    // coffee shows it in the first frame (cached after the first call).
-    if (photo != null) {
-      unawaited(
-        PhotoField.precache(context, photo, CoffeeHeader.photoWidth(context)),
-      );
-    }
+    if (photo != null) _precache(photoPath!, photo);
     final theme = Theme.of(context);
     final coffee = stock.view.coffee;
     final origins = stock.view.items[CatalogKind.origin] ?? const [];
@@ -71,7 +86,7 @@ class CoffeeStockCard extends ConsumerWidget {
         vertical: Spacing.xs,
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Spacing.s),
           child: Column(
@@ -106,7 +121,7 @@ class CoffeeStockCard extends ConsumerWidget {
                     final lot = stock.active[i];
                     return LotTile(
                       stock: lot,
-                      threshold: lot.thresholdWith(defaultThreshold),
+                      threshold: lot.thresholdWith(widget.defaultThreshold),
                       compact: true,
                     );
                   },
