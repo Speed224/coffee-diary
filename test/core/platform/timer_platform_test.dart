@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/platform/keep_awake.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +26,16 @@ void main() {
       await const KeepAwake().set(true);
       await const KeepAwake().set(false);
       expect(screenCalls, [true, false]);
+    });
+
+    test('setSplashTheme sends the theme mode name', () async {
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(screen, (call) async {
+        calls.add('${call.method}:${call.arguments}');
+        return null;
+      });
+      await const KeepAwake().setSplashTheme(ThemeMode.dark);
+      expect(calls, ['splashTheme:dark']);
     });
 
     test('a missing handler is swallowed', () async {

@@ -390,6 +390,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Splash:** paper background with the mark centered, **night paper in dark mode**, no animation, no text. Android
   12+ uses the system splash (background color only, mark from the icon); older and iOS use the mark bitmap.
   Flutter's first frame paints `surface` (same colors), so splash to app has no white flash.
+- **Splash follows the app theme on Android 13+:** when Theme is Light or Dark, the app sends it on the screen
+  channel (`splashTheme`) and `SplashScreen.setSplashScreenTheme` picks `LaunchTheme.Light` / `LaunchTheme.Dark`
+  (explicit colors and `splash_icon` / `splash_icon_dark`, no night qualifier) for the next launches; System resets
+  it. Android 12 and older and iOS have no such API: their splash follows the system theme (accepted).
 - **Orientation:** portrait only on both platforms (iPhone only); no landscape layouts to design.
 - **Checks:** icon readable at 48 px; mark contrast on paper and on night paper >= 4.5:1 (ink and cream roles);
   no hex outside `theme.dart` in Dart code.
