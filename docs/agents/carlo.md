@@ -25,3 +25,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01: Source was the user-supplied M9 summary; spec and code were not read. Carlo does not run tests.
 - 2026-12-01: M10 ☑ in ROADMAP; CHANGELOG Unreleased Added gained 9 Origins map lines; the Stats Consumption/Average persistence fix went to Fixed, not Changed (no schema change in M10).
 - 2026-12-01: Source was the user-supplied M10 summary; spec and code were not read. Carlo does not run tests.
+- 2026-12-01: M11 ◐ in ROADMAP with the owner's open items under the table; CHANGELOG Unreleased gained icon/splash, About and portrait-only lines plus one signed-release Changed line. Store texts and gate details stayed out (user-facing rule).
+- 2026-12-01: RELEASING.md §2 now uses the real secret and variable names, checked against release.yml and android-build.yml; base64 is piped through `tr -d '\n'`. Open for the owner or Sergio: `.env.example` uses `op://coffee-diary-keystore/...` item names and an `op://` CD_KEYSTORE_PATH, which do not match §1.
+- 2026-12-01: Source was the coordinator's M11 brief plus the workflow and script files. Carlo does not run tests or builds.

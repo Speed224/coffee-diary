@@ -9,12 +9,14 @@ import '../../../core/backup/backup_providers.dart';
 import '../../../core/backup/backup_state.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/equipment/grinder_labels.dart';
+import '../../../core/export/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/action_tile.dart';
+import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/theme.dart';
@@ -207,6 +209,30 @@ class SettingsScreen extends ConsumerWidget {
             error: backup.lastError != null,
             navigates: true,
             onTap: () => context.push(AppRoutes.data),
+          ),
+          SectionHeader(l10n.settingsSectionAbout),
+          // Plain tile: an ActionTile without onTap would look disabled.
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.aboutVersion),
+            subtitle: const Text(appVersion),
+          ),
+          ActionTile(
+            icon: Icons.privacy_tip_outlined,
+            title: l10n.aboutPrivacy,
+            navigates: true,
+            onTap: () => context.push(AppRoutes.privacy),
+          ),
+          ActionTile(
+            icon: Icons.description_outlined,
+            title: l10n.aboutLicenses,
+            navigates: true,
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: l10n.appTitle,
+              applicationVersion: appVersion,
+              applicationIcon: const CoffeeMark(size: 48),
+            ),
           ),
         ],
       ),

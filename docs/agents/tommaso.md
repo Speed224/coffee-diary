@@ -186,3 +186,14 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - This Xcode has no Simulator.app, so there are no taps via GUI: a 400 ms poller in the seed main reads `/private/tmp/m9tap.txt` ("x y" in screenshot pixels) and dispatches pointer events; `xcrun simctl io booted screenshot` shows the result. Native sheets (share, permission) cannot be tapped this way.
 - Android: `adb shell run-as <pkg>` can overwrite files in `app_flutter/`; a stray `monkey` launch opened a Google sign-in screen, use `am start -n <pkg>/.MainActivity`.
 - Card visual check: with a photo band and a long body the body shrinks to ~0.6 and leaves the right half empty (score not right-aligned); without the photo it fits at full scale.
+
+## 2026-12-01 (M11 tests and device check)
+- Release device check without a PC-side tap tool: `adb shell input tap` works on Android; `adb shell cmd uimode night yes|no` flips dark mode and `am start -W` + immediate `screencap` catches the splash. adb/emulator live in `~/Library/Android/sdk/{platform-tools,emulator}`, not on PATH.
+- Android 12+ draws its own splash (launcher icon in a circle); the dark one clips the saucer at the circle edge, the light one does not show a circle (same color as the background).
+- The Pixel launcher put a pink ring on our dock icon (not in the foreground asset): a launcher effect, not an asset bug. The simulator also kept an old Flutter-default "Coffee Diary" from an earlier bundle id.
+- `sed -i` on macOS needs `-i ''`; a failed sed in a chain silently skipped my edit but the test still passed because the line was harmless: check the file after sed.
+- About test reaches Settings via the real router (pumpCoffeeDiary), then scrollUntilVisible; call `registerExtraLicenses()` first so the licenses page lists ML Kit and Natural Earth.
+
+## 2026-12-01 (demo data)
+- Seeded demo data must respect domain rules (brew date >= bag purchase, stock >= 0); assert them in the existing test, not just row counts.
+- Deterministic way to drain "finished" bags: prefer them for 2 of 3 brews and clamp the last dose to the remaining grams so they end at exactly 0 g.

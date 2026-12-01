@@ -1,0 +1,28 @@
+name: Android
+
+# Unsigned build and release gates when native code, assets or release
+# tooling change (and on main). Releases use release.yml.
+on:
+  pull_request:
+    paths:
+      - android/**
+      - pubspec.yaml
+      - pubspec.lock
+      - assets/**
+      - tool/release/**
+      - .github/workflows/**
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    uses: ./.github/workflows/android-build.yml
+    with:
+      signed: false

@@ -2161,5 +2161,25 @@
         "type": "String"
       }
     }
+  },
+  "settingsSectionAbout": "About",
+  "@settingsSectionAbout": {
+    "description": "Settings section header for app info."
+  },
+  "aboutVersion": "Version",
+  "@aboutVersion": {
+    "description": "Settings About row: app version."
+  },
+  "aboutPrivacy": "Privacy",
+  "@aboutPrivacy": {
+    "description": "Settings About row and title of the privacy page."
+  },
+  "aboutLicenses": "Open-source licenses",
+  "@aboutLicenses": {
+    "description": "Settings About row opening the licenses page."
+  },
+  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
+  "@aboutPrivacyBody": {
+    "description": "Privacy page text; paragraphs separated by a blank line."
   }
 }

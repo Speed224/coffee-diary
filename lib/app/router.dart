@@ -23,6 +23,7 @@ import '../features/scan/ui/scan_review_screen.dart';
 import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
+import '../features/settings/ui/privacy_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
@@ -45,6 +46,9 @@ abstract final class AppRoutes {
 
   /// Backup and export page.
   static const String data = '/settings/data';
+
+  /// The privacy statement (About section).
+  static const String privacy = '/settings/privacy';
   static const String coffeeNew = '/coffees/new';
 
   /// Label review (`extra`: a `ScanRequest`); pops a `CoffeePrefill?`.
@@ -179,6 +183,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Full-screen routes: top level, so they open above the tab shell.
       // `/coffees/new` must stay before `/coffees/:coffeeId`.
+      GoRoute(
+        path: AppRoutes.privacy,
+        builder: (context, state) => const PrivacyScreen(),
+      ),
       GoRoute(
         path: AppRoutes.statsOrigins,
         builder: (context, state) => const OriginsMapScreen(),

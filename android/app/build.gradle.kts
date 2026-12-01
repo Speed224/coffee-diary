@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing comes from the environment only (ADR-0032); without it the debug key is used.
+val releaseKeystore = providers.environmentVariable("CD_KEYSTORE_PATH").orNull
+
 android {
     namespace = "dev.speed224.coffeediary"
     compileSdk = flutter.compileSdkVersion
@@ -20,7 +23,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.speed224.coffeediary"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -34,11 +36,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("CD_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("CD_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("CD_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Debug key unless CD_KEYSTORE_PATH is set (ADR-0032); the release workflow checks the certificate.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Play's native-symbols warning.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             // Keeps what R8 cannot see is used by reflection (ML Kit registrars).
             proguardFiles("proguard-rules.pro")
         }

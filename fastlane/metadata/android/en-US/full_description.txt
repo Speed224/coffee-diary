@@ -1,0 +1,13 @@
+Coffee Diary is a private notebook for home baristas. Log every brew, rate it and keep track of the coffee you have left — all on your phone, with no sign-up, and everything works offline.
+
+• Coffees and bags: roaster, origin, process, roast level, varieties and flavor notes, picked from lists in your language. Each bag counts its remaining grams and tells you when it runs low.
+• Read the label: photograph a bag and the app reads it on your phone to fill in the coffee for you.
+• Brew with a timer: V60, Chemex, espresso, AeroPress, French press, moka, siphon, Hoop, cold brew or your own methods. One big button marks bloom and pours; the ratio is computed for you. Save recipes you repeat.
+• Rate: overall score, aroma, acidity, body, sweetness and aftertaste, plus flavor tags from the coffee taster's flavor wheel. A gentle reminder asks how the coffee was.
+• Statistics, and a map of the countries your coffees come from.
+• Share a card of a brew or a coffee.
+• Your data stays yours: export everything to a ZIP or a spreadsheet (CSV), restore it on another phone, or keep an automatic backup in a folder you pick or in your own Google Drive.
+• Made for one hand: put the main buttons on the left, centre or right.
+• Light and dark theme, English and Italian, metric units.
+
+No ads, no tracking, no analytics. The internet is used only for the optional Google Drive backup.
