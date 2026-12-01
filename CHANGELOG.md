@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-01
+
+### Fixed
+- Release signature check compares the distinct certificate digests printed by apksigner (rc.2 was never published: the check rejected a correctly signed APK).
+
 ## [1.0.0-rc.2] - 2026-12-01
 
 ### Fixed
