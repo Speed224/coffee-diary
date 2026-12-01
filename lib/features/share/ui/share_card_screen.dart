@@ -11,6 +11,7 @@ import '../../../core/photos/photo_providers.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/progress_dialog.dart';
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_providers.dart';
 import '../data/share_card_data.dart';
@@ -57,15 +58,22 @@ class ShareCardScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     ShareCardData? data;
+    Object? error;
     switch (target) {
       case ShareBrew(:final brewId):
+        ref.listen(brewEntryProvider(brewId), (_, next) {
+          if (next.hasValue && next.value == null) {
+            snack(context, context.l10n.brewMissing);
+            leaveMissing(context);
+          }
+        });
         final brew = ref.watch(brewEntryProvider(brewId));
         final rating = ref.watch(ratingEntryProvider(brewId));
         final coffeeId = brew.value?.coffee?.id;
         final coffee = coffeeId == null
             ? null
             : ref.watch(coffeeViewProvider(coffeeId));
-        _missingWhen(context, brew.hasValue && brew.value == null, true);
+        error = brew.error ?? rating.error ?? coffee?.error;
         if (brew.value != null &&
             rating.hasValue &&
             (coffee == null || coffee.hasValue)) {
@@ -78,8 +86,14 @@ class ShareCardScreen extends ConsumerWidget {
           );
         }
       case ShareCoffee(:final coffeeId):
+        ref.listen(coffeeViewProvider(coffeeId), (_, next) {
+          if (next.hasValue && next.value == null) {
+            snack(context, context.l10n.commonLoadError);
+            leaveMissing(context);
+          }
+        });
         final coffee = ref.watch(coffeeViewProvider(coffeeId));
-        _missingWhen(context, coffee.hasValue && coffee.value == null, false);
+        error = coffee.error;
         if (coffee.value != null) {
           data = coffeeCardData(l10n, locale, coffee.value!);
         }
@@ -87,26 +101,14 @@ class ShareCardScreen extends ConsumerWidget {
     if (data == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: error != null
+              ? Text(l10n.commonLoadError)
+              : const CircularProgressIndicator(),
+        ),
       );
     }
     return _Preview(data: data);
-  }
-
-  void _missingWhen(BuildContext context, bool missing, bool brew) {
-    if (!missing) return;
-    final l10n = context.l10n;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(brew ? l10n.brewMissing : l10n.commonLoadError),
-          ),
-        );
-      leaveMissing(context);
-    });
   }
 }
 
@@ -146,14 +148,17 @@ class _PreviewState extends ConsumerState<_Preview> {
     if (path == _photoFor) return;
     _photoFor = path;
     _photo = null;
-    if (path == null) return;
+    if (path == null) {
+      if (mounted) setState(() => _precaching = false);
+      return;
+    }
     final file = ref.read(photoStoreProvider).fileOf(path);
     final provider = ResizeImage(FileImage(file), width: 1080);
     setState(() => _precaching = true);
     ImageProvider? ok = provider;
     try {
       await precacheImage(provider, context, onError: (_, _) => ok = null);
-    } on Object {
+    } on Exception {
       ok = null;
     }
     if (!mounted || _photoFor != path) return;
@@ -169,7 +174,7 @@ class _PreviewState extends ConsumerState<_Preview> {
     final transfer = ref.read(dataTransferProvider);
     setState(() => _busy = true);
     try {
-      final saved = await runWithProgress(
+      final file = await runWithProgress(
         context,
         message: l10n.shareCardWorking,
         task: () async {
@@ -178,18 +183,15 @@ class _PreviewState extends ConsumerState<_Preview> {
             shareCardFileName(DateTime.now()),
           );
           await file.writeAsBytes(bytes, flush: true);
-          return transfer.deliver(file, to, 'image/png');
+          return file;
         },
       );
+      final saved = await transfer.deliver(file, to, 'image/png');
       if (saved && to == ExportDestination.saveAs) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
+        snackOn(messenger, l10n.exportSaved);
       }
-    } on Object {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.shareCardFailed)));
+    } on Exception {
+      snackOn(messenger, l10n.shareCardFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

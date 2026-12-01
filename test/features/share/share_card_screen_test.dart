@@ -158,4 +158,18 @@ void main() {
     expect(find.text('Couldn’t create the image. Try again.'), findsOneWidget);
     expect(tester.widget<FilledButton>(_button('Share…')).onPressed, isNotNull);
   });
+
+  testWidgets('a missing brew closes the screen with a message', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push(AppRoutes.brewShare('missing')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Share card'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(rig.files.shared, isEmpty);
+  });
 }

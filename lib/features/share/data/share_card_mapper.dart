@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/catalog/catalog_kind.dart';
@@ -52,7 +53,7 @@ ShareCardData brewCardData(
   return ShareCardData(
     icon: methodIconData(MethodIcon.parse(brew.method.icon)),
     eyebrow: coffee == null ? date : '$method · $date',
-    title: coffee == null ? method : coffee.coffee.name,
+    title: brewTitle(l10n, brew),
     subtitle: blankToNull(coffee?.coffee.roaster),
     lines: _lines(l10n, coffee, farm: false),
     recipe: recipe.take(maxCardRecipe).toList(),

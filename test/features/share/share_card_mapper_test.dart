@@ -109,7 +109,10 @@ RatingEntry _rating({int flavors = 0}) => RatingEntry(
 );
 
 void main() {
-  setUpAll(() => initializeDateFormatting('en'));
+  setUpAll(() async {
+    await initializeDateFormatting('en');
+    await initializeDateFormatting('it');
+  });
   final en = lookupAppLocalizations(const Locale('en'));
 
   test('shareCardFileName uses the export stamp', () {
@@ -178,6 +181,10 @@ void main() {
     );
     expect(d.title, en.brewMethodName('v60'));
     expect(d.eyebrow, 'Nov 30, 2026');
+    expect(
+      brewCardData(en, 'it', _brew(bag: false), null, null).eyebrow,
+      '30 nov 2026',
+    );
     expect([d.subtitle, d.photoPath], [null, null]);
     expect(d.lines, isEmpty);
     expect(d.recipe, ['15 g', '250 g', '1:16.7', '93 °C']);

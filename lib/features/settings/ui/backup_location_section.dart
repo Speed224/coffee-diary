@@ -12,6 +12,7 @@ import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
+import '../../../core/ui/snack.dart';
 import 'backup_status.dart';
 
 /// The backup rows: location, then (once set) auto, back up now and forget.
@@ -59,19 +60,6 @@ List<Widget> backupSection(
     ],
   ];
 }
-
-/// Shows [message] in a SnackBar on the nearest messenger.
-void snack(BuildContext context, String message, {SnackBarAction? action}) =>
-    snackOn(ScaffoldMessenger.of(context), message, action: action);
-
-/// Shows [message] on [messenger], replacing any current SnackBar.
-void snackOn(
-  ScaffoldMessengerState messenger,
-  String message, {
-  SnackBarAction? action,
-}) => messenger
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(message), action: action));
 
 /// Runs [action]; a failure shows [message] (default: the export failure).
 Future<void> guarded(
