@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
+import 'app/licenses.dart';
 import 'core/db/app_database.dart';
 import 'core/db/database_provider.dart';
 import 'core/photos/photo_janitor.dart';
@@ -13,7 +14,6 @@ import 'core/photos/photo_providers.dart';
 import 'core/photos/photo_store.dart';
 import 'core/settings/settings_providers.dart';
 import 'core/settings/settings_repository.dart';
-import 'features/stats/data/world_map_license.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +24,7 @@ Future<void> main() async {
     '${(await getTemporaryDirectory()).path}/captures',
   );
   final janitor = PhotoJanitor(db, store, captures: captures);
-  registerMapLicense();
+  registerExtraLicenses();
   runApp(
     ProviderScope(
       overrides: [

@@ -1,0 +1,6 @@
+# Maximum APK size per ABI (check_android.sh gate 2): <abi> <max bytes>  # reason
+# Rule: measured size rounded up to the next MiB, plus 2 MiB per ABI.
+# PROVISIONAL: measured on the F2 build (36,284,225 / 30,076,251 / 38,177,914 B); S4 refreshes it from the android.yml run.
+arm64-v8a 38797312  # 35 MiB + 2 MiB
+armeabi-v7a 32505856  # 29 MiB + 2 MiB
+x86_64 40894464  # 37 MiB + 2 MiB

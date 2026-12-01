@@ -95,9 +95,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Tap a country on the map to see its coffees, and tap a coffee to open its detail.
 - Origins map page lists countries by brews, your own origins (not on the map) and coffees with unknown origin.
 - The Origins map uses the same period selector as Stats.
-- Natural Earth map data is credited in the app's licences.
+- Natural Earth map data is credited in the app's licenses.
+- New app icon and splash screen.
+- Settings → About shows the app version, the privacy policy and the open-source licenses.
 
 ### Changed
+- The app runs in portrait orientation only.
+- Release builds are signed with the release key and checked before they are published.
 - App id is now `dev.speed224.coffeediary` (was `io.github.speed224.coffeediary`): a fresh install is needed; export your data first and import it after.
 - iOS asks for photo-add permission with a clear explanation when you save a share card to Photos.
 - Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.

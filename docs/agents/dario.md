@@ -104,3 +104,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dot rule `side * pxPerUnit < 6` needs a fixture country small enough at the test's fit (328 dp / 400 units): size test shapes from the rule, not by eye.
 - A kit test that imports `pump_kit` compiles the whole app via `pump_app`: a teammate's half-written router breaks it transiently; retry before debugging.
 - Test with `node.flagsCollection.isButton` (`hasFlag` is deprecated); `foundation.dart` and `semantics.dart` are not re-exported by `material_ui`.
+
+## 2026-12-01 (M11 D1)
+- About/privacy strings (`settingsSectionAbout`, `aboutVersion`, `aboutPrivacy`, `aboutLicenses`, `aboutPrivacyBody`) live in the ARBs; the privacy body is one string with paragraphs split on blank lines. The version value is not a string (package info).
+- The "App icon and splash" DESIGN section did not exist on `f9248ca`; written fresh from spec m11 §2 (adaptive + monochrome, portrait only, night paper splash).
+- IT privacy text is kept identical in meaning across the ARB and `docs/store/privacy-policy.html`; the quoted "Disconnetti Google Drive" must match F2's real button label when F2 merges.
+- Italian style: "Nessuna X, nessuna Y" lists, no "Non c'è ... nessuna" mixes.
