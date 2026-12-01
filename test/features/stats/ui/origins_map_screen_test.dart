@@ -8,7 +8,6 @@ import 'package:coffee_diary/features/stats/data/world_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/origins_map.dart';
 import 'package:coffee_diary/features/stats/ui/origins_map_screen.dart';
 import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/stats_ui.dart';
