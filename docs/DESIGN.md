@@ -50,6 +50,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
   Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
+  The bar follows handedness: right reverses the order; center keeps the left order but packs the
+  destinations in a middle band with equal empty space at both outer edges (`Handedness.navSideInset`, fed
+  through the bar's own SafeArea so its background stays full width). Each centered destination is
+  `Sizes.navCenterItem` (72 dp) or the widest label (selected style, label scale clamped to 1.3, labels may
+  shrink to 85 %) plus `Spacing.s`; on 360 dp in Italian with large text it falls back to the full width.
+  Switching tabs shows, hides and moves the FABs with no animation (`FloatingActionButtonAnimator.noAnimation`,
+  the slot is an empty box on tabs without an action).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
   the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
@@ -144,11 +151,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
-  The Save area (or custom `actions`) stays in `bottomNavigationBar` (so snackbars float above it) but is
-  padded by `viewInsets.bottom`: Scaffold never lifts the bottom bar above the keyboard (it hid the running
-  timer on iOS), and the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
+  The Save area **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
+  "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
+  keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
+  snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
+  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
   (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
-  `TextInputAction.next`. Covered by `form_page_keyboard_test.dart` (300 dp keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  `TextInputAction.next` (moves to the next field); single-line text fields keep the default Done (unfocuses);
+  multi-line notes keep Enter for new lines (Back closes). Covered by `form_page_keyboard_test.dart` (300 dp
+  keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
@@ -247,7 +258,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   wide in EN and IT, all three handedness modes (probed, not committed). While the keyboard is open
   (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
-  (`HandedActionArea(dense: true)`). It never hides: Save and a running timer stay reachable.
+  (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a
+  Resume then takes the outer slot) and keeps every timer control, so a running timer stays reachable.
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
   stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).

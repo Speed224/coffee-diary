@@ -28,6 +28,18 @@ extension HandedLayout on Handedness {
       this == Handedness.right ? count - 1 - i : i,
   ];
 
+  /// Empty space at each outer edge of a bottom navigation [width] wide.
+  ///
+  /// Center packs [count] destinations of [item] dp in the middle (never
+  /// below the full width); left and right use the whole bar.
+  double navSideInset({
+    required double width,
+    required int count,
+    required double item,
+  }) => this == Handedness.center
+      ? ((width - count * item) / 2).clamp(0, width / 2)
+      : 0;
+
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);

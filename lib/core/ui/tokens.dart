@@ -33,6 +33,10 @@ abstract final class Sizes {
   /// Illustrative icon in an empty state.
   static const double emptyStateIcon = 48;
 
+  /// Narrowest destination in the centered bottom navigation (center
+  /// handedness); a wider label widens every destination.
+  static const double navCenterItem = 72;
+
   /// Height of the timer button.
   static const double timerHeight = 72;
 

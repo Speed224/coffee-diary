@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -90,6 +91,58 @@ Future<void> _addCoffeeFromPhoto(BuildContext context) async {
   }
 }
 
+// NavigationBar clamps its label text scale to this (private upstream).
+const double _navLabelMaxScale = 1.3;
+
+// Center mode may shrink the labels to this share of their size, so a long
+// label ("Impostazioni") does not spread the band over the whole width.
+const double _navLabelMinShrink = 0.85;
+
+/// Layout of the bottom navigation for [handedness] on a bar [width] wide:
+/// the empty [side] at each outer edge and the label text scaler.
+///
+/// Center packs the destinations into a middle band of `count` items, each
+/// [Sizes.navCenterItem] wide or as wide as the widest label (selected style,
+/// clamped scale, shrunk at most to [_navLabelMinShrink]) plus `Spacing.s`.
+/// Labels never wrap unless they would at full width too.
+({double side, TextScaler labels}) _navLayout(
+  BuildContext context,
+  AppLocalizations l10n,
+  Handedness handedness,
+  double width,
+) {
+  final scaler = MediaQuery.textScalerOf(context)
+      .clamp(maxScaleFactor: _navLabelMaxScale);
+  if (handedness != Handedness.center) return (side: 0, labels: scaler);
+  final style = Theme.of(context).navigationBarTheme.labelTextStyle
+      ?.resolve({WidgetState.selected});
+  var widest = 0.0;
+  for (final d in _destinations) {
+    final painter = TextPainter(
+      text: TextSpan(text: d.label(l10n), style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    widest = math.max(widest, painter.width);
+    painter.dispose();
+  }
+  final count = _destinations.length;
+  final item = math.min(
+    width / count,
+    math.max(Sizes.navCenterItem, widest * _navLabelMinShrink + Spacing.s),
+  );
+  final shrink = widest == 0
+      ? 1.0
+      : ((item - Spacing.s) / widest).clamp(_navLabelMinShrink, 1.0);
+  final size = style?.fontSize ?? 14;
+  return (
+    side: handedness.navSideInset(width: width, count: count, item: item),
+    labels: shrink == 1
+        ? scaler
+        : TextScaler.linear(scaler.scale(size) / size * shrink),
+  );
+}
+
 /// Bottom-navigation scaffold around the tab branches.
 class AppShell extends ConsumerWidget {
   const AppShell(this.shell, {super.key});
@@ -135,32 +188,49 @@ class AppShell extends ConsumerWidget {
     final action = _destinations[shell.currentIndex].action;
     final handedness = ref.watch(handednessProvider);
     final order = handedness.navOrder(_destinations.length);
+    final media = MediaQuery.of(context);
+    final nav = _navLayout(context, l10n, handedness, media.size.width);
     return Scaffold(
       body: shell,
+      // No frills between tabs (owner): the FABs appear, disappear and move
+      // instantly. The slot is never null (an empty box on tabs without an
+      // action), so Scaffold keeps no exiting copy of the previous FAB.
       floatingActionButton: action == null
-          ? null
+          ? const SizedBox.shrink()
           : _fabs(context, action, l10n, handedness),
+      floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
-      // Physical order, not mirrored by RTL (like HandedActionPair).
-      bottomNavigationBar: Directionality(
-        textDirection: TextDirection.ltr,
-        child: NavigationBar(
-          selectedIndex: order.indexOf(shell.currentIndex),
-          onDestinationSelected: (v) => shell.goBranch(
-            order[v],
-            initialLocation: order[v] == shell.currentIndex,
+      // Physical order, not mirrored by RTL (like HandedActionPair). Center
+      // packs the destinations in the middle through the bar's own SafeArea
+      // (side padding), so its background still spans the whole width.
+      bottomNavigationBar: MediaQuery(
+        data: media.copyWith(
+          padding: media.padding.copyWith(
+            left: math.max(media.padding.left, nav.side),
+            right: math.max(media.padding.right, nav.side),
           ),
-          destinations: [
-            for (final i in order)
-              Directionality(
-                textDirection: Directionality.of(context),
-                child: NavigationDestination(
-                  icon: Icon(_destinations[i].icon),
-                  selectedIcon: Icon(_destinations[i].selectedIcon),
-                  label: _destinations[i].label(l10n),
+          textScaler: nav.labels,
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: NavigationBar(
+            selectedIndex: order.indexOf(shell.currentIndex),
+            onDestinationSelected: (v) => shell.goBranch(
+              order[v],
+              initialLocation: order[v] == shell.currentIndex,
+            ),
+            destinations: [
+              for (final i in order)
+                Directionality(
+                  textDirection: Directionality.of(context),
+                  child: NavigationDestination(
+                    icon: Icon(_destinations[i].icon),
+                    selectedIcon: Icon(_destinations[i].selectedIcon),
+                    label: _destinations[i].label(l10n),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

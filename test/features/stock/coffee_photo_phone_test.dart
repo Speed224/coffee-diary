@@ -11,7 +11,7 @@ import '../../helpers/equipment_ui.dart';
 const _screen = Size(360, 640);
 
 void main() {
-  testWidgets('keyboard open: Save and the focused field stay visible', (
+  testWidgets('keyboard open: Save hides, the focused field stays visible', (
     tester,
   ) async {
     final rig = CoffeePhotoRig(tester);
@@ -25,12 +25,9 @@ void main() {
     await tester.tap(fieldOf('Name'));
     await tester.pumpAndSettle();
 
+    // Typing hides Save (it read as "confirm this field").
     final save = find.widgetWithText(FilledButton, 'Save');
-    expect(save.hitTestable(), findsOneWidget);
-    expect(
-      tester.getRect(save).bottom,
-      lessThanOrEqualTo(_screen.height - keyboard),
-    );
+    expect(save, findsNothing);
     final name = tester.getRect(fieldOf('Name'));
     expect(name.bottom, lessThanOrEqualTo(_screen.height - keyboard));
     expect(name.top, greaterThanOrEqualTo(0));

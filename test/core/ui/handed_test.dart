@@ -22,6 +22,15 @@ void main() {
     );
   });
 
+  test('navSideInset: only center packs the bar, never below full width', () {
+    double inset(Handedness h, double item) =>
+        h.navSideInset(width: 360, count: 4, item: item);
+    expect(inset(Handedness.center, 72), 36);
+    expect(inset(Handedness.center, 100), 0);
+    expect(inset(Handedness.left, 72), 0);
+    expect(inset(Handedness.right, 72), 0);
+  });
+
   for (final dir in const [TextDirection.ltr]) {
     group('$dir', () {
       for (final h in Handedness.values) {
