@@ -1,1 +1,1 @@
-First release candidate of Coffee Diary: a new icon and splash screen, the app's own package name, store-ready privacy information, optional Google Drive backup, label reading on the phone, statistics with a world map, share cards and a quieter one-hand layout.
+First release candidate of Coffee Diary: a new icon and splash screen, the app's own package name, store-ready privacy information, label reading on the phone, statistics with a world map, share cards and a quieter one-hand layout.
