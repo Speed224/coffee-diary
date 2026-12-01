@@ -5,7 +5,6 @@ import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
-import 'package:coffee_diary/core/platform/google_auth.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -205,10 +204,7 @@ void main() {
 
     testWidgets('cloud backup: starts the Drive authorization', (t) async {
       final auth = FakeGoogleAuth()..cancel = true;
-      final rig = await pumpData(
-        t,
-        overrides: [googleAuthProvider.overrideWithValue(auth)],
-      );
+      final rig = await pumpData(t, auth: auth);
       await seeText(t, 'Google Drive · Connect your account');
       await _tapBusy(t, 'Cloud backup');
       expect(auth.requests, ['true:null']);
@@ -222,7 +218,7 @@ void main() {
         t,
         state: const BackupState(location: _place, auto: true),
         settings: _it,
-        overrides: [googleAuthProvider.overrideWithValue(auth)],
+        auth: auth,
       );
       const title = 'Usare Google Drive invece della cartella?';
       await seeText(t, 'Backup su cloud');
@@ -240,17 +236,43 @@ void main() {
       expect(rig.store.state.location, _place);
     });
 
+    testWidgets('Drive active: Cloud rows, switching to a folder asks', (
+      t,
+    ) async {
+      final auth = FakeGoogleAuth();
+      final rig = await pumpData(
+        t,
+        state: const BackupState(
+          location: BackupLocation(ref: 'gdrive:a@b.c', label: 'Google Drive'),
+          auto: true,
+        ),
+        auth: auth,
+      );
+      await seeText(t, 'Cloud backup');
+      await seeText(t, 'Back up now');
+      await seeText(t, 'Disconnect Google Drive');
+      expect(find.text('Back up automatically'), findsOneWidget);
+      await _tapText(t, 'Backup to a folder');
+      expect(
+        find.text('Use a folder instead of Google Drive?'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'The backup file stays in Drive and the app’s access to your '
+          'Drive is removed.',
+        ),
+        findsOneWidget,
+      );
+      await _tapText(t, 'Cancel');
+      expect(auth.revoked, isEmpty);
+      expect(rig.store.state.location?.ref, 'gdrive:a@b.c');
+    });
+
     testWidgets('iOS: only the folder row, with the iCloud Drive hint', (
       t,
     ) async {
-      await pumpData(
-        t,
-        overrides: [
-          googleAuthProvider.overrideWithValue(
-            FakeGoogleAuth()..available = false,
-          ),
-        ],
-      );
+      await pumpData(t);
       await seeText(t, 'Backup to a folder');
       expect(find.textContaining('iCloud Drive'), findsOneWidget);
       expect(find.text('Cloud backup'), findsNothing);

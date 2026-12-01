@@ -1,5 +1,4 @@
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/platform/google_auth.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -78,7 +77,7 @@ void main() {
         final rig = await pumpData(
           t,
           settings: look.settings,
-          overrides: [googleAuthProvider.overrideWithValue(FakeGoogleAuth())],
+          auth: FakeGoogleAuth(),
         );
         final file = await backupOf(t, _fillCoffee);
         rig.files.pick = file;

@@ -29,8 +29,10 @@ List<Widget> backupSection(
   final l10n = context.l10n;
   final location = state.location;
   final active = location == null ? null : _targetOf(location);
-  final offered =
-      ref.watch(backupTargetsProvider).value ?? const {BackupTarget.folder};
+  // Until the offered destinations are known only the header shows, so the
+  // rows do not jump when Drive turns out to be available.
+  final offered = ref.watch(backupTargetsProvider).value;
+  if (offered == null) return [SectionHeader(l10n.dataSectionBackup)];
   return [
     SectionHeader(l10n.dataSectionBackup),
     for (final target in BackupTarget.values)
