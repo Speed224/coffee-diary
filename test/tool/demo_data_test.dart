@@ -6,6 +6,10 @@
 // The file comes from the real backup writer, so it follows every schema
 // change. The test imports it into an empty database and compares counts.
 // Import the ZIP in Settings > Backup & export (replace mode).
+//
+// DEMO_PROFILE=large builds a two-year dataset (900 brews, 40 coffees, 30
+// built-in origins) to try Stats and the Origins map; the default is the
+// small release demo.
 import 'dart:io';
 import 'dart:math';
 
@@ -21,6 +25,7 @@ import '../helpers/fixtures.dart';
 import '../helpers/temp_dir.dart';
 import '../helpers/test_db.dart';
 import '../helpers/transfer.dart';
+import 'demo_data_large.dart';
 
 /// The last day of the demo data (fixed, so the file is reproducible).
 final DateTime _end = DateTime.utc(2026, 12, 1, 18);
@@ -194,13 +199,15 @@ Future<Map<String, int>> _counts(AppDatabase db) async => {
 };
 
 void main() {
+  final large = Platform.environment['DEMO_PROFILE'] == 'large';
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
   test(
     'the demo backup imports into an empty database with the same counts',
     () async {
       final source = createTestDb();
-      await _seed(source);
+      final summary = large ? await seedLarge(source, _end) : null;
+      if (!large) await _seed(source);
       final zip = await TestTransfer(
         source,
         now: () => _end,
@@ -218,9 +225,29 @@ void main() {
       await t.transfer.applyImport(plan, ImportMode.replace);
 
       final counts = await _counts(source);
-      expect(counts['coffees'], 12);
-      expect(counts['lots'], 16);
-      expect(counts['brews'], 200);
+      if (summary != null) {
+        expect(counts['coffees'], largeCoffees);
+        expect(counts['brews'], largeBrews);
+        expect(counts['lots'], summary.bags);
+        expect(summary.unstocked, 0);
+        expect(summary.builtInOrigins.length, greaterThanOrEqualTo(28));
+        expect(summary.brewedOrigins.length, greaterThanOrEqualTo(28));
+        final customs = (await source.select(source.catalogItems).get()).where(
+          (c) => c.kind == CatalogKind.origin && c.builtInKey == null,
+        );
+        expect(customs.length, largeCustomOrigins);
+        expect(summary.methods.length, 9);
+        expect(summary.rated, closeTo(largeBrews * 0.7, largeBrews * 0.06));
+        expect(counts['ratings'], summary.rated);
+        final first = (await source.select(source.brews).get())
+            .map((b) => b.brewedAt)
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        expect(_end.difference(first).inDays, greaterThan(700));
+      } else {
+        expect(counts['coffees'], 12);
+        expect(counts['lots'], 16);
+        expect(counts['brews'], 200);
+      }
       expect(await _counts(target), counts);
 
       // Realistic stock: no brew before its bag was bought, no negative
