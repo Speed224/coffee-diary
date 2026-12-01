@@ -409,7 +409,7 @@ becomes "Add coffee". AC:
 - Later: error state for stock/detail/form streams instead of a blank screen (review L5).
 - Coffee photo (M7).
 - Renaming and deleting custom catalog values (M3 generic scaffold).
-- Mapping custom origins to an ISO code (M10).
+- Mapping custom origins to an ISO code (deferred, ADR-0028).
 - Roaster autocomplete.
 - Currency.
 - Decimal grams display (M4).

@@ -137,6 +137,15 @@ Owner feedback (F1):
 - Generated images: test content, size, PNG header and no-overflow; no goldens in CI (platform fonts).
 - Schema v8: drift migration v1..v7 → v8, fixture `v7.json`, round trip with grinder scales and clicks/RPM.
 
+Origins map (M10):
+- Tool tests live under `test/tool/` (`world_map_encoder_test.dart`: projection, simplify, anchor, encode →
+  `WorldMap.decode` round trip, varint edges).
+- The committed asset `assets/map/world_110m.bin` is tested directly (`world_map_test.dart`): header, every
+  built-in origin present once and hit-testable at its anchor, holes (Lesotho), dots win over neighbours,
+  garbled bytes → `FormatException`.
+- Map interactions are tested through painter semantics nodes and the `TransformationController` state
+  (double-tap 2.5×, reset); no goldens.
+
 Lean suite (owner rule 2026-11-30): about **500 tests in total**; per screen one happy path plus the key edges
 (regressions, golden-rule guards); no EN/IT × light/dark matrices (one locale/theme pass per kit widget is
 enough). Full rules: Tommaso's lean-suite change.
