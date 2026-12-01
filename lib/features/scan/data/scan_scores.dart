@@ -28,6 +28,9 @@ abstract final class ScanScores {
   /// Penalty for a line with low OCR confidence.
   static const lowOcr = -0.1;
 
+  /// OCR confidence below which a line is doubtful: penalized, never a name.
+  static const lowConfidence = 0.5;
+
   /// Bonus per extra line or page with the same value.
   static const repeat = 0.05;
 

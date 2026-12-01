@@ -1,6 +1,8 @@
 import 'dart:isolate';
 
 import '../../../core/platform/ocr_page.dart';
+import 'label_guesses.dart';
+import 'label_layout.dart';
 import 'label_lexicon.dart';
 import 'label_match.dart';
 import 'label_new_values.dart';
@@ -20,10 +22,6 @@ Future<LabelScan> parseLabelInIsolate(
 }) => Isolate.run(() => LabelParser(lexicon).parse(pages, filled: filled));
 
 const _eps = 1e-9;
-final _pieceSplit = RegExp(
-  r'\s*(?:[,;/&+·|]|\s[-–—]\s|\s(?:and|e|y|und|et)\s)\s*',
-  caseSensitive: false,
-);
 
 /// One value found on a line, before merging.
 class _Hit {
@@ -54,23 +52,39 @@ class LabelParser {
       if (l.noise || l.headingOnly) continue;
       _readLine(l, hits, matched);
     }
+    final logos = roasterLogos(lines, lexicon);
+    final logoIds = {for (final l in logos.values) l.id};
+    // Sideways, doubtful, roaster and logo lines say nothing of the name's
+    // size and are never names.
     final front = [
       for (final l in lines)
-        if (l.page == 0 && !l.noise) l,
+        if (l.page == 0 &&
+            !l.noise &&
+            !isVertical(l.ocr) &&
+            !isLowConfidence(l.ocr) &&
+            !isRoasterLine(l, lexicon) &&
+            !logoIds.contains(l.id))
+          l,
     ];
     final eligible = [
       for (final l in front)
-        if (_nameEligible(l) && !matched.contains(l.id) && !_isRoasterLine(l))
-          l,
+        if (nameEligible(l, lexicon) && !matched.contains(l.id)) l,
     ];
     final maxHeight = front.fold(
       0.0,
       (m, l) => l.ocr.height > m ? l.ocr.height : m,
     );
-    for (final s in roasterGuesses(lines, lexicon, eligible)) {
+    for (final s in roasterGuesses(lines, lexicon, eligible, logos)) {
       hits.add(_Hit(s, -1));
     }
     for (final s in nameGuesses(eligible, maxHeight)) {
+      hits.add(_Hit(s, -1));
+    }
+    final origins = {
+      for (final h in hits)
+        if (h.suggestion.field == ScanField.origin) h.lineId,
+    };
+    for (final s in regionsUnderOrigin(origins, front, eligible)) {
       hits.add(_Hit(s, -1));
     }
     final grouped = _group(hits);
@@ -81,33 +95,13 @@ class LabelParser {
     );
   }
 
-  /// A line with a roaster word ("… Coffee Roasters") is the roaster, never
-  /// part of the name.
-  bool _isRoasterLine(ScanLine l) =>
-      coveredBy(l.words, lexicon.roasterWords).isNotEmpty;
-
-  bool _nameEligible(ScanLine l) {
-    if (l.context != null || l.raw.length < 3 || l.raw.length > 40) {
-      return false;
-    }
-    final words = [
-      for (final t in foldedTokens(stripNoisePatterns(l.raw))) t.text,
-    ];
-    if (coveredBy(l.words, lexicon.negatives).isNotEmpty) return false;
-    final blocked = coveredBy(words, lexicon.boilerplate);
-    return [
-      for (var i = 0; i < words.length; i++)
-        if (!blocked.contains(i) && !RegExp(r'^\d+$').hasMatch(words[i])) i,
-    ].isNotEmpty;
-  }
-
   // Steps 2–6: catalog matches, new values, region and farm.
   void _readLine(ScanLine l, List<_Hit> hits, Set<int> matched) {
     final ctx = l.context;
     final negative = coveredBy(l.words, lexicon.negatives).isNotEmpty;
-    final lowOcr = (l.ocr.confidence ?? 1) < 0.5;
+    final lowOcr = isLowConfidence(l.ocr);
     if (ctx == ScanField.region || ctx == ScanField.farm) {
-      final text = displayCase(l.restRaw);
+      final text = displayCase(stripNoisePatterns(l.restRaw));
       if (text.length >= 2 && text.length <= 60 && !isNoise(text)) {
         hits.add(
           _Hit(
@@ -118,7 +112,7 @@ class LabelParser {
       }
     }
     final pieces = ctx != null && l.restRaw.isNotEmpty
-        ? l.restRaw.split(_pieceSplit).where((p) => p.trim().isNotEmpty)
+        ? splitPieces(l.restRaw)
         : [l.raw];
     var covered = 0;
     final all = foldedTokens(l.raw).length;
@@ -273,7 +267,7 @@ class LabelParser {
     Set<ScanField> filled,
   ) {
     final out = <String>{};
-    String? roasterFold;
+    var roasterWords = const <String>{};
     for (final field in ScanField.values) {
       final list = grouped[field];
       if (list == null || list.isEmpty || filled.contains(field)) continue;
@@ -285,12 +279,15 @@ class LabelParser {
       if (field.multiple) {
         out.addAll(ok.map((s) => s.key));
       } else if (field.kind == null) {
+        // A name made only of the roaster's words is its logo ("Verve").
         final pick = field == ScanField.name
-            ? ok.where((s) => foldText(s.text) != roasterFold).firstOrNull
+            ? ok
+                  .where((s) => !roasterWords.containsAll(_words(s.text)))
+                  .firstOrNull
             : ok.first;
         if (pick == null) continue;
         out.add(pick.key);
-        if (field == ScanField.roaster) roasterFold = foldText(pick.text);
+        if (field == ScanField.roaster) roasterWords = _words(pick.text);
       } else {
         final rival =
             ok.length > 1 &&
@@ -300,4 +297,6 @@ class LabelParser {
     }
     return out;
   }
+
+  static Set<String> _words(String text) => tokens(foldText(text)).toSet();
 }

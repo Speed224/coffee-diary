@@ -52,7 +52,10 @@ const Map<String, List<String>> _processAliases = {
   'anaerobic': [
     'anaerobico', 'anaeróbico', 'anaerobio', 'anaérobie', 'anaerob', //
     'anaerobic fermentation', 'fermentazione anaerobica',
-    'fermentación anaeróbica', 'fermentação anaeróbica',
+    'fermentación anaeróbica', 'fermentação anaeróbica', 'natural anaerobic',
+    'anaerobic natural', 'washed anaerobic', 'anaerobic washed',
+    'anaerobic honey', 'honey anaerobic', 'natural anaerobico',
+    'anaerobico naturale', 'lavato anaerobico',
   ],
   'carbonicMaceration': [
     'maceración carbónica', 'macerazione carbonica', 'maceração carbônica', //

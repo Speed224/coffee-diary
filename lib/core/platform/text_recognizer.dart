@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,6 +56,8 @@ class ChannelTextRecognizer implements TextRecognizer {
       final lines = map?['lines'];
       return OcrPage.fromJson(lines is List ? lines : const []);
     } on PlatformException catch (e) {
+      // The review screen only shows "can't read": keep the cause in the log.
+      debugPrint('OCR ${e.code}: ${e.message}');
       throw OcrException(e.code == 'unreadable' ? 'unreadable' : 'failed');
     }
   }

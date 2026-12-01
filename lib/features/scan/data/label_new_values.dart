@@ -41,19 +41,7 @@ List<ScanSuggestion> newValueGuesses(
   final out = <ScanSuggestion>[];
   for (final run in runs) {
     final words = [for (final i in run) toks[i].text];
-    var from = 0;
-    for (var moved = true; moved && from < run.length;) {
-      moved = false;
-      for (final f in lexicon.fillers) {
-        if (f.tokens.length < run.length - from &&
-            findRun(words.sublist(from), f.tokens, 0) == 0) {
-          from += f.tokens.length;
-          moved = true;
-          break;
-        }
-      }
-    }
-    if (from >= run.length) continue;
+    final from = leadingRun(words, lexicon.fillers);
     final kept = run.sublist(from);
     final keptWords = [for (final i in kept) toks[i].text];
     if (coveredBy(keptWords, lexicon.boilerplate).length == keptWords.length) {
