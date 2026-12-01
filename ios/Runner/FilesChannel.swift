@@ -65,6 +65,11 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
         backgroundTasks[id.rawValue] = id
         result(id.rawValue)
       }
+    case "openUrl":
+      // Hands an https link to the browser; the app itself loads nothing.
+      guard let raw = args?["url"] as? String, let url = URL(string: raw), url.scheme == "https"
+      else { return bad(result) }
+      UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
     case "endBackgroundWork":
       if let raw = args?["id"] as? Int, let id = backgroundTasks.removeValue(forKey: raw) {
         UIApplication.shared.endBackgroundTask(id)

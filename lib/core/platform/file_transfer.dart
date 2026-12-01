@@ -58,7 +58,8 @@ class BackupLocationRejected implements Exception {
   const BackupLocationRejected();
 }
 
-/// Share, save, open and backup-location access through the OS (ADR-0019).
+/// Share, save, open, backup-location access and web links through the OS
+/// (ADR-0019).
 ///
 /// [ChannelFileTransfer] is the implementation; `DataTransfer` and the backup
 /// service depend on the interface only.
@@ -99,6 +100,10 @@ abstract interface class FileTransfer {
 
   /// Ends the background work started by [beginBackgroundWork].
   Future<void> endBackgroundWork(int? id);
+
+  /// Opens the https [url] in the system browser; false when no app can open
+  /// it. The app itself loads nothing.
+  Future<bool> openUrl(String url);
 }
 
 /// The [FileTransfer] on the `coffee_diary/files` platform channel.
@@ -200,6 +205,10 @@ class ChannelFileTransfer implements FileTransfer {
     if (id == null) return;
     await _invoke<void>('endBackgroundWork', {'id': id});
   }
+
+  @override
+  Future<bool> openUrl(String url) async =>
+      await _invoke<bool>('openUrl', {'url': url}) ?? false;
 }
 
 /// The file transfer; tests override it with `FakeFileTransfer`.

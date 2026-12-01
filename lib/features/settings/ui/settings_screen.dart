@@ -21,6 +21,7 @@ import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/theme.dart';
 import 'backup_status.dart';
+import 'web_links.dart';
 
 typedef _NavRow = ({
   IconData icon,
@@ -216,6 +217,12 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.aboutVersion),
             subtitle: const Text(appVersion),
+          ),
+          ActionTile(
+            icon: Icons.language,
+            title: l10n.aboutWebsite,
+            subtitle: displayUrl(websiteUrl),
+            onTap: () => openWebLink(context, ref, websiteUrl),
           ),
           ActionTile(
             icon: Icons.privacy_tip_outlined,

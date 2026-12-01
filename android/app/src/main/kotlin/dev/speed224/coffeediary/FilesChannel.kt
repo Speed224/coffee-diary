@@ -69,6 +69,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 // Android needs no background task: the process lives on while the write runs.
                 "beginBackgroundWork" -> result.success(null)
                 "endBackgroundWork" -> result.success(null)
+                "openUrl" -> openUrl(call, result)
                 else -> result.notImplemented()
             }
         } catch (e: ActivityNotFoundException) {
@@ -92,6 +93,25 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         activity.startActivity(Intent.createChooser(send, null))
         result.success(null)
+    }
+
+    /**
+     * Hands an https link to the browser; the app itself loads nothing (no INTERNET use). No
+     * `<queries>` entry is needed: startActivity is not a package query, and a missing browser
+     * surfaces as ActivityNotFoundException, answered with false.
+     */
+    private fun openUrl(call: MethodCall, result: MethodChannel.Result) {
+        val uri = Uri.parse(call.argument<String>("url") ?: return bad(result))
+        if (uri.scheme != "https") return result.error("bad_args", "https links only", null)
+        val view = Intent(Intent.ACTION_VIEW, uri)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            activity.startActivity(view)
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
     }
 
     private fun saveAs(call: MethodCall, result: MethodChannel.Result) {

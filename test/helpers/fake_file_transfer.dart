@@ -113,4 +113,16 @@ class FakeFileTransfer implements FileTransfer {
 
   @override
   Future<void> endBackgroundWork(int? id) async => background.add('end:$id');
+
+  /// URLs passed to [openUrl], in order.
+  final List<String> openedUrls = [];
+
+  /// What [openUrl] returns (false = no browser).
+  bool openUrlResult = true;
+
+  @override
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    return openUrlResult;
+  }
 }
