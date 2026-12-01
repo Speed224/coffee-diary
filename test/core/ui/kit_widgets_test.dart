@@ -66,6 +66,4 @@ void main() {
       expect(changes.single!.isUtc, isTrue);
     });
   });
-
-  group('showConfirmDialog', () {});
 }

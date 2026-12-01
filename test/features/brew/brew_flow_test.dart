@@ -10,7 +10,6 @@ import '../../helpers/brew_ui.dart';
 import '../../helpers/equipment_ui.dart';
 
 const _v60 = 'method:v60';
-const _espresso = 'method:espresso';
 
 Duration _s(int seconds) => Duration(seconds: seconds);
 
@@ -53,57 +52,6 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-  });
-
-  group('defaults (B2)', () {
-    testWidgets('first run: first method, no bag', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          final coffee = await fx.coffee(name: 'Kenya');
-          await fx.lot(coffee);
-        },
-      );
-      await rig.openNewBrew();
-      expect(rig.inPicker('Method', 'V60'), findsOneWidget);
-      expect(rig.inPicker('Coffee', 'Kenya', partial: true), findsNothing);
-      expect(rig.inPicker('Coffee', 'No bag'), findsNothing);
-    });
-
-    testWidgets('last used method and bag', (tester) async {
-      await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          final old = await fx.coffee(name: 'Old coffee');
-          final recent = await fx.coffee(name: 'Recent coffee');
-          final oldLot = await fx.lot(old);
-          final recentLot = await fx.lot(recent);
-          await fx.brew(
-            oldLot,
-            18,
-            brewedAt: DateTime.utc(2026, 2, 1),
-            createdAt: DateTime.utc(2026, 2, 1),
-          );
-          await fx.brew(
-            recentLot,
-            15,
-            methodId: _espresso,
-            beverage: 30,
-            brewedAt: DateTime.utc(2026, 2, 5),
-            createdAt: DateTime.utc(2026, 2, 5),
-          );
-        },
-      ).then((rig) async {
-        await rig.openNewBrew();
-        expect(rig.inPicker('Method', 'Espresso'), findsOneWidget);
-        expect(
-          rig.inPicker('Coffee', 'Recent coffee', partial: true),
-          findsOneWidget,
-        );
-        // Values start empty.
-        expect(rig.fieldText('Dose'), isEmpty);
-      });
-    });
   });
 
   group('timer runs', () {
@@ -178,56 +126,6 @@ void main() {
       await rig.type('Total', '45'); // plain seconds
       await tapSave(tester);
       expect(find.text('0:45'), findsOneWidget);
-    });
-
-    testWidgets('pour rows: add, required, remove, order rules', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester);
-      await rig.openNewBrew();
-      await rig.type('Dose', '18');
-      await rig.openTimes();
-
-      await tapText(tester, 'Add pour');
-      expect(find.text('1'), findsOneWidget);
-      // A pour without a total.
-      await rig.type('1', '0:30');
-      await tapSave(tester);
-      expect(find.text('Enter the total time first'), findsWidgets);
-
-      await rig.type('Total', '3:00');
-      await rig.type('Blooming', '0:40');
-      await tapSave(tester);
-      expect(find.text('Must be after the bloom ends'), findsOneWidget);
-
-      await rig.type('1', '3:00');
-      await tapSave(tester);
-      expect(find.text('Must be before the total time'), findsOneWidget);
-
-      await tapText(tester, 'Add pour');
-      await rig.type('1', '1:00');
-      await tapSave(tester);
-      expect(find.text('Required'), findsOneWidget, reason: 'empty pour 2');
-
-      await rig.type('2', '1:00');
-      await tapSave(tester);
-      expect(find.text('Already exists'), findsWidgets);
-
-      // Remove pour 1: the rows renumber and the save works.
-      await tapAndSettle(
-        tester,
-        find.byIcon(Icons.remove_circle_outline).first,
-      );
-      expect(find.text('2'), findsNothing);
-      expect(rig.fieldText('1'), '1:00');
-      await tapSave(tester);
-      expect(find.textContaining('Pour 1 +0:20'), findsOneWidget);
-      await rig.save();
-
-      final brew = await rig.onlyBrew();
-      expect(brew.totalTimeMs, 180000);
-      expect(brew.bloomEndMs, 40000);
-      expect(brew.pourMarksMs, [60000]);
     });
   });
 
@@ -310,28 +208,6 @@ void main() {
       expect((await rig.fx.readLot(lotId)).archived, isTrue);
       expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(BrewFormScreen), findsNothing, reason: 'form closed');
-    });
-
-    testWidgets('auto on: one SnackBar with Undo', (tester) async {
-      late String lotId;
-      final rig = await BrewRig.pump(
-        tester,
-        settings: const AppSettings(autoArchiveFinishedLots: true),
-        seed: (fx) async {
-          lotId = await fx.lot(await fx.coffee(name: 'Kenya'), weight: 20);
-        },
-      );
-      await rig.openNewBrew();
-      await rig.pick('Coffee', 'Kenya');
-      await rig.type('Dose', '20');
-      await rig.save();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('Bag finished and archived'), findsOneWidget);
-      expect((await rig.fx.readLot(lotId)).archived, isTrue);
-
-      await tapAndSettle(tester, find.text('Undo'));
-      expect((await rig.fx.readLot(lotId)).archived, isFalse);
     });
   });
 

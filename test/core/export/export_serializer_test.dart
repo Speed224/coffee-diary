@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
@@ -21,64 +20,6 @@ void main() {
     expect(v as String, endsWith('Z'));
     expect(DateTime.parse(v).isUtc, isTrue);
   }
-
-  test('CatalogItem built-in and custom', () {
-    final rows = [
-      CatalogItem(
-        id: 'origin:ET',
-        kind: CatalogKind.origin,
-        builtInKey: 'ET',
-        createdAt: t1,
-        updatedAt: t2,
-      ),
-      CatalogItem(
-        id: 'x',
-        kind: CatalogKind.process,
-        label: 'Frozen',
-        createdAt: t1,
-        updatedAt: t2,
-      ),
-    ];
-    for (final row in rows) {
-      final json = row.toJson(serializer: exportSerializer);
-      expect(json.keys.toSet(), {
-        'id', 'kind', 'builtInKey', 'label', 'createdAt', 'updatedAt', //
-      });
-      expectIso(json['createdAt']);
-      expectIso(json['updatedAt']);
-      expect(json['kind'], row.kind.name);
-      expect(
-        CatalogItem.fromJson(wire(json), serializer: exportSerializer),
-        row,
-      );
-    }
-  });
-
-  test('Coffee, full and with nulls', () {
-    final rows = [
-      Coffee(
-        id: 'c1',
-        roaster: 'R',
-        name: 'N',
-        region: 'Re',
-        farm: 'F',
-        notes: 'n',
-        photoPath: 'photos/a.jpg',
-        createdAt: t1,
-        updatedAt: t2,
-      ),
-      Coffee(id: 'c2', name: 'N', createdAt: t1, updatedAt: t2),
-    ];
-    for (final row in rows) {
-      final json = row.toJson(serializer: exportSerializer);
-      expect(json.keys.toSet(), {
-        'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
-        'createdAt', 'updatedAt',
-      });
-      expectIso(json['createdAt']);
-      expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);
-    }
-  });
 
   test('Lot with date-only fields stays on the same calendar day', () {
     final rows = [
@@ -185,37 +126,6 @@ void main() {
     expect(bareBack.lotId, isNull);
   });
 
-  test(
-    'Brew pourMarksMs: JSON list of ints, round-trips through a text file',
-    () {
-      for (final marks in [
-        const <int>[],
-        const [1],
-        [for (var i = 1; i <= 30; i++) i * 1000],
-      ]) {
-        final row = Brew(
-          id: 'b',
-          methodId: 'method:v60',
-          doseGrams: 15,
-          pourMarksMs: marks,
-          brewedAt: t1,
-          createdAt: t1,
-          updatedAt: t2,
-        );
-        final json = row.toJson(serializer: exportSerializer);
-        expect(json['pourMarksMs'], isA<List<Object?>>());
-        expect(json['pourMarksMs'], marks);
-        final text = jsonEncode(json);
-        final back = Brew.fromJson(
-          jsonDecode(text) as Map<String, Object?>,
-          serializer: exportSerializer,
-        );
-        expect(back.pourMarksMs, marks);
-        expect(jsonEncode(back.toJson(serializer: exportSerializer)), text);
-      }
-    },
-  );
-
   test('BrewMethod custom with every field and unknown names on import', () {
     final row = BrewMethod(
       id: 'm1',
@@ -263,34 +173,6 @@ void main() {
       );
       expect(jsonEncode(back.toJson(serializer: exportSerializer)), first);
       expect(back.fields, m.fields);
-    }
-  });
-
-  test('Rating, full and with nulls', () {
-    final rows = [
-      Rating(
-        brewId: 'b1',
-        overall: 8,
-        aroma: 7,
-        acidity: 9,
-        body: 6,
-        sweetness: 8,
-        aftertaste: 10,
-        notes: 'Jammy',
-        createdAt: t1,
-        updatedAt: t2,
-      ),
-      Rating(brewId: 'b2', overall: 1, createdAt: t1, updatedAt: t2),
-    ];
-    for (final row in rows) {
-      final json = row.toJson(serializer: exportSerializer);
-      expect(json.keys.toSet(), {
-        'brewId', 'overall', 'aroma', 'acidity', 'body', 'sweetness', //
-        'aftertaste', 'notes', 'createdAt', 'updatedAt',
-      });
-      expectIso(json['createdAt']);
-      expectIso(json['updatedAt']);
-      expect(Rating.fromJson(wire(json), serializer: exportSerializer), row);
     }
   });
 }

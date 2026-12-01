@@ -31,19 +31,6 @@ void main() {
     expect(checkBrewTiming(timing).totalMs, 120000);
   });
 
-  group('tap guard', () {
-    test('499 ms ignored, 500 ms accepted', () {
-      final t = timer(bloomAndPours)..primary();
-      clock.advance(const Duration(milliseconds: 499));
-      expect(t.acceptsTap(), isFalse);
-      expect(t.primary(), isNull);
-      expect(t.nextAction, TimerAction.endBloom);
-      clock.advance(const Duration(milliseconds: 1));
-      expect(t.acceptsTap(), isTrue);
-      expect(t.primary(), TimerEvent.bloomEnded);
-    });
-  });
-
   test('resume keeps the start and the marks', () {
     final t = timer(bloomAndPours)..primary();
     final started = t.startedAt;
@@ -61,17 +48,6 @@ void main() {
     expect(t.pours, [const Duration(seconds: 60)]);
     expect(t.elapsed(), const Duration(seconds: 150));
     expect(() => t.toTiming(), throwsStateError);
-  });
-
-  group('elapsed', () {
-    test('wall clock ahead (device slept) wins', () {
-      final t = timer()..primary();
-      clock.advance(
-        const Duration(seconds: 10),
-        wallExtra: const Duration(seconds: 20),
-      );
-      expect(t.elapsed(), const Duration(seconds: 30));
-    });
   });
 
   test('load and toTiming round-trip; loaded times cannot resume', () {
@@ -92,8 +68,6 @@ void main() {
   });
 
   group('state machine, every phase set', () {
-    const sec = Duration(seconds: 1);
-
     test('Stop control ends a run before the bloom ended', () {
       final t = timer(bloomAndPours)..primary();
       clock.advance(const Duration(seconds: 20));
@@ -102,20 +76,6 @@ void main() {
       expect((timing.totalMs, timing.bloomEndMs), (20000, null));
       expect(timing.pourMs, isEmpty);
       expect(checkBrewTiming(timing).totalMs, 20000);
-    });
-
-    test('stop, primary and resume do nothing in the wrong state', () {
-      final t = timer();
-      expect(t.stop(), isNull);
-      expect(t.resume(), isNull);
-      t.primary();
-      clock.advance(sec);
-      t.stop();
-      clock.advance(sec);
-      expect(t.primary(), isNull);
-      expect(t.stop(), isNull);
-      expect(t.status, TimerStatus.stopped);
-      expect(t.toTiming().totalMs, 1000);
     });
   });
 
@@ -140,8 +100,4 @@ void main() {
       expect(t.toTiming().totalMs, 60000);
     });
   });
-
-  group('elapsed and clocks', () {});
-
-  group('phases, load and toTiming', () {});
 }

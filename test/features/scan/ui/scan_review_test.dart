@@ -100,6 +100,4 @@ void main() {
       expect(rig.result!.notes, contains('Whole Bean'));
     });
   });
-
-  group('sides', () {});
 }

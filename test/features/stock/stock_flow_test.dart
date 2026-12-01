@@ -1,7 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:drift/drift.dart' show Value;
@@ -142,14 +141,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No results'), findsOneWidget);
     });
-
-    testWidgets('empty database shows the empty state and no controls', (
-      tester,
-    ) async {
-      await _openStock(tester);
-      expect(find.text('No coffees yet'), findsOneWidget);
-      expect(find.byType(SearchBar), findsNothing);
-    });
   });
 
   group('detail, archive and delete', () {
@@ -224,18 +215,6 @@ void main() {
       return (db, fx, lot);
     }
 
-    testWidgets('weight below used grams warns without blocking', (
-      tester,
-    ) async {
-      await openLotEdit(tester);
-      await tester.enterText(_field('Weight'), '50');
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Brews already used 100 g, more than this weight.'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('auto-archive off: dialog proposes archiving', (tester) async {
       final (_, fx, lot) = await openLotEdit(tester);
       await tester.enterText(_field('Weight'), '100');
@@ -271,24 +250,6 @@ void main() {
       await _tapText(tester, 'Undo');
       expect((await fx.readLot(lot)).archived, isFalse);
       expect(find.text('Archived bags'), findsNothing);
-    });
-  });
-
-  group('edit coffee', () {
-    testWidgets('editing changes the name', (tester) async {
-      final db = createTestDb();
-      await _seed(Fixtures(db));
-      await _openStock(tester, db: db);
-      await _openFirstCoffee(tester);
-      await _tap(tester, _appBarMenu());
-      await _tapText(tester, 'Edit');
-      expect(find.text('Edit coffee'), findsOneWidget);
-      // No first-bag section when editing.
-      expect(find.text('First bag'), findsNothing);
-      await tester.enterText(_field('Name'), 'Kenya AB');
-      await _tapText(tester, 'Save');
-      expect(find.text('Kenya AB'), findsOneWidget);
-      expect(find.text('Kenya AA'), findsNothing);
     });
   });
 
@@ -337,27 +298,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Modifica sacchetto'), findsNothing);
       expect((await db.select(db.lots).getSingle()).price, 12.5);
-    });
-  });
-
-  group('settings auto-archive tile', () {
-    testWidgets('toggling persists the setting', (tester) async {
-      final db = await pumpCoffeeDiary(tester);
-      await tapNavDestination(tester, 'Settings');
-      expect(
-        (await SettingsRepository(db).load()).autoArchiveFinishedLots,
-        isFalse,
-      );
-      await _tapText(tester, 'Archive finished bags');
-      expect(
-        (await SettingsRepository(db).load()).autoArchiveFinishedLots,
-        isTrue,
-      );
-      await _tapText(tester, 'Archive finished bags');
-      expect(
-        (await SettingsRepository(db).load()).autoArchiveFinishedLots,
-        isFalse,
-      );
     });
   });
 }

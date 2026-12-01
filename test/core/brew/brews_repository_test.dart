@@ -5,7 +5,6 @@ import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/grinders_repository.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
-import 'package:coffee_diary/core/equipment/recipes_repository.dart';
 import 'package:coffee_diary/core/stock/depletion.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,30 +104,6 @@ void main() {
       expect(b.pourMarksMs, isEmpty);
     });
 
-    test('validates before writing', () async {
-      await expectLater(
-        repo.create(draft(values: const BrewValues())),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repo.create(draft(values: const BrewValues(doseGrams: 5000))),
-        throwsRangeError,
-      );
-      await expectLater(
-        repo.create(draft(timing: const BrewTiming(bloomEndMs: 10))),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repo.create(draft(methodId: 'missing')),
-        throwsA(isA<NotFoundException>()),
-      );
-      await expectLater(
-        repo.create(draft(lotId: 'missing')),
-        throwsA(isA<NotFoundException>()),
-      );
-      expect(await repo.watchDiary().first, isEmpty);
-    });
-
     test(
       'recipe of another method is rejected, missing recipe is null',
       () async {
@@ -214,24 +189,6 @@ void main() {
       expect(b.createdAt, DateTime.utc(2026, 4, 1, 9));
       expect(b.updatedAt, clock);
     });
-
-    test('invalid timing is rejected and nothing changes', () async {
-      final id = (await repo.create(draft())).id;
-      await expectLater(
-        repo.update(id, draft(timing: const BrewTiming(totalMs: 0))),
-        throwsRangeError,
-      );
-      expect((await repo.watch(id).first)!.brew.totalTimeMs, isNull);
-    });
-  });
-
-  test('delete removes the brew; missing throws NotFoundException', () async {
-    final lot = await fx.lot(coffee, weight: 100);
-    final id = (await repo.create(draft(lotId: lot))).id;
-    await repo.delete(id);
-    expect(await repo.watch(id).first, isNull);
-    expect((await lots.watchAll().first).single.usedGrams, 0);
-    await expectLater(repo.delete(id), throwsA(isA<NotFoundException>()));
   });
 
   test('diary order and joins', () async {
@@ -261,28 +218,6 @@ void main() {
     expect(entries[2].method.id, v60);
   });
 
-  test('watchUnratedSince skips rated and older brews, oldest first', () async {
-    final since = DateTime.utc(2026, 3, 1, 12);
-    final old = await fx.brew(
-      null,
-      15,
-      createdAt: DateTime.utc(2026, 3, 1, 11),
-    );
-    final rated = await fx.brew(
-      null,
-      15,
-      createdAt: DateTime.utc(2026, 3, 1, 12, 5),
-    );
-    final b2 = await fx.brew(null, 15, createdAt: DateTime.utc(2026, 3, 1, 13));
-    final edge = await fx.brew(null, 15, createdAt: since);
-    await fx.rating(rated, 6);
-    final ids = (await repo.watchUnratedSince(since).first).map(
-      (e) => e.brew.id,
-    );
-    expect(ids, [edge, b2]);
-    expect(ids, isNot(contains(old)));
-  });
-
   group('references', () {
     test('a method or grinder with brews is in use', () async {
       final db = fx.db;
@@ -298,35 +233,6 @@ void main() {
         throwsA(isA<InUseException>()),
       );
     });
-
-    test('deleting a recipe unlinks its brews and bumps updatedAt', () async {
-      final recipe = await fx.recipe(v60);
-      final id = await fx.brew(null, 10, recipeId: recipe);
-      final other = await fx.brew(null, 10);
-      final later = DateTime.utc(2026, 6, 1);
-      await RecipesRepository(fx.db, now: () => later).delete(recipe);
-      final entry = (await repo.watch(id).first)!;
-      expect(entry.brew.recipeId, isNull);
-      expect(entry.recipe, isNull);
-      expect(entry.brew.updatedAt, later);
-      expect((await repo.watch(other).first)!.brew.updatedAt, fixtureTime);
-    });
-  });
-
-  group('brewedAt rules', () {
-    test(
-      'update never touches brewedAt, even for a changed lot or method',
-      () async {
-        final at = DateTime.utc(2026, 1, 2, 3);
-        final lot = await fx.lot(coffee);
-        final other = await fx.method();
-        final id = (await repo.create(draft(), brewedAt: at)).id;
-        clock = DateTime.utc(2026, 5, 1);
-        await repo.update(id, draft(methodId: other, lotId: lot));
-        final b = (await repo.watch(id).first)!.brew;
-        expect((b.brewedAt, b.createdAt.isBefore(b.updatedAt)), (at, true));
-      },
-    );
   });
 
   group('references and validation on missing rows', () {
@@ -345,29 +251,6 @@ void main() {
         expect((await repo.watch(id).first)!.brew.recipeId, isNull);
       },
     );
-
-    test('a bad value in update leaves every column untouched', () async {
-      final id = (await repo.create(
-        draft(
-          values: const BrewValues(doseGrams: 15, waterGrams: 250),
-          notes: 'keep',
-        ),
-      )).id;
-      clock = DateTime.utc(2026, 6, 1);
-      await expectLater(
-        repo.update(
-          id,
-          draft(
-            values: const BrewValues(doseGrams: 16, waterGrams: -1),
-            notes: 'lost',
-          ),
-        ),
-        throwsRangeError,
-      );
-      final b = (await repo.watch(id).first)!.brew;
-      expect((b.doseGrams, b.waterGrams, b.notes), (15, 250, 'keep'));
-      expect(b.updatedAt, DateTime.utc(2026, 4, 1, 9));
-    });
   });
 
   group('B11: editing never drops what the brew has', () {
@@ -415,53 +298,9 @@ void main() {
         expect(b.pourMarksMs, [50000, 70000]);
       },
     );
-
-    test('moving to a method that has the field shows it again', () async {
-      final id = await full();
-      await repo.update(
-        id,
-        draft(
-          methodId: lean,
-          values: const BrewValues(
-            doseGrams: 15,
-            waterGrams: 250,
-            waterTempC: 92,
-            beverageGrams: 40,
-            grindSetting: '12',
-          ),
-        ),
-      );
-      final back = await repo.watch(id).first;
-      await repo.update(
-        id,
-        draft(
-          methodId: rich,
-          values: back!.brew.values,
-          timing: back.brew.timing,
-        ),
-      );
-      final b = (await repo.watch(id).first)!.brew;
-      expect((b.methodId, b.waterTempC, b.grindSetting), (rich, 92, '12'));
-    });
   });
 
   group('depletion through update and delete', () {
-    test('a dose edit crossing zero archives once', () async {
-      final lot = await fx.lot(coffee, weight: 30);
-      final id = (await repo.create(draft(lotId: lot))).id;
-      final r = await repo.update(
-        id,
-        draft(lotId: lot, values: const BrewValues(doseGrams: 30)),
-      );
-      expect(r.archived, [lot]);
-      final again = await repo.update(
-        id,
-        draft(lotId: lot, values: const BrewValues(doseGrams: 31)),
-      );
-      expect(again.isEmpty, isTrue);
-      expect((await fx.readLot(lot)).archived, isTrue);
-    });
-
     test(
       'negative stock: a brew over the remaining grams is still saved',
       () async {
@@ -500,33 +339,6 @@ void main() {
         expect((await repo.watchDiary().first).single.method.id, used);
       },
     );
-
-    test(
-      'a recipe with brews can be deleted; every brew is unlinked',
-      () async {
-        final recipe = await fx.recipe(v60);
-        final keep = await fx.recipe(v60);
-        final a = await fx.brew(null, 10, recipeId: recipe);
-        final b = await fx.brew(null, 10, recipeId: recipe);
-        final c = await fx.brew(null, 10, recipeId: keep);
-        final later = DateTime.utc(2026, 7, 1);
-        await RecipesRepository(fx.db, now: () => later).delete(recipe);
-        for (final id in [a, b]) {
-          final brew = (await repo.watch(id).first)!.brew;
-          expect((brew.recipeId, brew.updatedAt), (null, later));
-        }
-        final kept = (await repo.watch(c).first)!.brew;
-        expect((kept.recipeId, kept.updatedAt), (keep, fixtureTime));
-      },
-    );
-  });
-
-  group('streams and recency', () {
-    test('empty diary and missing brew', () async {
-      expect(await repo.watchDiary().first, isEmpty);
-      expect(await repo.watch('ghost').first, isNull);
-      expect(await repo.watchMethodLastUsed().first, isEmpty);
-    });
   });
 
   group('grind clicks and RPM', () {

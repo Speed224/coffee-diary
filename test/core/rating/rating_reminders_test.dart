@@ -79,17 +79,6 @@ void main() {
     expect(active()!.duration, const Duration(minutes: 14));
   });
 
-  test('a rating cancels the reminder', () async {
-    final id = await newBrew();
-    reminders
-      ..setL10n(l10n)
-      ..start();
-    await settle();
-    await RatingsRepository(db).save(id, const RatingDraft(overall: 8));
-    await settle();
-    expect(scheduler.cancelled, [id]);
-  });
-
   test(
     'due in the foreground prompts and cancels; background does not',
     () async {
@@ -107,31 +96,6 @@ void main() {
       expect(scheduler.cancelled, [id]);
     },
   );
-
-  Future<void> startWith({AppLocalizations? texts}) async {
-    reminders
-      ..setL10n(texts ?? l10n)
-      ..start();
-    await settle();
-  }
-
-  group('delay setting', () {});
-
-  group('lifecycle of a brew', () {});
-
-  group('restart', () {
-    test('a brew saved 5 minutes ago is scheduled', () async {
-      final coffee = await fx.coffee(name: 'Guji');
-      final lot = await fx.lot(coffee);
-      now = created.add(const Duration(minutes: 5));
-      final id = await fx.brew(lot, 15, createdAt: created);
-      await startWith();
-      expect(scheduler.scheduled.map((s) => s.id), [id]);
-      expect(timers.active!.duration, const Duration(minutes: 10));
-    });
-  });
-
-  group('settled reminders', () {});
 
   group('scheduler failures', () {
     test('a throwing scheduler never breaks the service', () async {

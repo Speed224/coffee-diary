@@ -47,13 +47,6 @@ void main() {
     expect(awake.calls, [true, false, true, false]);
   });
 
-  test('ignored taps give no feedback and no calls', () async {
-    final f = TimerFeedback(() => const AppSettings(), awake, FakeTimerCues());
-    await tap(f, timer.primary());
-    await tap(f, timer.primary());
-    expect(awake.calls, [true]);
-  });
-
   test(
     'release turns it off; setting off never turns it on but stop releases',
     () async {

@@ -89,8 +89,6 @@ void main() {
     });
   });
 
-  group('FormPage saving', () {});
-
   group('FormPage guardDiscard', () {
     Widget guarded(
       BuildContext _, {

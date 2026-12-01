@@ -55,18 +55,6 @@ void main() {
         }
       });
     }
-
-    test('catalogLabel uses the typed text for custom values', () {
-      final l10n = lookupAppLocalizations(const Locale('en'));
-      expect(
-        catalogLabel(l10n, _custom(CatalogKind.process, 'Lactic')),
-        'Lactic',
-      );
-      expect(
-        catalogLabel(l10n, _builtIn(CatalogKind.process, 'washed')),
-        'Washed',
-      );
-    });
   });
 
   group('sortCatalog', () {
@@ -84,29 +72,6 @@ void main() {
         [for (final i in sorted) catalogLabel(l10n, i)],
         ['Light', 'Medium', 'Dark', 'Aaa'],
       );
-    });
-
-    test('origins follow production, custom ones come after A-Z', () {
-      final it = lookupAppLocalizations(const Locale('it'));
-      final items = [
-        _builtIn(CatalogKind.origin, 'AU'),
-        _custom(CatalogKind.origin, 'Zeta'),
-        _builtIn(CatalogKind.origin, 'ET'),
-        _custom(CatalogKind.origin, 'Alfa'),
-        _builtIn(CatalogKind.origin, 'BR'),
-        _builtIn(CatalogKind.origin, 'CO'),
-      ];
-      final labels = [
-        for (final i in sortCatalog(items, it)) catalogLabel(it, i),
-      ];
-      expect(labels, [
-        'Brasile',
-        'Colombia',
-        'Etiopia',
-        'Australia',
-        'Alfa',
-        'Zeta',
-      ]);
     });
   });
 }

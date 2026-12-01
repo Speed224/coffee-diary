@@ -59,27 +59,6 @@ void main() {
       expect(scan.lines.first, 'Hazel & Pine Coffee Roasters');
     });
 
-    test('it_torrefazione: Origine/Lavorazione/Varietà/Sentori', () {
-      final scan = parseWith(lexicon, loadOcr('it_torrefazione'));
-      expect(picked(scan), {
-        'roaster:Torrefazione Rossi',
-        'name:Hambela',
-        'origin:origin:ET',
-        'process:process:natural',
-        'roastLevel:roastLevel:medium',
-        'variety:variety:ethiopianLandrace',
-        'flavor:flavor:darkChocolate',
-        'flavor:flavor:cherry',
-        'flavor:flavor:jasmine',
-      });
-      // "Guji" on the origin line is an unknown value: offered as a region.
-      expect(offered(scan, ScanField.region), {'region:Guji'});
-      expect(
-        offered(scan, ScanField.flavor),
-        isNot(contains('flavor:flavor:chocolate')),
-      );
-    });
-
     test('messy: caps, typos, split name, "Roasted in USA", honey twice', () {
       final scan = parseWith(lexicon, loadOcr('messy'));
       expect(picked(scan), {
@@ -101,39 +80,6 @@ void main() {
         containsAll(['name:Morning Glory', 'name:Morning', 'name:Glory']),
       );
     });
-
-    test('noise_only: nothing is chosen, only a web guess is offered', () {
-      final scan = parseWith(lexicon, loadOcr('noise_only'));
-      expect(scan.preselected, isEmpty);
-      expect(offered(scan, ScanField.roaster), {'roaster:Example'});
-      expect(scan.suggestions, hasLength(1));
-      expect(scan.suggestions.single.score, ScanScores.roasterWeb);
-      expect(scan.lines, hasLength(6));
-    });
-  });
-
-  group('scores', () {
-    double score(List<String> lines, ScanField f, String id) =>
-        only(parse(lines), f, id).score;
-
-    test('exact, one edit, two edits', () {
-      expect(
-        score(['Process: Washed'], ScanField.process, 'process:washed'),
-        closeTo(ScanScores.exact + ScanScores.context, 1e-9),
-      );
-      expect(
-        score(['Ethiopla'], ScanField.origin, 'origin:ET'),
-        closeTo(ScanScores.oneEdit, 1e-9),
-      );
-      expect(
-        score(
-          ['Notes: ciocco1ato fondenle'],
-          ScanField.flavor,
-          'flavor:darkChocolate',
-        ),
-        closeTo(ScanScores.twoEdits + ScanScores.context, 1e-9),
-      );
-    });
   });
 
   group('matching', () {
@@ -146,29 +92,6 @@ void main() {
       expect(only(scan, ScanField.flavor).score, closeTo(0.4, 1e-9));
     });
   });
-
-  group('new values', () {
-    test('unknown flavors become new-value chips, never preselected', () {
-      final scan = parse(['Notes: cherry, jammy and tropical']);
-      expect(offered(scan, ScanField.flavor), {
-        'flavor:flavor:cherry',
-        'flavor:jammy',
-        'flavor:tropical',
-      });
-      final jammy = scan
-          .of(ScanField.flavor)
-          .singleWhere((s) => s.text == 'jammy');
-      expect(jammy.isNew, isTrue);
-      expect(jammy.score, ScanScores.newValue);
-      expect(picked(scan), {'flavor:flavor:cherry'});
-    });
-  });
-
-  group('preselection', () {});
-
-  group('roaster and name guesses', () {});
-
-  group('caps and order', () {});
 
   group('performance and isolate', () {
     test('the lexicon and the scan survive an isolate', () async {

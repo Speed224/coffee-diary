@@ -112,8 +112,4 @@ void main() {
       expect(r.waterGrams, 300);
     });
   });
-
-  group('catalog value form at phone size', () {});
-
-  group('lists at phone size', () {});
 }

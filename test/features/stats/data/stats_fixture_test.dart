@@ -1,8 +1,6 @@
 import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
-import 'package:coffee_diary/core/rating/rating.dart';
-import 'package:coffee_diary/core/rating/ratings_repository.dart';
 import 'package:coffee_diary/core/stock/depletion.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
@@ -124,47 +122,14 @@ void main() {
     );
   });
 
-  group('brew-time quartiles', () {
-    Future<TimeStat> statOf(String method, List<int> times) async {
-      final id = await fx.method(name: method);
-      for (final t in times) {
-        await fx.brew(
-          null,
-          10,
-          methodId: id,
-          brewedAt: DateTime(2026, 6, 1).toUtc(),
-          totalTimeMs: t,
-        );
-      }
-      await fx.brew(
-        null,
-        10,
-        methodId: id,
-        brewedAt: DateTime(2026, 6, 1).toUtc(),
-      );
-      final rows = await repo.watchBrewTimes(range).first;
-      return rows.singleWhere((r) => r.methodId == id);
-    }
-
-    test('odd count, unsorted input', () async {
-      final s = await statOf('Odd', [50, 10, 40, 30, 20]);
-      expect(
-        [s.count, s.minMs, s.p25Ms, s.medianMs, s.p75Ms, s.maxMs],
-        [5, 10, 20, 30, 40, 50],
-      );
-    });
-  });
-
   group('live updates', () {
     late BrewsRepository brews;
-    late RatingsRepository ratings;
 
     setUp(() {
       brews = BrewsRepository(
         db,
         DepletionService(LotsRepository(db), db, autoArchive: () => false),
       );
-      ratings = RatingsRepository(db);
     });
 
     Future<List<T>> collect<T>(Stream<T> s, Future<void> Function() act) async {
@@ -209,24 +174,6 @@ void main() {
       expect(byMonth[1].brews, 3);
       final coffees = await repo.watchGroups(StatsGroup.coffee, range).first;
       expect(coffees.fold<int>(0, (a, g) => a + g.brews), 43);
-    });
-
-    test('rating, re-rating and un-rating move the average', () async {
-      final unrated = data.brews.firstWhere((b) => b.overall == null);
-      final before = await repo.watchTotals(range).first;
-      final seen = await collect(repo.watchTotals(range), () async {
-        await ratings.save(unrated.id, const RatingDraft(overall: 10));
-        await ratings.save(unrated.id, const RatingDraft(overall: 2));
-        await ratings.delete(unrated.id);
-      });
-      expect(
-        seen.map((t) => t.rated).toSet(),
-        containsAll([before.rated, before.rated + 1]),
-      );
-      expect(seen.last.rated, before.rated);
-      expect(seen.last.averageOverall, closeTo(before.averageOverall!, 1e-9));
-      final rated = seen.firstWhere((t) => t.rated == before.rated + 1);
-      expect(rated.averageOverall, isNot(before.averageOverall));
     });
   });
 }

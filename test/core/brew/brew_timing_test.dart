@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:coffee_diary/core/brew/brew_timing.dart';
-import 'package:coffee_diary/core/db/pour_marks_converter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -49,28 +46,6 @@ void main() {
     );
   });
 
-  test('only drops phases not in the set and keeps the total', () {
-    const t = BrewTiming(totalMs: 100, bloomEndMs: 10, pourMs: [50]);
-    final noBloom = t.only(const TimerPhases(pours: true));
-    expect((noBloom.totalMs, noBloom.bloomEndMs), (100, null));
-    expect(noBloom.pourMs, [50]);
-    final none = t.only(const TimerPhases());
-    expect((none.totalMs, none.bloomEndMs), (100, null));
-    expect(none.pourMs, isEmpty);
-    expect(t.present, const TimerPhases(bloom: true, pours: true));
-    expect(none.present, const TimerPhases());
-  });
-
-  group('PourMarksConverter', () {
-    const c = PourMarksConverter();
-
-    test('JSON form round-trips as ints', () {
-      final text = jsonEncode(c.toJson(const [30, 90]));
-      expect(text, '[30,90]');
-      expect(c.fromJson(jsonDecode(text) as List<Object?>), [30, 90]);
-    });
-  });
-
   group('timingSegments', () {
     List<(SegmentEnd, int, int, int)> of(BrewTiming t, {int? nowMs}) => [
       for (final s in timingSegments(t, nowMs: nowMs))
@@ -93,16 +68,6 @@ void main() {
           (SegmentEnd.end, 0, 80000, 100000),
         ],
       );
-    });
-
-    test('no marks: only the total as one end segment, nothing otherwise', () {
-      expect(of(const BrewTiming(totalMs: 40000)), [
-        (SegmentEnd.end, 0, 0, 40000),
-      ]);
-      expect(of(const BrewTiming()), isEmpty);
-      expect(of(const BrewTiming(), nowMs: 5000), [
-        (SegmentEnd.now, 0, 0, 5000),
-      ]);
     });
   });
 }

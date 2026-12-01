@@ -137,8 +137,6 @@ void main() {
     });
   });
 
-  group('read-only', () {});
-
   group('semantics as a slider', () {
     testWidgets('value set: label, value, increase and decrease', (
       tester,

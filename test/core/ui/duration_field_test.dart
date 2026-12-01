@@ -78,12 +78,6 @@ void main() {
     });
   });
 
-  group('extra validator', () {});
-
-  group('DurationController', () {});
-
-  group('Italian', () {});
-
   group('accent and icon', () {
     Future<void> pumpAccent(
       WidgetTester tester, {

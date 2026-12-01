@@ -135,8 +135,6 @@ void main() {
     });
   });
 
-  group('ticker', () {});
-
   group('phone layout', () {
     for (final locale in ['it']) {
       for (final handedness in [Handedness.left]) {

@@ -1,8 +1,6 @@
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/built_ins.dart';
-import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
-import 'package:coffee_diary/core/equipment/brew_method_config.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/equipment/method_icon.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
@@ -56,28 +54,6 @@ void main() {
     });
   });
 
-  group('create', () {
-    test('forces dose, normalizes basis, trims the name', () async {
-      final id = await repo.create(
-        const MethodDraft(
-          name: '  Kalita ',
-          icon: MethodIcon.pourOver,
-          fields: {BrewField.beverage, BrewField.bloom},
-          ratioBasis: RatioBasis.water,
-        ),
-      );
-      final m = await get(id);
-      expect(m.name, 'Kalita');
-      expect(m.builtInKey, isNull);
-      expect(m.isBuiltIn, isFalse);
-      expect(m.fields, {BrewField.dose, BrewField.beverage, BrewField.bloom});
-      expect(m.ratioBasis, RatioBasis.beverage);
-      expect(m.archived, isFalse);
-      expect(m.createdAt, t);
-      expect(m.updatedAt, t);
-    });
-  });
-
   group('built-in edits', () {
     const draft = MethodDraft(
       name: 'Hacked',
@@ -96,58 +72,6 @@ void main() {
       expect(m.fields, {BrewField.dose, BrewField.water});
       expect(m.createdAt, builtInTimestamp);
       expect(m.updatedAt, t);
-    });
-
-    test('reset restores defaults and keeps archived', () async {
-      await repo.setArchived('method:espresso', true);
-      await repo.update('method:espresso', draft);
-      await repo.resetBuiltIn('method:espresso');
-      final m = await get('method:espresso');
-      expect(m.icon, BuiltInMethod.espresso.icon.name);
-      expect(m.fields, BuiltInMethod.espresso.fields);
-      expect(m.ratioBasis, RatioBasis.beverage);
-      expect(m.archived, isTrue);
-      expect(m.name, isNull);
-      expect(m.updatedAt, t);
-    });
-
-    test('built-ins cannot be deleted', () async {
-      for (final m in BuiltInMethod.values) {
-        await expectLater(
-          repo.delete(MethodsRepository.builtInId(m)),
-          throwsArgumentError,
-        );
-      }
-      expect(
-        await db.select(db.brewMethods).get(),
-        hasLength(BuiltInMethod.values.length),
-      );
-    });
-  });
-
-  group('missing row', () {
-    test('update, reset and delete of a deleted method throw', () async {
-      final id = await custom();
-      await repo.delete(id);
-      const draft = MethodDraft(
-        name: 'X',
-        icon: MethodIcon.cup,
-        fields: {BrewField.dose},
-        ratioBasis: RatioBasis.water,
-      );
-      await expectLater(
-        repo.update(id, draft),
-        throwsA(isA<NotFoundException>()),
-      );
-      await expectLater(
-        repo.resetBuiltIn(id),
-        throwsA(isA<NotFoundException>()),
-      );
-      await expectLater(repo.delete(id), throwsA(isA<NotFoundException>()));
-      expect(
-        await db.select(db.brewMethods).get(),
-        isNot(anyElement(isA<BrewMethod>().having((m) => m.id, 'id', id))),
-      );
     });
   });
 

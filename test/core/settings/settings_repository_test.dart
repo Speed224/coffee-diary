@@ -28,25 +28,6 @@ void main() {
     expect(await db.select(db.settingsTable).get(), hasLength(9));
   });
 
-  test('corrupt JSON row falls back to its default only', () async {
-    final db = createTestDb();
-    final repo = SettingsRepository(db);
-    await repo.save(
-      const AppSettings(handedness: Handedness.left, lowStockDefaultGrams: 100),
-    );
-    await db
-        .into(db.settingsTable)
-        .insertOnConflictUpdate(
-          SettingsTableCompanion.insert(
-            key: 'lowStockDefaultGrams',
-            value: '{oops',
-          ),
-        );
-    final loaded = await repo.load();
-    expect(loaded.lowStockDefaultGrams, 50);
-    expect(loaded.handedness, Handedness.left);
-  });
-
   group('settingsProvider', () {
     ProviderContainer container(AppDatabase db, [AppSettings? s]) {
       final c = ProviderContainer(

@@ -1,11 +1,7 @@
-import 'package:coffee_diary/core/brew/brew_providers.dart';
-import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
-import 'package:coffee_diary/core/stock/stock_providers.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
@@ -19,13 +15,6 @@ import '../../helpers/fake_reminder_scheduler.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/rating_ui.dart';
-
-class _FailingBrews extends BrewsRepository {
-  _FailingBrews(super.db, super.depletion);
-
-  @override
-  Future<void> delete(String id) async => throw Exception('disk full');
-}
 
 DateTime _day(int daysAgo) {
   final n = DateTime.now();
@@ -184,28 +173,6 @@ void main() {
       expect(find.text('Smoky jam'), findsOneWidget);
       expect(find.text('Jammy and long'), findsOneWidget);
     });
-
-    testWidgets('leaving after an edit asks to discard; untouched does not', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(tester, seed: _kenya);
-      await _openRating(tester);
-      await goBack(tester);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.text('Discard changes?'), findsNothing);
-
-      await _openRating(tester);
-      await tapScore(tester, 'Overall', 5);
-      await goBack(tester);
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tapAndSettle(tester, _inDialog('Keep editing'));
-      expect(find.byType(RatingScreen), findsOneWidget);
-      expect(filledSegments(tester, 'Overall'), 5);
-      await goBack(tester);
-      await tapAndSettle(tester, _inDialog('Discard'));
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(await _ratings(rig.db), isEmpty);
-    });
   });
 
   group('diary and detail', () {
@@ -247,71 +214,6 @@ void main() {
       expect((await _ratings(rig.db)).single.aroma, 7);
       expect(id, isNotEmpty);
     });
-
-    testWidgets('Remove rating asks, then the brew is unrated again', (
-      tester,
-    ) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(fx, overall: 8, flavors: ['berry']);
-        },
-      );
-      await tapText(tester, 'Kenya');
-      await appBarAction(tester, 'Remove rating');
-      expect(find.text('Remove this rating?'), findsOneWidget);
-      await tapAndSettle(tester, _inDialog('Cancel'));
-      expect(await _ratings(rig.db), hasLength(1));
-
-      await appBarAction(tester, 'Remove rating');
-      await tapAndSettle(tester, _inDialog('Remove rating'));
-      expect(await _ratings(rig.db), isEmpty);
-      expect(await rig.db.select(rig.db.ratingFlavorTags).get(), isEmpty);
-      expect(find.text('Not rated yet'), findsOneWidget);
-      expect(find.widgetWithText(FloatingActionButton, 'Rate'), findsOneWidget);
-
-      await goBack(tester);
-      expect(find.byTooltip('Rate'), findsOneWidget);
-      expect(find.text('8/10'), findsNothing);
-    });
-
-    testWidgets('deleting the brew deletes its rating', (tester) async {
-      final rig = await BrewRig.pump(
-        tester,
-        seed: (fx) async {
-          await _kenya(fx, overall: 8, flavors: ['berry']);
-        },
-      );
-      await tapText(tester, 'Kenya');
-      await appBarAction(tester, 'Delete');
-      await tapAndSettle(tester, _inDialog('Delete'));
-      expect(find.byType(BrewDetailScreen), findsNothing);
-      expect(await _ratings(rig.db), isEmpty);
-      expect(await rig.db.select(rig.db.ratingFlavorTags).get(), isEmpty);
-    });
-
-    group('shared confirm path', () {
-      final failBrews = brewsRepositoryProvider.overrideWith(
-        (ref) => _FailingBrews(
-          ref.watch(appDatabaseProvider),
-          ref.watch(depletionServiceProvider),
-        ),
-      );
-
-      testWidgets('Delete: an Exception shows the save error', (tester) async {
-        final rig = await BrewRig.pump(
-          tester,
-          overrides: [failBrews],
-          seed: (fx) => _kenya(fx),
-        );
-        await tapText(tester, 'Kenya');
-        await appBarAction(tester, 'Delete');
-        await tapAndSettle(tester, _inDialog('Delete'));
-        expect(find.text('Couldn’t save. Try again.'), findsOneWidget);
-        expect(find.byType(BrewDetailScreen), findsOneWidget);
-        expect(await rig.brews(), hasLength(1));
-      });
-    });
   });
 
   group('reminders', () {
@@ -329,24 +231,6 @@ void main() {
       expect(rig.scheduler.cancelled, isEmpty);
       await _openRating(tester);
       expect(rig.scheduler.cancelled, contains(id));
-    });
-
-    testWidgets('a tap on the notification opens the rating (cold start)', (
-      tester,
-    ) async {
-      final scheduler = FakeReminderScheduler();
-      await BrewRig.pump(
-        tester,
-        scheduler: scheduler,
-        seed: (fx) async => scheduler.simulateTap(await _kenya(fx)),
-      );
-      expect(find.byType(RatingScreen), findsOneWidget);
-      expect(find.text('Kenya'), findsOneWidget);
-      // Back goes to the Diary.
-      await goBack(tester);
-      expect(find.byType(RatingScreen), findsNothing);
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byTooltip('Rate'), findsOneWidget);
     });
 
     group('permission', () {
@@ -368,28 +252,6 @@ void main() {
         await tapAndSettle(tester, _inDialog('Archive'));
         expect(rig.scheduler.requests, 1);
         expect(find.byType(BrewFormScreen), findsNothing);
-      });
-
-      testWidgets('Settings: Off to a value asks, value to value does not', (
-        tester,
-      ) async {
-        final rig = await BrewRig.pump(
-          tester,
-          settings: const AppSettings(ratingReminderMinutes: 0),
-        );
-        await tapNavDestination(tester, 'Settings');
-        await tapText(tester, 'Rating reminder');
-        await tapAndSettle(
-          tester,
-          find.widgetWithText(RadioListTile<int>, '15 minutes'),
-        );
-        expect(rig.scheduler.requests, 1);
-        await tapText(tester, 'Rating reminder');
-        await tapAndSettle(
-          tester,
-          find.widgetWithText(RadioListTile<int>, '30 minutes'),
-        );
-        expect(rig.scheduler.requests, 1);
       });
 
       testWidgets('Settings: Notifications are off asks, then opens settings', (

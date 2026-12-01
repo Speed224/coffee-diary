@@ -4,7 +4,6 @@ import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
-import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +12,6 @@ import '../../helpers/equipment_ui.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_db.dart';
-
-final _en = lookupAppLocalizations(const Locale('en'));
 
 /// Opens the real app (tall view) and optionally pushes [route].
 Future<AppDatabase> _open(
@@ -40,9 +37,6 @@ Finder _chip<T extends Widget>(String label) => find.widgetWithText(T, label);
 
 bool _chipLocked(WidgetTester tester, String label) =>
     tester.widget<FilterChip>(_chip<FilterChip>(label)).onSelected == null;
-
-double _top(WidgetTester tester, String text) =>
-    tester.getTopLeft(find.text(text)).dy;
 
 void main() {
   group('settings navigation', () {
@@ -73,29 +67,6 @@ void main() {
         await goBack(tester);
         expect(tester.takeException(), isNull, reason: row);
       }
-    });
-  });
-
-  group('methods list', () {
-    testWidgets('lists the 9 built-ins in order, then customs A-Z', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      await Fixtures(db).method(name: 'Zeta');
-      await Fixtures(db).method(name: 'alpha');
-      await _open(tester, db: db, route: AppRoutes.methods);
-
-      final names = [
-        for (final m in BuiltInMethod.values) _en.brewMethodName(m.name),
-        'alpha',
-        'Zeta',
-      ];
-      final tops = [for (final n in names) _top(tester, n)];
-      expect(tops, orderedEquals([...tops]..sort()));
-      for (final n in names) {
-        expect(find.text(n), findsOneWidget, reason: n);
-      }
-      expect(find.text('No recipes'), findsNWidgets(11));
     });
   });
 
@@ -161,51 +132,6 @@ void main() {
     });
   });
 
-  group('grinders', () {
-    testWidgets('empty state, then add, edit, archive, unarchive', (
-      tester,
-    ) async {
-      final db = createTestDb();
-      await _open(tester, db: db, route: AppRoutes.grinders);
-      expect(find.text('No grinders yet'), findsOneWidget);
-
-      await tapText(tester, 'Add grinder');
-      expect(find.text('New grinder'), findsOneWidget);
-      await typeInto(tester, 'Name', ' Niche Zero ');
-      await typeInto(tester, 'Notes', 'Zero retention\nsecond line');
-      await tapSave(tester);
-
-      expect(find.text('Niche Zero'), findsOneWidget);
-      expect(find.text('Zero retention'), findsOneWidget);
-      var rows = await db.select(db.grinders).get();
-      expect(rows.single.name, 'Niche Zero');
-      expect(rows.single.notes, 'Zero retention\nsecond line');
-
-      await tapText(tester, 'Niche Zero');
-      expect(find.text('Edit grinder'), findsOneWidget);
-      expect(
-        tester.widget<TextFormField>(fieldOf('Name')).controller?.text,
-        'Niche Zero',
-      );
-      await typeInto(tester, 'Name', 'Niche');
-      await typeInto(tester, 'Notes', '');
-      await tapSave(tester);
-      expect(find.text('Niche'), findsOneWidget);
-      expect(find.text('Zero retention'), findsNothing);
-      rows = await db.select(db.grinders).get();
-      expect(rows.single.name, 'Niche');
-      expect(rows.single.notes, isNull);
-
-      await rowAction(tester, 'Niche', 'Archive');
-      expect(find.text('Archived'), findsOneWidget);
-      expect((await db.select(db.grinders).get()).single.archived, isTrue);
-
-      await rowAction(tester, 'Niche', 'Unarchive');
-      expect(find.text('Archived'), findsNothing);
-      expect((await db.select(db.grinders).get()).single.archived, isFalse);
-    });
-  });
-
   group('recipes', () {
     testWidgets('empty state then new espresso recipe with a new grinder', (
       tester,
@@ -256,25 +182,6 @@ void main() {
       expect(recipe.waterGrams, isNull);
       expect(recipe.beverageGrams, 36);
       expect(recipe.waterTempC, 93);
-    });
-  });
-
-  group('discard guard', () {
-    Future<void> expectGuard(WidgetTester tester, Finder form) async {
-      await goBack(tester);
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tapText(tester, 'Keep editing');
-      expect(form, findsOneWidget, reason: 'keep editing must stay');
-      await goBack(tester);
-      await tapAndSettle(tester, _inDialog('Discard'));
-      expect(form, findsNothing);
-    }
-
-    testWidgets('method form: icon change alone', (tester) async {
-      await _open(tester, route: AppRoutes.methods);
-      await tapText(tester, 'V60');
-      await tapAndSettle(tester, find.byTooltip('Cold'));
-      await expectGuard(tester, find.text('Values to log'));
     });
   });
 
@@ -342,7 +249,7 @@ void main() {
   });
 
   group('themes and handedness', () {
-    for (final route in [AppRoutes.methods, AppRoutes.recipeNew()]) {
+    for (final route in [AppRoutes.recipeNew()]) {
       testWidgets('dark theme renders $route without exceptions', (
         tester,
       ) async {

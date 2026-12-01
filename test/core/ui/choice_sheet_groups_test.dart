@@ -175,8 +175,4 @@ void main() {
       expect(labels, ['Berry', 'Jasmine', 'Zesty']);
     });
   });
-
-  group('section header alignment', () {});
-
-  group('Italian flavor labels in the grouped sheet', () {});
 }
