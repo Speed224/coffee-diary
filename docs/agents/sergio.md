@@ -166,3 +166,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Concurrent agents in one worktree: a failing "loading ..." test or a stray analyze issue can be another agent's half-written file; rerun before chasing it.
 
 - 2026-12-01 (M11 S1): ported brand assets from f9248ca by path only (lib/test/docs are stale there); png_writer reuses Crc32 from core/export/zip.dart; re-render gave byte-identical PNGs; old LaunchImage.imageset removed (storyboard uses LaunchMark/LaunchBackground).
+
+## 2026-12-01 (M11 S2)
+- Release signing reads `CD_*` env vars only; unset falls back to the debug key. Verified with a throwaway keystore (deleted) via `apksigner verify --print-certs`.
+- Privacy manifest: Swift code uses no required-reason API; Dart `lastModifiedSync` (data_transfer.dart) justifies `C617.1`. Audit Dart too, not only Swift.
+- Other agents stage files in the shared index: commit with `git commit -- <paths>` to avoid sweeping theirs in.
