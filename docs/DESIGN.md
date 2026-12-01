@@ -189,6 +189,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   replace flow, in M4 to pick a recipe and in F1 for the backup location. `subtitleOf` (pick sheet only) adds a
   wrapping second line per tile (null = none). Tests close a tall sheet with `handlePopRoute()`: at 360x640 the
   sheet fills the screen, so a tap at the corner hits the sheet, not the barrier.
+- Popup, `MenuAnchor` and dropdown menus are themed once in `theme.dart` (`popupMenuTheme`, `menuTheme`,
+  `dropdownMenuTheme`): `Radii.card` shape, `surfaceContainer`, no tint. Never override them locally.
 - `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
