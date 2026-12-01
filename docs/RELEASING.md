@@ -110,7 +110,7 @@ Example: `git tag -a v1.0.0-rc.1 -m "Coffee Diary 1.0.0-rc.1" <merge-commit>`.
 
 `release.yml` then builds the signed APKs (and the iOS build), writes `SHA256SUMS.txt` and creates the
 GitHub Release. The release notes contain the CHANGELOG section, the install steps and the demo data
-file `coffee-diary-demo.zip`.
+file `demo-data-coffee-diary.zip`.
 
 If a release fails: fix it in a new PR and tag the next build number. Do not move the old tag.
 

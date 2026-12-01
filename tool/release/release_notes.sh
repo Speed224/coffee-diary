@@ -6,10 +6,9 @@ set -euo pipefail
 name="${1:?usage: release_notes.sh <version name>}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-repo="${GITHUB_REPOSITORY:-Speed224/coffee-diary}"
-echo "## ⬇️ [Download for your phone (Android)](https://github.com/$repo/releases/download/v$name/coffee-diary-$name-arm64-v8a.apk)"
+echo "## ⬇️ On your phone: download **\`phone-coffee-diary-$name-arm64-v8a.apk\`** from *Assets* below"
 echo
-echo "Open this link on the phone, install the APK. Other files below are for other devices."
+echo "Stay signed in to GitHub on the phone (the repository is private). The other files are for old 32-bit phones, emulators and Google Play."
 echo
 
 # The section body, without its heading, up to the next "## [".
@@ -21,7 +20,7 @@ awk -v h="## [$name] - " '
 cat <<BLOCK
 
 ### Install
-- Android: pick the APK for your phone, usually \`arm64-v8a\` (\`armeabi-v7a\` for old 32-bit phones, \`x86_64\` for emulators). The \`.aab\` is for Google Play only.
+- Android: \`phone-…\` for almost every phone, \`old-phone-…\` for old 32-bit phones, \`emulator-…\` for emulators/Chromebooks, \`google-play-…\` (.aab) for Google Play only.
 - Verify: \`sha256sum -c SHA256SUMS.txt\`
 BLOCK
 if [ -n "${ANDROID_CERT_SHA256:-}" ]; then
@@ -30,7 +29,7 @@ fi
 cat <<'BLOCK'
 
 ### Demo data
-Settings → Backup & export → Import a backup → `coffee-diary-demo.zip`
+Settings → Backup & export → Import a backup → `demo-data-coffee-diary.zip`
 
 ### Unverified
 Not yet tested on a real iPhone: camera, HEIC photos, iCloud Drive / Google Drive folders in Files, haptics.
