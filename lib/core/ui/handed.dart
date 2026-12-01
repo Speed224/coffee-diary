@@ -21,6 +21,13 @@ extension HandedLayout on Handedness {
     Handedness.right => CrossAxisAlignment.end,
   };
 
+  /// Branch indexes in physical left-to-right order: right-handed puts the
+  /// first branch at the right edge; left and center keep the branch order.
+  List<int> navOrder(int count) => [
+    for (var i = 0; i < count; i++)
+      this == Handedness.right ? count - 1 - i : i,
+  ];
+
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);

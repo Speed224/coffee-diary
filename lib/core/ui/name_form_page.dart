@@ -19,6 +19,8 @@ class NameFormPage extends StatefulWidget {
     this.initialNotes,
     this.withNotes = false,
     this.nameError,
+    this.children = const [],
+    this.controller,
     super.key,
   });
 
@@ -39,6 +41,12 @@ class NameFormPage extends StatefulWidget {
 
   /// Extra name validation, e.g. duplicates; null means valid.
   final String? Function(String trimmed)? nameError;
+
+  /// Extra fields shown between the name and the notes.
+  final List<Widget> children;
+
+  /// Lets [children] (chip fields, pickers) mark the form dirty.
+  final FormPageController? controller;
 
   /// Persists the values.
   final Future<void> Function(String name, String? notes) onSave;
@@ -70,6 +78,7 @@ class _NameFormPageState extends State<NameFormPage> {
     return FormPage(
       title: widget.title,
       guardDiscard: true,
+      controller: widget.controller,
       onSave: () => widget.onSave(_name.text.trim(), blankToNull(_notes.text)),
       children: [
         TextFormField(
@@ -79,6 +88,7 @@ class _NameFormPageState extends State<NameFormPage> {
           validator: (v) => _validateName(v, l10n),
           decoration: InputDecoration(labelText: widget.nameLabel),
         ),
+        ...widget.children,
         if (widget.withNotes)
           TextFormField(
             controller: _notes,

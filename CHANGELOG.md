@@ -88,9 +88,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.
 - Local database upgraded to version 7 with a faster index on brew dates; existing data is migrated automatically.
 - The app grows by about 13 MB for the offline text recognizer.
+- Local database upgraded to version 8 with grinder clicks and RPM; existing data is migrated automatically.
 
 ### Fixed
 - Forms keep Save above the keyboard.
 - The keyboard can be dismissed by tapping outside a field or by scrolling, in all forms.
 - Section headers are aligned consistently across all screens.
 - Bag dates before 2000 can be edited.
+
+### Owner feedback (F1)
+- Bottom navigation follows your handedness, so Diary sits next to your thumb.
+- Grinders can have an optional range of clicks (min and max) with a click step of 1, 0.5, 0.25 or 0.1.
+- Grinders can have an optional RPM range for electric models.
+- Brew and recipe forms show sliders with −/+ buttons for clicks and RPM when the grinder has a range; grind settings are stored with the brew.
+- Grinders without a range keep the free-text grind setting.
+- Origins are listed by world coffee production.
+- Multi-choice sheets (varieties, flavor notes, rating flavors) apply your ticks when closed, with no Done button; tap outside to close.
+- A bag can take either a price or a price per kg; the other is calculated.
+- The edit-times page shows bloom first (tinted), the time split since the previous mark, and Total at the bottom.
+- The brew screen shows a compact timeline strip instead of a long list of marks.
+- Timer vibration and sound use the app's own sounds, so they work even with system touch sounds off.
+- Timer sound follows the phone's silent mode.
+- Backup location offers an explicit Google Drive option, or a folder where the app creates a "Coffee Diary" folder for you (no Google sign-in, no internet).

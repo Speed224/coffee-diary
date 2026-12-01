@@ -109,4 +109,84 @@ void main() {
       expect(c.fromJson(const [90, 'a', null, 1.5, 30]), [30, 90]);
     });
   });
+
+  group('timingSegments', () {
+    List<(SegmentEnd, int, int, int)> of(BrewTiming t, {int? nowMs}) => [
+      for (final s in timingSegments(t, nowMs: nowMs))
+        (s.kind, s.pour, s.startMs, s.endMs),
+    ];
+
+    test('bloom, pours in time order and the tail to the total', () {
+      expect(
+        of(
+          const BrewTiming(
+            totalMs: 100000,
+            bloomEndMs: 30000,
+            pourMs: [80000, 50000],
+          ),
+        ),
+        [
+          (SegmentEnd.bloom, 0, 0, 30000),
+          (SegmentEnd.pour, 1, 30000, 50000),
+          (SegmentEnd.pour, 2, 50000, 80000),
+          (SegmentEnd.end, 0, 80000, 100000),
+        ],
+      );
+    });
+
+    test('a running timer has a tail to now; a total wins over now', () {
+      const running = BrewTiming(bloomEndMs: 30000, pourMs: [60000]);
+      expect(of(running, nowMs: 75000).last, (SegmentEnd.now, 0, 60000, 75000));
+      expect(of(running), hasLength(2));
+      expect(
+        of(
+          const BrewTiming(totalMs: 90000, bloomEndMs: 30000),
+          nowMs: 99999,
+        ).last,
+        (SegmentEnd.end, 0, 30000, 90000),
+      );
+    });
+
+    test('no marks: only the total as one end segment, nothing otherwise', () {
+      expect(of(const BrewTiming(totalMs: 40000)), [
+        (SegmentEnd.end, 0, 0, 40000),
+      ]);
+      expect(of(const BrewTiming()), isEmpty);
+      expect(of(const BrewTiming(), nowMs: 5000), [
+        (SegmentEnd.now, 0, 0, 5000),
+      ]);
+    });
+
+    test('tolerates half-typed values and never throws', () {
+      // Marks <= 0, >= total, duplicates, pours not after the bloom.
+      expect(
+        of(
+          const BrewTiming(
+            totalMs: 60000,
+            bloomEndMs: 20000,
+            pourMs: [0, -5, 10000, 20000, 30000, 30000, 60000, 90000],
+          ),
+        ),
+        [
+          (SegmentEnd.bloom, 0, 0, 20000),
+          (SegmentEnd.pour, 1, 20000, 30000),
+          (SegmentEnd.end, 0, 30000, 60000),
+        ],
+      );
+      // A bloom at or after the total is ignored.
+      expect(of(const BrewTiming(totalMs: 60000, bloomEndMs: 70000)), [
+        (SegmentEnd.end, 0, 0, 60000),
+      ]);
+      // Marks after now are ignored while running.
+      expect(of(const BrewTiming(pourMs: [20000, 90000]), nowMs: 50000), [
+        (SegmentEnd.pour, 1, 0, 20000),
+        (SegmentEnd.now, 0, 20000, 50000),
+      ]);
+      // Marks without a total or now are kept (nothing to bound them).
+      expect(of(const BrewTiming(bloomEndMs: 10000, pourMs: [20000])), [
+        (SegmentEnd.bloom, 0, 0, 10000),
+        (SegmentEnd.pour, 1, 10000, 20000),
+      ]);
+    });
+  });
 }

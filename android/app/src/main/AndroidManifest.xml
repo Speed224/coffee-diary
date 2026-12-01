@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Timer vibration (ADR-0034); normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- The release app has no network access (ADR-0023): ML Kit's diagnostics transport merges
          INTERNET; debug/profile manifests re-add it for Flutter tooling. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
@@ -56,6 +58,9 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Package visibility only (no permission): lets the backup choice detect Google Drive's
+             documents provider (ADR-0036). -->
+        <provider android:authorities="com.google.android.apps.docs.storage"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

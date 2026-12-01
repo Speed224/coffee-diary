@@ -242,7 +242,7 @@ void main() {
     );
     await service.start();
     fake().chosen = _loc;
-    final s = await service.chooseLocation();
+    final s = await service.chooseLocation(BackupTarget.folder);
     expect(s.location, _loc);
     expect(s.auto, isTrue);
     expect(s.lastError, isNull);
@@ -254,13 +254,13 @@ void main() {
   test('picking the same location again does not release it', () async {
     await setUpAuto();
     fake().chosen = _loc;
-    await service.chooseLocation();
+    await service.chooseLocation(BackupTarget.folder);
     expect(fake().released, isEmpty);
   });
 
   test('cancelling the pick changes nothing', () async {
     await service.start();
-    final s = await service.chooseLocation();
+    final s = await service.chooseLocation(BackupTarget.folder);
     expect(s.location, isNull);
     expect(fake().writes, isEmpty);
   });
@@ -269,7 +269,7 @@ void main() {
     await setUpAuto();
     fake().rejectChoice = true;
     await expectLater(
-      service.chooseLocation(),
+      service.chooseLocation(BackupTarget.folder),
       throwsA(isA<BackupLocationRejected>()),
     );
     expect(service.state.location, _loc);
@@ -394,7 +394,7 @@ void main() {
     expect(fake().writes, hasLength(1));
     // Choosing the location again resumes.
     fake().chosen = _loc;
-    await service.chooseLocation();
+    await service.chooseLocation(BackupTarget.folder);
     expect(service.state.lastError, isNull);
     changes.add(null);
     expect(timers.pending, hasLength(1));

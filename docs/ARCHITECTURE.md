@@ -17,14 +17,17 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>` | Merge-safe import/export (ADR-0008) |
 | App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build, `captures/` photo originals), app-support dir (import snapshot, `backup_state.json`) and documents dir (`photos/`). ADR-0019, ADR-0022 |
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
-| Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019 |
+| Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019; backup location ADR-0036 (F1) |
+| Timer vibration and sound | Own platform channel `coffee_diary/timer_cues` + two generated WAVs (`assets/sounds/`, `tool/sounds/make_timer_sounds.dart`) | Not the SDK `HapticFeedback`/`SystemSound.click` (muted by system touch settings). Android `VIBRATE` (normal permission). ADR-0034 |
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
 | OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). Release manifest has no `INTERNET`; ML Kit datatransport scheduler components and `ACCESS_NETWORK_STATE` stay (inert). ADR-0023 |
 
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
-Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`);
-timer haptics and sound come from `flutter/services` (`HapticFeedback`, `SystemSound.click`).
+Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
+Timer vibration and sound: own channel `coffee_diary/timer_cues` + generated WAVs (ADR-0034); sound follows the
+notification stream (muted in silent/vibrate mode), vibration uses alarm usage on Android (works with touch
+feedback off).
 
 ## Source layout (feature-first)
 
@@ -38,12 +41,14 @@ lib/
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008)
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
     equipment/          # brew fields, built-in methods, methods/grinders/recipes repos, pickers,
-                        # brew value fields — shared by equipment and brew (ADR-0011)
+                        # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035)
+                        # — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013)
     rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
                         # stats, export, share (ADR-0015, ADR-0017)
-    platform/           # small platform channels (keep-awake ADR-0014, reminder_scheduler.dart ADR-0017,
+    platform/           # small platform channels (keep-awake ADR-0014, timer_cues.dart ADR-0034,
+                        # reminder_scheduler.dart ADR-0017,
                         # file_transfer.dart = coffee_diary/files ADR-0019, photo_capture.dart =
                         # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023;
                         # ocr_page.dart = OcrLine/OcrPage, pure Dart, re-exported by text_recognizer.dart)
@@ -69,6 +74,8 @@ lib/
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
+assets/sounds/          # timer_edge.wav, timer_mark.wav (generated, stored uncompressed in the APK; ADR-0034)
+tool/sounds/            # make_timer_sounds.dart: deterministic WAV generator (byte test in test/tool/)
 ```
 
 Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets, providers).
@@ -80,7 +87,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1).
 
 | Table | Key fields |
 |---|---|
@@ -88,10 +95,10 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8)
 | `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
-| `grinders` | name, notes, archived |
+| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none). ADR-0035 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
-| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -117,6 +124,13 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8)
   A later default change migrates only rows whose icon, fields and ratio basis still equal the previous
   release's defaults (content check; `archived` and `updatedAt` ignored, since hide/show and reset bump it).
 - Ratio is computed — `water / dose` or `beverage / dose` per the method's `ratioBasis` — not stored.
+- **Grinder scales** (ADR-0035): `checkGrinderScales` (`core/equipment/grind_scale.dart`) is the one rule (repository,
+  import, form): clicks 0–999, step 1 · 0.5 · 0.25 · 0.1, max > min, whole steps, ≤ 2,000 steps; RPM 10–5,000,
+  multiples of 10. **Grind clicks/RPM belong to the `grindSetting` field** (`BrewValues.only`/`present`);
+  checked with fixed limits by `checkBrewValues`, never against the grinder's current scale (editing a grinder
+  never invalidates old brews, recipes or imports; the UI widens the slider for off-range stored values).
+- **Price per kg is derived, never stored** (`pricePerKg` / `priceFromPerKg` in `core/stock/stock_math.dart`);
+  only the bag `price` is persisted and exported.
 - **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
   the UI suggests archive/hide. Recipes cascade with their method. Methods and grinders used by brews
   throw `InUseException`. Deleting a recipe unlinks its brews (`recipeId = null`) and bumps their
@@ -150,7 +164,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8)
   export, import, merge and their tests; a new table = one entry (per-table rules go in its `check` /
   `columnNormalizers` hooks, never in a `switch`). Every `schemaVersion` bump adds an `exportSteps` entry
   (identity allowed) and a fixture `test/fixtures/export/vN.json`.
-- **Device-local state** (backup location/grant, last backup, pending flag) lives in
+- **Device-local state** (backup location/grant — Android folder tree URI or Drive document ref, iOS folder
+  bookmark (ADR-0036) — last backup, pending flag) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
   golden rule 4.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
@@ -180,7 +195,9 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **7** (M8)
 
 Specs: [specs/m6-export.md](specs/m6-export.md) (ADR-0010, ADR-0018, ADR-0020, ADR-0021).
 User export: ZIP file `coffee-diary-YYYYMMDD-HHmm.zip` (local time); automatic backup: one rolling file
-`coffee-diary-backup.zip` at a user-chosen location (ADR-0021).
+`coffee-diary-backup.zip` (ADR-0021) in a "Coffee Diary" folder the app creates inside the folder the user
+picks (Android folder option, iOS), or as one file on Google Drive (Android Drive option; Drive does not let
+apps create folders) (ADR-0036).
 
 ```
 data.json
@@ -190,7 +207,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":7,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":8,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -229,6 +246,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `exportSteps[5]` is identity. CSV has no photo column.
 - M8 adds no field and no array (index `brews_brewed_at` only; `exportSteps[6]` is identity, fixture
   `v6.json`).
+- F1 adds grinder scales (`grinders.clickMin`, `clickMax`, `clickStep`, `rpmMin`, `rpmMax`) and
+  `grindClicks`, `grindRpm` on `brews` and `recipes` (`exportSteps[7]` identity: null in v7; fixture `v7.json`).
+  Import runs `checkGrinderScales` and `checkBrewValues` on them (`invalidData`). Price per kg is not exported.
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -239,7 +259,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   safety copy `<app-support>/safety/before-import.zip` is kept for Undo (replaced only when the import
   succeeds). Undo swaps: it snapshots the current data first, so an undo can be undone.
 - CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
-  [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018).
+  [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018), plus (F1) `grindClicks`
+  (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
@@ -253,4 +274,7 @@ Play services). The Android **release** build has **no `INTERNET` permission** (
 `tools:node="remove"`; checked with `aapt2 dump permissions`, ADR-0023); adding one needs a new ADR.
 Reminders are local notifications scheduled on the device; no push service.
 Backups go through the OS file providers (iCloud Drive, Google Drive, device storage); the app never calls a
-cloud API and holds no account or key (ADR-0021).
+cloud API and holds no account or key (ADR-0021). The Google Drive backup option (ADR-0036) is the system
+document picker opened on Drive's document provider: **no Drive API, no Google sign-in/OAuth, no account, no
+`INTERNET` permission**; the Drive check is package visibility (`<queries><provider>`), not a permission.
+Timer cues add only `VIBRATE` (normal permission, ADR-0034).

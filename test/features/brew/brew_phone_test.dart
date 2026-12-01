@@ -50,7 +50,7 @@ const _en = _L(
 const _it = _L(
   settings: AppSettings(locale: Locale('it')),
   start: 'Avvia',
-  bloom: 'Fine pre-infusione',
+  bloom: 'Fine blooming',
   pour: _pourIt,
   stop: 'Ferma',
   resume: 'Riprendi',
@@ -191,7 +191,7 @@ void main() {
         await rig.type('Dose', '18');
         await rig.openTimes(time: l.tapToEdit);
         expect(tester.takeException(), isNull);
-        await tester.enterText(find.byType(TextFormField).first, '6:00');
+        await tester.enterText(find.byType(TextFormField).last, '6:00');
         await tester.pump();
         for (var i = 1; i <= 5; i++) {
           await _scrollTo(tester, find.text(l.addPour));
@@ -199,9 +199,9 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         final fields = find.byType(TextFormField);
-        expect(fields, findsNWidgets(7)); // total, bloom, 5 pours
+        expect(fields, findsNWidgets(7)); // bloom, 5 pours, total
         for (var i = 1; i <= 5; i++) {
-          final f = fields.at(i + 1);
+          final f = fields.at(i);
           await tester.dragUntilVisible(
             f,
             find.byType(Scrollable).first,

@@ -117,17 +117,35 @@ void main() {
       expect(labels, ['anaerobic lactic', 'Honey', 'Natural', 'Washed']);
     });
 
-    test('origins sort by the Italian label under it', () {
+    test('origins follow production, custom ones come after A-Z', () {
       final it = lookupAppLocalizations(const Locale('it'));
       final items = [
+        _builtIn(CatalogKind.origin, 'AU'),
+        _custom(CatalogKind.origin, 'Zeta'),
         _builtIn(CatalogKind.origin, 'ET'),
+        _custom(CatalogKind.origin, 'Alfa'),
         _builtIn(CatalogKind.origin, 'BR'),
         _builtIn(CatalogKind.origin, 'CO'),
       ];
       final labels = [
         for (final i in sortCatalog(items, it)) catalogLabel(it, i),
       ];
-      expect(labels, ['Brasile', 'Colombia', 'Etiopia']);
+      expect(labels, [
+        'Brasile',
+        'Colombia',
+        'Etiopia',
+        'Australia',
+        'Alfa',
+        'Zeta',
+      ]);
+    });
+
+    test('the origin order lists every built-in origin once', () {
+      final keys = CatalogKind.origin.builtInKeys;
+      expect(keys, hasLength(47));
+      expect(keys.toSet(), hasLength(47));
+      expect(keys.take(3), ['BR', 'VN', 'CO']);
+      expect(keys.last, 'AU');
     });
 
     test('does not mutate the input', () {

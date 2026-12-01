@@ -887,4 +887,63 @@ void main() {
       BrewField.beverage,
     });
   });
+
+  group('grind clicks and RPM', () {
+    test(
+      'are stored, survive a method without them and are editable',
+      () async {
+        final rich = await fx.method(fields: BrewField.values.toSet());
+        final lean = await fx.method(fields: {BrewField.dose});
+        final id = (await repo.create(
+          draft(
+            methodId: rich,
+            values: const BrewValues(
+              doseGrams: 15,
+              grindClicks: 24.5,
+              grindRpm: 1200,
+            ),
+          ),
+        )).id;
+        var b = (await repo.watch(id).first)!.brew;
+        expect((b.grindClicks, b.grindRpm), (24.5, 1200));
+        await repo.update(id, draft(methodId: lean, values: b.values));
+        b = (await repo.watch(id).first)!.brew;
+        expect((b.grindClicks, b.grindRpm), (24.5, 1200));
+        await repo.update(
+          id,
+          draft(
+            methodId: lean,
+            values: const BrewValues(doseGrams: 15, grindClicks: 10),
+          ),
+        );
+        b = (await repo.watch(id).first)!.brew;
+        expect((b.grindClicks, b.grindRpm), (10, null));
+      },
+    );
+
+    test('a method without the grind setting does not store them', () async {
+      final lean = await fx.method(fields: {BrewField.dose});
+      final id = (await repo.create(
+        draft(
+          methodId: lean,
+          values: const BrewValues(
+            doseGrams: 15,
+            grindClicks: 3,
+            grindRpm: 100,
+          ),
+        ),
+      )).id;
+      final b = (await repo.watch(id).first)!.brew;
+      expect((b.grindClicks, b.grindRpm), (null, null));
+    });
+
+    test('out-of-limit values are rejected', () async {
+      await expectLater(
+        repo.create(
+          draft(values: const BrewValues(doseGrams: 15, grindClicks: 1000)),
+        ),
+        throwsRangeError,
+      );
+    });
+  });
 }

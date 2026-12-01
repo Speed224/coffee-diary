@@ -101,6 +101,64 @@ BrewTiming checkBrewTiming(BrewTiming t) {
   return BrewTiming(totalMs: total, bloomEndMs: bloom, pourMs: pours);
 }
 
+/// What closes a [TimingSegment].
+enum SegmentEnd {
+  /// The end of the bloom.
+  bloom,
+
+  /// A pour mark.
+  pour,
+
+  /// The total time of a finished brew.
+  end,
+
+  /// The running timer (no total yet).
+  now,
+}
+
+/// One interval of a brew's timeline: from the previous mark (or the start) to
+/// [endMs]. [pour] is the 1-based pour number for [SegmentEnd.pour], else 0.
+typedef TimingSegment = ({SegmentEnd kind, int pour, int startMs, int endMs});
+
+/// The segments of [t] in time order: the bloom end, each pour (sorted,
+/// numbered in time order), then the tail to the total ([SegmentEnd.end]) or,
+/// when [nowMs] is given and there is no total (running timer), to now
+/// ([SegmentEnd.now]).
+///
+/// Tolerant, never throws (forms pass half-typed values): ignores marks <= 0,
+/// >= the total (or > [nowMs]), duplicates and pours not after the bloom. No
+/// total and no [nowMs] gives no tail.
+List<TimingSegment> timingSegments(BrewTiming t, {int? nowMs}) {
+  final total = t.totalMs;
+  final limit = total ?? nowMs;
+  bool inside(int ms) =>
+      ms > 0 && (limit == null || (total != null ? ms < total : ms <= limit));
+  var last = 0;
+  final segments = <TimingSegment>[];
+  final bloom = t.bloomEndMs;
+  if (bloom != null && inside(bloom)) {
+    segments.add((kind: SegmentEnd.bloom, pour: 0, startMs: 0, endMs: bloom));
+    last = bloom;
+  }
+  var number = 0;
+  for (final ms in ({...t.pourMs}.toList()..sort())) {
+    if (ms <= last || !inside(ms)) continue;
+    segments.add((
+      kind: SegmentEnd.pour,
+      pour: ++number,
+      startMs: last,
+      endMs: ms,
+    ));
+    last = ms;
+  }
+  if (total != null && total > last) {
+    segments.add((kind: SegmentEnd.end, pour: 0, startMs: last, endMs: total));
+  } else if (total == null && nowMs != null && nowMs > last) {
+    segments.add((kind: SegmentEnd.now, pour: 0, startMs: last, endMs: nowMs));
+  }
+  return segments;
+}
+
 /// The stored values and times of a brew.
 extension BrewRow on Brew {
   /// The numeric, grinder and grind values.
@@ -111,6 +169,8 @@ extension BrewRow on Brew {
     waterTempC: waterTempC,
     grinderId: grinderId,
     grindSetting: grindSetting,
+    grindClicks: grindClicks,
+    grindRpm: grindRpm,
   );
 
   /// The stored times.

@@ -134,24 +134,34 @@ class AppShell extends ConsumerWidget {
     final l10n = context.l10n;
     final action = _destinations[shell.currentIndex].action;
     final handedness = ref.watch(handednessProvider);
+    final order = handedness.navOrder(_destinations.length);
     return Scaffold(
       body: shell,
       floatingActionButton: action == null
           ? null
           : _fabs(context, action, l10n, handedness),
       floatingActionButtonLocation: handedness.fabLocation,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: [
-          for (final d in _destinations)
-            NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
-              label: d.label(l10n),
-            ),
-        ],
+      // Physical order, not mirrored by RTL (like HandedActionPair).
+      bottomNavigationBar: Directionality(
+        textDirection: TextDirection.ltr,
+        child: NavigationBar(
+          selectedIndex: order.indexOf(shell.currentIndex),
+          onDestinationSelected: (v) => shell.goBranch(
+            order[v],
+            initialLocation: order[v] == shell.currentIndex,
+          ),
+          destinations: [
+            for (final i in order)
+              Directionality(
+                textDirection: Directionality.of(context),
+                child: NavigationDestination(
+                  icon: Icon(_destinations[i].icon),
+                  selectedIcon: Icon(_destinations[i].selectedIcon),
+                  label: _destinations[i].label(l10n),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

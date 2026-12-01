@@ -80,4 +80,22 @@ void main() {
       );
     });
   });
+
+  group('price per kg', () {
+    test('pricePerKg rounds to cents and needs price and weight', () {
+      expect(pricePerKg(12.5, 250), 50);
+      expect(pricePerKg(11.99, 340), 35.26);
+      expect(pricePerKg(null, 250), isNull);
+      expect(pricePerKg(10, null), isNull);
+      expect(pricePerKg(10, 0), isNull);
+    });
+
+    test('priceFromPerKg is the inverse, rounded to cents', () {
+      expect(priceFromPerKg(50, 250), 12.5);
+      expect(priceFromPerKg(35.26, 340), 11.99);
+      expect(priceFromPerKg(null, 250), isNull);
+      expect(priceFromPerKg(50, null), isNull);
+      expect(priceFromPerKg(50, 0), isNull);
+    });
+  });
 }

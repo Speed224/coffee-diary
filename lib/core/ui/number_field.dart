@@ -18,6 +18,7 @@ class NumberField extends StatelessWidget {
     this.suffixText,
     this.hintText,
     this.helperText,
+    this.extraValidator,
     super.key,
   });
 
@@ -48,9 +49,15 @@ class NumberField extends StatelessWidget {
   /// Helper line under the field.
   final String? helperText;
 
+  /// Extra check on the trimmed text, run after the built-in ones pass (also
+  /// on an empty optional field); returns an error text or null.
+  final String? Function(String text)? extraValidator;
+
   String? _validate(String? text, AppLocalizations l10n, String locale) {
     final raw = (text ?? '').trim();
-    if (raw.isEmpty) return required ? l10n.validationRequired : null;
+    if (raw.isEmpty) {
+      return required ? l10n.validationRequired : extraValidator?.call(raw);
+    }
     final value = parseDecimal(raw);
     final fraction = raw.split(RegExp('[.,]')).skip(1).join();
     if (value == null || fraction.length > decimals) {
@@ -59,7 +66,7 @@ class NumberField extends StatelessWidget {
     final f = NumberFormat.decimalPattern(locale).format;
     final low = min != null && value < min!;
     final high = max != null && value > max!;
-    if (!low && !high) return null;
+    if (!low && !high) return extraValidator?.call(raw);
     if (min != null && max != null) {
       return l10n.validationRange(f(min!), f(max!));
     }

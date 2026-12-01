@@ -12,6 +12,7 @@ class MainActivity : FlutterActivity() {
     private var files: FilesChannel? = null
     private var photos: PhotosChannel? = null
     private var ocr: OcrChannel? = null
+    private var timerCues: TimerCuesChannel? = null
 
     private var recreated = false
 
@@ -41,6 +42,7 @@ class MainActivity : FlutterActivity() {
         files = FilesChannel(this, messenger)
         photos = PhotosChannel(this, messenger)
         ocr = OcrChannel(messenger)
+        timerCues = TimerCuesChannel(this, messenger)
         val channel = ReminderChannel(this, messenger)
         reminders = channel
         // Cold start: the notification that launched the activity.
@@ -60,6 +62,8 @@ class MainActivity : FlutterActivity() {
         photos = null
         ocr?.dispose()
         ocr = null
+        timerCues?.dispose()
+        timerCues = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

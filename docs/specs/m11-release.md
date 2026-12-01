@@ -302,7 +302,8 @@ summary shows the size table; removing M7's `tools:node="remove"` line for `INTE
 merge it); `workflow_dispatch` dry run of `release.yml` green **after** the owner set the secrets (0.3).
 
 **S4 — Sergio (first measurement + smoke):** fill `size_budget.txt` and `android_permissions.txt` from the
-`android.yml` run (any permission beyond ADR-0033's initial list → stop, ask Arturo). Release-build smoke on a
+`android.yml` run (any permission beyond the initial list → stop, ask Arturo). Initial list = ADR-0033's plus
+`VIBRATE  # F1 timer vibration (ADR-0034)` (F1 merged before `tool/release/` existed). Release-build smoke on a
 real Android phone and the iOS simulator: every platform channel once (files: share/save/open/backup; photos:
 camera + gallery; OCR; reminders; keep-awake; share card) — a `MissingPluginException`/`ClassNotFoundException`
 means R8 stripped something → a `proguard-rules.pro` rule (§1). Results table in the PR.
@@ -394,12 +395,14 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
   commas stay in one cell).
 - [ ] Import your old backup (setup) with Merge. Then download `coffee-diary-demo.json` from the Release,
   import it with **Replace**, look at Stats and Map (G, H), then **Undo the last import** — your data is back.
-- [ ] Automatic backup: choose iCloud Drive (iPhone: a folder) / Google Drive (Android: a file); log a brew →
+- [ ] Automatic backup (F1, ADR-0036): iPhone — pick a folder (iCloud Drive), a "Coffee Diary" folder appears
+  inside; Android — the Google Drive option (one file) and the Folder option (a "Coffee Diary" folder); log a brew →
   the backup updates within minutes; delete the backup file/folder → red "Can't reach" status → choose again.
 - [ ] Cross-phone (if both): export on one, Merge on the other.
 
 **J. Privacy, size, robustness**
-- [ ] Android: Settings → Apps → Coffee Diary → Permissions: only Notifications (and nothing about network);
+- [ ] Android: Settings → Apps → Coffee Diary → Permissions: only Notifications (and nothing about network;
+  vibration is a no-prompt permission, F1);
   storage size reasonable (expect ~40–60 MB installed with data).
 - [ ] Large system font size: Diary, brew form, rating, settings stay usable (the share card ignores it by design).
 - [ ] Optional: TalkBack/VoiceOver reads the Stats tiles and the map's country list.
@@ -423,6 +426,10 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
   R5 one flavor list · R6 SCA vocabulary · R7 separate notes · R8 score chip in diary · R9 detail actions ·
   R10 reminder time · R11 in-app vs notification · R12 permission timing · R13 delay change · R14 cancel rules ·
   R15 inexact Android timing · R16 no half points.
+- F1 (`f1-owner-feedback.md` §0, §10 — already verified once on the A142 before the F1 merge; re-check only
+  what changed since): OF1 nav order by handedness · OF2–OF5 grinder clicks/RPM and sliders · OF6 origin order ·
+  OF7 sheets apply on dismiss · OF8 price per kg · OF9 edit-times order and splits · OF10 timeline strip ·
+  OF11 timer sound/vibration with touch sounds off, muted in silent mode · OF13 backup location.
 - M6 (`m6-export.md` §0): E1 Settings → Backup & export · E2 Share/Save first · E3 file names · E4 CSV format ·
   E5 import sheet · E6 merge rules · E7 replace incl. settings · E8 all-or-nothing · E9 undo · E10 backup off by
   default, location · E11 when · E12 one rolling file · E13 location lost · E14 photos in backup (now included).

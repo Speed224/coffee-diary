@@ -96,6 +96,14 @@ final List<CsvColumn> brewCsvColumns = [
   CsvColumn('recipe', (r, l) => r.entry.recipe?.name),
   CsvColumn('grinder', (r, l) => r.entry.grinder?.name),
   CsvColumn('grindSetting', (r, l) => r.entry.brew.grindSetting),
+  CsvColumn('grindClicks', (r, l) {
+    final c = r.entry.brew.grindClicks;
+    return c == null ? null : csvNumber(c, decimals: 2);
+  }, numeric: true),
+  CsvColumn('grindRpm', (r, l) {
+    final rpm = r.entry.brew.grindRpm;
+    return rpm == null ? null : csvNumber(rpm, decimals: 0);
+  }, numeric: true),
   CsvColumn('dose', (r, l) => _grams(r.entry.brew.doseGrams), numeric: true),
   CsvColumn('water', (r, l) => _grams(r.entry.brew.waterGrams), numeric: true),
   CsvColumn(

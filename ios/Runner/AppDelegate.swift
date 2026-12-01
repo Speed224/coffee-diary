@@ -35,5 +35,6 @@ import UserNotifications
     FilesChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     PhotosChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     OcrChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
+    TimerCuesChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }

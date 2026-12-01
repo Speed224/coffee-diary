@@ -81,6 +81,8 @@ class Fixtures {
     double? beverage,
     int? tempC,
     String? grindSetting,
+    double? grindClicks,
+    int? grindRpm,
     String? notes,
     DateTime? brewedAt,
     int? totalTimeMs,
@@ -103,6 +105,8 @@ class Fixtures {
             beverageGrams: Value(beverage),
             waterTempC: Value(tempC),
             grindSetting: Value(grindSetting),
+            grindClicks: Value(grindClicks),
+            grindRpm: Value(grindRpm),
             notes: Value(notes),
             totalTimeMs: Value(totalTimeMs),
             bloomEndMs: Value(bloomEndMs),
@@ -130,6 +134,11 @@ class Fixtures {
     String name = 'Grinder',
     String? notes,
     bool archived = false,
+    double? clickMin,
+    double? clickMax,
+    double? clickStep,
+    int? rpmMin,
+    int? rpmMax,
   }) async {
     final id = newId();
     await db
@@ -140,6 +149,11 @@ class Fixtures {
             name: name,
             notes: Value(notes),
             archived: Value(archived),
+            clickMin: Value(clickMin),
+            clickMax: Value(clickMax),
+            clickStep: Value(clickStep),
+            rpmMin: Value(rpmMin),
+            rpmMax: Value(rpmMax),
             createdAt: fixtureTime,
             updatedAt: fixtureTime,
           ),
@@ -183,6 +197,8 @@ class Fixtures {
     int? tempC,
     String? grinderId,
     String? grindSetting,
+    double? grindClicks,
+    int? grindRpm,
   }) async {
     final id = newId();
     await db
@@ -198,6 +214,8 @@ class Fixtures {
             waterTempC: Value(tempC),
             grinderId: Value(grinderId),
             grindSetting: Value(grindSetting),
+            grindClicks: Value(grindClicks),
+            grindRpm: Value(grindRpm),
             createdAt: fixtureTime,
             updatedAt: fixtureTime,
           ),

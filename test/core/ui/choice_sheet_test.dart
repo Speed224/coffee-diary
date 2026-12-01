@@ -48,6 +48,7 @@ Future<void> _openMulti(
   WidgetTester tester,
   _Out<List<String>> out, {
   List<String> selected = const ['Beta'],
+  List<String> options = const ['Alpha', 'Beta', 'Gamma'],
   Future<String> Function(String)? onCreate,
 }) async {
   await pumpApp(
@@ -59,7 +60,7 @@ Future<void> _openMulti(
             out.value = await showMultiChoiceSheet<String>(
               context: context,
               title: 'Pick many',
-              options: const ['Alpha', 'Beta', 'Gamma'],
+              options: options,
               selected: selected,
               labelOf: (s) => s,
               searchable: true,
@@ -174,26 +175,45 @@ void main() {
   });
 
   group('showMultiChoiceSheet', () {
-    testWidgets('select, deselect and Done returns the selection in order', (
+    testWidgets(
+      'select, deselect and a barrier tap return the selection in order',
+      (tester) async {
+        final out = _Out<List<String>>();
+        await _openMulti(tester, out);
+        await tester.tap(find.text('Gamma'));
+        await tester.tap(find.text('Beta'));
+        await tester.tap(find.text('Alpha'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        expect(out.value, ['Alpha', 'Gamma']);
+      },
+    );
+
+    testWidgets('a long list on a 360x640 phone leaves a barrier strip', (
       tester,
     ) async {
+      usePhoneView(tester);
       final out = _Out<List<String>>();
-      await _openMulti(tester, out);
-      await tester.tap(find.text('Gamma'));
-      await tester.tap(find.text('Beta'));
-      await tester.tap(find.text('Alpha'));
+      await _openMulti(
+        tester,
+        out,
+        selected: const ['Option 1'],
+        options: [for (var i = 0; i < 40; i++) 'Option $i'],
+      );
+      expect(tester.getTopLeft(find.text('Pick many')).dy, greaterThan(60));
+      await tester.tapAt(const Offset(180, 20));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(out.value, ['Alpha', 'Gamma']);
+      expect(out.done, isTrue);
+      expect(out.value, ['Option 1']);
     });
 
-    testWidgets('Done with no change returns the initial selection', (
+    testWidgets('closing with no change returns the initial selection', (
       tester,
     ) async {
       final out = _Out<List<String>>();
       await _openMulti(tester, out);
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(out.value, ['Beta']);
     });
@@ -203,19 +223,50 @@ void main() {
       await _openMulti(tester, out);
       await tester.tap(find.text('Beta'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(out.value, isEmpty);
     });
 
-    testWidgets('dismiss returns null', (tester) async {
+    testWidgets('dismiss keeps the ticks (never a cancel)', (tester) async {
       final out = _Out<List<String>>();
       await _openMulti(tester, out);
       await tester.tap(find.text('Gamma'));
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(out.done, isTrue);
-      expect(out.value, isNull);
+      expect(out.value, ['Beta', 'Gamma']);
+    });
+
+    testWidgets('swipe down returns the ticks', (tester) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Alpha'));
+      await tester.drag(find.text('Pick many'), const Offset(0, 500));
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, ['Alpha', 'Beta']);
+    });
+
+    testWidgets('Back returns the ticks', (tester) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Beta'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, isEmpty);
+    });
+
+    testWidgets('no Done button, but a drag handle', (tester) async {
+      await _openMulti(tester, _Out<List<String>>());
+      expect(find.text('Done'), findsNothing);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isTrue,
+      );
     });
 
     testWidgets('created value is selected and the sheet stays open', (
@@ -236,7 +287,7 @@ void main() {
             .value,
         isTrue,
       );
-      await tester.tap(find.text('Done'));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(out.value, ['Beta', 'Delta']);
     });
@@ -257,9 +308,7 @@ void main() {
       expect(search, greaterThan(addTile));
     });
 
-    testWidgets('multi: search, add tile, then Done at the very bottom', (
-      tester,
-    ) async {
+    testWidgets('multi: the search field is the bottom row', (tester) async {
       final out = _Out<List<String>>();
       await _openMulti(tester, out, onCreate: (t) async => t);
       await tester.enterText(find.byType(TextField), 'Gam');
@@ -267,10 +316,12 @@ void main() {
       final lastOption = tester.getBottomLeft(find.text('Gamma')).dy;
       final addTile = tester.getTopLeft(find.text('Add “Gam”')).dy;
       final search = tester.getTopLeft(find.byType(TextField)).dy;
-      final done = tester.getTopLeft(find.text('Done')).dy;
       expect(addTile, greaterThan(lastOption));
       expect(search, greaterThan(addTile));
-      expect(done, greaterThan(search));
+      expect(
+        tester.getBottomLeft(find.byType(TextField)).dy,
+        lessThanOrEqualTo(tester.getBottomLeft(find.byType(BottomSheet)).dy),
+      );
     });
 
     Finder errorInSheet() => find.descendant(
@@ -453,6 +504,74 @@ void main() {
       await tester.tap(find.text('multi'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.favorite), findsNWidgets(2));
+    });
+  });
+
+  group('multi sheet layout and subtitles', () {
+    testWidgets('with a 300 dp keyboard the search field is above it', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(
+        tester.getBottomLeft(find.byType(TextField)).dy,
+        lessThanOrEqualTo(height - 300),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a created value is returned when the sheet is dismissed', (
+      tester,
+    ) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out, onCreate: (t) async => t);
+      await tester.enterText(find.byType(TextField), 'Delta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add “Delta”'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(out.value, ['Beta', 'Delta']);
+    });
+
+    testWidgets('showPickSheet subtitleOf adds a wrapping second line', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => out.value = await showPickSheet<String>(
+                context: context,
+                title: 'Where?',
+                options: const ['drive', 'folder'],
+                labelOf: (s) => s.toUpperCase(),
+                iconOf: (_) => Icons.folder_outlined,
+                subtitleOf: (s) => s == 'drive'
+                    ? 'A rather long hint that has to wrap onto more than one '
+                          'line on a narrow phone screen without overflowing'
+                    : null,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('A rather long hint'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('FOLDER'));
+      await tester.pumpAndSettle();
+      expect(out.value?.value, 'folder');
     });
   });
 }

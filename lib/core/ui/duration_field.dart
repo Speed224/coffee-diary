@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../brew/brew_timing.dart';
 import '../l10n/l10n.dart';
 import '../utils/durations.dart';
+import 'theme.dart';
 
 /// Text controller for a [DurationField] that keeps the stored precision.
 ///
@@ -35,6 +36,8 @@ class DurationField extends StatelessWidget {
     this.required = false,
     this.validator,
     this.helperText,
+    this.icon,
+    this.accent = false,
     super.key,
   });
 
@@ -53,6 +56,12 @@ class DurationField extends StatelessWidget {
   /// Helper line under the field.
   final String? helperText;
 
+  /// Optional prefix icon.
+  final IconData? icon;
+
+  /// Paints the label, icon and outline in the green (tertiary) role, e.g. bloom.
+  final bool accent;
+
   String? _validate(AppLocalizations l10n) {
     if (controller.text.trim().isEmpty) {
       return required ? l10n.validationRequired : validator?.call(null);
@@ -66,6 +75,17 @@ class DurationField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final tint = accent ? theme.colorScheme.tertiary : null;
+    final softTint = accent
+        ? theme.extension<AppColors>()?.tertiaryOutline
+        : null;
+    final inputs = theme.inputDecorationTheme;
+    // The theme's field border with only its color replaced (width stays).
+    InputBorder? tinted(InputBorder? base, Color? color) =>
+        color == null || base is! OutlineInputBorder
+        ? base
+        : base.copyWith(borderSide: base.borderSide.copyWith(color: color));
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.datetime,
@@ -76,6 +96,11 @@ class DurationField extends StatelessWidget {
         labelText: label,
         hintText: l10n.durationHint,
         helperText: helperText,
+        prefixIcon: icon == null ? null : Icon(icon, color: tint),
+        labelStyle: tint == null ? null : TextStyle(color: tint),
+        floatingLabelStyle: tint == null ? null : TextStyle(color: tint),
+        enabledBorder: tinted(inputs.enabledBorder, softTint),
+        focusedBorder: tinted(inputs.focusedBorder, tint),
       ),
     );
   }

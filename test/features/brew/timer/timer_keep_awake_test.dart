@@ -2,14 +2,13 @@ import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_timer.dart';
 import 'package:coffee_diary/features/brew/ui/timer/timer_feedback.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_clock.dart';
 import '../../../helpers/fake_keep_awake.dart';
+import '../../../helpers/fake_timer_cues.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeBrewClock clock;
   late FakeKeepAwake awake;
   late BrewTimer timer;
@@ -21,22 +20,14 @@ void main() {
       clock: clock,
       phases: const TimerPhases(bloom: true, pours: true),
     );
-    // Silence haptics and sound.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
-
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
 
   Future<void> tap(TimerFeedback f, TimerEvent? e) async {
     if (e != null) await f.on(e);
   }
 
   test('the screen stays on only while the timer runs', () async {
-    final f = TimerFeedback(() => const AppSettings(), awake);
+    final f = TimerFeedback(() => const AppSettings(), awake, FakeTimerCues());
     expect(awake.isOn, isFalse);
     await tap(f, timer.primary());
     expect(awake.isOn, isTrue);
@@ -57,7 +48,7 @@ void main() {
   });
 
   test('ignored taps give no feedback and no calls', () async {
-    final f = TimerFeedback(() => const AppSettings(), awake);
+    final f = TimerFeedback(() => const AppSettings(), awake, FakeTimerCues());
     await tap(f, timer.primary());
     await tap(f, timer.primary());
     expect(awake.calls, [true]);
@@ -66,7 +57,11 @@ void main() {
   test(
     'release turns it off; setting off never turns it on but stop releases',
     () async {
-      final f = TimerFeedback(() => const AppSettings(), awake);
+      final f = TimerFeedback(
+        () => const AppSettings(),
+        awake,
+        FakeTimerCues(),
+      );
       await tap(f, timer.primary());
       await f.release();
       expect(awake.calls, [true, false]);
@@ -75,6 +70,7 @@ void main() {
       final off = TimerFeedback(
         () => const AppSettings(timerKeepAwake: false),
         quiet,
+        FakeTimerCues(),
       );
       clock.advance(const Duration(seconds: 1));
       await off.on(TimerEvent.started);

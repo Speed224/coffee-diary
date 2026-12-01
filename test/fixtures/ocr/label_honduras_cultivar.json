@@ -1,0 +1,25 @@
+[
+ [
+  {"text": "HONDURAS", "left": 0.5521, "top": 0.1208, "width": 0.1111, "height": 0.0271, "confidence": 0.81},
+  {"text": "EDGARDO TINOCO", "left": 0.484, "top": 0.1427, "width": 0.2403, "height": 0.0479, "confidence": 0.76},
+  {"text": "APPLE PINEAPPLE LIME", "left": 0.5014, "top": 0.1786, "width": 0.1972, "height": 0.0302, "confidence": 0.82},
+  {"text": "CUP CHARACTERISTICS", "left": 0.5201, "top": 0.2135, "width": 0.1562, "height": 0.024, "confidence": 0.82},
+  {"text": "PRODUCER", "left": 0.4222, "top": 0.3156, "width": 0.0632, "height": 0.0141, "confidence": 0.83},
+  {"text": "EDGARDO TINOCO", "left": 0.5118, "top": 0.3203, "width": 0.1035, "height": 0.0177, "confidence": 0.77},
+  {"text": "REGION", "left": 0.4396, "top": 0.3333, "width": 0.0444, "height": 0.013, "confidence": 0.84},
+  {"text": "SANTA BARBARA", "left": 0.5104, "top": 0.3375, "width": 0.1, "height": 0.0161, "confidence": 0.82},
+  {"text": "PROCESSING", "left": 0.4062, "top": 0.3479, "width": 0.0771, "height": 0.0151, "confidence": 0.85},
+  {"text": "WASHED", "left": 0.509, "top": 0.3536, "width": 0.0528, "height": 0.0146, "confidence": 0.88},
+  {"text": "CULTIVAR", "left": 0.4236, "top": 0.3661, "width": 0.0583, "height": 0.0135, "confidence": 0.81},
+  {"text": "PARAINEMA", "left": 0.5076, "top": 0.3703, "width": 0.0688, "height": 0.0146, "confidence": 0.78},
+  {"text": "A PRODUCT OF VERVE COFFEE ROASTERS", "left": 0.4562, "top": 0.4005, "width": 0.2528, "height": 0.0219, "confidence": 0.8},
+  {"text": "VERVE", "left": 0.2062, "top": 0.4823, "width": 0.5556, "height": 0.0792, "confidence": 0.65},
+  {"text": "COFFEE ROASTERS", "left": 0.2924, "top": 0.5682, "width": 0.3743, "height": 0.0151, "confidence": 0.73},
+  {"text": "SINGLE ORIGIN", "left": 0.3979, "top": 0.6562, "width": 0.159, "height": 0.0151, "confidence": 0.76},
+  {"text": "HONDURAS", "left": 0.3896, "top": 0.7193, "width": 0.166, "height": 0.026, "confidence": 0.7},
+  {"text": "EDGARDO", "left": 0.359, "top": 0.7807, "width": 0.2292, "height": 0.0255, "confidence": 0.8},
+  {"text": "TINOCO", "left": 0.3875, "top": 0.8151, "width": 0.1722, "height": 0.0245, "confidence": 0.69},
+  {"text": "WASHED PROCESS", "left": 0.3847, "top": 0.8797, "width": 0.1944, "height": 0.05, "confidence": 0.79},
+  {"text": "APPLE I PINEAPPLE / LIME", "left": 0.3632, "top": 0.9391, "width": 0.225, "height": 0.0203, "confidence": 0.8}
+ ]
+]

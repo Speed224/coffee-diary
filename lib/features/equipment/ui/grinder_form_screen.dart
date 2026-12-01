@@ -1,11 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/grind_scale.dart';
 import '../../../core/equipment/grinders_repository.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/chips_field.dart';
+import '../../../core/ui/form_page.dart';
 import '../../../core/ui/name_form_page.dart';
+import '../../../core/ui/number_field.dart';
+import '../../../core/ui/section_header.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/utils/numbers.dart';
 
 /// Creates a grinder, or edits grinder [grinderId].
 class GrinderFormScreen extends ConsumerWidget {
@@ -15,26 +24,189 @@ class GrinderFormScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
     final id = grinderId;
     final grinder = id == null ? null : ref.watch(grinderProvider(id)).value;
     if (id != null && grinder == null) return Scaffold(appBar: AppBar());
+    return _GrinderForm(id: id, grinder: grinder);
+  }
+}
+
+class _GrinderForm extends ConsumerStatefulWidget {
+  const _GrinderForm({required this.id, required this.grinder});
+
+  final String? id;
+  final Grinder? grinder;
+
+  @override
+  ConsumerState<_GrinderForm> createState() => _GrinderFormState();
+}
+
+class _GrinderFormState extends ConsumerState<_GrinderForm> {
+  final _controller = FormPageController();
+  // Created on first use (in build) so the numbers use the app language.
+  late final _clickMin = _field(widget.grinder?.clickMin);
+  late final _clickMax = _field(widget.grinder?.clickMax);
+  late final _rpmMin = _field(widget.grinder?.rpmMin);
+  late final _rpmMax = _field(widget.grinder?.rpmMax);
+  late double _step = widget.grinder?.clickStep ?? clickSteps.first;
+
+  TextEditingController _field(num? v) {
+    final locale = Localizations.localeOf(context).toString();
+    return TextEditingController(
+      text: v == null ? '' : NumberFormat('0.##', locale).format(v),
+    );
+  }
+
+  @override
+  void dispose() {
+    _clickMin.dispose();
+    _clickMax.dispose();
+    _rpmMin.dispose();
+    _rpmMax.dispose();
+    super.dispose();
+  }
+
+  bool _blank(TextEditingController c) => c.text.trim().isEmpty;
+
+  // Runs the shared rule on what is typed; null when it passes.
+  String? _scaleError(
+    AppLocalizations l10n, {
+    required bool clicks,
+    TextEditingController? only,
+  }) {
+    final anyClick = !_blank(_clickMin) || !_blank(_clickMax);
+    try {
+      checkGrinderScales(
+        clickMin: clicks ? _num(_clickMin) : null,
+        clickMax: clicks ? _num(_clickMax) : null,
+        clickStep: clicks && anyClick ? _step : null,
+        rpmMin: clicks ? null : _num(_rpmMin)?.round(),
+        rpmMax: clicks ? null : _num(_rpmMax)?.round(),
+      );
+    } on ArgumentError catch (e) {
+      // RangeError is an ArgumentError too.
+      final message = _message(l10n, e);
+      // "Multiple of 10" belongs to the field that is off, not to both.
+      final v = only == null ? null : _num(only);
+      final off = v == null || v.round() % rpmStep != 0;
+      return message == l10n.grinderRpmMultiple && !off ? null : message;
+    }
+    return null;
+  }
+
+  String? _message(AppLocalizations l10n, ArgumentError e) {
+    final text = '${e.message}';
+    if (text.contains('all or none') || text.contains('both or none')) {
+      return l10n.grinderRangeBoth;
+    }
+    if (text.contains('not above min')) return l10n.grinderRangeOrder;
+    if (text.contains('whole number of steps')) {
+      return l10n.grinderRangeSteps(_step);
+    }
+    if (text.contains('too many steps')) return l10n.grinderRangeTooMany;
+    if (text.contains('multiple of')) return l10n.grinderRpmMultiple;
+    return null;
+  }
+
+  double? _num(TextEditingController c) => parseDecimal(c.text);
+
+  Future<void> _save(String name, String? notes) async {
+    final hasClicks = !_blank(_clickMin);
+    final hasRpm = !_blank(_rpmMin);
+    final draft = GrinderDraft(
+      name: name,
+      notes: notes,
+      clickMin: hasClicks ? _num(_clickMin) : null,
+      clickMax: hasClicks ? _num(_clickMax) : null,
+      clickStep: hasClicks ? _step : null,
+      rpmMin: hasRpm ? _num(_rpmMin)?.round() : null,
+      rpmMax: hasRpm ? _num(_rpmMax)?.round() : null,
+    );
+    final repo = ref.read(grindersRepositoryProvider);
+    final id = widget.id;
+    if (id == null) {
+      await repo.create(draft);
+    } else {
+      await repo.update(id, draft);
+    }
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final stepLabel = NumberFormat('0.##', locale).format;
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Spacing.m,
+      children: [
+        Expanded(child: a),
+        Expanded(child: b),
+      ],
+    );
     return NameFormPage(
-      title: grinder == null ? l10n.grinderNew : l10n.grinderEditTitle,
+      title: widget.grinder == null ? l10n.grinderNew : l10n.grinderEditTitle,
       nameLabel: l10n.fieldName,
-      initialName: grinder?.name,
-      initialNotes: grinder?.notes,
+      initialName: widget.grinder?.name,
+      initialNotes: widget.grinder?.notes,
       withNotes: true,
-      onSave: (name, notes) async {
-        final repo = ref.read(grindersRepositoryProvider);
-        final draft = GrinderDraft(name: name, notes: notes);
-        if (id == null) {
-          await repo.create(draft);
-        } else {
-          await repo.update(id, draft);
-        }
-        if (context.mounted) context.pop();
-      },
+      controller: _controller,
+      onSave: _save,
+      children: [
+        SectionHeader(l10n.grinderClicksTitle),
+        pair(
+          NumberField(
+            label: l10n.grinderClickMin,
+            controller: _clickMin,
+            decimals: 2,
+            min: minClicks,
+            max: maxClicks,
+          ),
+          NumberField(
+            label: l10n.grinderClickMax,
+            controller: _clickMax,
+            decimals: 2,
+            min: minClicks,
+            max: maxClicks,
+            extraValidator: (_) => _scaleError(l10n, clicks: true),
+          ),
+        ),
+        ChipsField<double>(
+          label: l10n.grinderClickStep,
+          options: clickSteps,
+          selected: {_step},
+          labelOf: stepLabel,
+          onChanged: (s) {
+            setState(() => _step = s.first);
+            _controller.markDirty();
+          },
+        ),
+        SectionHeader(l10n.grinderRpmTitle),
+        Text(
+          l10n.grinderRpmHint,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        pair(
+          NumberField(
+            label: l10n.grinderRpmMin,
+            controller: _rpmMin,
+            min: minRpm,
+            max: maxRpm,
+            extraValidator: (_) =>
+                _scaleError(l10n, clicks: false, only: _rpmMin),
+          ),
+          NumberField(
+            label: l10n.grinderRpmMax,
+            controller: _rpmMax,
+            min: minRpm,
+            max: maxRpm,
+            extraValidator: (_) =>
+                _scaleError(l10n, clicks: false, only: _rpmMax),
+          ),
+        ),
+      ],
     );
   }
 }

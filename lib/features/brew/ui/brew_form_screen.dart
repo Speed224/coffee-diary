@@ -18,6 +18,7 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
 import '../../../core/platform/reminder_scheduler.dart';
+import '../../../core/platform/timer_cues.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
@@ -122,7 +123,9 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     _feedback = TimerFeedback(
       () => ref.read(settingsProvider),
       ref.read(keepAwakeProvider),
+      ref.read(timerCuesProvider),
     );
+    unawaited(_feedback.prepare());
   }
 
   @override
