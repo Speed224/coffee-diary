@@ -79,6 +79,8 @@ class _FormPageState extends ConsumerState<FormPage> {
   @override
   void initState() {
     super.initState();
+    // A parent may flag edits before this page mounts (e.g. a scan prefill).
+    _dirty = widget.guardDiscard && (widget.controller?.dirty ?? false);
     widget.controller?._onDirty = _markDirty;
   }
 
