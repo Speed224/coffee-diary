@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
+import 'tokens.dart';
 
 /// Meaning of a [StatusChip], mapped to theme roles.
 enum StatusTone {
@@ -20,13 +21,22 @@ enum StatusTone {
 /// A small outlined pill with a status [label].
 class StatusChip extends StatelessWidget {
   /// Creates a chip colored by [tone].
-  const StatusChip({required this.label, required this.tone, super.key});
+  const StatusChip({
+    required this.label,
+    required this.tone,
+    this.dense = false,
+    super.key,
+  });
 
   /// Short text.
   final String label;
 
   /// Color meaning.
   final StatusTone tone;
+
+  /// Tighter height and padding, for non-interactive uses such as the share
+  /// card image.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +54,14 @@ class StatusChip extends StatelessWidget {
           ?.copyWith(color: text),
       side: BorderSide(color: border),
       backgroundColor: Colors.transparent,
-      visualDensity: VisualDensity.compact,
+      visualDensity: dense
+          ? const VisualDensity(horizontal: -4, vertical: -4)
+          : VisualDensity.compact,
+      padding: dense ? EdgeInsets.zero : null,
+      labelPadding: dense
+          ? const EdgeInsets.symmetric(horizontal: Spacing.s)
+          : null,
+      materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
     );
   }
 }

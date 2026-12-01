@@ -35,6 +35,19 @@ void main() {
     });
   });
 
+  group('brewValuesParts', () {
+    test('lists the parts the summary joins', () {
+      const v = BrewValues(doseGrams: 18, beverageGrams: 36, waterTempC: 93);
+      expect(brewValuesParts(en, v, basis: RatioBasis.beverage), [
+        '18 g',
+        '36 g',
+        '1:2',
+        '93 °C',
+      ]);
+      expect(brewValuesParts(en, const BrewValues()), isEmpty);
+    });
+  });
+
   group('brewRatioText', () {
     test('rounds to one decimal, 1:x in English', () {
       expect(brewRatioText(en, 2), '1:2');

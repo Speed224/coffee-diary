@@ -180,3 +180,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - After removing tests, groups keep dead setUp/helpers: run the group sweep, then `dart fix --apply test`, then delete unused declarations until `flutter analyze` is clean.
 - Per-file counts need the json `suite` event (suiteID -> path); testStart `url` points at widget_tester for testWidgets.
 - Rebase can drop tests silently: the Drive-target picker test lives in `test/features/settings/data_flow_test.dart` now.
+
+## 2026-12-01 (M9 device check)
+- Device runs with seed data need no repo change: copy the repo to the scratchpad, add `lib/main_seed.dart` (Fixtures + a photo file written to the PhotoStore) and `flutter run -t lib/main_seed.dart`; the worktree stays clean. Fixture `exif_rotated.jpg` is almost white: generate a gradient PNG for visual checks.
+- This Xcode has no Simulator.app, so there are no taps via GUI: a 400 ms poller in the seed main reads `/private/tmp/m9tap.txt` ("x y" in screenshot pixels) and dispatches pointer events; `xcrun simctl io booted screenshot` shows the result. Native sheets (share, permission) cannot be tapped this way.
+- Android: `adb shell run-as <pkg>` can overwrite files in `app_flutter/`; a stray `monkey` launch opened a Google sign-in screen, use `am start -n <pkg>/.MainActivity`.
+- Card visual check: with a photo band and a long body the body shrinks to ~0.6 and leaves the right half empty (score not right-aligned); without the photo it fits at full scale.

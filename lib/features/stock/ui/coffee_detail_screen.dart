@@ -57,6 +57,11 @@ class CoffeeDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: context.l10n.shareCardAction,
+            onPressed: () => context.push(AppRoutes.coffeeShare(coffeeId)),
+          ),
           PopupMenuButton<_CoffeeAction>(
             onSelected: (a) => switch (a) {
               _CoffeeAction.edit => context.push(

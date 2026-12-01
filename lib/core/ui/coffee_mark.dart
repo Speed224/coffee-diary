@@ -1,0 +1,167 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'theme.dart';
+
+/// Colors of the brand mark.
+@immutable
+class CoffeeMarkColors {
+  /// Creates a color set; a non-null [paper] is painted as the background.
+  const CoffeeMarkColors({required this.ink, required this.accent, this.paper});
+
+  /// Ink (cup, saucer) and accent (ribbon) taken from [scheme]; no paper.
+  CoffeeMarkColors.of(ColorScheme scheme)
+    : ink = scheme.onSurface,
+      accent = scheme.primary,
+      paper = null;
+
+  /// Carta light, on paper.
+  static const brandLight = CoffeeMarkColors(
+    ink: BrandColors.ink,
+    accent: BrandColors.red,
+    paper: BrandColors.paper,
+  );
+
+  /// Carta dark, on night paper.
+  static const brandDark = CoffeeMarkColors(
+    ink: BrandColors.nightInk,
+    accent: BrandColors.nightRed,
+    paper: BrandColors.nightPaper,
+  );
+
+  /// One color for every part (themed Android icon); only alpha matters.
+  static const mono = CoffeeMarkColors(ink: Colors.black, accent: Colors.black);
+
+  /// Cup and saucer color.
+  final Color ink;
+
+  /// Ribbon color: the only decorative red in the app.
+  final Color accent;
+
+  /// Background, or null for a transparent one.
+  final Color? paper;
+
+  /// The same colors without the background.
+  CoffeeMarkColors withoutPaper() => CoffeeMarkColors(ink: ink, accent: accent);
+}
+
+// The mark is drawn in a 72 x 72 design box, scaled to the canvas.
+const double _box = 72;
+
+/// Paints the brand mark (an ink cup with a red bookmark ribbon) into [size].
+///
+/// The mark is centred and occupies [fill] of the shortest side (0.61 keeps it
+/// inside the Android adaptive-icon safe zone). A non-null `colors.paper` fills
+/// the whole canvas first. Pure: usable from tools.
+void paintCoffeeMark(
+  Canvas canvas,
+  Size size,
+  CoffeeMarkColors colors, {
+  double fill = 1,
+}) {
+  final paper = colors.paper;
+  if (paper != null) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = paper);
+  }
+  final scale = size.shortestSide * fill / _box;
+  canvas.save();
+  canvas.translate(size.width / 2, size.height / 2);
+  canvas.scale(scale);
+  // Content spans x 1.5..62.75 and y 14..68.5 of the box: centre it.
+  canvas.translate(-32.1, -41.25);
+
+  final ink = Paint()..color = colors.ink;
+  final stroke = Paint()
+    ..color = colors.ink
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+
+  canvas.saveLayer(const Rect.fromLTWH(-10, 0, 90, 80), Paint());
+  canvas.drawLine(
+    const Offset(4, 66),
+    const Offset(60, 66),
+    stroke..strokeWidth = 5,
+  );
+  canvas.drawCircle(const Offset(52, 40), 8, stroke..strokeWidth = 5.5);
+  canvas.drawRRect(
+    RRect.fromLTRBAndCorners(
+      6,
+      24,
+      52,
+      59,
+      topLeft: const Radius.circular(4),
+      topRight: const Radius.circular(4),
+      bottomLeft: const Radius.circular(20),
+      bottomRight: const Radius.circular(20),
+    ),
+    ink,
+  );
+  final ribbon = Path()
+    ..moveTo(20, 14)
+    ..lineTo(32, 14)
+    ..lineTo(32, 46)
+    ..lineTo(26, 40)
+    ..lineTo(20, 46)
+    ..close();
+  // A gap around the ribbon keeps it readable on the cup, even in one color.
+  canvas.drawPath(
+    ribbon,
+    Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeJoin = StrokeJoin.round,
+  );
+  canvas.drawPath(
+    ribbon,
+    Paint()
+      ..color = colors.accent
+      ..style = PaintingStyle.fill,
+  );
+  canvas.restore();
+  canvas.restore();
+}
+
+/// The brand mark as a widget.
+class CoffeeMark extends StatelessWidget {
+  /// Creates the mark; [colors] default to the current theme.
+  const CoffeeMark({
+    super.key,
+    this.size = 24,
+    this.colors,
+    this.semanticLabel,
+  });
+
+  /// Side length in dp.
+  final double size;
+
+  /// Colors, or null to follow the theme.
+  final CoffeeMarkColors? colors;
+
+  /// Spoken label; null makes the mark decorative.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = colors ?? CoffeeMarkColors.of(Theme.of(context).colorScheme);
+    final mark = ExcludeSemantics(
+      child: CustomPaint(size: Size.square(size), painter: _MarkPainter(k)),
+    );
+    if (semanticLabel == null) return mark;
+    return Semantics(label: semanticLabel, image: true, child: mark);
+  }
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter(this.colors);
+
+  final CoffeeMarkColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) => paintCoffeeMark(canvas, size, colors);
+
+  @override
+  bool shouldRepaint(_MarkPainter old) =>
+      old.colors.ink != colors.ink ||
+      old.colors.accent != colors.accent ||
+      old.colors.paper != colors.paper;
+}

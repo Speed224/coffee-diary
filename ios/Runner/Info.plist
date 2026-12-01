@@ -31,6 +31,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Coffee Diary uses the camera to photograph your coffee bags and read their labels. Photos stay on your device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves the cards you choose to your photo library.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

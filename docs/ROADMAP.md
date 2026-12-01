@@ -13,7 +13,7 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 | M6 | Export / import ZIP + CSV + optional cloud-folder backup | F6 | ☑ |
 | M7 | Photo + on-device OCR prefill | F7 | ☑ |
 | M8 | Statistics | F8 | ☑ |
-| M9 | Share card | F9 | ☐ |
+| M9 | Share card | F9 | ☑ |
 | M10 | Origins map | F10 | ☐ |
 | M11 | Release: Play Store / GitHub Releases APK | — | ☐ |
 

@@ -83,8 +83,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Stats cards keep their data and scroll position while you switch period.
 - Stats update live when you log, edit or delete brews, ratings or bags.
 - Stats work fully offline, using only the data on your phone.
+- Share card: a share icon on brew and coffee details opens a portrait image card in the Carta style, with photo, scores, origin, recipe, taste, flavor notes and the Coffee Diary mark.
+- Share card preview with Light or Dark, and switches for the photo and the notes.
+- Share card: "Share…" opens the system share sheet, "Save to…" opens the file picker; both create a 1080×1350 PNG.
+- Long share cards shrink the text to fit, so nothing is cut off.
+- Share cards are created on the fly and never stored; they work offline.
 
 ### Changed
+- iOS asks for photo-add permission with a clear explanation when you save a share card to Photos.
 - Local database upgraded to version 6 with a tested migration; existing data is migrated automatically.
 - Local database upgraded to version 7 with a faster index on brew dates; existing data is migrated automatically.
 - The app grows by about 13 MB for the offline text recognizer.

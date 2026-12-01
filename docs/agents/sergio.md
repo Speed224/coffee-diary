@@ -139,3 +139,14 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Recording real OCR: temporary integration test polls `<cache>/labels`; host feeds photos with `adb exec-in run-as <pkg> sh -c 'cat > cache/labels/x.jpg' < x.jpg`. Keep `confidence` in fixtures (the parser uses it).
 - Parser layout rules live in `label_layout.dart` (heading binds to the value beside it or below in its column; continues while a line ends with a separator or names the same field; list lines of one needs-context kind get that context). Name candidates skip vertical boxes (width < height), confidence < 0.5, roaster lines and logos on them.
 - Fuzzy headings must match the keyword's token count ("torrefattor" matched "torrefatto da"); `displayCase` leaves 3-letter shouting ("RUM") as is.
+## 2026-12-01 (M9 S1 share data)
+- `DateFormat.yMMMd('en')` gives "Nov 30, 2026", not the spec's "30 Nov 2026" (that is IT/en_GB); mapper tests need `initializeDateFormatting` in `setUpAll`.
+- Drift row classes (`Brew`, `Coffee`, `Rating`, `CatalogItem`, `BrewMethod`) have const constructors: mapper tests build rows directly, no DB needed.
+- `brew.values` is an extension in `brew_timing.dart`; `effectiveRatioBasis` lives in `brew_field.dart`.
+- List literal `?expr` (null-aware element) replaces `whereType<String>()` when building part lists.
+## 2026-12-01 (M9 S2 share screen)
+- `captureShareCard` awaits `endOfFrame`, which never completes inside `tester.runAsync` alone: start `runAsync(capture)`, then `await tester.pump()`, then await it.
+- Tests that precache a file image need real time: `untilTrue` (data_ui) until the Photo switch shows; use a real decodable PNG (1x1 generated with zlib), not magic bytes.
+- Two `pumpCoffeeDiary` calls in one test create two databases (drift warning, flaky); one rig per test.
+- macOS `sed -i` needs `''`; use python for multi-line edits.
+- Opening a screen from a test: `unawaited(GoRouter.of(ctx).push(...))` then `pumpAndSettle`.
