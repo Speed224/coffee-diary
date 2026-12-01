@@ -1,6 +1,6 @@
 # ADR-0036: Backup location — an explicit Google Drive option and an automatic "Coffee Diary" folder
 
-- Status: Accepted · 2026-11-30 (to be implemented in F1, spec `docs/specs/f1-owner-feedback.md` §4.9)
+- Status: Accepted · 2026-11-30 (to be implemented in F1, spec `docs/specs/f1-owner-feedback.md` §4.9). Android Drive option superseded by ADR-0037 (F2)
 - Supersedes the **location** part of ADR-0021 ("Backup location opens one system picker") and ADR-0019's
   rule "on Android the backup location is the backup file". The rolling file, the write triggers and the
   device-local state of ADR-0021 stay.

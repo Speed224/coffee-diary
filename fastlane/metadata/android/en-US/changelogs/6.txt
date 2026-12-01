@@ -1,0 +1,1 @@
+Google Drive backup with your Google account: the app creates a "Coffee Diary" folder in your Drive and updates the backup after changes. Works offline too: it uploads when you are back online. Disconnect Google Drive any time in Settings.

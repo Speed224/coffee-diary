@@ -11,7 +11,9 @@ APP_ID="${APP_ID:-dev.speed224.coffeediary}"
 [ "$#" -gt 0 ] || { echo "usage: check_android.sh <apk>..." >&2; exit 2; }
 
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
+# Pinned so CI and local runs use the same tools (build-tools 37 changed apksigner's output format).
+bt="$sdk/build-tools/${BUILD_TOOLS_VERSION:-36.0.0}"
+[ -d "$bt" ] || bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
 [ -n "$bt" ] || { echo "no Android build-tools under $sdk" >&2; exit 2; }
 major="$(basename "$bt" | cut -d. -f1)"
 [ "$major" -ge 35 ] || { echo "build-tools >= 35 needed (zipalign -P 16), found $bt" >&2; exit 2; }

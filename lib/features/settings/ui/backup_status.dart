@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../core/backup/backup_state.dart';
+import '../../../core/backup/drive_backup.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/l10n/l10n.dart';
 
@@ -20,9 +21,15 @@ String backupStatusText(
   if (state.running) return l10n.backupRunning;
   switch (state.lastError) {
     case BackupError.unavailable:
-      return l10n.backupErrorUnavailable;
+      return DriveBackup.owns(state.location)
+          ? l10n.backupErrorDriveAccess
+          : l10n.backupErrorUnavailable;
     case BackupError.failed:
       return l10n.backupErrorFailed;
+    case BackupError.offline:
+      return l10n.backupErrorOffline;
+    case BackupError.storageFull:
+      return l10n.backupErrorStorageFull;
     case null:
       break;
   }

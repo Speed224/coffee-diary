@@ -36,9 +36,6 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       present(
         UIDocumentPickerViewController(forOpeningContentTypes: [.zip, .json], asCopy: true),
         kind: .open, result)
-    case "backupTargets":
-      // iCloud Drive and "On My iPhone" are all one folder picker (no entitlement-free iCloud entry).
-      result(["folder"])
     case "chooseBackupLocation":
       pendingFolderName = (args?["folderName"] as? String) ?? "Coffee Diary"
       present(

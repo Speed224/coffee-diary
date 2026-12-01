@@ -68,3 +68,7 @@ app.*.map.json
 
 # Agent git worktrees
 .claude/worktrees/
+
+# Google OAuth/Firebase config: never committed (ADR-0037; 1Password + untracked .env)
+client_secret*.json
+google-services.json

@@ -1,6 +1,6 @@
 # ADR-0023: On-device OCR — bundled ML Kit (Android) and Apple Vision (iOS) behind our own channel
 
-- Status: Accepted · 2026-11-30 (to be implemented in M7)
+- Status: Accepted · 2026-11-30 (to be implemented in M7). No-`INTERNET` mechanism superseded by ADR-0037
 - Replaces the *planned* `google_mlkit_text_recognition` entry in ARCHITECTURE (never added).
 - Same pattern as ADR-0014/0017/0019/0022: a small channel of ours, `coffee_diary/ocr`.
 

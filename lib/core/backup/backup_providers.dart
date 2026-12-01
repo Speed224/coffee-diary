@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database_provider.dart';
 import '../export/export_providers.dart';
 import '../platform/file_transfer.dart';
+import '../platform/google_auth.dart';
 import 'backup_service.dart';
 import 'backup_state.dart';
+import 'drive_backup.dart';
 
 /// Where the backup state is kept; tests override it with the memory store.
 final backupStateStoreProvider = Provider<BackupStateStore>(
@@ -22,6 +24,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
   final service = BackupService(
     store: ref.watch(backupStateStoreProvider),
     files: ref.watch(fileTransferProvider),
+    drive: DriveBackup(auth: ref.watch(googleAuthProvider)),
     buildBackup: () async => transfer.buildBackup(
       dir: Directory('${(await tempDir()).path}/backup'),
       fileName: BackupService.fileName,
@@ -37,9 +40,9 @@ final backupServiceProvider = Provider<BackupService>((ref) {
   return service;
 });
 
-/// Where this device can keep the backup (Drive is Android-only).
+/// Where this device can keep the backup (Drive needs Play services).
 final backupTargetsProvider = FutureProvider<Set<BackupTarget>>(
-  (ref) => ref.watch(fileTransferProvider).backupTargets(),
+  (ref) => ref.watch(backupServiceProvider).targets(),
 );
 
 /// The backup state, live.

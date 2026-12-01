@@ -1,0 +1,1 @@
+Backup su Google Drive con il tuo account: l'app crea da sola la cartella "Coffee Diary" nel tuo Drive e aggiorna il backup dopo ogni modifica. Funziona anche offline: carica appena torni online. Scollega Google Drive quando vuoi dalle Impostazioni.

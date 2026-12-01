@@ -68,7 +68,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   are on but notifications are disabled.
 - **Backup & export** (M6, `features/settings/ui/data_screen.dart`, spec m6 §5.2): Settings ends with a
   "Data" section holding one navigating row "Backup & export" whose subtitle is the backup status
-  (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed.
+  (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
+  offline Drive backup is neutral, never red — F2).
   The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
   CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (location;
   then switch, "Back up now" with status, "Stop using this location"). Export first asks Share / Save to in

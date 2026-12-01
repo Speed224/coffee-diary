@@ -181,3 +181,14 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Prove "no download" with a dead proxy (`https_proxy=http://127.0.0.1:9`, the hook honours it) plus `no_proxy=localhost,127.0.0.1,::1` (flutter_tester uses a loopback WebSocket), and a control run with the old pubspec that fails the same way CI did.
 - Linux host builds of the hook need `clang` on PATH (native_toolchain_c yields only clang for linux-on-linux); ubuntu-latest has it.
 - The NDK `llvm-readobj` on this Mac was replaced by a stub (`echo "readelf: error"`, 2026-12-01 16:03); gate 3 fails on every .so. Run the gates with `PATH=/opt/homebrew/opt/llvm/bin:$PATH`.
+## 2026-12-01 (F2 Drive backup)
+- Spike temporary hooks (probe channel + `main.dart` probe) live only in the worktree; remove with `git checkout lib/main.dart` + `rm`, then `grep -rni spike android lib` before building the final APK. Release `debugPrint` shows in logcat (`I flutter`), handy for release-only probes.
+- ML Kit Firelog under a zero NSC pin: CCT logs `Couldn't encode request, returning with 400` + `Pin verification failed` → batch dropped (invalid payload), not retried. Enable with `log.tag.TransportRuntime.*` (not `TRuntime.*`). Rendering a label with `dart:ui` + the OCR channel is enough to make ML Kit queue events.
+- First `HttpClient` use in an app pulls dart:io's whole HTTP stack into `libapp.so` (+~190 KB arm64; it was tree-shaken). Measure APK deltas against a baseline built from a temp `git worktree` and diff `unzip -lv` per entry; split APK sizes move in 16 KB steps.
+- Check request codes before using a spec's number (4731 was PhotosChannel's); re-picking the same Drive account must not revoke the fresh grant via "release old location".
+- zsh does not word-split `$ADB` with flags: use a tiny wrapper script (`adbe`) and a uiautomator tap-by-label script to drive the emulator.
+## 2026-12-01 (F2 review fixes, Rita 4/5)
+- Timeouts on uploads scale with size (max(floor, bytes / slowest rate)); a stalled body or a TLS handshake failure is `failed`, not "offline" (offline must never mean "wait forever"). A neutral state needs an escalation rule (offline > 7 days → red) in ONE place (`BackupState.failingAt`).
+- Identity for silent re-auth comes from the authorizer (Play services' account), never from the API's own answer; bound retries also on "same token again".
+- Every release-safety invariant that lives in Android XML gets a static Dart test (manifest + NSC); guard regexes list every socket/image-network API, not just HttpClient.
+- Rules used twice (sameAccount, forget/disconnect texts) become one named helper at once; split >300-line files with `part` to keep privates private.
