@@ -135,10 +135,14 @@ for apk in "$@"; do
     : "${ANDROID_CERT_SHA256:?ANDROID_CERT_SHA256 is required with CHECK_SIGNATURE=1}"
     want_cert="$(echo "$ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
     # apksigner may print the same signer once per signature scheme: compare the set of distinct digests.
-    got_cert="$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' |
+    certs_out="$("$apksigner" verify --print-certs "$apk" 2>&1)" || true
+    got_cert="$(printf '%s\n' "$certs_out" | grep -i 'certificate SHA-256 digest' | awk '{print $NF}' |
       tr 'A-F' 'a-f' | sort -u | paste -sd, -)"
-    [ "$got_cert" = "$want_cert" ] ||
+    if [ "$got_cert" != "$want_cert" ]; then
       bad 5 "$name" "certificate SHA-256 does not match ANDROID_CERT_SHA256 (APK has: ${got_cert:-none})"
+      printf '  apksigner (%s) said:\n' "$apksigner" >&2
+      printf '%s\n' "$certs_out" | head -n 8 | sed 's/^/    /' >&2
+    fi
   fi
 
   # Size table: compressed bytes per kind of top-level entry.
