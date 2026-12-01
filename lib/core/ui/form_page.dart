@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import 'confirm_dialog.dart';
 import 'handed.dart';
+import 'snack.dart';
 import 'tokens.dart';
 
 /// Lets fields that are not plain form inputs flag the page as edited.
@@ -118,9 +119,7 @@ class _FormPageState extends ConsumerState<FormPage> {
       done = true;
     } on Exception {
       if (mounted) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        snackOn(messenger, message);
       }
     } finally {
       // Any failure (also an Error) restores the guard and re-enables Save.

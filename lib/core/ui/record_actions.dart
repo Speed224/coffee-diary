@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../db/repository_exceptions.dart';
 import '../l10n/l10n.dart';
 import 'confirm_dialog.dart';
+import 'snack.dart';
 import 'tokens.dart';
 
 /// The question asked before an [EntityAction] runs.
@@ -68,9 +69,7 @@ Future<void> runEntityAction(
 }) async {
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
-  void show(String text) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void show(String text) => snackOn(messenger, text);
   try {
     final confirm = action.confirm;
     if (confirm != null) {

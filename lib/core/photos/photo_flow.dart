@@ -8,6 +8,7 @@ import '../platform/photo_capture.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/progress_dialog.dart';
+import '../ui/snack.dart';
 import 'photo_providers.dart';
 import 'photo_store.dart';
 
@@ -64,9 +65,7 @@ Future<TakenPhoto?> takePhoto(
   final store = ref.read(photoStoreProvider);
   final captures = ref.read(capturesDirProvider);
 
-  void say(String message) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void say(String message) => snackOn(messenger, message);
 
   Future<void> report(PhotoProblem problem) async {
     switch (problem) {

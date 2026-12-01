@@ -19,6 +19,7 @@ import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/theme.dart';
 import 'backup_status.dart';
 import 'web_links.dart';
@@ -75,9 +76,7 @@ class SettingsScreen extends ConsumerWidget {
       try {
         await ref.read(settingsProvider.notifier).change(edit);
       } on Exception {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.settingsSaveError)));
+        snackOn(messenger, l10n.settingsSaveError);
       }
     }
 

@@ -14,6 +14,7 @@ import '../../../core/rating/rating_providers.dart';
 import '../../../core/rating/ratings_repository.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/score_bar.dart';
+import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 
 /// Rates brew [brewId], or edits its rating (spec m5 §4.2).
@@ -30,9 +31,7 @@ class RatingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(brewEntryProvider(brewId), (_, next) {
       if (next.hasValue && next.value == null) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(context.l10n.brewMissing)));
+        snack(context, context.l10n.brewMissing);
         leaveMissing(context);
       }
     });
