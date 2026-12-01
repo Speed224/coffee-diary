@@ -15,11 +15,16 @@ Owner: **Carlo**. Status: ☐ todo · ◐ in progress · ☑ done.
 | M8 | Statistics | F8 | ☑ |
 | M9 | Share card | F9 | ☑ |
 | M10 | Origins map | F10 | ☑ |
-| M11 | Release: Play Store / GitHub Releases APK | — | ☐ |
+| M11 | Release: Play Store / GitHub Releases APK | — | ◐ |
 
 Base (M1–M6) is built before the "nice to have" milestones.
 
 F1 (owner feedback round 1, after M7 and M8) ☑: grinder clicks and RPM, bag price per kg, timer cues, backup location, handedness tab order. See CHANGELOG.
+
+M11 ◐: app icon, splash, About, portrait lock, signed release pipeline and release gates are built.
+Still open for the owner: create the release keystore and store it in 1Password, add the GitHub secrets and
+variable ([docs/RELEASING.md](RELEASING.md) §1–2), push tag `v1.0.0-rc.1`, run the device test (RELEASING §5).
+Store contact address and privacy page publishing are not blocking `rc.1` (RELEASING §6).
 
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 

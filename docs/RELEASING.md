@@ -8,7 +8,8 @@ Owner guide. Versioning and gates: [ADR-0032](adr/) and [ADR-0033](adr/); the fu
 
 Do this once. Losing the key means installed apps can never be updated in place.
 
-1. Create a strong password in 1Password. On the Mac, in the repo folder:
+1. Create a strong password in 1Password. On the Mac, in a folder outside the repo (a `.jks` must never be
+   inside the working tree):
    ```bash
    keytool -genkeypair -v -storetype PKCS12 -keystore coffee-diary-release.jks \
      -alias coffee-diary -keyalg RSA -keysize 4096 -validity 36500 \
@@ -22,28 +23,62 @@ Do this once. Losing the key means installed apps can never be updated in place.
      ```bash
      keytool -list -v -keystore coffee-diary-release.jks | grep -E 'SHA1|SHA256'
      ```
+     Copy only the hex after `SHA256:` (colon-separated) for the GitHub variable in §2.
 3. Register the SHA-1 in Google Cloud for Google Drive (O2): Clients → Create client → Android, package
    `dev.speed224.coffeediary`. Store the SHA-1 in the "Coffee Diary — Google Cloud" 1Password item.
 4. Delete the local `.jks` file. Keep the 1Password copy as the source of truth.
 
 ## 2. GitHub secrets and variables
 
-Run from the repo folder, with `op` and `gh` signed in. Never paste secret values into files, commits
-or chat. Values come from 1Password through pipes.
+The values live in 1Password and never in git, chat or files. Pipes move them from `op` to `gh`, so they
+stay out of shell history. Run the commands from the repo folder, with `op` and `gh` signed in.
+
+| Kind | Name (exact) | Value |
+|---|---|---|
+| secret | `ANDROID_KEYSTORE_BASE64` | the `.jks` file, base64, on one line |
+| secret | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| secret | `ANDROID_KEY_PASSWORD` | the key password (same as the keystore password: PKCS12 has one) |
+| secret | `ANDROID_KEY_ALIAS` | `coffee-diary` |
+| variable | `ANDROID_CERT_SHA256` | the public SHA-256 fingerprint, colon-separated hex |
+
+Step by step:
+
+1. Keystore (one line, so `base64 --decode` in `android-build.yml` reads it back):
+   ```bash
+   op document get "Coffee Diary — Android keystore" | base64 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+   ```
+2. Passwords and alias:
+   ```bash
+   op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set ANDROID_KEYSTORE_PASSWORD
+   op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set ANDROID_KEY_PASSWORD
+   gh secret set ANDROID_KEY_ALIAS --body coffee-diary
+   ```
+3. Fingerprint variable (public, not a secret; the hex from §1 step 2):
+   ```bash
+   gh variable set ANDROID_CERT_SHA256 --body "<SHA-256 fingerprint, colon-separated hex>"
+   ```
+4. Check the names: `gh secret list` and `gh variable list` (values are never shown).
+
+Web UI alternative: repo Settings → Secrets and variables → Actions. Paste each value from 1Password;
+the fingerprint goes under the Variables tab.
+
+Local signed builds read four environment variables (`android/app/build.gradle.kts`):
+`CD_KEYSTORE_PATH`, `CD_KEYSTORE_PASSWORD`, `CD_KEY_ALIAS`, `CD_KEY_PASSWORD`. Without `CD_KEYSTORE_PATH`
+the build uses the debug key. Keep the `.jks` outside the repo and delete it after use:
 
 ```bash
-op document get "Coffee Diary — Android keystore" | base64 | gh secret set <KEYSTORE_SECRET_NAME>
-op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set <KEYSTORE_PASSWORD_SECRET_NAME>
-op read "op://<vault>/Coffee Diary — Android release key/password" | gh secret set <KEY_PASSWORD_SECRET_NAME>
-gh secret set <KEY_ALIAS_SECRET_NAME> --body coffee-diary
-gh variable set <CERT_SHA256_VARIABLE_NAME> --body "<SHA-256 fingerprint, colon-separated hex>"
+op document get "Coffee Diary — Android keystore" --out-file "$HOME/secure/coffee-diary-release.jks"
 ```
 
-Placeholders in angle brackets are the names Sergio-C confirms in `release.yml`; replace them then.
-The key password and the store password are the same value (PKCS12 has one password).
+Put the four names in an untracked `.env.release` (copy of `.env.example`, git-ignored by `.env.*`). The
+three passwords and the alias are `op://` references; `CD_KEYSTORE_PATH` is a plain absolute path, because
+`op run` cannot turn a document into a path. Then build:
 
-For local builds, use an untracked `.env` file (see `.env.example`) or environment variables with the
-same meaning. Never commit them.
+```bash
+op run --env-file=.env.release -- flutter build apk --release --split-per-abi
+```
+
+Never commit `.env.release` or the `.jks`.
 
 ## 3. Pre-release checklist
 
