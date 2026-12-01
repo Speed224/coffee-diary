@@ -34,6 +34,10 @@ const _flavors = [
 ];
 const _roasters = ['Terra Alta', 'Fornace', 'Nord Roasters', 'Casa Moka'];
 
+/// Purchase date of demo bag [i] (roast date plus 3 days).
+DateTime _purchase(int i) =>
+    _end.subtract(Duration(days: 180 - i * 11)).add(const Duration(days: 3));
+
 Future<void> _seed(AppDatabase db) async {
   final rnd = Random(42);
   final fx = Fixtures(db);
@@ -62,7 +66,7 @@ Future<void> _seed(AppDatabase db) async {
     await fx.linkBuiltIn(id, CatalogKind.roastLevel, 'medium');
   }
 
-  // 16 bags; every fourth is finished.
+  // 16 bags; every fourth is finished (and used up below).
   final lots = <String>[];
   for (var i = 0; i < 16; i++) {
     final roast = _end.subtract(Duration(days: 180 - i * 11));
@@ -70,7 +74,7 @@ Future<void> _seed(AppDatabase db) async {
       await fx.lot(
         coffees[i % coffees.length],
         weight: 250 + (i % 3) * 250,
-        archived: i % 4 == 3,
+        archived: i % 4 == 0,
         threshold: 40,
         roastDate: roast,
         price: 11.0 + i % 7,
@@ -123,15 +127,31 @@ Future<void> _seed(AppDatabase db) async {
     grindClicks: 6,
   );
 
-  // About 200 brews over the 6 months before the end date.
+  // 200 brews from the first purchase to the end date. A brew only uses a bag
+  // bought by then and never more than what is left; finished bags are drained
+  // first for two brews out of three, so they end at exactly 0 g.
+  final remaining = [for (var i = 0; i < 16; i++) 250.0 + (i % 3) * 250];
   final brews = <String>[];
-  const span = 183 * 24 * 60;
+  const span = 177 * 24 * 60;
   for (var i = 0; i < 200; i++) {
     final at = _end.subtract(Duration(minutes: span * (199 - i) ~/ 199));
     final m = methods[rnd.nextInt(methods.length)];
     final espresso = m == 'method:espresso';
-    final dose = espresso ? 18.0 : 14.0 + rnd.nextInt(8);
-    final lot = lots[rnd.nextInt(lots.length)];
+    var dose = espresso ? 18.0 : 14.0 + rnd.nextInt(8);
+    final open = [
+      for (var k = 0; k < 16; k++)
+        if (!_purchase(k).isAfter(at) && remaining[k] > 0) k,
+    ];
+    final finished = open.where((k) => k % 4 == 0).toList();
+    final fresh = open.where((k) => k % 4 != 0 && remaining[k] >= dose);
+    final k = finished.isNotEmpty && i % 3 != 2
+        ? finished.first
+        : (fresh.isNotEmpty
+              ? fresh.elementAt(rnd.nextInt(fresh.length))
+              : open.first);
+    if (remaining[k] < dose) dose = remaining[k];
+    remaining[k] -= dose;
+    final lot = lots[k];
     brews.add(
       await fx.brew(
         lot,
@@ -202,6 +222,21 @@ void main() {
       expect(counts['lots'], 16);
       expect(counts['brews'], 200);
       expect(await _counts(target), counts);
+
+      // Realistic stock: no brew before its bag was bought, no negative
+      // stock, and every finished bag is really used up.
+      final lotRows = await source.select(source.lots).get();
+      final brewRows = await source.select(source.brews).get();
+      for (final lot in lotRows) {
+        final used = brewRows.where((b) => b.lotId == lot.id);
+        for (final b in used) {
+          expect(b.brewedAt.isBefore(lot.purchaseDate!), isFalse);
+        }
+        final left =
+            lot.weightGrams - used.fold<double>(0, (a, b) => a + b.doseGrams);
+        expect(left, greaterThanOrEqualTo(-1e-9));
+        if (lot.archived) expect(left.abs(), lessThan(1e-9));
+      }
     },
   );
 }

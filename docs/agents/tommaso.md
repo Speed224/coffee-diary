@@ -193,3 +193,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - The Pixel launcher put a pink ring on our dock icon (not in the foreground asset): a launcher effect, not an asset bug. The simulator also kept an old Flutter-default "Coffee Diary" from an earlier bundle id.
 - `sed -i` on macOS needs `-i ''`; a failed sed in a chain silently skipped my edit but the test still passed because the line was harmless: check the file after sed.
 - About test reaches Settings via the real router (pumpCoffeeDiary), then scrollUntilVisible; call `registerExtraLicenses()` first so the licenses page lists ML Kit and Natural Earth.
+
+## 2026-12-01 (demo data)
+- Seeded demo data must respect domain rules (brew date >= bag purchase, stock >= 0); assert them in the existing test, not just row counts.
+- Deterministic way to drain "finished" bags: prefer them for 2 of 3 brews and clamp the last dose to the remaining grams so they end at exactly 0 g.
