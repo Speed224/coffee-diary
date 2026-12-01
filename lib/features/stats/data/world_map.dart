@@ -144,17 +144,29 @@ class WorldMap {
   /// The country with this ISO code, or null.
   MapCountry? byIso(String iso) => _byIso[iso];
 
-  /// ADR-0028: nearest anchor among [dots] within [dotSlop] first, else the
-  /// country containing (x, y) by even-odd over all its rings (bbox
-  /// prefilter); countries without ISO never hit.
+  /// ADR-0028 hit test, in grid units: (1) the nearest of [dots] within
+  /// [dotRadius] (the drawn dot); (2) else a containing country in [shaded];
+  /// (3) else the nearest dot within [dotSlop]; (4) else any containing
+  /// country. Containment is even-odd over all rings (bbox prefilter);
+  /// countries without ISO never hit.
   String? hitTest(
     double x,
     double y, {
     Set<String> dots = const {},
+    Set<String> shaded = const {},
+    double dotRadius = 0,
     double dotSlop = 0,
   }) {
+    final onDot = _nearestDot(x, y, dots, dotRadius);
+    if (onDot != null) return onDot;
+    final inside = _containing(x, y);
+    if (inside != null && shaded.contains(inside)) return inside;
+    return _nearestDot(x, y, dots, dotSlop) ?? inside;
+  }
+
+  String? _nearestDot(double x, double y, Set<String> dots, double radius) {
     String? best;
-    var bestD = dotSlop * dotSlop;
+    var bestD = radius * radius;
     for (final iso in dots) {
       final c = _byIso[iso];
       if (c == null) continue;
@@ -165,7 +177,10 @@ class WorldMap {
         best = iso;
       }
     }
-    if (best != null) return best;
+    return best;
+  }
+
+  String? _containing(double x, double y) {
     for (final c in countries) {
       final iso = c.iso;
       if (iso == null) continue;

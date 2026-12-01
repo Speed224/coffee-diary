@@ -159,3 +159,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01 (M10 S2): A widget with `onDoubleTap` delays the tap by 300 ms and `pumpAndSettle` does not advance a lone timer: `pump(400ms)` after `tapAt` on the map.
 - 2026-12-01 (M10 S2): Override `worldMapProvider` in widget tests (`overrideWith((ref) async => world)`); the real `rootBundle` load never settles and `pumpAndSettle` hangs on the spinner.
 - 2026-12-01 (M10 S2): `ref.read(autoDisposeProvider.future)` can be disposed while loading; hold `ref.listenManual` while awaiting. Rebase ARB conflicts: take upstream, then re-add the other branch's keys with a small JSON script.
+## 2026-12-01 (M10 Rita finding 1: map hit test)
+- Rita: slop-only dot priority stole taps from large shaded neighbours (14/47 anchors wrong at 360 dp 1x). A small-target slop must never beat a containing target the user can see as meaningful; always probe ALL anchors with everything shaded at 1x and zoomed before handing off.
+- Hit order lives in one place: `WorldMap.hitTest` (drawn-dot radius, shaded containing, slop dot, any containing) and the UI wiring in the pure top-level `originsMapHit`, so tests call exactly what `_tap` calls.
+- Residual at 360 dp 1x: UG/HN/CU anchors sit under a neighbour's drawn dot (RW/SV/JM); rule 1 wins there by design, zoom resolves it.
+- Concurrent agents in one worktree: a failing "loading ..." test or a stray analyze issue can be another agent's half-written file; rerun before chasing it.

@@ -77,6 +77,36 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('double-tap zooms to 2.5x, a second double-tap resets', (
+    tester,
+  ) async {
+    await pumpKit(
+      tester,
+      OriginsMap(
+        map: fixture,
+        brewsByIso: const {'ET': 12},
+        interactive: true,
+        semanticLabel: (iso) => iso,
+      ),
+    );
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
+    double zoom() => viewer.transformationController!.value.getMaxScaleOnAxis();
+    Future<void> doubleTap() async {
+      final at = tester.getCenter(find.byType(OriginsMap));
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await doubleTap();
+    expect(zoom(), mapDoubleTapZoom);
+    await doubleTap();
+    expect(zoom(), 1);
+  });
+
   testWidgets('legend shows the five ranges in the locale', (tester) async {
     await pumpKit(tester, const MapLegend(), locale: const Locale('it'));
     expect(find.text('Estrazioni'), findsOneWidget);

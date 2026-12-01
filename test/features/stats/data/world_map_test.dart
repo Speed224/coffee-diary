@@ -1,8 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/features/stats/data/world_map.dart';
+import 'package:coffee_diary/features/stats/data/world_map_license.dart';
+import 'package:coffee_diary/features/stats/ui/map/origins_map.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -45,11 +47,40 @@ void main() {
     expect(za.rings.length, greaterThan(1));
   });
 
-  test('Rwanda dot wins over its neighbours', () {
+  test('anchors hit themselves with all origins shaded at 360 dp; '
+      'Rwanda stays reachable from inside DR Congo', () {
+    final all = {for (final iso in CatalogKind.origin.builtInKeys) iso: 1};
     final rw = map.byIso('RW')!;
-    final x = rw.anchorX - 10.0, y = rw.anchorY.toDouble();
-    expect(map.hitTest(x, y, dots: {'RW'}, dotSlop: 16), 'RW');
-    expect(map.hitTest(x, y, dots: {'RW'}, dotSlop: 2), isNot('RW'));
+    // (shaded, iso, dp offset from its anchor, zoom)
+    final rows = [
+      for (final zoom in [1.0, 2.5])
+        for (final iso in ['KE', 'CO', 'TZ', 'ET', 'MX', 'VN'])
+          (all, iso, 0.0, zoom),
+      (const {'RW': 1}, 'RW', -10.0, 1.0),
+      (all, 'RW', 0.0, 1.0),
+    ];
+    for (final (shaded, iso, dx, zoom) in rows) {
+      final px = 360 / map.width * zoom;
+      final c = map.byIso(iso)!;
+      final x = c.anchorX + dx / px, y = c.anchorY.toDouble();
+      expect(
+        originsMapHit(map, shaded, x, y, px),
+        iso,
+        reason: '$iso at ${zoom}x',
+      );
+    }
+    expect(
+      map.hitTest(rw.anchorX - 10 / (360 / map.width), rw.anchorY.toDouble()),
+      isNot('RW'),
+    );
+  });
+
+  test('LicenseRegistry credits Natural Earth', () async {
+    registerMapLicense();
+    final packages = await LicenseRegistry.licenses
+        .expand((l) => l.packages)
+        .toList();
+    expect(packages, contains('Natural Earth'));
   });
 
   test('truncated or garbled bytes are rejected', () {

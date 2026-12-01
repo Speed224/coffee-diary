@@ -15,6 +15,27 @@ const double mapMaxZoom = 8;
 /// Extra tap slop in dp around a dot (on top of its radius).
 const double mapDotSlop = 12;
 
+/// Margin in dp around a drawn dot that always picks the dot.
+const double mapDotTouch = 2;
+
+/// The country tapped at grid point (x, y) when one grid unit is [pxPerUnit]
+/// dp, with [classes] the shaded countries (ADR-0028 order in
+/// [WorldMap.hitTest]).
+String? originsMapHit(
+  WorldMap map,
+  Map<String, int> classes,
+  double x,
+  double y,
+  double pxPerUnit,
+) => map.hitTest(
+  x,
+  y,
+  dots: WorldMapPainter.dotsAt(map, classes, pxPerUnit),
+  shaded: classes.keys.toSet(),
+  dotRadius: (mapDotRadius + mapDotTouch) / pxPerUnit,
+  dotSlop: (mapDotRadius + mapDotSlop) / pxPerUnit,
+);
+
 /// The origins map: countries shaded by brews. Static in the stats card
 /// (`interactive: false`, the card carries one label), pinch/drag/double-tap
 /// zoom and tappable countries on the map page (`interactive: true`).
@@ -70,12 +91,12 @@ class _OriginsMapState extends State<OriginsMap> {
   };
 
   void _tap(Offset p, double fit) {
-    final pxPerUnit = fit * _zoom;
-    final iso = widget.map.hitTest(
+    final iso = originsMapHit(
+      widget.map,
+      _classes,
       p.dx / fit,
       p.dy / fit,
-      dots: WorldMapPainter.dotsAt(widget.map, _classes, pxPerUnit),
-      dotSlop: (mapDotRadius + mapDotSlop) / pxPerUnit,
+      fit * _zoom,
     );
     if (iso != null) widget.onCountryTap?.call(iso);
   }
