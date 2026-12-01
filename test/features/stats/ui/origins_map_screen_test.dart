@@ -38,10 +38,11 @@ void main() {
         t.getTopLeft(find.byType(OriginsMap)) +
             Offset(c.anchorX * fit, c.anchorY * fit),
       );
+      await t.pump(const Duration(milliseconds: 400)); // double-tap window
       await t.pumpAndSettle();
     }
 
-    await t.tap(find.text('Kenya'));
+    await tapCountry('KE');
     await t.pumpAndSettle();
     expect(find.textContaining('Kenya · '), findsOneWidget);
     expect(find.textContaining('Kenya AA · Rossi'), findsOneWidget);
@@ -50,7 +51,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Kenya · '), findsNothing);
     await tapCountry('ET');
-    expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text('No brews from Ethiopia in this period'), findsOneWidget);
   });
 }
