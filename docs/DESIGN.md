@@ -362,6 +362,21 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Tokens: `Sizes.shareCardPhoto`, `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
   `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
+### App icon and splash (M11, ADR-0031, spec m11 §2)
+- **Mark:** the `CoffeeMark` (ink cup, cherry-red ribbon) on warm paper, rendered by `tool/brand` through the
+  same `paintCoffeeMark` as the app: one source for the icon, splash, store graphics and share-card footer.
+  Colors come from `BrandColors` (`theme.dart`); XML/JSON assets copy those values, never the other way round.
+- **Android icon:** adaptive only (minSdk 26). Foreground 108 dp with the mark inside the 66 dp safe zone, so every
+  launcher mask (circle, squircle, teardrop) keeps it whole; background = paper. A **monochrome** layer (same
+  geometry, single color, alpha) enables Android 13+ themed icons; the ribbon is not red there by design.
+- **iOS icon:** one 1024 px RGB PNG, no alpha, paper background (the OS applies the mask).
+- **Splash:** paper background with the mark centered, **night paper in dark mode**, no animation, no text. Android
+  12+ uses the system splash (background color only, mark from the icon); older and iOS use the mark bitmap.
+  Flutter's first frame paints `surface` (same colors), so splash to app has no white flash.
+- **Orientation:** portrait only on both platforms (iPhone only); no landscape layouts to design.
+- **Checks:** icon readable at 48 px; mark contrast on paper and on night paper >= 4.5:1 (ink and cream roles);
+  no hex outside `theme.dart` in Dart code.
+
 ### Origins map (M10, `lib/features/stats/ui/map/`, spec m10 §4.1, ADR-0026/0027/0028)
 - **Colours** only through `ChartStyle`: `mapLand` = `surfaceContainerHighest`, `mapBorder` = `outlineVariant`,
   `mapScale` = five greens `lerp(AppColors.mapFew, AppColors.mapMany, 0 .. 1 in quarters)` (explicit greens, not
