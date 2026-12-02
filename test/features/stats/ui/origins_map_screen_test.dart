@@ -24,12 +24,13 @@ final world = WorldMap.decode(
 );
 
 /// Opens the Stats tab, then the map page.
-Future<void> openMap(WidgetTester t, {double textScale = 1}) async {
+Future<void> openMap(WidgetTester t, {double textScale = 1, Size? view}) async {
   await openStats(
     t,
     textScale: textScale,
     overrides: [worldMapProvider.overrideWith((ref) async => world)],
   );
+  if (view != null) t.view.physicalSize = view;
   await t.scrollUntilVisible(find.text('Open map'), 200);
   await t.pumpAndSettle();
   await t.tap(find.text('Open map'));
@@ -186,5 +187,27 @@ void main() {
     expect(height(), moreOrLessEquals(expanded));
     expect((zoom(), selectedOf(t)), (2.0, 'FR'));
     expect(t.element(find.byType(OriginsMap)), same(mapState));
+  });
+
+  testWidgets('rc.10 grey map: on a frame where the covering fit rounds a '
+      'hair under it, the map still paints its countries in the ramp', (
+    t,
+  ) async {
+    // 934.48 dp tall: the map frame is 1e-13 dp taller than the scaled map,
+    // and clamping the first view threw (an error box, grey in release).
+    await openMap(t, view: const Size(360, 934.48));
+    expect(t.takeException(), isNull);
+    expect(find.byType(ErrorWidget), findsNothing);
+    final painter = t.widget<CustomPaint>(_paint).painter! as WorldMapPainter;
+    final ramp = painter.style.mapScale;
+    expect(
+      t.renderObject(_paint),
+      paints..something(
+        (method, args) =>
+            method == #drawPath &&
+            (args[1] as Paint).color.toARGB32() ==
+                ramp[painter.classes['CO']! - 1].toARGB32(),
+      ),
+    );
   });
 }

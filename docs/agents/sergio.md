@@ -394,3 +394,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A setting that changes meaning (0 = off -> master switch) is migrated in `normalizeSettings`, which both the settings controller and `normalizeImportedSettings` call: one place covers load and import; `fromJson` keeps reading the old wide range.
 - Reusing a kit widget for a setting needed two optional flags (`clearable`, `enabled`) on `StepSliderField` instead of a copy; `Slider.onChanged == null` is the testable "disabled".
 - `flutter test` on five dirs exceeds the 120 s tool timeout: it moves to background; wait for the notification, and `pgrep -fl '[f]lutter_tester'` afterwards.
+## 2026-12-02 (rc.10 grey map: clamp bounds after a covering fit)
+- A "grey box" in a release build is an `ErrorWidget` (build/layout exception), not a paint problem: look for a throw in a `LayoutBuilder` builder. It stays until that builder runs again (a new size), which is the owner's "until you reload it".
+- `num.clamp(lo, hi)` throws `ArgumentError` when `lo > hi`, in release too. `map.h * (frame / map.h)` can round to a hair under `frame` (5.7e-14 at 934.48 dp), so `frame - child` is a tiny positive lower bound: cap it, `math.min<double>(frame - child * s, 0.0)` (the type argument, or the result is `num`).
+- Device-only geometry bugs: sweep fractional view sizes in a throwaway probe (`t.view.physicalSize` in a loop, `takeException` each pump) to find a failing size, then pin that size in the regression test.
+- `paints..path(color:)` fails on the first non-matching `drawPath`; use `..something((m, args) => ...)`. Compare `Paint.color` as `toARGB32()`: a lerped `Color` does not survive the Paint round trip exactly.
+- Run `flutter gen-l10n` in a fresh worktree after a merge that added ARB keys, or every test fails to compile on a missing getter.

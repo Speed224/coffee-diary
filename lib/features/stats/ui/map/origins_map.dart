@@ -137,14 +137,19 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
 
   /// Sets zoom [scale] keeping the scene point under the viewport centre
   /// [focus] (grid units × fit) there, clamped to the map.
+  ///
+  /// The covering fit makes the scaled map as large as the frame on one side,
+  /// but `map.height * (frame / map.height)` may round to a hair under the
+  /// frame (5.7e-14 dp at 934.48 dp): the lower bound is capped at 0, or
+  /// `clamp` throws and the frame shows an error box (rc.10 grey map).
   void _show(double scale, Offset focus, Size viewport, Size child) {
     final c = viewport.center(Offset.zero);
     final tx = (c.dx - focus.dx * scale).clamp(
-      viewport.width - child.width * scale,
+      math.min<double>(viewport.width - child.width * scale, 0.0),
       0.0,
     );
     final ty = (c.dy - focus.dy * scale).clamp(
-      viewport.height - child.height * scale,
+      math.min<double>(viewport.height - child.height * scale, 0.0),
       0.0,
     );
     _controller.value = Matrix4.identity()
