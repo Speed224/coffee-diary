@@ -17,7 +17,7 @@ stock of coffee bags that decreases as brews are logged.
 | # | Requirement |
 |---|---|
 | N1 | All data exportable in a structured format, and re-importable. |
-| N2 | Works fully offline. Online features are optional. |
+| N2 | Works fully offline. Online features are optional (Google Drive backup, dataset sync). |
 | N3 | Lightweight install size and memory footprint. |
 | N4 | Versioned on git (private GitHub repo). |
 | N5 | Theme: light / dark / system. |
@@ -356,6 +356,8 @@ stock of coffee bags that decreases as brews are logged.
   - WP1: Conductivity (µS/cm, as printed, usually at 20 °C), optional, full width after pH in the water form.
   - WP2: TDS meter estimate = conductivity × 0.5 (pen meters' usual factor), shown in the form, never stored.
   - WP3: Conductivity is read from labels (IT, EN, DE, FR, ES, PT); the temperature after the name is skipped.
+  - WP4–WP10 are **superseded in R8** (SY1–SY2, ADR-0043): the app ships no preset waters; the same 12 waters
+    are the first online dataset.
   - WP4–WP6: 12 preset bottled waters for everyone (Levissima, Panna, Fiuggi, Pura di Roccia, San Bernardo,
     Sant'Anna, Lauretana, Rocchetta, San Benedetto, Consilia, Boario, Fonte Essenziale), compiled into the app,
     editable, archivable, deletable; stable ids so backups never duplicate them; name only, no brand.
@@ -381,5 +383,25 @@ stock of coffee bags that decreases as brews are logged.
     round 5's "one tap acts on the next field". Exceptions acting on the first tap (and ending the editing):
     Save, every brew timer bar button, Back. Scrolling still scrolls.
 
+### Owner feedback round 8 (R8) — Online sync of datasets, no preset data
+- Owner decisions 2026-12-02. Details filled in by the architect are **pending owner verification**. Details:
+  [specs/r8-online-sync.md](specs/r8-online-sync.md) §0, §10; ADR-0043.
+  - SY1–SY2: The app ships clean: built-ins are only the catalog fundamentals (origins, processes, roast levels,
+    varieties, SCA flavours) and the brew methods. No preset waters; the update removes the untouched, unused
+    ones and keeps edited or used ones as the user's.
+  - SY3–SY4: "Sync online" (icon in the app bar) in Waters, Grinders, Methods and Recipes, and each catalog list.
+    One generic engine; datasets are JSON files.
+  - SY5–SY6: Sources in Settings › Online sources: name + https address; add, edit, turn off, remove. Default
+    "Coffee Diary" = this repository's `data/` folder on GitHub. Manifest + dataset files with stable ids.
+  - SY7–SY8: Sync never overwrites: a record you edited or used becomes yours and is not updated again;
+    records you deleted are not added again (the list of them is in backups).
+  - SY9–SY10: Removed at the source = kept and marked; a new record whose name you already have is skipped.
+  - SY11: A small tag on every non-built-in record in pickers and lists: the source name or "Yours"
+    (IT "Personale").
+  - SY12: Manual only, with progress, Cancel and a result summary; offline it says so and changes nothing.
+  - SY13: First dataset: the 12 waters; CI validates every data file.
+  - SY14: Not in R8: roasters, translated labels for synced values, background sync, uploading to a source.
+
 ## Out of scope (for now)
-- Accounts, multi-user, server sync. Imperial units.
+- Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial
+  units.

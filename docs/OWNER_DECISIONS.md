@@ -45,3 +45,9 @@ this file is the checklist. When the owner decides something new, add a line her
 ## Data
 - Everything persisted is exported/imported; device-local backup config is the only exception.
 - Metric units only. All UI text localized (EN default, IT).
+- The app ships clean: only fundamentals are built in (catalog values, brew methods). Lists that age (waters, ...)
+  come from "Sync online", never compiled in (R8).
+- "Sync online" is a small icon-only app-bar button with a tooltip in each section; manual only. It never
+  overwrites a record you edited or used, and never re-adds one you deleted (R8).
+- Pickers and lists tag every non-built-in record with its source name or "Yours" (IT "Personale"), using the
+  StatusChip style (R8).
