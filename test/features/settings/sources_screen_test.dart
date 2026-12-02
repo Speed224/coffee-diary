@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,9 +13,10 @@ void main() {
       'no Edit (record menu rule)', (tester) async {
     usePhoneView(tester);
     await pumpCoffeeDiary(tester);
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).push(AppRoutes.sources);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push(AppRoutes.sources),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Online sources'), findsOneWidget);
 
