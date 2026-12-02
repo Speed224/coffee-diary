@@ -5,6 +5,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.9] - 2026-12-03
+
+### Added
+- 12 preset Italian bottled waters, ready to pick and editable.
+- Water conductivity (µS/cm), also read from labels, with an estimated TDS-meter reading.
+- A coffee suitability verdict for every water (Excellent, Good, Light, Only for blending, Not recommended), computed from hardness, alkalinity and TDS. Tap the "?" to see the ranges and the sources (SCA water standard, Hendon et al. 2014, "Water for Coffee" 2015, Navarini & Rivetti 2010).
+- A Notifications section in Settings with a master switch.
+- Database schema v11 (ADR-0040).
+
+### Changed
+- Button placement has four positions (Left, Center-left, Center-right, Right). The old Center becomes Center-left.
+- Merging a backup reconciles untouched preset waters, and the import sheet recommends Replace on a new phone.
+- The Stats water filter appears only once a brew has a water.
+
+### Fixed
+- In forms, closing a picker no longer reopens the keyboard, so one tap acts on the next field.
+- Water labels printed with "º" are read correctly.
+
 ## [1.0.0-rc.8] - 2026-12-03
 
 ### Added

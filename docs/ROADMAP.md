@@ -31,6 +31,8 @@ Owner feedback round 3 (rc.7, 2026-12-03) ☑: map borders and filters, Stats fi
 
 Owner feedback round 4 (rc.8, 2026-12-03) ☑: waters (Settings section, label reading, brew picker, share card and Stats filters), Stock bag sort, Stats periods, page transition and layout fixes, database v10 (ADR-0039). See CHANGELOG.
 
+Owner feedback round 5 (rc.9, 2026-12-03) ☑: preset Italian waters, conductivity and coffee suitability verdict, Notifications settings, four button positions, backup merge of presets, form picker keyboard fix, database v11 (ADR-0040). See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions
