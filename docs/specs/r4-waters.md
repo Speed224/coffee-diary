@@ -527,3 +527,19 @@ line · WA12 filter list · WA14 no presets.
 - Done in this branch: ADR-0039, ARCHITECTURE (layout, data model, rules, export format), PRODUCT (R4 block).
 - Tommaso: TESTING.md (water OCR fixtures, `LabelReading` note). Dario: DESIGN.md (§4.1). Carlo: CHANGELOG,
   ROADMAP. Rita: CONVENTIONS only if the review finds a new rule.
+
+## 11. Implementation notes (Sergio, 2026-12-02)
+Coordinator decisions on the open points, and where the code differs from the text above:
+- **WA6:** a "< 0,1" value is stored as the bound (0.1); only the review chip says "< 0.1".
+- **WA8 (changed):** the "Brew water" picker is shown **always** (optional, create on the spot), so the first water
+  can be added from the brew form.
+- **WA10 (changed):** the diary row subtitle stays on **one line** with an ellipsis (`EntityRow.subtitleOneLine`),
+  so the row height never changes; the water name is its last part.
+- Schema: `@DataClassName(..., extending: OrderedItem)` and `addColumn(brews.waterId)` with the FK both worked; no
+  fallback (no record view, no `TableMigration`).
+- `findPhrases` takes `TaggedPhrase<T>` (a `Phrase` class already exists in `label_lexicon.dart`) built with
+  `TaggedPhrase.of(text, tag)`; `longestFirst` sorts a list once.
+- `formatWaterValue(l10n, locale, param, value)` takes `l10n` (the unit is a string); the bare digits for the form
+  are `waterDigits(locale, value)`. `waterDerived(l10n, locale, values)` is the form readout;
+  `waterLine(l10n, locale, water)` the "name · TDS · hardness" line of the brew detail and the share card.
+- `NameFormPage` gained `notesController` (the water form appends the label text to the notes) next to `onInvalid`.

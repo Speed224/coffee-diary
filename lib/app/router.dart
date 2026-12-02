@@ -17,9 +17,13 @@ import '../features/equipment/ui/method_form_screen.dart';
 import '../features/equipment/ui/methods_screen.dart';
 import '../features/equipment/ui/recipe_form_screen.dart';
 import '../features/equipment/ui/recipes_screen.dart';
+import '../features/equipment/ui/water_form_screen.dart';
+import '../features/equipment/ui/waters_screen.dart';
 import '../features/rating/ui/rating_screen.dart';
 import '../features/scan/data/scan_models.dart';
+import '../features/scan/data/water_scan_models.dart';
 import '../features/scan/ui/scan_review_screen.dart';
+import '../features/scan/ui/water_review_screen.dart';
 import '../features/settings/ui/catalog_value_form_screen.dart';
 import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
@@ -53,6 +57,10 @@ abstract final class AppRoutes {
 
   /// Label review (`extra`: a `ScanRequest`); pops a `ScanOutcome?`.
   static const String scan = '/scan';
+
+  /// Water label review (`extra`: a `WaterScanRequest`); pops a
+  /// `WaterPrefill?`.
+  static const String scanWater = '/scan/water';
 
   /// Full-screen photo viewer (`extra`: the absolute file path).
   static const String photo = '/photo';
@@ -104,6 +112,15 @@ abstract final class AppRoutes {
 
   /// Edit form of grinder [id].
   static String grinderEdit(String id) => '/equipment/grinders/$id/edit';
+
+  /// List of waters.
+  static const String waters = '/equipment/waters';
+
+  /// New water form.
+  static const String waterNew = '/equipment/waters/new';
+
+  /// Edit form of water [id].
+  static String waterEdit(String id) => '/equipment/waters/$id/edit';
 
   /// List of recipes.
   static const String recipes = '/equipment/recipes';
@@ -208,6 +225,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.scanWater,
+        redirect: (context, state) =>
+            state.extra is WaterScanRequest ? null : AppRoutes.diary,
+        pageBuilder: (context, state) => MaterialPage<WaterPrefill>(
+          fullscreenDialog: true,
+          key: state.pageKey,
+          child: WaterReviewScreen(request: state.extra as WaterScanRequest),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.photo,
         redirect: (context, state) =>
             state.extra is String ? null : AppRoutes.diary,
@@ -301,6 +328,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/equipment/grinders/:grinderId/edit',
         builder: (context, state) =>
             GrinderFormScreen(grinderId: state.pathParameters['grinderId']),
+      ),
+      GoRoute(
+        path: AppRoutes.waters,
+        builder: (context, state) => const WatersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.waterNew,
+        builder: (context, state) => const WaterFormScreen(),
+      ),
+      GoRoute(
+        path: '/equipment/waters/:waterId/edit',
+        builder: (context, state) =>
+            WaterFormScreen(waterId: state.pathParameters['waterId']),
       ),
       GoRoute(
         path: AppRoutes.recipes,
