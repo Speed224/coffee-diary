@@ -1,7 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/crossed_icon.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_timer.dart';
 import 'package:coffee_diary/features/brew/ui/widgets/brew_timeline.dart';
@@ -12,16 +12,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/fake_brew_clock.dart';
 import '../../../helpers/pump_app.dart';
 
-const _gap = Duration(milliseconds: 600);
+const _bloomPours = TimerPhases(bloom: true, pours: true);
 
 /// A real timer on a fake clock, hosted in a bar that records its callbacks.
 class _Harness {
-  _Harness({
-    TimerPhases phases = const TimerPhases(),
-    BrewTiming initial = const BrewTiming(),
-  }) : saveEnabled = true,
-       clock = FakeBrewClock() {
-    timer = BrewTimer(clock: clock, phases: phases, initial: initial);
+  _Harness({TimerPhases phases = const TimerPhases()})
+    : clock = FakeBrewClock() {
+    timer = BrewTimer(clock: clock, phases: phases);
   }
 
   final FakeBrewClock clock;
@@ -29,13 +26,11 @@ class _Harness {
   final events = <TimerEvent>[];
   int saves = 0;
   int edits = 0;
-  bool saveEnabled;
 
   Future<void> pump(
     WidgetTester tester, {
     String? locale,
     Handedness handedness = Handedness.right,
-    ThemeMode themeMode = ThemeMode.light,
   }) async {
     addTearDown(timer.dispose);
     await pumpApp(
@@ -44,237 +39,201 @@ class _Harness {
         body: const SizedBox.expand(),
         bottomNavigationBar: BrewTimerBar(
           timer: timer,
-          save: saveEnabled ? () => saves++ : null,
+          save: () => saves++,
           onEvent: events.add,
           onEditTimes: () => edits++,
         ),
       ),
-      settings: AppSettings(themeMode: themeMode),
+      settings: const AppSettings(),
       locale: locale == null ? null : Locale(locale),
       handedness: handedness,
     );
   }
 
-  /// Moves the fake clock past the tap guard, then lets the ticker run.
-  Future<void> wait(WidgetTester tester, [Duration by = _gap]) async {
-    clock.advance(by);
-    await tester.pump(by);
-  }
-
-  /// Taps the button labelled [label] after leaving the guard window.
-  Future<void> tap(WidgetTester tester, String label) async {
-    await wait(tester);
-    await tester.tap(find.text(label));
+  /// Moves the fake clock by [s] seconds (past the tap guard), then taps the
+  /// button named [label] (every timer button is icon-only, R8).
+  Future<void> tap(WidgetTester tester, String label, [int s = 5]) async {
+    clock.advance(Duration(seconds: s));
+    await tester.pump(Duration(seconds: s));
+    await tester.tap(find.byTooltip(label));
     await tester.pump();
   }
 }
 
-/// The timer button labelled [label]; icon-only ones (Save) by tooltip.
-Finder _button(String label) {
-  final labelled = find.ancestor(
-    of: find.text(label),
-    matching: find.bySubtype<FilledButton>(),
-  );
-  return labelled.evaluate().isNotEmpty
-      ? labelled
-      : find.ancestor(
-          of: find.byTooltip(label),
-          matching: find.byType(IconButton),
-        );
-}
+/// The button named [label] (its tooltip).
+Finder _button(String label) =>
+    find.ancestor(of: find.byTooltip(label), matching: find.byType(IconButton));
 
-/// Fill and text colors of the pill labelled [label].
-(Color, Color) _pillColors(WidgetTester tester, String label) {
+/// The glyph of the button named [label], and whether it is slashed.
+(IconData, bool) _glyph(WidgetTester tester, String label) {
   final button = _button(label);
-  final fill = tester
-      .widget<Material>(
-        find.descendant(of: button, matching: find.byType(Material)).first,
-      )
-      .color!;
-  final text = DefaultTextStyle.of(tester.element(find.text(label))).style;
-  return (fill, text.color!);
+  final crossed = find.descendant(
+    of: button,
+    matching: find.byType(CrossedIcon),
+  );
+  if (crossed.evaluate().isNotEmpty) {
+    return (tester.widget<CrossedIcon>(crossed).icon, true);
+  }
+  final icon = find.descendant(of: button, matching: find.byType(Icon));
+  return (tester.widget<Icon>(icon).icon!, false);
 }
 
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
-}
+/// The fill the button named [label] asks for; null = the theme's primary.
+Color? _fill(WidgetTester tester, String label) => tester
+    .widget<IconButton>(_button(label))
+    .style
+    ?.backgroundColor
+    ?.resolve({});
 
-Finder _timeArea() => find.bySemanticsLabel('Edit times');
+/// Tooltips of the bar's buttons, left to right.
+List<String> _row(WidgetTester tester) {
+  final tips = find.descendant(
+    of: find.byType(BrewTimerBar),
+    matching: find.byType(IconActionButton),
+  );
+  final buttons = tips.evaluate().toList()
+    ..sort(
+      (a, b) => tester
+          .getCenter(find.byWidget(a.widget))
+          .dx
+          .compareTo(tester.getCenter(find.byWidget(b.widget)).dx),
+    );
+  return [for (final e in buttons) (e.widget as IconActionButton).label!];
+}
 
 void main() {
-  group('pill label sequence', () {
-    testWidgets('no phases: Start, Stop, then Save', (tester) async {
-      final h = _Harness();
-      await h.pump(tester);
-      expect(find.text('Start'), findsOneWidget);
-      // The pill's icon is the large one, labelled or icon-only.
-      Size pillIcon(Finder pill) => tester.getSize(
-        find.descendant(of: pill, matching: find.byType(Icon)),
+  testWidgets('bloom method: icons, tooltips and the sequence; Pause, Undo '
+      'and Reset with a confirm', (tester) async {
+    final h = _Harness(phases: _bloomPours);
+    await h.pump(tester);
+    final scheme = Theme.of(tester.element(find.byType(BrewTimerBar)))
+        .colorScheme;
+    // Right hand: the big button on the right, Save beside it.
+    expect(_row(tester), ['Save', 'Start timer']);
+    expect(_glyph(tester, 'Start timer'), (Icons.local_florist, false));
+    expect(_fill(tester, 'Start timer'), scheme.tertiary);
+
+    // Each step: the big button's next action, its glyph and its colour.
+    for (final (label, icon, crossed, green) in [
+      ('Start timer', Icons.local_florist, false, true),
+      ('End pour', Icons.format_color_reset, false, true),
+      ('End bloom', Icons.local_florist, true, true),
+      ('Start pour', Icons.water_drop, false, false),
+      ('End pour', Icons.format_color_reset, false, false),
+      ('Start pour', Icons.water_drop, false, false),
+    ]) {
+      expect(_glyph(tester, label), (icon, crossed), reason: label);
+      expect(
+        _fill(tester, label),
+        green ? scheme.tertiary : null,
+        reason: label,
       );
-      expect(pillIcon(_button('Start')), const Size.square(Sizes.pillIcon));
-      await h.tap(tester, 'Start');
-      expect(find.text('Stop'), findsOneWidget);
-      expect(find.text('Start'), findsNothing);
-      await h.tap(tester, 'Stop');
-      expect(find.text('Stop'), findsNothing);
-      expect(find.byTooltip('Save'), findsOneWidget);
-      expect(pillIcon(_button('Save')), const Size.square(Sizes.pillIcon));
-      expect(h.events, [TimerEvent.started, TimerEvent.stopped]);
-    });
-
-    testWidgets('bloom: Start, End bloom, Stop, Save', (tester) async {
-      final h = _Harness(phases: const TimerPhases(bloom: true));
-      await h.pump(tester);
-      await h.tap(tester, 'Start');
-      expect(find.text('End bloom'), findsOneWidget);
-      await h.tap(tester, 'End bloom');
-      expect(find.text('Stop'), findsOneWidget);
-      await h.tap(tester, 'Stop');
-      expect(find.byTooltip('Save'), findsOneWidget);
-      expect(h.timer.bloomEnd, isNotNull);
-    });
-
-    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-      testWidgets('End bloom is bloom green, then red again ($mode)', (
-        tester,
-      ) async {
-        final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
-        await h.pump(tester, themeMode: mode);
-        final scheme = Theme.of(tester.element(find.text('Start'))).colorScheme;
-        await h.tap(tester, 'Start');
-        final (fill, text) = _pillColors(tester, 'End bloom');
-        expect(fill, scheme.tertiary);
-        expect(_contrast(fill, text), greaterThanOrEqualTo(4.5));
-        await h.tap(tester, 'End bloom');
-        expect(_pillColors(tester, 'Pour 1').$1, scheme.primary);
-      });
+      // The small skip-ahead shows for End bloom and End pour of a pour,
+      // never for the bloom water.
+      if (label == 'End bloom' || (label == 'End pour' && !green)) {
+        expect(_row(tester), contains('Start pour'), reason: label);
+      } else if (label != 'Start pour') {
+        expect(find.byTooltip('Start pour'), findsNothing, reason: label);
+      }
+      await h.tap(tester, label);
     }
+    // Running: big button, skip-ahead, Pause, Undo; no Reset.
+    expect(_row(tester), ['Undo last tap', 'Pause', 'Start pour', 'End pour']);
+    expect(find.byType(BrewTimeline), findsOneWidget);
+
+    // The skip-ahead closes pour 2 at the same instant and starts pour 3.
+    await h.tap(tester, 'Start pour');
+    expect(h.timer.marks.pours.skip(1), const [
+      PourInterval(25000, 30000),
+      PourInterval(30000),
+    ]);
+
+    // Pause closes the open pour; the bar offers Save, Resume, Undo, Reset.
+    await h.tap(tester, 'Pause');
+    expect(_row(tester), ['Reset timer', 'Undo last tap', 'Resume', 'Save']);
+    expect(_glyph(tester, 'Save'), (saveIcon, false));
+    expect(h.timer.toTiming().pours.last.endMs, 35000);
+    expect(find.text('0:35'), findsOneWidget);
+
+    // Undo of Pause runs again as if it never happened: no Reset there.
+    await h.tap(tester, 'Undo last tap');
+    expect(h.timer.status, TimerStatus.running);
+    expect(find.byTooltip('Reset timer'), findsNothing);
+    await h.tap(tester, 'Pause');
+
+    // Reset asks first; Cancel keeps everything.
+    await h.tap(tester, 'Reset timer');
+    expect(find.text('Reset the timer?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(h.timer.status, TimerStatus.paused);
+    await h.tap(tester, 'Reset timer', 1);
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset timer'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(h.timer.status, TimerStatus.idle);
+    expect(_row(tester), ['Save', 'Start timer']);
+    expect(h.events, [
+      TimerEvent.started,
+      TimerEvent.pourEnded,
+      TimerEvent.bloomEnded,
+      TimerEvent.pourStarted,
+      TimerEvent.pourEnded,
+      TimerEvent.pourStarted,
+      TimerEvent.pourStarted, // skip-ahead
+      TimerEvent.paused,
+      TimerEvent.undone,
+      TimerEvent.paused,
+      TimerEvent.reset,
+    ]);
   });
 
-  group('tap guard and Save gating', () {
-    testWidgets('a rapid double tap is one action', (tester) async {
-      final h = _Harness();
-      await h.pump(tester);
-      await tester.tap(find.text('Start'));
-      await tester.pump();
-      // Same fake instant: the Stop pill now sits where Start was.
-      await tester.tap(find.text('Stop'));
-      await tester.pump();
-      expect(h.events, [TimerEvent.started]);
-      expect(h.timer.status, TimerStatus.running);
-    });
+  testWidgets('no pours: play, Pause on the big button, then Save', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.pump(tester);
+    expect(_glyph(tester, 'Start timer'), (Icons.play_arrow, false));
+    await h.tap(tester, 'Start timer');
+    // Pause is the big button, so there is no second Pause; no skip-ahead.
+    expect(_row(tester), ['Undo last tap', 'Pause']);
+    await h.tap(tester, 'Pause');
+    await h.tap(tester, 'Save', 1);
+    expect(h.saves, 1);
+    // Not running: the time opens the edit-times page.
+    await tester.tap(find.text('0:05'));
+    expect(h.edits, 1);
   });
 
-  group('time area', () {
-    testWidgets('is tappable and labelled when not running', (tester) async {
-      final h = _Harness();
-      await h.pump(tester);
-      expect(_timeArea(), findsOneWidget);
-      expect(find.text('Tap to enter times'), findsOneWidget);
-      await tester.tap(find.text('0:00'));
-      await tester.pump();
-      expect(h.edits, 1);
-    });
-  });
+  testWidgets('phone size: Italian, left hand, at 360x640 the bar stays '
+      'within 210 dp and every button fits', (tester) async {
+    usePhoneView(tester);
+    final h = _Harness(phases: _bloomPours);
+    await h.pump(tester, locale: 'it', handedness: Handedness.left);
 
-  group('phone layout', () {
-    for (final locale in ['it']) {
-      for (final handedness in [Handedness.left]) {
-        testWidgets('$locale $handedness at 360x640', (tester) async {
-          usePhoneView(tester);
-          final h = _Harness(
-            phases: const TimerPhases(bloom: true, pours: true),
-          );
-          await h.pump(tester, locale: locale, handedness: handedness);
-          final labels = locale == 'en'
-              ? (
-                  start: 'Start',
-                  bloom: 'End bloom',
-                  stop: 'Stop',
-                  save: 'Save',
-                  resume: 'Resume',
-                )
-              : (
-                  start: 'Avvia',
-                  bloom: 'Fine blooming',
-                  stop: 'Ferma',
-                  save: 'Salva',
-                  resume: 'Riprendi',
-                );
-
-          void check(String primary, String secondary) {
-            expect(tester.takeException(), isNull);
-            final bar = tester.getRect(find.byType(BrewTimerBar));
-            expect(bar.height, lessThanOrEqualTo(200));
-            expect(bar.width, 360);
-            final big = tester.getRect(_button(primary));
-            final small = tester.getRect(_button(secondary));
-            expect(big.height, greaterThanOrEqualTo(Sizes.timerHeight));
-            expect(small.height, greaterThanOrEqualTo(Sizes.minTouch));
-            expect(big.left, greaterThanOrEqualTo(0));
-            expect(big.right, lessThanOrEqualTo(360));
-            expect(small.left, greaterThanOrEqualTo(0));
-            expect(small.right, lessThanOrEqualTo(360));
-            expect(big.overlaps(small), isFalse);
-            switch (handedness) {
-              case Handedness.left:
-                expect(big.left, closeTo(Spacing.m, 0.01));
-                expect(small.left, greaterThan(big.right - 0.01));
-              case Handedness.centerLeft:
-                expect(small.left, greaterThan(big.right - 0.01));
-                expect((big.left + small.right) / 2, lessThan(180));
-              case Handedness.centerRight:
-                expect(small.right, lessThan(big.left + 0.01));
-                expect((small.left + big.right) / 2, greaterThan(180));
-              case Handedness.right:
-                expect(big.right, closeTo(360 - Spacing.m, 0.01));
-                expect(small.right, lessThan(big.left + 0.01));
-            }
-            // The pill shows its label, or only its icon (Save).
-            expect(
-              tester
-                  .getRect(
-                    find.descendant(
-                      of: _button(primary),
-                      matching: find.byType(Icon),
-                    ),
-                  )
-                  .size
-                  .height,
-              greaterThan(0),
-            );
-          }
-
-          check(labels.start, labels.save);
-          await h.tap(tester, labels.start);
-          check(labels.bloom, labels.stop);
-          await h.tap(tester, labels.bloom);
-          await h.wait(tester, const Duration(minutes: 61));
-          await h.tap(tester, labels.stop);
-          check(labels.save, labels.resume);
-        });
+    void check(List<String> labels) {
+      expect(tester.takeException(), isNull);
+      final bar = tester.getRect(find.byType(BrewTimerBar));
+      expect(bar.height, lessThanOrEqualTo(210));
+      // Left hand: the big button at the left edge, the rest inwards.
+      expect(_row(tester), labels);
+      final rects = [for (final l in labels) tester.getRect(find.byTooltip(l))];
+      expect(rects.first.left, closeTo(Spacing.m, 0.01));
+      expect(rects.first.height, greaterThanOrEqualTo(Sizes.timerHeight));
+      for (var i = 0; i < rects.length; i++) {
+        expect(rects[i].right, lessThanOrEqualTo(360));
+        expect(rects[i].height, greaterThanOrEqualTo(Sizes.minTouch));
+        if (i > 0) expect(rects[i].left, greaterThan(rects[i - 1].right));
       }
     }
-  });
 
-  group('timeline', () {
-    testWidgets('replaces the marks caption: phase label, then the strip', (
-      tester,
-    ) async {
-      final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
-      await h.pump(tester);
-      expect(find.text('Tap to enter times'), findsOneWidget);
-      expect(find.byType(BrewTimeline), findsNothing);
-      await h.tap(tester, 'Start');
-      expect(find.text('Blooming'), findsOneWidget);
-      await h.tap(tester, 'End bloom');
-      await h.tap(tester, 'Pour 1');
-      expect(find.byType(BrewTimeline), findsOneWidget);
-      expect(find.textContaining('Pour 1'), findsWidgets);
-      await h.tap(tester, 'Stop');
-      expect(find.byType(BrewTimeline), findsOneWidget);
-      expect(find.textContaining('Total '), findsOneWidget);
-    });
+    check(['Avvia timer', 'Salva']);
+    await h.tap(tester, 'Avvia timer');
+    await h.tap(tester, 'Fine versata');
+    await h.tap(tester, 'Fine blooming');
+    await h.tap(tester, 'Inizia versata', 3600);
+    // Running with the skip-ahead: four buttons.
+    check(['Fine versata', 'Inizia versata', 'Pausa', 'Annulla ultimo tocco']);
+    await h.tap(tester, 'Pausa');
+    check(['Salva', 'Riprendi', 'Annulla ultimo tocco', 'Azzera timer']);
   });
 }

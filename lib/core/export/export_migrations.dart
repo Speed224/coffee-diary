@@ -23,6 +23,7 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // to old files (ADR-0040).
   10: _same,
   11: _same, // v12 added coffees.altitudeMinM/MaxM (null in v11, ADR-0042)
+  12: _v12To13,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -41,6 +42,32 @@ JsonMap _v3To4(JsonMap json) {
             ...b.cast<String, Object?>(),
             'methodId': b['methodId'] ?? builtInId('method', 'v60'),
             'pourMarksMs': b['pourMarksMs'] ?? const <int>[],
+          }
+        else
+          b,
+    ],
+  };
+}
+
+/// Mirrors the DB step `from12To13`: each pour mark becomes a pour starting
+/// there with an unknown end; the bloom pour end is unknown (ADR-0044).
+JsonMap _v12To13(JsonMap json) {
+  final brews = json['brews'];
+  if (brews is! List) return json;
+  return {
+    ...json,
+    'brews': [
+      for (final b in brews)
+        if (b is Map)
+          {
+            for (final MapEntry(:key, :value)
+                in b.cast<String, Object?>().entries)
+              if (key != 'pourMarksMs') key: value,
+            'bloomPourEndMs': null,
+            'pours': [
+              if (b['pourMarksMs'] case final List<Object?> marks)
+                for (final ms in marks) {'startMs': ms, 'endMs': null},
+            ],
           }
         else
           b,

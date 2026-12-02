@@ -14,27 +14,38 @@ class TimerFeedback {
   final KeepAwake _keepAwake;
   final TimerCues _cues;
 
-  /// Gives feedback for an accepted timer [event].
-  Future<void> on(TimerEvent event) async {
+  /// Gives feedback for an accepted timer [event]; [running] is whether the
+  /// timer runs after it (an undo can start or pause it).
+  Future<void> on(TimerEvent event, {required bool running}) async {
     final s = _settings();
-    // Keep-awake first: a cue failure must not skip it, and a stop releases
+    // Keep-awake first: a cue failure must not skip it, and a pause releases
     // the lock whatever the setting says.
     switch (event) {
       case TimerEvent.started:
       case TimerEvent.resumed:
         if (s.timerKeepAwake) await _keepAwake.set(true);
-      case TimerEvent.stopped:
+      case TimerEvent.paused:
+      case TimerEvent.reset:
         await _keepAwake.set(false);
+      case TimerEvent.undone:
+        await _keepAwake.set(running && s.timerKeepAwake);
+      case TimerEvent.pourStarted:
+      case TimerEvent.pourEnded:
       case TimerEvent.bloomEnded:
-      case TimerEvent.poured:
         break;
     }
+    // Reset is quiet: it follows a confirm dialog.
     final cue = switch (event) {
       TimerEvent.started ||
-      TimerEvent.stopped ||
+      TimerEvent.paused ||
       TimerEvent.resumed => TimerCue.edge,
-      TimerEvent.bloomEnded || TimerEvent.poured => TimerCue.mark,
+      TimerEvent.pourStarted ||
+      TimerEvent.pourEnded ||
+      TimerEvent.bloomEnded ||
+      TimerEvent.undone => TimerCue.mark,
+      TimerEvent.reset => null,
     };
+    if (cue == null) return;
     await _cues.play(cue, vibrate: s.timerHaptics, sound: s.timerSound);
   }
 

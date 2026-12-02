@@ -20,13 +20,15 @@ void main() {
       test('seed $seed', () {
         final rnd = Random(seed);
         final clock = FakeBrewClock();
-        final t = BrewTimer(clock: clock, phases: _phaseSets[seed % 4]);
+        final t = BrewTimer(clock: clock, phases: _phaseSets[3 - seed]);
         var last = Duration.zero;
         var wasRunning = false;
+        // An undo may restore an earlier reading (taken back with the tap).
+        var undone = false;
 
         void checkElapsed() {
           final e = t.elapsed();
-          if (t.status == TimerStatus.running && wasRunning) {
+          if (t.status == TimerStatus.running && wasRunning && !undone) {
             expect(e, greaterThanOrEqualTo(last), reason: 'elapsed went back');
           }
           if (t.status == TimerStatus.running) {
@@ -43,12 +45,12 @@ void main() {
         }
 
         for (var step = 0; step < 80; step++) {
-          switch (rnd.nextInt(10)) {
+          switch (rnd.nextInt(12)) {
             case 0:
             case 1:
-              t.primary();
+              t.next();
             case 2:
-              t.stop();
+              t.pause();
             case 3:
               t.resume();
             case 4:
@@ -58,9 +60,17 @@ void main() {
             case 5:
               // Taps within the guard window.
               clock.advance(Duration(milliseconds: rnd.nextInt(500)));
-              t.primary();
-              t.primary();
-              t.stop();
+              t.next();
+              t.next();
+              t.pause();
+            case 10:
+              undone = t.undo() != null;
+            case 11:
+              if (rnd.nextInt(4) == 0) {
+                t.reset();
+              } else {
+                t.startPour();
+              }
             case 6:
               clock.advance(Duration(milliseconds: 500 + rnd.nextInt(3000)));
             case 7:
@@ -84,6 +94,7 @@ void main() {
           }
           checkElapsed();
           checkStored();
+          undone = false;
         }
       });
     }
@@ -99,34 +110,32 @@ void main() {
       t = BrewTimer(clock: clock, phases: _bloomPours);
     });
 
-    test('at maxBrewTime only Stop is left and no mark is added', () {
-      t.primary();
+    test('at maxBrewTime only Pause is left and no mark is added', () {
+      t.next();
       clock.advance(gap, wallExtra: maxBrewTime);
-      expect(t.nextAction, TimerAction.stop);
-      expect(t.showsStop, isFalse);
-      expect(t.primary(), TimerEvent.stopped);
-      expect(t.bloomEnd, isNull);
-      expect(t.pours, isEmpty);
+      expect(t.nextAction, TimerAction.pause);
+      expect(t.showsPause, isFalse);
+      expect(t.startPour(), isNull);
+      expect(t.next(), TimerEvent.paused);
       final timing = checkBrewTiming(t.toTiming());
       expect(timing.totalMs, maxBrewTime.inMilliseconds);
+      expect(timing.bloomEndMs, maxBrewTime.inMilliseconds);
     });
 
-    test('no End bloom after pours when the method changes then Resume', () {
+    test('no bloom after pours when the method changes, then Resume', () {
       t.phases = const TimerPhases(pours: true);
-      t.primary();
+      t.next();
       clock.advance(gap);
-      expect(t.primary(), TimerEvent.poured);
-      clock.advance(gap);
-      t.stop();
+      t.pause();
       t.phases = _bloomPours;
       clock.advance(gap);
       expect(t.resume(), TimerEvent.resumed);
-      expect(t.nextAction, TimerAction.pour);
+      expect(t.nextAction, TimerAction.startPour);
       clock.advance(gap);
-      expect(t.primary(), TimerEvent.poured);
+      expect(t.next(), TimerEvent.pourStarted);
+      clock.advance(gap);
+      t.pause();
       expect(t.bloomEnd, isNull);
-      clock.advance(gap);
-      t.stop();
       expect(() => checkBrewTiming(t.toTiming()), returnsNormally);
     });
   });

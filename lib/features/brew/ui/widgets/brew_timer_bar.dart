@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/confirm_dialog.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
@@ -10,20 +12,28 @@ import 'brew_timeline.dart';
 import 'brew_timer_bar_parts.dart';
 import 'timer_action_button.dart';
 
-/// The brew timer bar pinned under the brew form (spec m4 §4.3).
+/// The brew timer bar pinned under the brew form (spec m4 §4.3, R8).
 ///
-/// Elapsed time and a caption on top (tap to edit times while not running),
-/// then the handed pill (start, end bloom, pour, stop, then the icon-only
-/// floppy-disk Save) with a
-/// smaller secondary on its inner side (Save before start, Stop while
-/// running, Resume after stop). It knows no repository: [save] is the
-/// form's save (null while saving) and [onEvent] receives every accepted tap.
+/// Elapsed time and the timeline (or a caption) on top, tap to edit times
+/// while not running; then a handed multi-action row of icon-only buttons
+/// (tooltips name them), outer to inner:
+/// - the big button with the NEXT action from the method's phases: Start
+///   (flower with a bloom, else play), End pour (crossed drop), End bloom
+///   (crossed flower), Start pour (drop), Pause when nothing else is left,
+///   and Save (floppy disk) once paused. Green while it concerns the bloom;
+/// - then the small buttons of `_smalls`: Save before start; while running
+///   Start pour (skip-ahead: closes the open bloom or pour), Pause and Undo;
+///   while paused Resume, Undo and Reset timer (with a confirm). At most four
+///   buttons in all.
+///
+/// It knows no repository: [save] is the form's save (null while saving)
+/// and [onEvent] receives every accepted tap.
 ///
 /// While the keyboard is open (`viewInsets.bottom > 0`) it shrinks to one
-/// compact row (time, icon-only secondary, smaller pill; 72 dp) so the form
-/// keeps room. It drops the Save actions there (like every FormPage, Save
-/// hides while typing) and keeps the timer controls; same handedness, same
-/// 500 ms guard.
+/// compact row (time, smaller buttons; 72 dp) so the form keeps room. It
+/// drops Save (like every FormPage, Save hides while typing) and Reset, and
+/// keeps the timer controls (Undo only without a skip-ahead); same
+/// handedness, same 500 ms guard.
 class BrewTimerBar extends StatefulWidget {
   /// Creates the bar over [timer].
   const BrewTimerBar({
@@ -105,69 +115,92 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     if (widget.timer.acceptsTap()) widget.save?.call();
   }
 
-  TimerActionSpec _pill(AppLocalizations l10n) {
+  TimerActionSpec _saveSpec(AppLocalizations l10n) => (
+    icon: saveIcon,
+    label: l10n.commonSave,
+    onTap: widget.save == null ? null : _save,
+    crossed: false,
+  );
+
+  TimerActionSpec _big(AppLocalizations l10n) {
     final t = widget.timer;
+    TimerActionSpec next(IconData icon, String label, {bool crossed = false}) =>
+        (
+          icon: icon,
+          label: label,
+          onTap: () => _emit(t.next()),
+          crossed: crossed,
+        );
     return switch (t.nextAction) {
-      TimerAction.start => (
-        icon: Icons.play_arrow,
-        label: l10n.timerStart,
-        onTap: () => _emit(t.primary()),
-        iconOnly: false,
+      TimerAction.start => next(
+        t.phases.bloom ? Icons.local_florist : Icons.play_arrow,
+        l10n.timerStart,
       ),
-      TimerAction.endBloom => (
-        icon: Icons.local_florist_outlined,
-        label: l10n.timerEndBloom,
-        onTap: () => _emit(t.primary()),
-        iconOnly: false,
+      TimerAction.endPour => next(Icons.format_color_reset, l10n.timerEndPour),
+      TimerAction.endBloom => next(
+        Icons.local_florist,
+        l10n.timerEndBloom,
+        crossed: true,
       ),
-      TimerAction.pour => (
-        icon: Icons.water_drop_outlined,
-        label: l10n.timerPour(t.pours.length + 1),
-        onTap: () => _emit(t.primary()),
-        iconOnly: false,
-      ),
-      TimerAction.stop => (
-        icon: Icons.stop,
-        label: l10n.timerStop,
-        onTap: () => _emit(t.primary()),
-        iconOnly: false,
-      ),
-      null => (
-        icon: saveIcon,
-        label: l10n.commonSave,
-        onTap: widget.save == null ? null : _save,
-        iconOnly: true,
-      ),
+      TimerAction.startPour => next(Icons.water_drop, l10n.timerStartPour),
+      TimerAction.pause => next(Icons.pause, l10n.timerPause),
+      null => _saveSpec(l10n),
     };
   }
 
-  TimerActionSpec? _secondary(AppLocalizations l10n) {
+  /// The small buttons beside the big one, outer to inner (R8):
+  /// - idle: Save;
+  /// - running: Start pour (skip-ahead, when it applies), Pause (unless the
+  ///   big button is Pause), Undo;
+  /// - paused: Resume (after a live run), Undo, Reset.
+  /// [compact] (keyboard open) drops Save and Reset and keeps at most two:
+  /// Undo only when there is no skip-ahead.
+  List<TimerActionSpec> _smalls(
+    AppLocalizations l10n, {
+    required bool compact,
+  }) {
     final t = widget.timer;
-    if (t.status == TimerStatus.idle) {
-      return (
-        icon: saveIcon,
-        label: l10n.commonSave,
-        onTap: widget.save == null ? null : _save,
-        iconOnly: true,
-      );
+    TimerActionSpec spec(IconData icon, String label, VoidCallback onTap) =>
+        (icon: icon, label: label, onTap: onTap, crossed: false);
+    final undo = spec(Icons.undo, l10n.timerUndo, () => _emit(t.undo()));
+    switch (t.status) {
+      case TimerStatus.idle:
+        return [if (!compact) _saveSpec(l10n)];
+      case TimerStatus.running:
+        final skip = t.canSkipToPour;
+        return [
+          if (skip)
+            spec(
+              Icons.water_drop,
+              l10n.timerStartPour,
+              () => _emit(t.startPour()),
+            ),
+          if (t.showsPause)
+            spec(Icons.pause, l10n.timerPause, () => _emit(t.pause())),
+          if (t.canUndo && !(compact && skip)) undo,
+        ];
+      case TimerStatus.paused:
+        return [
+          if (t.canResume)
+            spec(Icons.play_arrow, l10n.timerResume, () => _emit(t.resume())),
+          if (t.canUndo) undo,
+          if (t.canReset && !compact)
+            spec(Icons.restart_alt, l10n.timerReset, _reset),
+        ];
     }
-    if (t.showsStop) {
-      return (
-        icon: Icons.stop,
-        label: l10n.timerStop,
-        onTap: () => _emit(t.stop()),
-        iconOnly: false,
-      );
-    }
-    if (t.canResume) {
-      return (
-        icon: Icons.replay,
-        label: l10n.timerResume,
-        onTap: () => _emit(t.resume()),
-        iconOnly: false,
-      );
-    }
-    return null;
+  }
+
+  Future<void> _reset() async {
+    if (!widget.timer.acceptsTap()) return;
+    final l10n = context.l10n;
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: l10n.timerResetTitle,
+      message: l10n.timerResetMessage,
+      confirmLabel: l10n.timerReset,
+      destructive: true,
+    );
+    if (confirmed && mounted) _emit(widget.timer.reset());
   }
 
   Widget _editTimes(AppLocalizations l10n, Widget child, {double? minWidth}) =>
@@ -176,33 +209,35 @@ class _BrewTimerBarState extends State<BrewTimerBar>
   Widget _compactBar(
     BuildContext context,
     AppLocalizations l10n,
-    TimerActionSpec? secondary,
-    bool running,
+    List<TimingSegment> segments,
   ) {
+    final t = widget.timer;
+    final running = t.status == TimerStatus.running;
     final time = Text(
-      formatBrewDuration(widget.timer.elapsed()),
+      formatBrewDuration(t.elapsed()),
       style: Theme.of(context).textTheme.headlineSmall
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-    final hasMarks = timerCaption(l10n, widget.timer) == null;
+    final hasMarks = timerCaption(l10n, t, segments) == null;
     final timeCell = running
         ? time
         : _editTimes(l10n, Center(widthFactor: 1, child: time));
     // Typing hides Save (FormPage rule): only timer controls stay.
-    final t = widget.timer;
-    final pill = t.nextAction == null
+    final big = t.nextAction == null
         ? null
         : timerActionButton(
             context,
-            _pill(l10n),
+            _big(l10n),
             big: true,
             compact: true,
-            bloom: timerBloomOpen(t),
+            bloom: t.nextIsBloom,
           );
-    final second = secondary == null || t.status == TimerStatus.idle
-        ? null
-        : timerActionButton(context, secondary, big: false, compact: true);
-    final outer = pill ?? second;
+    final smalls = [
+      for (final spec in _smalls(l10n, compact: true))
+        timerActionButton(context, spec, big: false, compact: true),
+    ];
+    final outer = big ?? smalls.firstOrNull;
+    final rest = big == null ? smalls.skip(1).toList() : smalls;
     return ActionBarFrame(
       child: Stack(
         children: [
@@ -210,7 +245,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
             dense: true,
             child: HandedActionPair(
               primary: outer ?? timeCell,
-              secondary: pill == null ? null : second,
+              secondary: rest.firstOrNull,
+              more: rest.skip(1).toList(),
               inner: outer == null ? null : timeCell,
             ),
           ),
@@ -220,8 +256,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
               left: Spacing.m,
               right: Spacing.m,
               child: BrewTimeline(
-                segments: timerSegments(widget.timer),
-                bloomOpen: timerBloomOpen(widget.timer),
+                segments: segments,
+                bloomOpen: t.bloomOpen,
                 captionVisible: false,
                 stripHeight: 3,
               ),
@@ -238,12 +274,16 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final scheme = theme.colorScheme;
     final timer = widget.timer;
     final running = timer.status == TimerStatus.running;
-    final bloom = timerBloomOpen(timer);
-    final secondary = _secondary(l10n);
+    final segments = timerSegments(timer);
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-      return _compactBar(context, l10n, secondary, running);
+      return _compactBar(context, l10n, segments);
     }
-    final caption = timerCaption(l10n, widget.timer);
+    final bloom = running && timer.bloomOpen;
+    final caption = timerCaption(l10n, timer, segments);
+    final smalls = [
+      for (final spec in _smalls(l10n, compact: false))
+        timerActionButton(context, spec, big: false),
+    ];
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -254,7 +294,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ),
         ),
         if (caption == null)
-          BrewTimeline(segments: timerSegments(widget.timer), bloomOpen: bloom)
+          BrewTimeline(segments: segments, bloomOpen: bloom)
         else
           Text(
             caption,
@@ -280,13 +320,12 @@ class _BrewTimerBarState extends State<BrewTimerBar>
             child: HandedActionPair(
               primary: timerActionButton(
                 context,
-                _pill(l10n),
+                _big(l10n),
                 big: true,
-                bloom: bloom,
+                bloom: timer.nextIsBloom,
               ),
-              secondary: secondary == null
-                  ? null
-                  : timerActionButton(context, secondary, big: false),
+              secondary: smalls.firstOrNull,
+              more: smalls.skip(1).toList(),
             ),
           ),
         ],

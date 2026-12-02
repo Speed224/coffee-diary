@@ -139,20 +139,26 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   ];
 }
 
-/// The marks of [timing] in the shared times block, with splits.
+/// The marks of [timing] in the shared times block: the bloom (with its
+/// water), each pour as an interval with its duration and the wait before
+/// it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
 Widget _timesBlock(BuildContext context, BrewTiming timing) {
   final l10n = context.l10n;
-  final segments = timingSegments(timing);
-  String? split(SegmentEnd kind, int ms) {
-    final seg = segments
-        .where((s) => s.kind == kind && s.endMs == ms)
-        .firstOrNull;
-    return seg == null ? null : l10n.brewSplit(_time(seg.endMs - seg.startMs));
+  final bloom = timing.bloomMs;
+  final bloomPour = timing.bloomPourEndMs;
+  final total = timing.totalMs;
+  final durations = timing.pourDurationsMs;
+  final gaps = timing.gapsMs;
+  final drawdown = timing.drawdownMs;
+  String? pourSplit(int i) {
+    final gap = i == 0 ? null : gaps[i - 1];
+    final parts = [
+      if (durations[i] case final d?) l10n.brewSplit(_time(d)),
+      if (gap != null && gap > 0) l10n.brewGapAt(_time(gap)),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  final bloom = timing.bloomEndMs;
-  final total = timing.totalMs;
-  final tail = segments.where((s) => s.kind == SegmentEnd.end).firstOrNull;
   return Padding(
     padding: const EdgeInsets.all(Spacing.m),
     child: TimesBlock(
@@ -161,16 +167,18 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewBloom,
               time: _time(bloom),
-              split: split(SegmentEnd.bloom, bloom),
+              split: bloomPour == null
+                  ? null
+                  : l10n.brewBloomWaterUntil(_time(bloomPour)),
               icon: Icons.local_florist_outlined,
               tint: Theme.of(context).colorScheme.tertiary,
             ),
       pours: [
-        for (final (i, ms) in timing.pourMs.indexed)
+        for (final (i, p) in timing.pours.indexed)
           TimesRow(
             label: '${i + 1}',
-            time: _time(ms),
-            split: split(SegmentEnd.pour, ms),
+            time: formatPourInterval(p),
+            split: pourSplit(i),
           ),
       ],
       total: total == null
@@ -178,9 +186,9 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewTotalTime,
               time: _time(total),
-              split: tail == null
+              split: drawdown == null
                   ? null
-                  : l10n.brewSplitAfterLast(_time(tail.endMs - tail.startMs)),
+                  : l10n.brewDrawdownAt(_time(drawdown)),
               emphasized: true,
             ),
     ),

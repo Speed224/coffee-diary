@@ -78,7 +78,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - Bloom sequence: flower (start, bloom pour) → crossed drop (end pour) → crossed flower (end bloom) → drop (start
   pour) → crossed drop (end pour) → … Pause is two vertical bars, Resume is play; Save after pause.
 - Starting the next pour (or pausing) closes a still-open pour or bloom automatically at that instant.
-- Reset timer (confirm) and Undo last tap are both available.
+- Reset timer (confirm) and Undo last tap are both available. Reset is offered while paused; a small Start pour
+  skips ahead and auto-closes (an open bloom or pour after the bloom; not the bloom water) (2026-12-02).
 - Pours are start–end intervals; pour durations, gaps, bloom, drawdown and total are derived.
 - Methods without pours: play → pause → Save.
 

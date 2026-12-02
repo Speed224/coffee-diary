@@ -848,30 +848,119 @@
   "@durationHint": {
     "description": "Hint in time fields: minutes and seconds."
   },
-  "timerStart": "Start",
-  "@timerStart": {
-    "description": "Timer pill: start the brew timer."
-  },
   "timerEndBloom": "End bloom",
   "@timerEndBloom": {
     "description": "Timer pill: mark the end of the bloom."
   },
-  "timerPour": "Pour {n}",
-  "@timerPour": {
-    "description": "Timer pill: mark pour number n.",
+  "timerResume": "Resume",
+  "@timerResume": {
+    "description": "Timer button (icon only, tooltip): continue after a pause."
+  },
+  "timerStart": "Start timer",
+  "@timerStart": {
+    "description": "Timer button (icon only, tooltip): start the clock; with a bloom it also starts the bloom water, else the first pour."
+  },
+  "timerEndPour": "End pour",
+  "@timerEndPour": {
+    "description": "Timer button (icon only, tooltip): the water of the open pour (or of the bloom) stops."
+  },
+  "timerStartPour": "Start pour",
+  "@timerStartPour": {
+    "description": "Timer button (icon only, tooltip): the next pour starts."
+  },
+  "timerPause": "Pause",
+  "@timerPause": {
+    "description": "Timer button (icon only, tooltip): pause the timer; closes an open pour or bloom."
+  },
+  "timerUndo": "Undo last tap",
+  "@timerUndo": {
+    "description": "Timer button (icon only, tooltip): take back the last timer tap."
+  },
+  "timerReset": "Reset timer",
+  "@timerReset": {
+    "description": "Timer button (icon only, tooltip) and confirm button: clear the time and every mark."
+  },
+  "timerResetTitle": "Reset the timer?",
+  "@timerResetTitle": {
+    "description": "Title of the confirm dialog before resetting the timer."
+  },
+  "timerResetMessage": "The time and every mark are cleared.",
+  "@timerResetMessage": {
+    "description": "Body of the confirm dialog before resetting the timer."
+  },
+  "brewBloomPour": "Bloom water",
+  "@brewBloomPour": {
+    "description": "Edit times: field for when the bloom water stopped."
+  },
+  "brewBloomPourAt": "Bloom water {time}",
+  "@brewBloomPourAt": {
+    "description": "Timeline caption: how long the bloom water ran.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewBloomWaterUntil": "Water until {time}",
+  "@brewBloomWaterUntil": {
+    "description": "Brew detail, under the bloom row: when the bloom water stopped.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewGapAt": "Wait {time}",
+  "@brewGapAt": {
+    "description": "Times: the pause between two pours.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewTotalAt": "Total {time}",
+  "@brewTotalAt": {
+    "description": "Timeline caption: the total when there is no drawdown to show.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewDrawdownAt": "Drawdown {time}",
+  "@brewDrawdownAt": {
+    "description": "Times: from the end of the last pour to the total.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewPourStart": "{n} start",
+  "@brewPourStart": {
+    "description": "Edit times: start field of pour n.",
     "placeholders": {
       "n": {
         "type": "int"
       }
     }
   },
-  "timerStop": "Stop",
-  "@timerStop": {
-    "description": "Timer button: stop the timer."
+  "brewPourEnd": "End",
+  "@brewPourEnd": {
+    "description": "Edit times: end field of a pour."
   },
-  "timerResume": "Resume",
-  "@timerResume": {
-    "description": "Timer button: continue after a stop."
+  "validationTimeBeforeBloomEnd": "Must be before the bloom ends",
+  "@validationTimeBeforeBloomEnd": {
+    "description": "Validation: the bloom water ends after the bloom."
+  },
+  "validationTimeAfterStart": "Must be after the start",
+  "@validationTimeAfterStart": {
+    "description": "Validation: a pour ends before it starts."
+  },
+  "validationPourOverlap": "Overlaps another pour",
+  "@validationPourOverlap": {
+    "description": "Validation: two pours overlap in time."
   },
   "timerPhaseBloom": "Blooming",
   "@timerPhaseBloom": {
@@ -1086,7 +1175,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Bloom water end (s)} bloomEnd{Bloom end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -1930,15 +2019,6 @@
   "brewSplit": "+{time}",
   "@brewSplit": {
     "description": "Time since the previous mark, e.g. +0:35.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "brewSplitAfterLast": "+{time} after the last pour",
-  "@brewSplitAfterLast": {
-    "description": "Helper under Total: time since the last mark.",
     "placeholders": {
       "time": {
         "type": "String"

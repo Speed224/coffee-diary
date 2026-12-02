@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:coffee_diary/core/brew/brews_repository.dart';
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/export/brews_csv.dart';
@@ -117,7 +118,15 @@ void main() {
         'ratio',
         'temperature',
         'totalTime',
-        'bloomEnd', 'pours', 'brewNotes', 'overall', 'aroma', 'acidity', 'body',
+        'bloomPourEnd',
+        'bloomEnd',
+        'pours',
+        'drawdown',
+        'brewNotes',
+        'overall',
+        'aroma',
+        'acidity',
+        'body',
         'sweetness', 'aftertaste', 'flavors', 'ratingNotes', 'brewId',
       ],
     );
@@ -149,8 +158,9 @@ void main() {
       grindClicks: 24.5,
       grindRpm: 1200,
       totalTimeMs: 185999,
+      bloomPourEndMs: 12000,
       bloomEndMs: 40500,
-      pourMarksMs: [70000, 110250],
+      pours: const [PourInterval(45000, 65500), PourInterval(75000)],
       notes: 'Line one\nline, two',
     );
     await f.rating(
@@ -179,7 +189,10 @@ void main() {
     expect(row['Temperature (°C)'], '93');
     expect(row['Total time (s)'], '185');
     expect(row['Bloom end (s)'], '40');
-    expect(row['Pours (s)'], '70; 110');
+    expect(row['Bloom water end (s)'], '12');
+    expect(row['Pours'], '0:45–1:05; 1:15');
+    // The last pour's end is unknown: no drawdown.
+    expect(row['Drawdown (s)'], '');
     expect(row['Brew notes'], 'Line one\nline, two');
     expect(row['Overall'], '9');
     expect(row['Aroma'], '8');

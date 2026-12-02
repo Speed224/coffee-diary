@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
@@ -105,8 +106,9 @@ void main() {
       grindRpm: 1200,
       waterId: 'w1',
       totalTimeMs: 180000,
+      bloomPourEndMs: 10000,
       bloomEndMs: 40000,
-      pourMarksMs: const [70000, 110000],
+      pours: const [PourInterval(110000), PourInterval(40000, 70000)],
       notes: 'Sweet',
       brewedAt: t1,
       createdAt: t1,
@@ -121,33 +123,42 @@ void main() {
       'grindSetting',
       'grindClicks',
       'grindRpm', 'waterId', //
-      'totalTimeMs', 'bloomEndMs', 'pourMarksMs', 'notes', 'brewedAt', //
+      'totalTimeMs', 'bloomPourEndMs', 'bloomEndMs', 'pours', 'notes', //
+      'brewedAt',
       'createdAt', 'updatedAt', //
     });
     expectIso(json['brewedAt']);
-    expect(json['pourMarksMs'], [70000, 110000]);
+    // Sorted by start; an unknown end is an explicit null.
+    expect(json['pours'], [
+      {'startMs': 40000, 'endMs': 70000},
+      {'startMs': 110000, 'endMs': null},
+    ]);
+    expect(json['bloomPourEndMs'], 10000);
     final back = Brew.fromJson(wire(json), serializer: exportSerializer);
     expect(back.toJson(serializer: exportSerializer), json);
-    expect(back.pourMarksMs, [70000, 110000]);
+    expect(back.pours, const [
+      PourInterval(40000, 70000),
+      PourInterval(110000),
+    ]);
     expect(back.methodId, 'method:v60');
 
     final bare = Brew(
       id: 'b2',
       methodId: 'method:v60',
       doseGrams: 15,
-      pourMarksMs: const [],
+      pours: const [],
       brewedAt: t1,
       createdAt: t1,
       updatedAt: t2,
     );
     final bareJson = bare.toJson(serializer: exportSerializer);
     expect(bareJson['lotId'], isNull);
-    expect(bareJson['pourMarksMs'], isEmpty);
+    expect(bareJson['pours'], isEmpty);
     final bareBack = Brew.fromJson(
       wire(bareJson),
       serializer: exportSerializer,
     );
-    expect(bareBack.pourMarksMs, isEmpty);
+    expect(bareBack.pours, isEmpty);
     expect(bareBack.lotId, isNull);
   });
 

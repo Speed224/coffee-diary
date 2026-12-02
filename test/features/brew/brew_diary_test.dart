@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
@@ -35,8 +36,9 @@ Future<String> _fullBrew(Fixtures fx, String? lot, {String? methodId}) async {
     notes: 'Sweet and clean',
     brewedAt: _day(0),
     totalTimeMs: 125000,
+    bloomPourEndMs: 10000,
     bloomEndMs: 30000,
-    pourMarksMs: [75000, 105000],
+    pours: const [PourInterval(35000, 60000), PourInterval(75000, 105000)],
   );
 }
 
@@ -211,12 +213,16 @@ void main() {
         '0:30',
         'Times', // one bounded block: Blooming, Pours once, numbered, Total
         'Blooming',
+        'Water until 0:10',
         'Pours',
         '1',
-        '1:15',
+        '0:35–1:00',
+        '+0:25',
         '2',
-        '1:45',
+        '1:15–1:45',
+        '+0:30 · Wait 0:15',
         'Total',
+        'Drawdown 0:20',
         'Sweet and clean',
       ]) {
         await tester.scrollUntilVisible(
@@ -278,7 +284,10 @@ void main() {
       expect(brew.waterGrams, 300);
       expect(brew.waterTempC, 93);
       expect(brew.bloomEndMs, 30000);
-      expect(brew.pourMarksMs, [75000, 105000]);
+      expect(brew.pours, const [
+        PourInterval(35000, 60000),
+        PourInterval(75000, 105000),
+      ]);
       expect(brew.totalTimeMs, 125000);
     });
   });

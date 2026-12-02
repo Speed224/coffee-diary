@@ -235,8 +235,10 @@ class HandedActionArea extends ConsumerWidget {
 ///
 /// Meant inside a [HandedActionArea]: a row with the secondary on the inner
 /// side of the primary (left of it for a right-hand layout, right of it for a
-/// left-hand one), `Spacing.m` apart. An optional [inner] widget goes beyond the
-/// secondary on the same side, at its natural size. The physical order does
+/// left-hand one), `Spacing.m` apart. [more] small actions follow the
+/// secondary inwards (a multi-action bar, e.g. the timer's Undo and Reset).
+/// An optional [inner] widget goes beyond them on the same side, at its
+/// natural size. The physical order does
 /// not mirror in RTL. The primary gets twice the share of the secondary when
 /// space is short, so its label scales instead of overflowing.
 class HandedActionPair extends ConsumerWidget {
@@ -244,6 +246,7 @@ class HandedActionPair extends ConsumerWidget {
   const HandedActionPair({
     required this.primary,
     this.secondary,
+    this.more = const [],
     this.inner,
     super.key,
   });
@@ -254,12 +257,15 @@ class HandedActionPair extends ConsumerWidget {
   /// The smaller companion, on the inner side; null for none.
   final Widget? secondary;
 
+  /// Further small actions inwards of [secondary], outer to inner.
+  final List<Widget> more;
+
   /// A non-action widget (e.g. the elapsed time) on the innermost side.
   final Widget? inner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (secondary == null && inner == null) return primary;
+    if (secondary == null && more.isEmpty && inner == null) return primary;
     final left = ref.watch(handednessProvider).leftSide;
     final text = Directionality.of(context);
     Widget cell(Widget w, int flex) => Flexible(
@@ -272,6 +278,7 @@ class HandedActionPair extends ConsumerWidget {
       ?(secondary == null
           ? null
           : Directionality(textDirection: text, child: secondary!)),
+      for (final w in more) Directionality(textDirection: text, child: w),
       ?(inner == null
           ? null
           : Flexible(

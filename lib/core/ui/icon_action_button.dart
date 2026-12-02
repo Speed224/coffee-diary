@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'crossed_icon.dart';
 import 'tokens.dart';
 
 /// The floppy disk every Save shows, without a label (owner, round 6).
@@ -26,6 +27,7 @@ class IconActionButton extends StatelessWidget {
     required String this.label,
     required this.onPressed,
     this.tonal = false,
+    this.crossed = false,
     this.style,
     super.key,
   });
@@ -37,7 +39,8 @@ class IconActionButton extends StatelessWidget {
     this.style,
     super.key,
   }) : icon = saveIcon,
-       label = null;
+       label = null,
+       crossed = false;
 
   /// The glyph.
   final IconData icon;
@@ -51,6 +54,10 @@ class IconActionButton extends StatelessWidget {
   /// The lighter tonal variant (a secondary action).
   final bool tonal;
 
+  /// Shows [icon] slashed ([CrossedIcon]), for glyphs without an "off"
+  /// variant.
+  final bool crossed;
+
   /// Merged over the 48 dp minimum (e.g. the timer pill's size).
   final ButtonStyle? style;
 
@@ -59,7 +66,7 @@ class IconActionButton extends StatelessWidget {
     // IconButton puts the tooltip on the button's own semantics node, so it
     // is the name screen readers announce.
     final name = label ?? context.l10n.commonSave;
-    final child = Icon(icon);
+    final child = crossed ? CrossedIcon(icon) : Icon(icon);
     // The given style wins over the minimum.
     final style = this.style?.merge(_minimum) ?? _minimum;
     return tonal

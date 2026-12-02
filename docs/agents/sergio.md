@@ -400,3 +400,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Device-only geometry bugs: sweep fractional view sizes in a throwaway probe (`t.view.physicalSize` in a loop, `takeException` each pump) to find a failing size, then pin that size in the regression test.
 - `paints..path(color:)` fails on the first non-matching `drawPath`; use `..something((m, args) => ...)`. Compare `Paint.color` as `toARGB32()`: a lerped `Color` does not survive the Paint round trip exactly.
 - Run `flutter gen-l10n` in a fresh worktree after a merge that added ARB keys, or every test fails to compile on a missing getter.
+
+## 2026-12-02 (R8 timer, ADR-0044, schema v13)
+- A table rebuild can compute a new column from an old one in SQL: `TableMigration(columnTransformer: {new: CustomExpression(...)}, newColumns: [...])` (the transformer wins over `newColumns`; the old column is dropped). Comma list to JSON objects is one `REPLACE`; then a hand-written `migration_vN_vN+1_test` with raw old-schema rows.
+- A type used by a column converter must be imported by `app_database.dart` itself or the generated part fails at test compile time while `flutter analyze` stays clean: run one DB test right after the schema change.
+- Snapshot-based undo: the snapshot is taken before the change, so a helper that clears state (`_clear()` in Start) must not clear the history; only Reset and load do. Undo of Pause restores the old span origin, so elapsed jumps forward (the paused time counts again, as if never paused); a property test must skip the "never decreases" check for that step.
+- Export tests based on an old fixture (v5) run every export step: a new-column mutation on such a base is overwritten by the step. For v13 rules build the JSON from the newest fixture with `schemaVersion` bumped and a valid control case first.
+- `find.byTooltip` matches the Tooltip, which is not an ancestor of the IconButton's Material in M3; use `find.ancestor(of: byTooltip, matching: IconButton)` and read the button `style` (resolved colours) instead of a descendant `Material`.

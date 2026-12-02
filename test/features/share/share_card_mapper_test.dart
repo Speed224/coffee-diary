@@ -82,7 +82,7 @@ BrewEntry _brew({bool bag = true, int? totalMs = 150000}) => BrewEntry(
     waterGrams: 250,
     waterTempC: 93,
     totalTimeMs: totalMs,
-    pourMarksMs: const [],
+    pours: const [],
     notes: 'private brew notes',
     brewedAt: _t,
   ),
