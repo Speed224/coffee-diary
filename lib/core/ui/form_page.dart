@@ -28,8 +28,9 @@ class FormPageController {
 /// (or a custom bottom area, see [actions]). Save hides while the keyboard
 /// is open; text fields end editing with their keyboard action (Next moves
 /// on, Done unfocuses) or with a tap outside the field. While a field is
-/// being edited, the first tap on the rest of the form only ends the editing
-/// ([FirstTapEndsEditing]); Save, the custom actions and Back act at once.
+/// being edited with the soft keyboard showing, the first tap on the rest of
+/// the form only ends the editing ([FirstTapEndsEditing]); Save, the custom
+/// actions and Back act at once.
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -177,10 +178,11 @@ class _FormPageState extends ConsumerState<FormPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        // While a field has focus, the first tap on the body only ends the
-        // editing (FirstTapEndsEditing): the tapped control does not act. A
-        // tap outside the field group anywhere else (Save, the timer bar,
-        // Back) ends it on PointerUp, before that button acts in the same
+        // While a field has focus and the soft keyboard shows, the first tap
+        // on the body only ends the editing (FirstTapEndsEditing): the tapped
+        // control does not act. A tap outside the field group anywhere else
+        // (Save, the timer bar, Back), or on the body with the keyboard
+        // hidden, ends it on PointerUp, before that control acts in the same
         // tap. Unfocusing first also stops a closing sheet or dialog from
         // refocusing the last field and reopening the keyboard.
         body: Actions(

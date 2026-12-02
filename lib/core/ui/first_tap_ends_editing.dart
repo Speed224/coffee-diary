@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// While a text field inside [child] has focus, the first tap anywhere in
-/// [child] outside that field only ends the editing (unfocus, the keyboard
-/// closes): the tapped control (another field, a picker, a chip, a switch)
-/// does not act. The next tap works normally (owner, round 6).
+/// While a text field inside [child] has focus and the soft keyboard is
+/// showing, the first tap anywhere in [child] outside that field only ends
+/// the editing (unfocus, the keyboard closes): the tapped control (another
+/// field, a picker, a chip, a switch, a slider) does not act. The next tap
+/// works normally (owner, round 6). With the keyboard hidden (Android Back
+/// keeps the focus; a hardware keyboard) taps act at once and the form's
+/// tap-outside handling still unfocuses the field.
 ///
 /// It joins the gesture arena of every pointer that goes down outside the
 /// focused field and claims the pointer when it lifts, so the controls under
@@ -47,10 +50,17 @@ class _FirstTapEndsEditingState extends State<FirstTapEndsEditing> {
     super.dispose();
   }
 
-  /// Whether a pointer down at [global] should only end the editing: a text
-  /// field below this widget has focus and the pointer is outside its tap
-  /// region (the whole decorated field, not only the editable text).
+  /// The window, read live: the body's MediaQuery has no bottom inset
+  /// (Scaffold removes it when it resizes the body for the keyboard).
+  FlutterView? _view;
+
+  /// Whether a pointer down at [global] should only end the editing: the
+  /// soft keyboard is showing, a text field below this widget has focus and
+  /// the pointer is outside its tap region (the whole decorated field, not
+  /// only the editable text).
   bool _blocks(Offset global) {
+    final keyboard = _view?.viewInsets.bottom ?? 0;
+    if (keyboard <= 0) return false;
     final focused = FocusManager.instance.primaryFocus?.context;
     if (focused == null || !focused.mounted) return false;
     if (focused.findAncestorStateOfType<EditableTextState>() == null) {
@@ -81,19 +91,22 @@ class _FirstTapEndsEditingState extends State<FirstTapEndsEditing> {
   void _setEnding(bool value) => _ending.value = value;
 
   @override
-  Widget build(BuildContext context) => RawGestureDetector(
-    behavior: HitTestBehavior.translucent,
-    gestures: {
-      _EndEditingTap: GestureRecognizerFactoryWithHandlers<_EndEditingTap>(
-        () => _EndEditingTap(debugOwner: this),
-        (recognizer) => recognizer
-          ..blocks = _blocks
-          ..onTap = _endEditing
-          ..onTracking = _setEnding,
-      ),
-    },
-    child: _EndingEditingScope(ending: _ending, child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    _view = View.of(context);
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        _EndEditingTap: GestureRecognizerFactoryWithHandlers<_EndEditingTap>(
+          () => _EndEditingTap(debugOwner: this),
+          (recognizer) => recognizer
+            ..blocks = _blocks
+            ..onTap = _endEditing
+            ..onTracking = _setEnding,
+        ),
+      },
+      child: _EndingEditingScope(ending: _ending, child: widget.child),
+    );
+  }
 }
 
 /// Shares the "ending editing" state with the controls in the form body.

@@ -202,6 +202,20 @@ void main() {
       expect(on, isTrue);
     }, variant: platforms);
 
+    testWidgets('keyboard hidden (Android Back keeps the focus): the first '
+        'tap acts and still ends the editing', (tester) async {
+      var on = false;
+      await pumpEditing(keyboard: false, tester, [
+        StatefulBuilder(
+          builder: (context, setState) =>
+              Switch(value: on, onChanged: (v) => setState(() => on = v)),
+        ),
+      ]);
+      await tapOnce(tester, find.byType(Switch));
+      expect(on, isTrue);
+      expect(_focused(tester, const Key('a')), isFalse);
+    }, variant: platforms);
+
     testWidgets('a slider: a held first press neither moves it nor keeps '
         'editing; the second press moves it', (tester) async {
       double? value = 10;
