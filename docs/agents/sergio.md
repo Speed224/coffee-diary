@@ -278,3 +278,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
 - State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
 - When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.
+## 2026-12-02 (r4 perf: rc.7 slower than rc.6)
+- Root cause was `EntityListPage`: one sliver per section; a `SliverList` always builds its first child, so the diary (a section per day) built ~700 rows + ~550 headers, all rebuilt on every root push/pop (focus scope) and tab switch (TickerMode). Many sections = ONE lazy `SliverList.builder` (+ `findChildIndexCallback` for keyed rows); guard test counts built `ListTile`s with `skipOffstage: false`.
+- Fastest diagnosis: a debug widget test with `debugOnRebuildDirtyWidget` counting rebuilds by type during push/pop/tab switch on `seedLarge`, run on both versions and diffed (1 minute). Then confirm on the phone.
+- Phone probe without the flutter tool: `flutter build apk --profile -t integration_test/<probe>.dart` with a LOCAL `maybeCreate("profile").applicationIdSuffix = ".perf"`, check `aapt dump badging`, `adb install`, `am start`, read `adb logcat --pid` (not `-s flutter`, `logcat -c` does not drop old runs). Set the app locale to English in the probe (phone is Italian).
+- Frames: `addTimingsCallback` + `framePolicy = fullyLive`; wall time = tap until the route's `animation.status` is completed/dismissed. Page transitions are ~455 ms by design (FadeForwards), so "slow" showed as +65 ms and a third of the frames, not seconds.
+- Another agent may SIGTERM flutter_tester mid-run ("Shell subprocess crashed with SIGTERM" after 1 s): just retry. zsh does not word-split `$B` commands: put build commands in a script.
