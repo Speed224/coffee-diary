@@ -337,7 +337,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
   `commonLoadError`, no rows = empty state, add = handed icon-only `AddFab` ("+", `addLabel` as tooltip). A row menu appears
-  only with actions. Every action runs the same way: optional confirm, then `on InUseException` shows
+  only with actions. When a tap opens a detail the menu has Edit; when a tap already edits (equipment, catalog
+  values, bags, online sources) it has none (round-2 record menus). Every action runs the same way: optional confirm, then `on InUseException` shows
   `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
   inside a sheet). Actions need no try/catch of their own.
 - `name_form_page.dart` (`NameFormPage`): a `FormPage` (`guardDiscard`) with a required name, an optional

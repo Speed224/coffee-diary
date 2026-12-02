@@ -3178,10 +3178,6 @@
   "@sourceEnabled": {
     "description": "Switch of a source: sync uses it."
   },
-  "sourceEdit": "Edit",
-  "@sourceEdit": {
-    "description": "Menu action of a source."
-  },
   "sourceRemove": "Remove",
   "@sourceRemove": {
     "description": "Menu action and confirm button."

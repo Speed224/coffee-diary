@@ -101,13 +101,9 @@ class SourcesScreen extends ConsumerWidget {
                         onChanged: (on) => repo.setEnabled(s.id, on),
                       ),
                       onTap: () => context.push(AppRoutes.sourceEdit(s.id)),
+                      // A tap edits, so the menu has no Edit (record
+                      // menu rule, like equipment and catalog values).
                       actions: [
-                        EntityAction(
-                          icon: Icons.edit_outlined,
-                          label: l10n.sourceEdit,
-                          onSelected: (context) =>
-                              context.push(AppRoutes.sourceEdit(s.id)),
-                        ),
                         EntityAction(
                           icon: Icons.delete_outline,
                           label: l10n.sourceRemove,

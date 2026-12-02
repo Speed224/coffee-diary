@@ -607,7 +607,6 @@
   "sourceInvalidUrl": "Usa un indirizzo https://",
   "sourceDuplicate": "Questa fonte è già nell’elenco",
   "sourceEnabled": "Attiva",
-  "sourceEdit": "Modifica",
   "sourceRemove": "Rimuovi",
   "sourceRemoveTitle": "Rimuovere {name}?",
   "sourceRemoveBody": "{count, plural, =0{Nei tuoi elenchi non c’è nulla che venga da questa fonte.} =1{L’elemento che ne viene resta nei tuoi elenchi come personale.} other{I {count} elementi che ne vengono restano nei tuoi elenchi come personali.}}",
