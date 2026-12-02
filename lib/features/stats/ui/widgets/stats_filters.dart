@@ -161,7 +161,9 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: (k) =>
                 set(method: k, roaster: f.roaster, process: f.processId),
           ),
-          if (waters.isNotEmpty || f.waterId != null)
+          // Seeded presets alone do not make a water filter useful.
+          if ((ref.watch(anyBrewWaterProvider).value ?? false) ||
+              f.waterId != null)
             ChoicePickerField<String?>(
               label: l10n.fieldBrewWater,
               options: [null, for (final w in sortedWaters) w.id],

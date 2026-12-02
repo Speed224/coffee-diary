@@ -1,6 +1,9 @@
 # ADR-0017: Rating reminder through our own local-notification channel and a reactive Dart service
 
 - Status: Accepted · 2026-11-30 (to be implemented in M5)
+- Amended 2026-12-03 (owner feedback 5): a `notifications` master switch in a Settings "Notifications" section;
+  off makes `activeReminderMinutes` 0, so nothing is scheduled or asked and pending reminders are cancelled.
+  Reminders already shown in the tray stay until dismissed.
 - Same trade-off as ADR-0014 (own platform channel over a plugin). Replaces the *planned*
   `flutter_local_notifications` entry in ARCHITECTURE (never added).
 

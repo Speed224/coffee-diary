@@ -250,7 +250,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     // Asked for after the first reminder-enabled brew; read before awaiting.
     final scheduler = ref.read(reminderSchedulerProvider);
     final askPermission =
-        stored == null && ref.read(settingsProvider).ratingReminderMinutes > 0;
+        stored == null && ref.read(settingsProvider).activeReminderMinutes > 0;
     final DepletionResult depletion;
     if (stored == null) {
       depletion = (await repo.create(draft, brewedAt: _startedAt)).depletion;

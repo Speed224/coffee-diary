@@ -42,9 +42,12 @@ void main() {
             case Handedness.left:
               expect(p.left, closeTo(Spacing.m, 0.01));
               expect(s.left, closeTo(p.right + Spacing.m, 0.01));
-            case Handedness.center:
+            case Handedness.centerLeft:
+              expect(s.left, closeTo(p.right + Spacing.m, 0.01));
+              expect((p.left + s.right) / 2, lessThan(180));
+            case Handedness.centerRight:
               expect(s.right, closeTo(p.left - Spacing.m, 0.01));
-              expect((s.left + p.right) / 2, closeTo(180, 0.01));
+              expect((s.left + p.right) / 2, greaterThan(180));
             case Handedness.right:
               expect(p.right, closeTo(360 - Spacing.m, 0.01));
               expect(s.right, closeTo(p.left - Spacing.m, 0.01));

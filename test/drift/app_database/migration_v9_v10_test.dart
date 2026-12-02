@@ -64,7 +64,9 @@ void main() {
       ('l1', 'm1', 15.0, 250.0, 12.5),
     );
     expect(b.waterId, isNull);
-    expect(await db.select(db.waters).get(), isEmpty);
+    // The only waters are the presets of the later v10 -> v11 step.
+    final waters = await db.select(db.waters).get();
+    expect(waters.map((w) => w.id), everyElement(startsWith('water:')));
 
     final indexes = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")

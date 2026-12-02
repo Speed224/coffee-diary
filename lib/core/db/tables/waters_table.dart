@@ -32,6 +32,9 @@ class Waters extends Table with EntityColumns {
   /// pH.
   RealColumn get ph => real().nullable()();
 
+  /// Electrical conductivity, µS/cm (as printed, usually at 20 °C).
+  RealColumn get conductivityUsCm => real().nullable()();
+
   /// Sodium, mg/L.
   RealColumn get sodiumMgL => real().nullable()();
 

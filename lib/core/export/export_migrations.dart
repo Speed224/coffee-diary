@@ -19,6 +19,9 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   7: _same, // v8 added grinder scales and brews/recipes grindClicks, grindRpm (null in v7)
   8: _v8To9,
   9: _same, // v10 added waters and brews.waterId (none in v9)
+  // v11 added waters.conductivityUsCm (null in v10); presets are not added
+  // to old files (ADR-0040).
+  10: _same,
 };
 
 JsonMap _same(JsonMap json) => json;

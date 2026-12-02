@@ -25,6 +25,7 @@ const AppSettings nonDefaultSettings = AppSettings(
   handedness: Handedness.left,
   lowStockDefaultGrams: 75,
   ratingReminderMinutes: 20,
+  notifications: false,
   timerHaptics: false,
   timerSound: false,
   timerKeepAwake: false,

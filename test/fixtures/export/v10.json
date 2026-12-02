@@ -1,0 +1,30 @@
+{
+"format": "coffee-diary",
+"schemaVersion": 10,
+"exportedAt": "2026-11-30T10:00:00.000Z",
+"appVersion": "1.0.0-rc.8",
+"settings": {"themeMode": "light", "locale": "en", "timerSound": false},
+"catalogItems": [],
+"coffees": [
+  {"id": "coffee-1", "roaster": null, "name": "Yirgacheffe", "region": null, "farm": null, "notes": null, "photoPath": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:30:00.000Z"}
+],
+"lots": [
+  {"id": "lot-1", "coffeeId": "coffee-1", "weightGrams": 250, "roastDate": null, "purchaseDate": null, "price": null, "lowStockThresholdGrams": null, "archived": false, "notes": null, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+],
+"grinders": [
+  {"id": "grinder-1", "name": "Comandante", "notes": null, "clickMin": 0, "clickMax": 40, "clickStep": 1, "rpmMin": null, "rpmMax": null, "sortOrder": 0, "archived": false, "createdAt": "2026-02-01T09:00:00.000Z", "updatedAt": "2026-02-01T09:00:00.000Z"}
+],
+"brewMethods": [
+  {"id": "method-custom", "builtInKey": null, "name": "Kalita", "icon": "pourOver", "fields": ["dose", "water", "grinder", "grindSetting"], "ratioBasis": "water", "sortOrder": 0, "archived": false, "createdAt": "2026-02-01T00:00:00.000Z", "updatedAt": "2026-02-01T00:00:00.000Z"}
+],
+"recipes": [],
+"brews": [
+  {"id": "brew-1", "lotId": "lot-1", "methodId": "method-custom", "recipeId": null, "doseGrams": 15.0, "waterGrams": 250.0, "beverageGrams": null, "waterTempC": null, "grinderId": "grinder-1", "grindSetting": "14", "grindClicks": 14, "grindRpm": null, "totalTimeMs": null, "bloomEndMs": null, "pourMarksMs": [], "waterId": "water-1", "notes": null, "brewedAt": "2026-06-01T09:00:00.000Z", "createdAt": "2026-06-01T09:00:00.000Z", "updatedAt": "2026-06-01T09:00:00.000Z"}
+],
+"ratings": [],
+"ratingFlavorTags": [],
+"waters": [
+  {"id": "water-1", "name": "Casa", "brand": null, "kind": "tap", "tdsMgL": 310.5, "calciumMgL": 80.2, "magnesiumMgL": 20.1, "bicarbonateMgL": 290, "ph": 7.6, "sodiumMgL": 12, "potassiumMgL": 1.5, "chlorideMgL": 20, "sulfateMgL": 30.25, "nitrateMgL": 8, "notes": "Kitchen tap", "sortOrder": 0, "archived": false, "createdAt": "2026-03-01T08:00:00.000Z", "updatedAt": "2026-03-01T08:00:00.000Z"},
+  {"id": "water-2", "name": "Panna", "brand": "Acqua Panna", "kind": "bottled", "tdsMgL": 143, "calciumMgL": null, "magnesiumMgL": null, "bicarbonateMgL": null, "ph": null, "sodiumMgL": null, "potassiumMgL": null, "chlorideMgL": null, "sulfateMgL": null, "nitrateMgL": null, "notes": null, "sortOrder": 1, "archived": true, "createdAt": "2026-03-02T08:00:00.000Z", "updatedAt": "2026-03-02T08:00:00.000Z"}
+]
+}

@@ -13,6 +13,7 @@ class SettingTile<T> extends StatelessWidget {
     this.icon,
     this.subtitle,
     this.options,
+    this.enabled = true,
     super.key,
   }) : assert(
          value is bool || (options != null && labelOf != null),
@@ -40,6 +41,9 @@ class SettingTile<T> extends StatelessWidget {
   /// Called with the new value.
   final ValueChanged<T> onChanged;
 
+  /// When false the row looks disabled and ignores taps.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final leading = icon == null ? null : Icon(icon);
@@ -50,13 +54,14 @@ class SettingTile<T> extends StatelessWidget {
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle!),
         value: current,
-        onChanged: (v) => onChanged(v as T),
+        onChanged: enabled ? (v) => onChanged(v as T) : null,
       );
     }
     return ListTile(
       leading: leading,
       title: Text(title),
       subtitle: Text(labelOf!(value)),
+      enabled: enabled,
       onTap: () async {
         final picked = await showChoiceSheet<T>(
           context: context,

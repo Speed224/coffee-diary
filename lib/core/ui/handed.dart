@@ -6,40 +6,54 @@ import '../settings/settings_providers.dart';
 import 'safe_bottom.dart';
 import 'tokens.dart';
 
+/// How far a centered handedness shifts its actions off the middle, as an
+/// [Alignment.x]: the free space beside an action splits 40 / 60 (a FAB on a
+/// 360 dp screen centres at ~42 % / ~58 % of the width).
+const double handedCenterShift = 0.2;
+
 /// Physical placement of primary actions for each [Handedness].
+///
+/// One rule: every handedness is a side (left or right: button order, column
+/// edge, nav order) plus an anchor. Left and right anchor at the screen
+/// edge (x = -1 / 1); center-left and center-right keep their side's layout
+/// and anchor at x = -[handedCenterShift] / +[handedCenterShift].
 extension HandedLayout on Handedness {
+  /// Whether this is a left-hand layout (left or center-left).
+  bool get leftSide => this == Handedness.left || this == Handedness.centerLeft;
+
+  /// Whether the actions sit near the middle (center-left, center-right).
+  bool get centered =>
+      this == Handedness.centerLeft || this == Handedness.centerRight;
+
   /// Physical alignment (a hand does not mirror in RTL).
-  Alignment get alignment => switch (this) {
-    Handedness.left => Alignment.centerLeft,
-    Handedness.center => Alignment.center,
-    Handedness.right => Alignment.centerRight,
-  };
+  Alignment get alignment =>
+      Alignment((centered ? handedCenterShift : 1) * (leftSide ? -1 : 1), 0);
 
-  /// Cross-axis alignment of a column of actions (start is physical left).
-  CrossAxisAlignment get crossAxis => switch (this) {
-    Handedness.left => CrossAxisAlignment.start,
-    Handedness.center => CrossAxisAlignment.center,
-    Handedness.right => CrossAxisAlignment.end,
-  };
+  /// Cross-axis alignment of a column of actions (start is physical left):
+  /// the side's edge, centered or not.
+  CrossAxisAlignment get crossAxis =>
+      leftSide ? CrossAxisAlignment.start : CrossAxisAlignment.end;
 
-  /// Branch indexes in physical left-to-right order: right-handed puts the
-  /// first branch at the right edge; left and center keep the branch order.
+  /// Direction of a group of floating buttons: a column at the screen edge,
+  /// one row in the centered modes (owner, round 3), where a column would
+  /// cover the middle of the list.
+  Axis get fabAxis => centered ? Axis.horizontal : Axis.vertical;
+
+  /// Branch indexes in physical left-to-right order: a right-hand layout puts
+  /// the first branch at the right edge; a left-hand one keeps the order.
   List<int> navOrder(int count) => [
-    for (var i = 0; i < count; i++)
-      this == Handedness.right ? count - 1 - i : i,
+    for (var i = 0; i < count; i++) leftSide ? i : count - 1 - i,
   ];
 
   /// Empty space at each outer edge of a bottom navigation [width] wide.
   ///
-  /// Center packs [count] destinations of [item] dp in the middle (never
-  /// below the full width); left and right use the whole bar.
+  /// Centered modes pack [count] destinations of [item] dp in the middle
+  /// (never below the full width); left and right use the whole bar.
   double navSideInset({
     required double width,
     required int count,
     required double item,
-  }) => this == Handedness.center
-      ? ((width - count * item) / 2).clamp(0, width / 2)
-      : 0;
+  }) => centered ? ((width - count * item) / 2).clamp(0, width / 2) : 0;
 
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
@@ -71,6 +85,45 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
 
   @override
   int get hashCode => x.hashCode;
+}
+
+/// A main FAB with a smaller [secondary] FAB, placed as one group at
+/// `handedness.fabLocation`.
+///
+/// Along [HandedLayout.fabAxis]: at the edges a column (secondary above,
+/// both on the side's edge); centered, one row with the secondary on the
+/// primary's inner side (right of it for center-left, left of it for
+/// center-right), like [HandedActionPair]. Physical order, no RTL mirroring.
+class HandedFabGroup extends ConsumerWidget {
+  /// Creates the group; without [secondary] only the primary shows.
+  const HandedFabGroup({required this.primary, this.secondary, super.key});
+
+  /// The main FAB.
+  final Widget primary;
+
+  /// The smaller companion FAB; null for none.
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final secondary = this.secondary;
+    if (secondary == null) return primary;
+    final hand = ref.watch(handednessProvider);
+    final axis = hand.fabAxis;
+    final row = axis == Axis.horizontal;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Flex(
+        direction: axis,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: row ? CrossAxisAlignment.center : hand.crossAxis,
+        spacing: Spacing.m,
+        children: row && hand.leftSide
+            ? [primary, secondary]
+            : [secondary, primary],
+      ),
+    );
+  }
 }
 
 /// The look of a bottom action bar: a `surfaceContainer` surface with a 1 dp
@@ -155,8 +208,8 @@ class HandedActionArea extends ConsumerWidget {
 /// A primary action with an optional smaller [secondary] beside it.
 ///
 /// Meant inside a [HandedActionArea]: a row with the secondary on the inner
-/// side of the primary (left of it for right and center handedness, right of
-/// it for left), `Spacing.m` apart. An optional [inner] widget goes beyond the
+/// side of the primary (left of it for a right-hand layout, right of it for a
+/// left-hand one), `Spacing.m` apart. An optional [inner] widget goes beyond the
 /// secondary on the same side, at its natural size. The physical order does
 /// not mirror in RTL. The primary gets twice the share of the secondary when
 /// space is short, so its label scales instead of overflowing.
@@ -181,7 +234,7 @@ class HandedActionPair extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (secondary == null && inner == null) return primary;
-    final left = ref.watch(handednessProvider) == Handedness.left;
+    final left = ref.watch(handednessProvider).leftSide;
     final text = Directionality.of(context);
     Widget cell(Widget w, int flex) => Flexible(
       flex: flex,
@@ -215,11 +268,12 @@ class HandedActionPair extends ConsumerWidget {
 
 /// A primary button with a [secondary] beside it, for cards and sheets.
 ///
-/// The primary sits on the hand's edge (right, left or centered) with the
-/// secondary on its inner side; when the row does not fit (narrow cards,
-/// long labels, large text) the two stack with the primary at the bottom,
-/// aligned to the same edge. The physical order does not mirror in RTL.
-/// Unlike [HandedActionPair] it never squeezes a label: it wraps.
+/// The pair sits at the hand's anchor (`handedness.alignment`) with the
+/// secondary on the primary's inner side; when the row does not fit (narrow
+/// cards, long labels, large text) the two stack with the primary at the
+/// bottom, on the side's edge (centered for center-left / center-right).
+/// The physical order does not mirror in RTL. Unlike [HandedActionPair] it
+/// never squeezes a label: it wraps.
 class HandedButtonBar extends ConsumerWidget {
   /// Creates the bar.
   const HandedButtonBar({
@@ -237,20 +291,21 @@ class HandedButtonBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hand = ref.watch(handednessProvider);
-    final center = hand == Handedness.center;
-    // Left-handed lays the row out right-to-left, so the primary (last)
-    // lands at the left edge; stacked, it is at the bottom.
-    return OverflowBar(
-      spacing: Spacing.s,
-      overflowSpacing: Spacing.s,
-      textDirection: hand == Handedness.left
-          ? TextDirection.rtl
-          : TextDirection.ltr,
-      alignment: center ? MainAxisAlignment.center : MainAxisAlignment.end,
-      overflowAlignment: center
-          ? OverflowBarAlignment.center
-          : OverflowBarAlignment.end,
-      children: [secondary, primary],
+    // A row that fits is only as wide as its buttons, so the Align places it
+    // at the anchor. A left-hand layout runs right-to-left, so the primary
+    // (last) lands on the left; stacked, it is at the bottom.
+    return Align(
+      alignment: hand.alignment,
+      heightFactor: 1,
+      child: OverflowBar(
+        spacing: Spacing.s,
+        overflowSpacing: Spacing.s,
+        textDirection: hand.leftSide ? TextDirection.rtl : TextDirection.ltr,
+        overflowAlignment: hand.centered
+            ? OverflowBarAlignment.center
+            : OverflowBarAlignment.end,
+        children: [secondary, primary],
+      ),
     );
   }
 }

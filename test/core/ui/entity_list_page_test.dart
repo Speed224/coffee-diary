@@ -170,8 +170,10 @@ void main() {
             expect(fab.left, closeTo(16, 0.01));
           case Handedness.right:
             expect(fab.right, closeTo(width - 16, 0.01));
-          case Handedness.center:
-            expect(fab.center.dx, closeTo(width / 2, 0.01));
+          case Handedness.centerLeft:
+            expect(fab.center.dx, inExclusiveRange(width / 4, width / 2));
+          case Handedness.centerRight:
+            expect(fab.center.dx, inExclusiveRange(width / 2, width * 3 / 4));
         }
         await tester.tap(find.text('Add thing'));
         expect(added, 1);

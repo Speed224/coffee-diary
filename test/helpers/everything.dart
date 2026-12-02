@@ -46,7 +46,7 @@ class EverythingIds {
   /// A grinder with only a name.
   final String grinderBare;
 
-  /// A water with every column set (all ten values).
+  /// A water with every column set (all eleven values).
   final String waterFull;
 
   /// An archived water with only a name.
@@ -192,6 +192,7 @@ extension FixturesEverything on Fixtures {
             magnesiumMgL: const Value(4.6),
             bicarbonateMgL: const Value(128),
             ph: const Value(7.62),
+            conductivityUsCm: const Value(231.5),
             sodiumMgL: const Value(3.2),
             potassiumMgL: const Value(0.8),
             chlorideMgL: const Value(4.1),

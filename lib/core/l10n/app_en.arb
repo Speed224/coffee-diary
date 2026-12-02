@@ -84,9 +84,13 @@
   "@settingsHandednessLeft": {
     "description": "Handedness option."
   },
-  "settingsHandednessCenter": "Center",
-  "@settingsHandednessCenter": {
-    "description": "Handedness option."
+  "settingsHandednessCenterLeft": "Center-left",
+  "@settingsHandednessCenterLeft": {
+    "description": "Handedness option: the left-hand layout shifted toward the middle of the screen."
+  },
+  "settingsHandednessCenterRight": "Center-right",
+  "@settingsHandednessCenterRight": {
+    "description": "Handedness option: the right-hand layout shifted toward the middle of the screen."
   },
   "settingsHandednessRight": "Right",
   "@settingsHandednessRight": {
@@ -1262,7 +1266,7 @@
   "@importReplace": {
     "description": "Import sheet destructive button."
   },
-  "importReplaceHint": "Deletes everything on this phone, then loads the backup, settings included.",
+  "importReplaceHint": "Deletes everything on this phone, then loads the backup, settings included. Recommended when restoring onto a new phone.",
   "@importReplaceHint": {
     "description": "Explains the replace choice in the import sheet."
   },
@@ -2564,7 +2568,7 @@
   "@waterOtherMineralsHint": {
     "description": "Subtitle of the Other minerals section."
   },
-  "waterParam": "{param, select, tds{TDS at 180 °C} calcium{Calcium} magnesium{Magnesium} bicarbonate{Bicarbonate} ph{pH} sodium{Sodium} potassium{Potassium} chloride{Chloride} sulfate{Sulfate} nitrate{Nitrate} other{}}",
+  "waterParam": "{param, select, tds{TDS at 180 °C} calcium{Calcium} magnesium{Magnesium} bicarbonate{Bicarbonate} ph{pH} conductivity{Conductivity} sodium{Sodium} potassium{Potassium} chloride{Chloride} sulfate{Sulfate} nitrate{Nitrate} other{}}",
   "@waterParam": {
     "description": "Name of a water analysis value, by key.",
     "placeholders": {
@@ -2648,5 +2652,182 @@
   "shareCardWater": "Water",
   "@shareCardWater": {
     "description": "Share card switch: show the water line."
+  },
+  "unitMicroSiemensPerCm": "µS/cm",
+  "@unitMicroSiemensPerCm": {
+    "description": "Unit suffix: microsiemens per centimetre (conductivity)."
+  },
+  "unitMicroSiemensValue": "{value} µS/cm",
+  "@unitMicroSiemensValue": {
+    "description": "A conductivity value in microsiemens per centimetre.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMgPerLCaCO3Value": "{value} mg/L CaCO₃",
+  "@unitMgPerLCaCO3Value": {
+    "description": "A value in milligrams per litre as calcium carbonate.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterTdsMeter": "TDS meter ≈ {value} ppm",
+  "@waterTdsMeter": {
+    "description": "Water form readout: what a pen TDS meter would read (conductivity × 0.5), a whole number.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterPresetHint": "Values from the bottle label. They change with each new analysis, so check your bottle.",
+  "@waterPresetHint": {
+    "description": "Hint under the Analysis header of a preset water."
+  },
+  "waterForCoffee": "For coffee",
+  "@waterForCoffee": {
+    "description": "Water form: label before the coffee judgement chip."
+  },
+  "waterJudgeHelp": "How is this judged?",
+  "@waterJudgeHelp": {
+    "description": "Tooltip of the \"?\" button that explains the coffee judgement of a water."
+  },
+  "waterVerdict": "{verdict, select, excellent{Excellent} good{Good} light{Light} onlyForBlending{Only for blending} notRecommended{Not recommended} other{Not enough data}}",
+  "@waterVerdict": {
+    "description": "Coffee judgement of a water, by key; \"none\" = not enough data.",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "waterVerdictShort": "{verdict, select, excellent{Excellent} good{Good} light{Light} onlyForBlending{Blend only} notRecommended{Avoid} other{}}",
+  "@waterVerdictShort": {
+    "description": "Short coffee judgement of a water for the list chip, by key.",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "waterVerdictMeaning": "{verdict, select, excellent{Balanced minerals: extracts well and keeps the acidity bright.} good{A little harder or more alkaline than ideal: a rounder, less acidic cup and more scale.} light{Low in minerals: a clean but thinner cup that can taste sharper.} onlyForBlending{Too soft or too little buffer: it under-extracts and tastes flat or sour. Use it to dilute a harder water.} notRecommended{Too hard, too alkaline or too mineral-rich: a flat, chalky cup and heavy scale in the machine.} other{Enter at least two of: calcium and magnesium, bicarbonate, TDS.}}",
+  "@waterVerdictMeaning": {
+    "description": "What a coffee judgement level means, by key; \"none\" = not enough data.",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "waterMetric": "{metric, select, hardness{Hardness} alkalinity{Alkalinity} tds{TDS} other{}}",
+  "@waterMetric": {
+    "description": "A measure used by the coffee judgement of a water, by key.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "waterRange": "{from}–{to}",
+  "@waterRange": {
+    "description": "A range of whole numbers in the judgement sheet.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "waterRangeAbove": "{from} or more",
+  "@waterRangeAbove": {
+    "description": "An open range in the judgement sheet.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "waterJudgeTitle": "How the water is judged",
+  "@waterJudgeTitle": {
+    "description": "Title of the coffee judgement sheet."
+  },
+  "waterJudgeIntro": "A guide for brewing filter coffee and espresso, computed from the values you entered and rounded to whole mg/L. Each measure gets a level from the ranges below; the water gets the worst one. At least two of the three measures are needed. Taste decides.",
+  "@waterJudgeIntro": {
+    "description": "Judgement sheet: how the judgement works."
+  },
+  "waterJudgeRangesTitle": "Ranges",
+  "@waterJudgeRangesTitle": {
+    "description": "Judgement sheet section: the ranges."
+  },
+  "waterJudgeLevelsTitle": "Levels",
+  "@waterJudgeLevelsTitle": {
+    "description": "Judgement sheet section: the levels."
+  },
+  "waterJudgeWhyTitle": "Why",
+  "@waterJudgeWhyTitle": {
+    "description": "Judgement sheet section: why these measures."
+  },
+  "waterJudgeWhyHardness": "Hardness (calcium and magnesium, as CaCO₃): these minerals help pull flavour out of the coffee, magnesium most of all. Too little gives a flat, under-extracted cup; too much a heavy cup and scale.",
+  "@waterJudgeWhyHardness": {
+    "description": "Judgement sheet: why hardness matters."
+  },
+  "waterJudgeWhyAlkalinity": "Alkalinity (bicarbonate, as CaCO₃) buffers the coffee’s acids. A little keeps the cup balanced; too much flattens the acidity and tastes chalky; too little leaves it sour and harsh.",
+  "@waterJudgeWhyAlkalinity": {
+    "description": "Judgement sheet: why alkalinity matters."
+  },
+  "waterJudgeWhyTds": "TDS (dry residue at 180 °C) is about the total of the dissolved minerals (part of the bicarbonate is lost at 180 °C): a quick check of how mineral the water is.",
+  "@waterJudgeWhyTds": {
+    "description": "Judgement sheet: why TDS matters."
+  },
+  "waterJudgeNotUsed": "pH, sodium, the other minerals and conductivity are not part of the judgement. The pH mostly reflects the bicarbonate and the dissolved CO₂ (sparkling waters have a low pH whatever their minerals). For espresso, hard water also builds scale in the machine: follow the maker’s advice too.",
+  "@waterJudgeNotUsed": {
+    "description": "Judgement sheet: what is not used."
+  },
+  "waterJudgeAnchors": "The ranges are this app’s choice, built around the SCA water standard: TDS 150 mg/L (acceptable 75–250), calcium hardness 68 mg/L CaCO₃ (acceptable 17–85), alkalinity near 40 mg/L CaCO₃, pH 7.",
+  "@waterJudgeAnchors": {
+    "description": "Judgement sheet: the SCA numbers the ranges are built around (describes the source, not the app thresholds)."
+  },
+  "waterJudgeTdsMeter": "TDS meter: pen meters measure conductivity and multiply it by a factor, often {factor} (some meters use 0.65–0.7). The estimate is conductivity × {factor}. It is not the dry residue on the label and is not used in the judgement.",
+  "@waterJudgeTdsMeter": {
+    "description": "Judgement sheet: what the TDS meter estimate is; factor formatted in the locale.",
+    "placeholders": {
+      "factor": {
+        "type": "String"
+      }
+    }
+  },
+  "waterJudgeBottles": "Preset waters use the values printed on their labels. Analyses change over time, so check your bottle.",
+  "@waterJudgeBottles": {
+    "description": "Judgement sheet: preset values come from labels."
+  },
+  "waterJudgeSourcesTitle": "Sources",
+  "@waterJudgeSourcesTitle": {
+    "description": "Judgement sheet section: the sources."
+  },
+  "waterJudgeSources": "SCA (SCAA), Water Standard for brewing coffee.\nC. H. Hendon, L. Colonna-Dashwood, M. Colonna-Dashwood, “The role of dissolved cations in coffee extraction”, J. Agric. Food Chem. 62 (2014).\nM. Colonna-Dashwood, C. H. Hendon, “Water for Coffee” (2015).\nL. Navarini, D. Rivetti, “Water quality for Espresso coffee”, Food Chemistry 122 (2010).",
+  "@waterJudgeSources": {
+    "description": "Judgement sheet: the sources, one per line."
+  },
+  "unitMgPerLCaCO3": "mg/L CaCO₃",
+  "@unitMgPerLCaCO3": {
+    "description": "Unit: milligrams per litre as calcium carbonate (judgement sheet range headings)."
+  },
+  "settingsSectionNotifications": "Notifications",
+  "@settingsSectionNotifications": {
+    "description": "Settings section header: the notifications switch and the settings of each notification."
+  },
+  "settingsNotifications": "Notifications",
+  "@settingsNotifications": {
+    "description": "Settings switch: turns every notification of the app on or off."
+  },
+  "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
+  "@settingsNotificationsHint": {
+    "description": "Subtitle of the notifications switch."
   }
 }
