@@ -129,12 +129,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
   offline Drive backup is neutral, never red — F2).
   The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
-  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
+  CSV), Restore ("Import a backup"; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
   destination: "Cloud backup" = Google Drive, Android with Play services only, and "Backup to a folder";
   under the active one the switch, "Back up now" with status, "Disconnect Google Drive" / "Stop using this
   folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
-  results carry Undo). Error text uses `colorScheme.error`; no other status colors.
+  results carry Undo). Error text uses `colorScheme.error`; no other status colors. Icons (R8 consistency):
+  export backup `exportIcon` (`upload_file`), import `importIcon` (`file_open`), both in `data_actions.dart`;
+  archive icons mean only Archive.
 - **Reset local data** (owner request 2026-12-02, ADR-0041, `reset_flow.dart`): the data page ends with a
   "Start over" section and one destructive `ActionTile` (icon and title in `colorScheme.error`). Step 1 is a
   sheet laid out like the import sheet: title, what is deleted and that backups are not touched, the backup
@@ -144,7 +146,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Step 2 is `showConfirmDialog(acknowledge:)`: deleted / kept lists, a checkbox that enables the red **Delete
   everything**, Cancel focused. After the reset the app opens the Diary with "Local data deleted. Automatic
   backup is paused…". While paused, Settings shows "Automatic backup paused" as the Backup & export subtitle with
-  **Restore from backup** and **Resume automatic backup** (confirm: the next backup replaces the file) under it;
+  **Import a backup** (the data page's `importBackupTile`, same name and icon) and **Resume automatic backup** (confirm: the next backup replaces the file) under it;
   the data page shows Resume first in its backup section, and Back up now asks before replacing the file.
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a

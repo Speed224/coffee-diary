@@ -557,7 +557,6 @@
   "resetDone": "Dati locali eliminati. Il backup automatico è in pausa, così il tuo ultimo backup resta com’è.",
   "resetFailed": "Non è stato possibile eliminare i dati locali.",
   "backupPaused": "Backup automatico in pausa",
-  "backupRestore": "Ripristina da un backup",
   "backupResume": "Riprendi il backup automatico",
   "backupResumeHint": "L’ultimo backup resta com’è finché non riprendi.",
   "backupResumeConfirmTitle": "Riprendere il backup automatico?",

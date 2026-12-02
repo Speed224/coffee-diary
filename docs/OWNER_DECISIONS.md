@@ -25,6 +25,9 @@ this file is the checklist. When the owner decides something new, add a line her
 - Filter / sort controls are small: icon-only buttons, a floating filter button that is grey with no filter and
   coloured with a count when filters are on. Nothing takes a full-width row just for filters (R4).
 - Filter colours are neutral/primary, never reddish (R3).
+- Archive icons mean only Archive: export is `upload_file`, import `file_open` (coordinator, R8 consistency).
+- One name and one icon for the same action: the import flow is "Import a backup" / "Importa un backup" everywhere
+  (coordinator, R8 consistency).
 
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).

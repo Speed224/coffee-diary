@@ -38,19 +38,11 @@ List<Widget> resetSection(BuildContext context, WidgetRef ref) {
 }
 
 /// The Settings rows under "Backup & export" while the automatic backup is
-/// paused after a reset: restore a backup, or resume.
-List<Widget> pausedBackupRows(BuildContext context, WidgetRef ref) {
-  final l10n = context.l10n;
-  return [
-    ActionTile(
-      icon: Icons.unarchive_outlined,
-      title: l10n.backupRestore,
-      subtitle: l10n.dataImportHint,
-      onTap: () => importBackup(context, ref),
-    ),
-    resumeTile(context, ref),
-  ];
-}
+/// paused after a reset: import a backup, or resume.
+List<Widget> pausedBackupRows(BuildContext context, WidgetRef ref) => [
+  importBackupTile(context, ref),
+  resumeTile(context, ref),
+];
 
 /// What the user picked in the first step.
 enum _Step { backUp, saveCopy, skip }

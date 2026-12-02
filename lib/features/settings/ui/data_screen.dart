@@ -32,7 +32,7 @@ class DataScreen extends ConsumerWidget {
         children: [
           SectionHeader(l10n.dataSectionExport),
           ActionTile(
-            icon: Icons.archive_outlined,
+            icon: exportIcon,
             title: l10n.dataExportBackup,
             subtitle: l10n.dataExportBackupHint,
             onTap: () => exportData(context, ref, csv: false),
@@ -44,12 +44,7 @@ class DataScreen extends ConsumerWidget {
             onTap: () => exportData(context, ref, csv: true),
           ),
           SectionHeader(l10n.dataSectionRestore),
-          ActionTile(
-            icon: Icons.unarchive_outlined,
-            title: l10n.dataImport,
-            subtitle: l10n.dataImportHint,
-            onTap: () => importBackup(context, ref),
-          ),
+          importBackupTile(context, ref),
           if (snapshot != null)
             ActionTile(
               icon: Icons.undo,

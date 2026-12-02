@@ -12,6 +12,7 @@ import '../../../core/export/importer.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/settings/app_settings.dart';
+import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/progress_dialog.dart';
@@ -86,6 +87,21 @@ Future<void> _importProblem(BuildContext context, Exception error) =>
           ? error
           : const ImportException(ImportProblem.failed),
     );
+
+/// The "Import a backup" row: the one name and icon of the import flow, on
+/// the Backup & export page and in Settings while the backup is paused.
+Widget importBackupTile(BuildContext context, WidgetRef ref) => ActionTile(
+  icon: importIcon,
+  title: context.l10n.dataImport,
+  subtitle: context.l10n.dataImportHint,
+  onTap: () => importBackup(context, ref),
+);
+
+/// The icon of exporting a backup; archive icons mean only Archive.
+const IconData exportIcon = Icons.upload_file;
+
+/// The icon of importing a backup.
+const IconData importIcon = Icons.file_open_outlined;
 
 /// Picks a backup file, shows what it holds and imports it (merge or
 /// replace); the result SnackBar offers Undo.

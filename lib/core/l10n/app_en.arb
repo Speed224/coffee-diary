@@ -2899,10 +2899,6 @@
   "@backupPaused": {
     "description": "Backup status after a local reset: no automatic backup until resumed."
   },
-  "backupRestore": "Restore from backup",
-  "@backupRestore": {
-    "description": "Settings row while the backup is paused: opens the import."
-  },
   "backupResume": "Resume automatic backup",
   "@backupResume": {
     "description": "Row while the backup is paused: lets automatic backup run again."
