@@ -2,6 +2,8 @@
 
 - Status: Accepted · 2026-11-30 (to be implemented in F1, spec `docs/specs/f1-owner-feedback.md`)
 - Supersedes the **haptics and sound** part of ADR-0014. The keep-awake part of ADR-0014 stays as is.
+- Amended 2026-12-02 by ADR-0044: edge cue for start, pause, resume; mark cue for pour start/end, bloom end, undo;
+  reset is silent.
 
 ## Context
 ADR-0014 chose SDK-only feedback: `HapticFeedback.heavyImpact()/mediumImpact()` and

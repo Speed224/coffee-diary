@@ -103,7 +103,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **12** (coffee altitude, ADR-0042).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **13** (pours as intervals, ADR-0044; 2026-12-02).
 
 | Table | Key fields |
 |---|---|
@@ -115,7 +115,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **12** (co
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. 12 preset bottled waters `water:<key>` seeded once (onCreate, v10 → v11), then ordinary rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -169,10 +169,13 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **12** (co
   throw `InUseException`. Deleting a recipe unlinks its brews (`recipeId = null`) and bumps their
   `updatedAt` in the same transaction (the FK `SET NULL` is only the backstop). Pickers show active items
   plus the current selection, even if archived or hidden.
-- **Brew timing** (ADR-0013): times are ms from the start, stored on the brew row (`totalTimeMs`,
-  `bloomEndMs`, `pourMarksMs`; no marks table). `checkBrewTiming` (`core/brew/brew_timing.dart`) is the
-  only place the invariants live (total ≤ 48 h, marks inside the total, pours ascending and distinct,
-  ≤ 30, any mark needs a total). A running timer's elapsed time = max(monotonic, wall clock).
+- **Brew timing** (ADR-0013, ADR-0044 from v13, 2026-12-02): times are ms from the start, stored on the brew
+  row (`totalTimeMs`, `bloomPourEndMs`, `bloomEndMs`, `pours` as start–end intervals; no marks table).
+  `checkBrewTiming` (`core/brew/brew_timing.dart`) is the only place the invariants live (total ≤ 48 h,
+  `bloomPourEnd ≤ bloomEnd ≤ total`, pours sorted, `bloomEnd ≤ start < end ≤ total`, non-overlapping, ≤ 30,
+  any mark needs a total). Pour durations, gaps, bloom, drawdown are derived getters on `BrewTiming` (null
+  when an end is unknown). The timer runs, pauses (paused time not counted), undoes and resets; elapsed of a
+  running span = max(monotonic, wall clock).
 - **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
   update keeps the method's fields and phases plus every one the brew already has a value for.
 - `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
@@ -252,7 +255,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":12,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":13,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -275,7 +278,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `lots`, `brews` ([m2](specs/m2-stock.md#27-export-implications-adr-0010)); M3 `grinders`, `brewMethods`
   (built-ins included; `fields` = JSON array of `BrewField` names in enum order), `recipes`
   ([m3](specs/m3-equipment.md#26-export-adr-0010)); M4 completes `brews` (`pourMarksMs` = JSON array of
-  ints, ADR-0013; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
+  ints, ADR-0013, replaced in v13 by `pours`; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
   `ratingFlavorTags`, reminders not exported ([m5](specs/m5-rating.md#28-export-adr-0010)).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import). It
   includes the Stock tab's sort and filters and the sort of the bags inside a coffee (`stock*` keys,
@@ -309,6 +312,10 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   device's, replace keeps only the file's). The TDS meter estimate and the coffee judgement are not exported.
 - v12 adds `coffees.altitudeMinM` / `altitudeMaxM` (`exportSteps[11]` identity: null in v11; fixture `v11.json`;
   ADR-0042). Import runs `checkAltitude` (`invalidData`).
+- v13 (R8, 2026-12-02) replaces `brews.pourMarksMs` with `pours` (`[{"startMs": int, "endMs": int|null}]`,
+  sorted by start) and adds `brews.bloomPourEndMs`. `exportSteps[12]` turns each old mark into a pour starting
+  there with `endMs: null` and sets `bloomPourEndMs: null` (fixture `v12.json`; ADR-0044). Import runs
+  `checkBrewTiming` (`invalidData`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -322,7 +329,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018), plus (F1) `grindClicks`
   (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`, plus (R4) `brewWater` (the
   water's name) right after `grindRpm`, plus (v12) `altitudeMin` / `altitudeMax` (numeric, metres) right after
-  `variety`.
+  `variety`. v13: `bloomPourEnd` (s) before `bloomEnd`; `pours` is text `0:45–1:05; 1:15–1:40` (a pour with an
+  unknown end shows its start only); derived `drawdown` (s) after it.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
