@@ -14,8 +14,8 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
-import '../../../core/settings/settings_providers.dart';
-import '../../../core/ui/handed.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
@@ -42,7 +42,7 @@ class BrewDetailScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar());
     }
     final rating = ratingState.value;
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
@@ -63,7 +63,9 @@ class BrewDetailScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
+        padding: EdgeInsets.only(
+          bottom: FloatingActionScaffold.clearance(context),
+        ),
         children: [
           ..._rows(context, entry),
           RatingSection(
@@ -72,16 +74,15 @@ class BrewDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // Rated brews edit the rating from the icon next to its header.
-      floatingActionButton: rating != null
+      // Icon-only, named by its tooltip (owner, round 7). Rated brews edit
+      // the rating from the icon next to its header.
+      action: rating != null
           ? null
-          : FloatingActionButton.extended(
-              heroTag: null,
+          : IconFab(
+              icon: rateIcon,
+              label: l10n.ratingRate,
               onPressed: () => context.push(AppRoutes.brewRate(brewId)),
-              icon: const Icon(Icons.star_outline),
-              label: Text(l10n.ratingRate),
             ),
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 }

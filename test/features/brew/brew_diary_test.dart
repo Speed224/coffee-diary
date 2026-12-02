@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/stock/lots_repository.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:coffee_diary/features/share/ui/share_card_screen.dart';
@@ -225,7 +226,21 @@ void main() {
         );
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.text('Rate'), findsOneWidget);
+      // Rate is an icon-only FAB named by its tooltip (owner, round 7).
+      final rate = find.byTooltip('Rate');
+      expect(rate, findsOneWidget);
+      expect(
+        find.ancestor(of: rate, matching: find.byType(FloatingActionButton)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(FloatingActionButton),
+          matching: find.byIcon(rateIcon),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rate'), findsNothing);
       double top(String t) => tester.getTopLeft(find.text(t)).dy;
       expect(top('Blooming'), lessThan(top('Pours')));
       expect(top('Pours'), lessThan(top('1')));

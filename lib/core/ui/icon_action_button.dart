@@ -9,6 +9,10 @@ const IconData saveIcon = Icons.save_outlined;
 /// The "+" every add action shows, without a label (owner, round 6).
 const IconData addIcon = Icons.add;
 
+/// The star every "Rate" action shows (the brew detail FAB without a label,
+/// owner, round 7).
+const IconData rateIcon = Icons.star_outline;
+
 /// A filled, icon-only primary action named by its localized [label]: the
 /// label is the tooltip (long press) and the button's semantic name. At least
 /// 48 dp in both directions.

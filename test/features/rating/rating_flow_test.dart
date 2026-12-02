@@ -386,7 +386,7 @@ void main() {
       expect(find.text('Rimuovere questa valutazione?'), findsOneWidget);
       await tapAndSettle(tester, _inDialog('Rimuovi valutazione'));
       expect(find.text('Non ancora valutata'), findsOneWidget);
-      expect(find.text('Valuta'), findsOneWidget);
+      expect(find.byTooltip('Valuta'), findsOneWidget); // the Rate FAB
       expect(await _ratings(rig.db), isEmpty);
     });
   });

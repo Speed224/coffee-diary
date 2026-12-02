@@ -83,7 +83,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
-  filters, Rate, Add another side, dialog buttons).
+  filters, Add another side, dialog buttons). The brew detail's Rate FAB is icon-only too (owner, round 7):
+  `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
   the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
   tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
@@ -92,7 +93,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   "Save", round 6) in both slots; the other labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
-- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
+- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate (the star alone, tooltip "Rate",
+  round 7); a rated brew has no FAB and edits
   its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
   row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu (the shared record menu: `RecordActionsButton` over
   `brewActions(detail: true)`, the same list the diary rows use). A rated diary row shows `8/10` as a neutral `StatusChip` on the

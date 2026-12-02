@@ -10,6 +10,7 @@ import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/status_chip.dart';
 import 'brew_actions.dart';
 
@@ -35,7 +36,7 @@ class DiaryScreen extends ConsumerWidget {
           tone: StatusTone.neutral,
         ),
         null => IconButton(
-          icon: const Icon(Icons.star_outline),
+          icon: const Icon(rateIcon),
           tooltip: l10n.ratingRate,
           onPressed: () => context.push(AppRoutes.brewRate(id)),
         ),

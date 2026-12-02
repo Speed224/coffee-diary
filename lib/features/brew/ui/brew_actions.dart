@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 
 /// The menu of a brew, shared by the diary rows and the brew detail.
@@ -30,7 +31,7 @@ List<EntityAction> brewActions(
     ),
     if (!detail) ...[
       EntityAction(
-        icon: Icons.star_outline,
+        icon: rateIcon,
         label: rated ? l10n.ratingEdit : l10n.ratingRate,
         onSelected: (ctx) => ctx.push(AppRoutes.brewRate(brewId)),
       ),

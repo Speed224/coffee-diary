@@ -6,7 +6,9 @@ this file is the checklist. When the owner decides something new, add a line her
 
 ## Buttons and actions
 - **Save** is a floppy-disk icon (`saveIcon`), no text; **add** is `+` (`addIcon`), no text. Name in tooltip +
-  semantics (R6). Every other button keeps its text (Fill, Continue, Merge, Clear filters, Rate, ...) (R6).
+  semantics (R6). Every other button keeps its text (Fill, Continue, Merge, Clear filters, ...) (R6).
+- The brew detail's **Rate** FAB is icon-only: the star (`rateIcon`), "Rate" in tooltip + semantics (R7, replaces
+  "Rate keeps its label").
 - **A screen whose bottom area would hold only Save has no bar**: Save is a floating button placed by handedness,
   like the other FABs (R7, replaces the R4 "framed save bar" for the single-Save case). A bar is used only when it
   holds several actions (e.g. the brew timer). Kit: `FormPage` / `IconFab.save`; never per screen.
