@@ -1,0 +1,47 @@
+# Owner design decisions — always apply
+
+Short, binding list of UI/UX choices the owner already made. **Every agent reads this before any UI task and
+checks the result against it.** A newer line wins over an older one. Details live in DESIGN.md / PRODUCT.md;
+this file is the checklist. When the owner decides something new, add a line here in the same change.
+
+## Buttons and actions
+- **Save** is a floppy-disk icon (`saveIcon`), no text; **add** is `+` (`addIcon`), no text. Name in tooltip +
+  semantics (R6).
+- **A screen whose bottom area would hold only Save has no bar**: Save is a floating button placed by handedness,
+  like the other FABs (R7, replaces the R4 "framed save bar" for the single-Save case). A bar is used only when it
+  holds several actions (e.g. the brew timer).
+- FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
+  column (R3, R5).
+- Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.
+- Filter / sort controls are small: icon-only buttons, a floating filter button that is grey with no filter and
+  coloured with a count when filters are on. Nothing takes a full-width row just for filters (R4).
+- Filter colours are neutral/primary, never reddish (R3).
+
+## Menus, sheets, messages
+- Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
+- Bottom sheets and bottom content keep a safe margin above the system inset on rounded screens (R3).
+- Snackbars dismiss themselves (R2).
+- Explanations go behind a small "?" that opens a sheet (R5).
+
+## Forms and keyboard
+- While the soft keyboard is open, the first tap outside the field only ends editing; Save, the timer buttons and
+  Back act at once (R6).
+- Android Back closes the keyboard first (R2). Save is hidden while the keyboard is open (R2).
+- Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
+- Missing inputs are explained inline (e.g. "Enter the weight to calculate it") (R3).
+
+## Lists, stats, map
+- Lists build lazily; navigation must stay fast (R4 perf). Page transitions are short (280/220 ms) (R4).
+- Sort and filter choices are remembered and exported as settings (R3, R4).
+- Period filters everywhere: 1d, 3d, 7d, 1m, 3m, 6m, 9m, 12m, All (R4).
+- Map: borders on every country, any country tappable, green ramp, collapses while the list scrolls and grows on
+  touch keeping zoom (R3, R4).
+
+## Visual style
+- "Carta" style: C1 colours + C3 pill shapes (2026-11-29). Light/dark/system themes.
+- Show the owner visual options as rendered mockups, not descriptions.
+- Share card appears whole after a loader, no text shift; theme toggle at the bottom (R3).
+
+## Data
+- Everything persisted is exported/imported; device-local backup config is the only exception.
+- Metric units only. All UI text localized (EN default, IT).
