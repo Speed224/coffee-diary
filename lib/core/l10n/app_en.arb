@@ -1564,9 +1564,9 @@
   "@statsTitle": {
     "description": "Title of the statistics screen."
   },
-  "statsPeriod": "{period, select, weeks12{12 weeks} months12{12 months} all{All} other{}}",
+  "statsPeriod": "{period, select, d1{1d} d3{3d} d7{7d} m1{1m} m3{3m} m6{6m} m9{9m} m12{12m} all{All} other{}}",
   "@statsPeriod": {
-    "description": "Period bar segment label: the last 12 weeks, the last 12 months or all time.",
+    "description": "Short period chip label: today, the last 3 or 7 days, 1, 3, 6, 9 or 12 months, or all time (d = days, m = months).",
     "placeholders": {
       "period": {
         "type": "String"
@@ -2320,11 +2320,11 @@
   },
   "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
   "@mapFiltersButton": {
-    "description": "Bottom button of the origins map: the chosen period and how many filters are on; opens the filters.",
+    "description": "Tooltip of the floating filters button of the Stats tab and the origins map: the chosen period and how many choices differ from the defaults (a period other than 12m counts); opens the filters.",
     "placeholders": {
       "period": {
         "type": "String",
-        "example": "12 months"
+        "example": "12m"
       },
       "count": {
         "type": "int"

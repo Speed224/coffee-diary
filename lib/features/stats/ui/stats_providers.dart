@@ -18,7 +18,7 @@ final statsRepositoryProvider = Provider<StatsRepository>(
 /// The chosen period, in memory only; shared with the origins map (ST2).
 class StatsPeriodController extends Notifier<StatsPeriod> {
   @override
-  StatsPeriod build() => StatsPeriod.months12;
+  StatsPeriod build() => StatsPeriod.initial;
 
   /// Chooses [period].
   void select(StatsPeriod period) => state = period;

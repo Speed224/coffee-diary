@@ -59,7 +59,7 @@ void main() {
       final before = statsScroll(t);
       expect(before, greaterThan(300));
 
-      for (final period in ['12 weeks', 'All', '12 months']) {
+      for (final period in ['3m', 'All', '12m']) {
         await applyFilter(t, 'Period', period);
         expect(
           statsScroll(t),

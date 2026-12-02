@@ -39,6 +39,34 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('scroll: one sideways row that opens on the selected chip', (
+    tester,
+  ) async {
+    final options = [for (var i = 0; i < 12; i++) 'option $i'];
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: ChipsField<String>(
+          label: 'Pick',
+          options: options,
+          selected: const {'option 10'},
+          labelOf: (s) => s,
+          onChanged: (_) {},
+          scroll: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final first = tester.getRect(find.text('option 0'));
+    expect(tester.getRect(find.text('option 1')).top, first.top); // one row
+    final selected = tester.getRect(find.text('option 10'));
+    expect(selected.left, greaterThanOrEqualTo(0));
+    expect(
+      selected.right,
+      lessThanOrEqualTo(tester.getSize(find.byType(Scaffold)).width),
+    );
+    expect(first.right, lessThan(0)); // scrolled away
+  });
   _allowNoneTests();
   testWidgets('single mode: tap selects only the tapped option', (
     tester,

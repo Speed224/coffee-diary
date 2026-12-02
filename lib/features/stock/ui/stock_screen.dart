@@ -9,6 +9,7 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/settings/stock_view.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/filter_button.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
@@ -60,12 +61,8 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             tooltip: l10n.stockSortTooltip,
             onPressed: () => showStockSheet(context, const StockSortSheet()),
           ),
-          IconButton(
-            icon: Badge(
-              isLabelVisible: view.filterCount > 0,
-              label: Text('${view.filterCount}'),
-              child: const Icon(Icons.filter_list),
-            ),
+          FilterButton(
+            count: view.filterCount,
             tooltip: l10n.stockFiltersTooltip,
             onPressed: () => showStockSheet(context, const StockFiltersSheet()),
           ),

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +6,9 @@ import '../../../app/router.dart';
 import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/origin_stats.dart';
@@ -17,6 +17,7 @@ import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
 import '../data/world_map.dart';
 import 'keep_last.dart';
+import 'map/collapsing_map.dart';
 import 'map/map_legend.dart';
 import 'map/origin_list.dart';
 import 'map/origins_map.dart';
@@ -25,16 +26,12 @@ import 'stats_format.dart';
 import 'stats_providers.dart';
 import 'widgets/stats_filters.dart';
 
-/// Share of the screen height the map takes at least (owner, rc.5).
-const double mapScreenShare = 0.5;
-
-/// Height the list under the map always keeps, in dp.
-const double mapListMinHeight = 3 * Sizes.minTouch;
-
 /// Full-screen origins map: map data caption, legend, the framed map and the
 /// countries listed under it (the accessible way to read it); the filters
 /// (period shared with the Stats tab, metric, method, roaster, process) open
-/// from the bottom bar. Tapping a coloured country or a row lists its coffees
+/// from the floating filters button. Scrolling the list down collapses the
+/// map (more list); touching the map expands it again, keeping its zoom,
+/// pan and selection. Tapping a coloured country or a row lists its coffees
 /// in a sheet; tapping any other country outlines it and says it has no
 /// brews.
 class OriginsMapScreen extends ConsumerStatefulWidget {
@@ -47,11 +44,19 @@ class OriginsMapScreen extends ConsumerStatefulWidget {
 
 class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
   String? _selected;
+  // Zoom and pan live here, above the resizing map.
+  final _view = MapViewController();
   bool _opening = false;
   // The previous period's data stays on screen while the new one loads, so
   // the map is not remounted (zoom and scroll are kept).
   StatsRange? _lastRange;
   final _rows = KeepLast<OriginRows, StatsRange>();
+
+  @override
+  void dispose() {
+    _view.dispose();
+    super.dispose();
+  }
 
   Future<void> _select(
     String itemId,
@@ -164,12 +169,12 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mapTitle)),
       body: body,
-      bottomNavigationBar: const StatsFiltersBar(withMetric: true),
+      floatingActionButton: const StatsFiltersButton(withMetric: true),
+      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 
-  /// Caption, legend, the framed map (half the screen at least, never
-  /// squeezing the list under [mapListMinHeight]) and the scrolling list.
+  /// Caption and legend, the collapsing map and the list ([CollapsingMap]).
   Widget _body(
     BuildContext context,
     WorldMap world,
@@ -190,92 +195,60 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     final shades = data.shades(metric);
     // build() watches the filter, so reading it here stays current.
     final filterCount = ref.read(statsFilterProvider).count;
-    final screen = MediaQuery.sizeOf(context);
-    final target = math.max(
-      screen.height * mapScreenShare,
-      screen.width * world.height / world.width,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.m,
-            Spacing.s,
-            Spacing.m,
-            Spacing.xs,
+    return CollapsingMap(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.m,
+              Spacing.s,
+              Spacing.m,
+              Spacing.xs,
+            ),
+            child: Text(l10n.mapAttribution, style: muted),
           ),
-          child: Text(l10n.mapAttribution, style: muted),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
-          child: MapLegend(metric: metric),
-        ),
-        const SizedBox(height: Spacing.s),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final map = Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
-                child: OriginsMap(
-                  map: world,
-                  shades: shades,
-                  selected: _selected,
-                  interactive: true,
-                  hint: l10n.mapTapHint,
-                  semanticLabel: (iso) => l10n.mapCountrySemantics(
-                    catalogLabel(l10n, items[idByIso[iso]]!),
-                    mapMetricText(l10n, metric, data.byIso[iso]!),
-                  ),
-                  onCountryTap: (iso) {
-                    final id = idByIso[iso];
-                    if (id != null && data.byIso.containsKey(iso)) {
-                      _select(id, range, data, items);
-                      return;
-                    }
-                    setState(() => _selected = iso);
-                    snackOn(
-                      ScaffoldMessenger.of(context),
-                      l10n.mapNoBrewsFrom(mapCountryName(l10n, iso)),
-                    );
-                  },
-                ),
-              );
-              final list = OriginList(
-                data: data,
-                items: items,
-                metric: metric,
-                shrinkWrap: box.maxHeight < 2 * mapListMinHeight,
-                onTap: (id) => _select(id, range, data, items),
-                onClearFilters: filterCount == 0
-                    ? null
-                    : () => ref
-                          .read(statsFilterProvider.notifier)
-                          .select(StatsFilter.none),
-              );
-              // Very large text: the header leaves no room for both, so map
-              // and list scroll together.
-              if (list.shrinkWrap) {
-                return ListView(
-                  children: [
-                    SizedBox(height: target, child: map),
-                    list,
-                  ],
-                );
-              }
-              return Column(
-                children: [
-                  SizedBox(
-                    height: math.min(target, box.maxHeight - mapListMinHeight),
-                    child: map,
-                  ),
-                  Expanded(child: list),
-                ],
-              );
-            },
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+            child: MapLegend(metric: metric),
           ),
+        ],
+      ),
+      map: OriginsMap(
+        map: world,
+        shades: shades,
+        selected: _selected,
+        interactive: true,
+        controller: _view,
+        hint: l10n.mapTapHint,
+        semanticLabel: (iso) => l10n.mapCountrySemantics(
+          catalogLabel(l10n, items[idByIso[iso]]!),
+          mapMetricText(l10n, metric, data.byIso[iso]!),
         ),
-      ],
+        onCountryTap: (iso) {
+          final id = idByIso[iso];
+          if (id != null && data.byIso.containsKey(iso)) {
+            _select(id, range, data, items);
+            return;
+          }
+          setState(() => _selected = iso);
+          snackOn(
+            ScaffoldMessenger.of(context),
+            l10n.mapNoBrewsFrom(mapCountryName(l10n, iso)),
+          );
+        },
+      ),
+      list: OriginList(
+        data: data,
+        items: items,
+        metric: metric,
+        onTap: (id) => _select(id, range, data, items),
+        onClearFilters: filterCount == 0
+            ? null
+            : () => ref
+                  .read(statsFilterProvider.notifier)
+                  .select(StatsFilter.none),
+      ),
     );
   }
 }
