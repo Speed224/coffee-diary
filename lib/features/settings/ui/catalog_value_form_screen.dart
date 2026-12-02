@@ -7,6 +7,7 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/name_form_page.dart';
+import '../../../core/utils/fold.dart';
 
 /// Adds a custom value of [kind], or renames the custom value [itemId].
 class CatalogValueFormScreen extends ConsumerWidget {
@@ -28,14 +29,15 @@ class CatalogValueFormScreen extends ConsumerWidget {
     // custom values; the repository only checks the customs.
     final taken = {
       for (final i in items)
-        if (i.id != id) catalogLabel(l10n, i).toLowerCase(),
+        if (i.id != id) foldForSearch(catalogLabel(l10n, i)),
     };
     return NameFormPage(
       title: id == null ? l10n.catalogNewValue : l10n.catalogEditValue,
       nameLabel: catalogKindTitle(l10n, kind),
       initialName: current == null ? null : catalogLabel(l10n, current),
-      nameError: (name) =>
-          taken.contains(name.toLowerCase()) ? l10n.validationDuplicate : null,
+      nameError: (name) => taken.contains(foldForSearch(name.trim()))
+          ? l10n.validationDuplicate
+          : null,
       onSave: (name, _) async {
         final repo = ref.read(catalogRepositoryProvider);
         if (id == null) {

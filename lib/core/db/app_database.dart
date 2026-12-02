@@ -4,17 +4,19 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../brew/pour_interval.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
 import '../equipment/equipment_order.dart';
 import '../equipment/methods_repository.dart';
 import '../equipment/ordered_item.dart';
-import '../equipment/preset_waters.dart';
 import '../equipment/water_params.dart';
+import '../sync/sync_ids.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
-import 'pour_marks_converter.dart';
+import 'legacy_preset_waters.dart';
+import 'pour_intervals_converter.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
@@ -26,6 +28,8 @@ import 'tables/rating_flavor_tags_table.dart';
 import 'tables/ratings_table.dart';
 import 'tables/recipes_table.dart';
 import 'tables/settings_table.dart';
+import 'tables/sync_records_table.dart';
+import 'tables/sync_sources_table.dart';
 import 'tables/waters_table.dart';
 
 part 'app_database.g.dart';
@@ -45,31 +49,28 @@ part 'app_database.g.dart';
     Ratings,
     RatingFlavorTags,
     Waters,
+    SyncSources,
+    SyncRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  /// Creates a database on the given executor. [seedPresetWaters] only
-  /// affects a new database (tests turn it off; the app never does).
-  AppDatabase(super.executor, {this._seedPresetWaters = true});
-
-  /// Whether a new database starts with the preset waters (ADR-0040).
-  final bool _seedPresetWaters;
+  /// Creates a database on the given executor.
+  AppDatabase(super.executor);
 
   /// Opens the on-device database file.
   factory AppDatabase.open() =>
       AppDatabase(driftDatabase(name: 'coffee_diary'));
 
   /// Opens a throwaway in-memory database (tests).
-  factory AppDatabase.inMemory({bool seedPresetWaters = true}) => AppDatabase(
+  factory AppDatabase.inMemory() => AppDatabase(
     DatabaseConnection(
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
     ),
-    seedPresetWaters: seedPresetWaters,
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 11;
+  static const int latestSchemaVersion = 15;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -78,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      if (_seedPresetWaters) await _seedPresets();
+      await seedDefaultSource();
     },
     onUpgrade: stepByStep(
       from1To2: (m, schema) async {
@@ -161,15 +162,118 @@ class AppDatabase extends _$AppDatabase {
       },
       from10To11: (m, schema) async {
         await m.addColumn(schema.waters, schema.waters.conductivityUsCm);
-        await _seedPresets();
+        await _seedLegacyPresets();
+      },
+      from11To12: (m, schema) async {
+        await m.addColumn(schema.coffees, schema.coffees.altitudeMinM);
+        await m.addColumn(schema.coffees, schema.coffees.altitudeMaxM);
+      },
+      from12To13: (m, schema) async {
+        // Pour marks become intervals with an unknown end; the bloom pour end
+        // is unknown (ADR-0044). The rebuild drops `pour_marks_ms`.
+        await m.alterTable(
+          TableMigration(
+            schema.brews,
+            columnTransformer: {
+              schema.brews.pours: const CustomExpression<String>(
+                pourMarksToIntervalsSql,
+              ),
+            },
+            newColumns: [schema.brews.bloomPourEndMs, schema.brews.pours],
+          ),
+        );
+      },
+      from13To14: (m, schema) async {
+        await m.create(schema.syncSources);
+        await m.create(schema.syncRecords);
+        await m.create(schema.syncRecordsSource);
+        await seedDefaultSource();
+        await _dropUntouchedLegacyPresets();
+      },
+      from14To15: (m, schema) async {
+        await m.addColumn(schema.syncSources, schema.syncSources.removed);
       },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      await CatalogRepository(this).seedBuiltIns();
-      await MethodsRepository(this).seedBuiltIns();
+      await seedBuiltIns();
     },
   );
+
+  /// v12 → v13: the SQL turning a comma list of pour marks (`pour_marks_ms`)
+  /// into the JSON of [PourIntervalsConverter] with unknown ends.
+  static const String pourMarksToIntervalsSql =
+      "CASE WHEN pour_marks_ms IS NULL OR pour_marks_ms = '' THEN '[]' "
+      "ELSE '[{\"startMs\":' || REPLACE(pour_marks_ms, ',', "
+      "',\"endMs\":null},{\"startMs\":') || ',\"endMs\":null}]' END";
+
+  /// Adds the missing built-in catalog values and brew methods (every open,
+  /// and after a replace import).
+  Future<void> seedBuiltIns() async {
+    await CatalogRepository(this).seedBuiltIns();
+    await MethodsRepository(this).seedBuiltIns();
+  }
+
+  /// Seeds an empty database as a new install has it: the built-ins (their
+  /// sort orders included) and the default sync source; no preset data
+  /// (ADR-0043). The local reset runs it after deleting every row (ADR-0041).
+  Future<void> seedFreshInstall() async {
+    await seedBuiltIns();
+    await seedDefaultSource();
+  }
+
+  /// Adds the default sync source unless a row with its id exists
+  /// (ADR-0043). Runs on create, in the v13 → v14 step, on a local reset and
+  /// after a replace import of a pre-v14 file; never in `beforeOpen` (a
+  /// source the user removed must stay removed). Raw SQL with the v14 column
+  /// list, so a later schema's generated table never leaks into the step.
+  Future<void> seedDefaultSource() async {
+    final stamp = Variable<DateTime>(builtInTimestamp);
+    await customUpdate(
+      'INSERT INTO sync_sources (id, created_at, updated_at, name, base_url, '
+      'enabled, last_synced_at) VALUES (?, ?, ?, ?, ?, 1, NULL) '
+      'ON CONFLICT(id) DO NOTHING',
+      variables: [
+        Variable.withString(defaultSourceId),
+        stamp,
+        stamp,
+        Variable.withString(defaultSourceName),
+        Variable.withString(defaultSourceUrl),
+      ],
+      updates: {syncSources},
+      updateKind: UpdateKind.insert,
+    );
+  }
+
+  /// v13 → v14 (ADR-0043): deletes each preset water of ADR-0040 that is
+  /// untouched ([isUntouchedLegacyPreset]) and used by no brew. Kept ones
+  /// become ordinary user rows. Raw SQL with the v13 column list.
+  Future<void> _dropUntouchedLegacyPresets() async {
+    final rows = await customSelect(
+      'SELECT w.*, EXISTS (SELECT 1 FROM brews b WHERE b.water_id = w.id) '
+      "AS used FROM waters w WHERE w.id LIKE 'water:%'",
+    ).get();
+    for (final r in rows) {
+      if (r.read<bool>('used')) continue;
+      final json = <String, Object?>{
+        'id': r.read<String>('id'),
+        'name': r.read<String>('name'),
+        'brand': r.readNullable<String>('brand'),
+        'kind': r.read<String>('kind'),
+        'notes': r.readNullable<String>('notes'),
+        'archived': r.read<bool>('archived'),
+        for (final (_, key, column) in legacyWaterColumns)
+          key: r.readNullable<double>(column),
+      };
+      if (!isUntouchedLegacyPreset(json)) continue;
+      await customUpdate(
+        'DELETE FROM waters WHERE id = ?',
+        variables: [Variable.withString(json['id']! as String)],
+        updates: {waters},
+        updateKind: UpdateKind.delete,
+      );
+    }
+  }
 
   /// v8 → v9: the user order starts as the order the lists had (ADR-0038).
   Future<void> _seedSortOrders() async {
@@ -206,20 +310,20 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Inserts the [PresetWater]s after the existing waters, skipping a preset
-  /// whose name is taken (ADR-0040). Runs once: on create and in the v10 → v11
-  /// step, never in `beforeOpen`. Raw SQL with the v11 column list, so a later
-  /// schema's generated table never leaks into the step.
-  Future<void> _seedPresets() async {
+  /// v10 → v11 only (ADR-0040, frozen): inserts the [LegacyPresetWater]s
+  /// after the existing waters, skipping a preset whose name is taken. The
+  /// v13 → v14 step removes the untouched, unused ones again (ADR-0043). Raw
+  /// SQL with the v11 column list.
+  Future<void> _seedLegacyPresets() async {
     final rows = await customSelect('SELECT name, sort_order FROM waters')
         .get();
-    final taken = {for (final r in rows) waterNameKey(r.read<String>('name'))};
+    final taken = {for (final r in rows) syncNameKey(r.read<String>('name'))};
     var next = rows.isEmpty
         ? 0
         : rows.map((r) => r.read<int>('sort_order')).reduce(max) + 1;
     final stamp = Variable<DateTime>(builtInTimestamp);
-    for (final p in PresetWater.values) {
-      if (!taken.add(waterNameKey(p.label))) continue;
+    for (final p in LegacyPresetWater.values) {
+      if (!taken.add(syncNameKey(p.label))) continue;
       Variable<double> value(WaterParam param) =>
           Variable<double>(p.analysis[param]);
       final inserted = await customUpdate(
@@ -230,7 +334,7 @@ class AppDatabase extends _$AppDatabase {
         "(?, ?, ?, ?, NULL, 'bottled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, "
         '?, 0) ON CONFLICT(id) DO NOTHING',
         variables: [
-          Variable.withString(presetWaterId(p)),
+          Variable.withString(legacyPresetWaterId(p)),
           stamp,
           stamp,
           Variable.withString(p.label),

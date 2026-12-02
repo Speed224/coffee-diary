@@ -29,6 +29,11 @@ extension HandedLayout on Handedness {
   Alignment get alignment =>
       Alignment((centered ? handedCenterShift : 1) * (leftSide ? -1 : 1), 0);
 
+  /// The side's edge (physical left or right), centered or not: where an
+  /// inline secondary button sits in its row ([HandedAlign]).
+  Alignment get sideAlignment =>
+      leftSide ? Alignment.centerLeft : Alignment.centerRight;
+
   /// Cross-axis alignment of a column of actions (start is physical left):
   /// the side's edge, centered or not.
   CrossAxisAlignment get crossAxis =>
@@ -58,6 +63,25 @@ extension HandedLayout on Handedness {
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);
+}
+
+/// An inline secondary button (Clear times, Read the label, Show all, Open
+/// map) on the hand's side of its row: the left or right edge
+/// ([HandedLayout.sideAlignment]); the centered modes keep their side.
+/// Only as tall as [child].
+class HandedAlign extends ConsumerWidget {
+  /// Aligns [child].
+  const HandedAlign({required this.child, super.key});
+
+  /// The button.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Align(
+    alignment: ref.watch(handednessProvider).sideAlignment,
+    heightFactor: 1,
+    child: child,
+  );
 }
 
 /// Float position along the bottom edge, between physical left and right.
@@ -161,9 +185,11 @@ class _Framed extends InheritedWidget {
   bool updateShouldNotify(_Framed oldWidget) => false;
 }
 
-/// Places an in-page primary action (save, add, timer) in the thumb zone.
+/// Places in-page actions (the timer, Fill, Merge) in the thumb zone.
 ///
-/// At the bottom of a page it is an [ActionBarFrame] bar; inside another
+/// At the bottom of a page it is an [ActionBarFrame] bar, which is only for
+/// several actions: Save alone is a floating button (`IconFab.save`, as in
+/// `FormPage`), never a bar (owner, round 7). Inside another
 /// frame or a sheet (whose [SafeBottom] already cleared the bottom) it adds
 /// no surface of its own.
 class HandedActionArea extends ConsumerWidget {
@@ -209,8 +235,10 @@ class HandedActionArea extends ConsumerWidget {
 ///
 /// Meant inside a [HandedActionArea]: a row with the secondary on the inner
 /// side of the primary (left of it for a right-hand layout, right of it for a
-/// left-hand one), `Spacing.m` apart. An optional [inner] widget goes beyond the
-/// secondary on the same side, at its natural size. The physical order does
+/// left-hand one), `Spacing.m` apart. [more] small actions follow the
+/// secondary inwards (a multi-action bar, e.g. the timer's Undo and Reset).
+/// An optional [inner] widget goes beyond them on the same side, at its
+/// natural size. The physical order does
 /// not mirror in RTL. The primary gets twice the share of the secondary when
 /// space is short, so its label scales instead of overflowing.
 class HandedActionPair extends ConsumerWidget {
@@ -218,6 +246,7 @@ class HandedActionPair extends ConsumerWidget {
   const HandedActionPair({
     required this.primary,
     this.secondary,
+    this.more = const [],
     this.inner,
     super.key,
   });
@@ -228,12 +257,15 @@ class HandedActionPair extends ConsumerWidget {
   /// The smaller companion, on the inner side; null for none.
   final Widget? secondary;
 
+  /// Further small actions inwards of [secondary], outer to inner.
+  final List<Widget> more;
+
   /// A non-action widget (e.g. the elapsed time) on the innermost side.
   final Widget? inner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (secondary == null && inner == null) return primary;
+    if (secondary == null && more.isEmpty && inner == null) return primary;
     final left = ref.watch(handednessProvider).leftSide;
     final text = Directionality.of(context);
     Widget cell(Widget w, int flex) => Flexible(
@@ -246,6 +278,7 @@ class HandedActionPair extends ConsumerWidget {
       ?(secondary == null
           ? null
           : Directionality(textDirection: text, child: secondary!)),
+      for (final w in more) Directionality(textDirection: text, child: w),
       ?(inner == null
           ? null
           : Flexible(

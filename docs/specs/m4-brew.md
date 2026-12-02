@@ -9,6 +9,16 @@ it with one big thumb-zone button (start → end bloom → pours → stop). Mark
 a brew can be logged without the timer. Saving lowers the bag's stock through `DepletionService.track`.
 The Diary tab lists brews; each brew has a detail, edit and delete. Everything is offline and exportable.
 
+> **Update 2026-12-02 (R8, ADR-0044, schema v13).** This spec describes the M4 timer as built. Since R8:
+> - Pours are start–end intervals (`brews.pours`, replacing `pourMarksMs`) and the bloom water end is stored
+>   (`bloomPourEndMs`); `checkBrewTiming` enforces the interval rules; durations, gaps, bloom and drawdown are derived.
+> - Stop is replaced by **Pause** (paused time is not counted; Resume continues from the paused total), plus
+>   **Undo last tap** and **Reset timer** (confirm). The big button is icon-only and shows the next action from the
+>   method's phases: flower/play → crossed drop (end bloom water) → crossed flower (end bloom) → drop (start pour) →
+>   crossed drop (end pour) → …; starting a pour or pausing closes whatever is open at that instant. When paused it is
+>   Save. §2.1, §2.3, §3.1, §3.2, §3.4 and §4.3 below are superseded where they differ; see ADR-0044, DESIGN.md
+>   (Timer bar) and OWNER_DECISIONS "Brew timer (R8)".
+
 ## 0. Product decisions (owner delegated until the first final version)
 Each item is a **Coordinator decision — validate at final test**.
 

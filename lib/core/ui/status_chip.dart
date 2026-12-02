@@ -25,6 +25,8 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.tone,
     this.dense = false,
+    this.icon,
+    this.semanticsLabel,
     super.key,
   });
 
@@ -38,6 +40,12 @@ class StatusChip extends StatelessWidget {
   /// card image.
   final bool dense;
 
+  /// A small leading icon in the text colour.
+  final IconData? icon;
+
+  /// Read by screen readers instead of [label] (e.g. the meaning of [icon]).
+  final String? semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -48,10 +56,18 @@ class StatusChip extends StatelessWidget {
       StatusTone.danger => (scheme.error, scheme.error),
       StatusTone.neutral => (scheme.onSurfaceVariant, scheme.outline),
     };
-    return Chip(
-      label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelMedium
-          ?.copyWith(color: text),
+    final textStyle = Theme.of(context).textTheme.labelMedium;
+    final chip = Chip(
+      avatar: icon == null
+          ? null
+          : Icon(icon, color: text, size: textStyle?.fontSize),
+      label: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+      labelStyle: textStyle?.copyWith(color: text),
       side: BorderSide(color: border),
       backgroundColor: Colors.transparent,
       visualDensity: dense
@@ -62,6 +78,49 @@ class StatusChip extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: Spacing.s)
           : null,
       materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
+    );
+    final semantics = semanticsLabel;
+    if (semantics == null) return chip;
+    return Semantics(
+      label: '$label, $semantics',
+      excludeSemantics: true,
+      child: chip,
+    );
+  }
+}
+
+/// A one-line [label] followed by an optional [tag] (a dense [StatusChip]).
+/// Both ellipsize when space is short; below [Sizes.taggedLabelRow] the tag
+/// moves under the label. Used by list rows and picker tiles (ADR-0043).
+class TaggedLabel extends StatelessWidget {
+  /// Creates the label.
+  const TaggedLabel({required this.label, this.tag, super.key});
+
+  /// The text.
+  final String label;
+
+  /// Shown after the text; none when null.
+  final Widget? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final tag = this.tag;
+    if (tag == null) return Text(label);
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth >= Sizes.taggedLabelRow
+          ? Row(
+              children: [
+                Flexible(flex: 2, child: text),
+                const SizedBox(width: Spacing.s),
+                Flexible(child: tag),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [text, tag],
+            ),
     );
   }
 }

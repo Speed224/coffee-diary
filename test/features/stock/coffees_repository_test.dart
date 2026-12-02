@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
+import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/stock/data/coffees_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,27 @@ void main() {
       throwsRangeError,
     );
     expect(await fx.db.select(fx.db.coffees).get(), isEmpty);
+  });
+
+  test('altitude: stored, cleared, and checked by the one rule', () async {
+    final coffeeId = await repo.create(
+      const CoffeeDraft(name: 'Huila', altitude: Altitude(1800, 2100)),
+    );
+    Future<(int?, int?)> stored() async {
+      final c = (await repo.watch(coffeeId).first)!.coffee;
+      return (c.altitudeMinM, c.altitudeMaxM);
+    }
+
+    expect(await stored(), (1800, 2100));
+    await repo.update(coffeeId, const CoffeeDraft(name: 'Huila'));
+    expect(await stored(), (null, null));
+    for (final bad in const [Altitude(2100, 1800), Altitude(0, 6001)]) {
+      await expectLater(
+        repo.update(coffeeId, CoffeeDraft(name: 'Huila', altitude: bad)),
+        throwsRangeError,
+      );
+    }
+    expect(await stored(), (null, null));
   });
 
   test('delete is blocked when any lot has brews', () async {

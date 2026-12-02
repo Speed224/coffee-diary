@@ -1,4 +1,5 @@
 import '../../../core/platform/ocr_page.dart';
+import '../../../core/stock/altitude.dart';
 import '../../../core/utils/dates.dart';
 import 'label_bag_words.dart' as words;
 import 'scan_models.dart';
@@ -202,4 +203,86 @@ double? _price(List<OcrPage> pages) {
     }
   }
   return null;
+}
+
+// ---- Altitude (ADR-0042) ---------------------------------------------------
+
+final List<TaggedPhrase<bool>> _altitudeHeads = longestFirst([
+  for (final h in words.altitudeHeadings) TaggedPhrase.of(h, true),
+]);
+
+/// Unit spellings (longest first) as letters with optional dots and spaces
+/// between them: "m s.l.m." also matches "M.S.L.M." and "mslm".
+final _altitudeUnits = () {
+  final byLetters = <String, double>{
+    for (final e in words.altitudeUnits.entries) _unitKey(e.key): e.value,
+  };
+  final keys = byLetters.keys.toList()..sort((a, b) => b.length - a.length);
+  final pattern = keys
+      .map((k) => k.split('').map(RegExp.escape).join(r'[.\s]*'))
+      .join('|');
+  return (byLetters, pattern);
+}();
+
+String _unitKey(String unit) =>
+    unit.toLowerCase().replaceAll(RegExp(r'[.\s]'), '');
+
+const _altNumber = r'(\d{1,2}[.,]\d{3}(?!\d)|\d{2,5}(?![\d]|[.,]\d))';
+
+final _altitudeRe = () {
+  final symbols = [
+    for (final w in words.altitudeRangeWords)
+      if (!RegExp(r'\p{L}', unicode: true).hasMatch(w)) RegExp.escape(w),
+  ].join();
+  final wordSeps = [
+    for (final w in words.altitudeRangeWords)
+      if (RegExp(r'\p{L}', unicode: true).hasMatch(w)) RegExp.escape(w),
+  ].join('|');
+  final unit = '(${_altitudeUnits.$2})\\.?(?!\\p{L})';
+  return RegExp(
+    '(?<![\\d.,])$_altNumber(?:\\s*$unit)?'
+    '(?:(?:\\s*[$symbols]\\s*|\\s+(?:$wordSeps)\\s+)$_altNumber)?'
+    '(?:\\s*$unit)?',
+    unicode: true,
+    caseSensitive: false,
+  );
+}();
+
+int _metresOf(String number, double perUnit) {
+  final value = int.parse(number.replaceAll(RegExp('[.,]'), ''));
+  if (perUnit == 1) return value;
+  const step = words.altitudeFeetRoundingM;
+  return (value * perUnit / step).round() * step;
+}
+
+/// The coffee's altitude on [pages]: a number or range with an altitude unit,
+/// or after an altitude heading on the same line (metres); feet converted.
+/// A value on a heading line wins over one elsewhere; implausible values
+/// (outside [checkAltitude]) are skipped.
+Altitude? readAltitude(List<OcrPage> pages) {
+  Altitude? loose;
+  for (final page in pages) {
+    for (final line in page.lines) {
+      final raw = line.text;
+      final heads = findPhrases(raw, _altitudeHeads);
+      for (final m in _altitudeRe.allMatches(raw)) {
+        final unit = m[4] ?? m[2];
+        final headed = heads.any((h) => h.start < m.start);
+        if (unit == null && !headed) continue;
+        final perUnit = unit == null ? 1.0 : _altitudeUnits.$1[_unitKey(unit)];
+        if (perUnit == null) continue;
+        final a = _metresOf(m[1]!, perUnit);
+        final b = m[3] == null ? a : _metresOf(m[3]!, perUnit);
+        final found = Altitude(a < b ? a : b, a < b ? b : a);
+        try {
+          checkAltitude(found.minM, found.maxM);
+        } on ArgumentError {
+          continue;
+        }
+        if (headed) return found;
+        loose ??= found;
+      }
+    }
+  }
+  return loose;
 }

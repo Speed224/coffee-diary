@@ -1,0 +1,216 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/export/data_transfer.dart';
+import '../../../core/export/export_providers.dart';
+import '../../../core/export/import_exception.dart';
+import '../../../core/export/import_reader.dart';
+import '../../../core/export/importer.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/platform/file_transfer.dart';
+import '../../../core/settings/app_settings.dart';
+import '../../../core/ui/action_tile.dart';
+import '../../../core/ui/choice_sheet.dart';
+import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/ui/progress_dialog.dart';
+import '../../../core/ui/snack.dart';
+import 'import_error_dialog.dart';
+import 'import_sheet.dart';
+
+/// The strings in the language [settings] will apply; [fallback] when they
+/// follow the system or name a language the app doesn't ship (messages built
+/// right after an import or a reset changed the settings).
+AppLocalizations l10nFor(AppSettings settings, AppLocalizations fallback) {
+  final locale = settings.locale;
+  if (locale == null ||
+      !AppLocalizations.supportedLocales.any(
+        (l) => l.languageCode == locale.languageCode,
+      )) {
+    return fallback;
+  }
+  return lookupAppLocalizations(locale);
+}
+
+/// Exports a backup ZIP or, with [csv], the brews; asks Share or Save first.
+/// Returns true once the file was shared or saved.
+Future<bool> exportData(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool csv,
+}) async {
+  final l10n = context.l10n;
+  final transfer = ref.read(dataTransferProvider);
+  final to = await showPickSheet<ExportDestination>(
+    context: context,
+    title: csv ? l10n.dataExportCsv : l10n.dataExportBackup,
+    options: ExportDestination.values,
+    labelOf: (d) => switch (d) {
+      ExportDestination.share => l10n.exportShare,
+      ExportDestination.saveAs => l10n.exportSaveAs,
+    },
+    iconOf: (d) => switch (d) {
+      ExportDestination.share => Icons.share_outlined,
+      ExportDestination.saveAs => Icons.save_alt,
+    },
+  );
+  if (to == null || !context.mounted) return false;
+  try {
+    final File file = await runWithProgress(
+      context,
+      message: l10n.exportWorking,
+      task: () =>
+          csv ? transfer.buildBrewsCsv(l10n) : transfer.buildBackupExport(),
+    );
+    final saved = await transfer.deliver(
+      file,
+      to.value,
+      csv ? 'text/csv' : 'application/zip',
+    );
+    if (saved && to.value == ExportDestination.saveAs && context.mounted) {
+      snack(context, l10n.exportSaved);
+    }
+    return saved;
+  } on Exception {
+    if (context.mounted) snack(context, l10n.exportFailed);
+    return false;
+  }
+}
+
+/// Shows [error] as an import problem, whatever its type.
+Future<void> _importProblem(BuildContext context, Exception error) =>
+    showImportError(
+      context,
+      error is ImportException
+          ? error
+          : const ImportException(ImportProblem.failed),
+    );
+
+/// The "Import a backup" row: the one name and icon of the import flow, on
+/// the Backup & export page and in Settings while the backup is paused.
+Widget importBackupTile(BuildContext context, WidgetRef ref) => ActionTile(
+  icon: importIcon,
+  title: context.l10n.dataImport,
+  subtitle: context.l10n.dataImportHint,
+  onTap: () => importBackup(context, ref),
+);
+
+/// The icon of exporting a backup; archive icons mean only Archive.
+const IconData exportIcon = Icons.upload_file;
+
+/// The icon of importing a backup.
+const IconData importIcon = Icons.file_open_outlined;
+
+/// Picks a backup file, shows what it holds and imports it (merge or
+/// replace); the result SnackBar offers Undo.
+Future<void> importBackup(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final transfer = ref.read(dataTransferProvider);
+  final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final File? file;
+  try {
+    file = await ref.read(fileTransferProvider).openFile();
+  } on Exception catch (e) {
+    if (context.mounted) await _importProblem(context, e);
+    return;
+  }
+  if (file == null || !context.mounted) return;
+  final ImportPlan plan;
+  try {
+    plan = await runWithProgress(
+      context,
+      message: l10n.importReading,
+      task: () => transfer.readImport(file!),
+    );
+  } on Exception catch (e) {
+    if (context.mounted) await _importProblem(context, e);
+    return;
+  }
+  if (!context.mounted) return;
+  final mode = await showImportSheet(context, plan);
+  if (mode == null || !context.mounted) return;
+  try {
+    await runWithProgress(
+      context,
+      message: l10n.importApplying,
+      task: () => transfer.applyImport(plan, mode),
+    );
+  } on Exception catch (e) {
+    if (context.mounted) await _importProblem(context, e);
+    return;
+  } finally {
+    container.invalidate(importSnapshotDateProvider);
+  }
+  // The SnackBar is built now, in the language just applied, and never
+  // touches the page again: it must work after the user left it.
+  final after = mode == ImportMode.replace
+      ? l10nFor(plan.settings, l10n)
+      : l10n;
+  snackOn(
+    messenger,
+    mode == ImportMode.merge ? after.importMerged : after.importReplaced,
+    action: SnackBarAction(
+      label: after.commonUndo,
+      onPressed: () => unawaited(
+        _undo(context, l10n: after, messenger: messenger, container: container),
+      ),
+    ),
+  );
+}
+
+/// The persistent row replaces all the data with one tap, so it asks first
+/// (the SnackBar Undo right after an import does not).
+Future<void> confirmUndo(BuildContext context, {required String date}) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context);
+  final ok = await showConfirmDialog(
+    context: context,
+    title: l10n.importUndoConfirmTitle(date),
+    message: l10n.importUndoConfirmMessage,
+    confirmLabel: l10n.commonUndo,
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  await _undo(context, l10n: l10n, messenger: messenger, container: container);
+}
+
+/// Swaps the data with the copy from before the last import (the current data
+/// becomes the new copy, so this can be undone too). Everything it needs is
+/// passed in: [context] is only used (if still mounted) to show progress, so
+/// Undo still works from a SnackBar after leaving the page.
+Future<void> _undo(
+  BuildContext context, {
+  required AppLocalizations l10n,
+  required ScaffoldMessengerState messenger,
+  required ProviderContainer container,
+}) async {
+  final transfer = container.read(dataTransferProvider);
+  try {
+    if (context.mounted) {
+      await runWithProgress(
+        context,
+        message: l10n.importApplying,
+        task: transfer.undoLastImport,
+      );
+    } else {
+      await transfer.undoLastImport();
+    }
+  } on Exception catch (e) {
+    final problem = e is ImportException
+        ? e
+        : const ImportException(ImportProblem.failed);
+    if (context.mounted) {
+      await showImportError(context, problem);
+    } else {
+      snackOn(messenger, importErrorMessage(l10n, problem));
+    }
+    return;
+  } finally {
+    container.invalidate(importSnapshotDateProvider);
+  }
+  snackOn(messenger, l10n.importUndone);
+}

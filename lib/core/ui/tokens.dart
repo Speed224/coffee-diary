@@ -40,8 +40,12 @@ abstract final class Sizes {
   /// Height of the timer button.
   static const double timerHeight = 72;
 
-  /// Minimum width of the timer button.
+  /// Minimum width of the elapsed-time display of the timer bar.
   static const double timerMinWidth = 160;
+
+  /// Width of the big icon-only timer button (R8): beside it fit Pause,
+  /// Undo and Reset at 360 dp.
+  static const double timerPillWidth = 112;
 
   /// Icon of the pill-sized buttons ([timerHeight] tall, labelled or not);
   /// 48 dp buttons keep the standard 24.
@@ -63,6 +67,10 @@ abstract final class Sizes {
   /// Bottom list padding under a small FAB, e.g. the floating filters
   /// button (40 + 16 + 16).
   static const double smallFabClearance = 72;
+
+  /// Narrowest title that keeps a tag on the same line (TaggedLabel); a
+  /// narrower one puts the tag under the label.
+  static const double taggedLabelRow = 160;
 
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;

@@ -100,7 +100,7 @@
   "@settingsLowStockDefault": {
     "description": "Setting title: grams left that count as low stock."
   },
-  "settingsRatingReminder": "Rating reminder",
+  "settingsRatingReminder": "Remind me after",
   "@settingsRatingReminder": {
     "description": "Setting title: delay before asking to rate a brew."
   },
@@ -125,15 +125,6 @@
     "description": "A weight in grams.",
     "placeholders": {
       "grams": {
-        "type": "int"
-      }
-    }
-  },
-  "durationMinutesOrOff": "{minutes, plural, =0{Off} =1{1 minute} other{{minutes} minutes}}",
-  "@durationMinutesOrOff": {
-    "description": "A duration in minutes, or Off when zero.",
-    "placeholders": {
-      "minutes": {
         "type": "int"
       }
     }
@@ -616,7 +607,7 @@
       }
     }
   },
-  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Bloom} pours{Pours} other{}}",
+  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Blooming} pours{Pours} other{}}",
   "@brewField": {
     "description": "Name of a value or timer phase of a brew method, by BrewField name.",
     "placeholders": {
@@ -633,17 +624,9 @@
   "@methodNew": {
     "description": "Title of the new method screen."
   },
-  "methodsHidden": "Hidden",
-  "@methodsHidden": {
-    "description": "Section header: hidden brew methods."
-  },
-  "methodHide": "Hide",
-  "@methodHide": {
-    "description": "Menu item: hide a brew method from pickers."
-  },
-  "methodShow": "Show",
-  "@methodShow": {
-    "description": "Menu item: show a hidden brew method again."
+  "methodsArchived": "Archived",
+  "@methodsArchived": {
+    "description": "Section header: archived brew methods (kept, hidden from pickers)."
   },
   "methodRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
   "@methodRecipeCount": {
@@ -857,30 +840,17 @@
   "@durationHint": {
     "description": "Hint in time fields: minutes and seconds."
   },
-  "timerStart": "Start",
+  "timerStart": "Start timer",
   "@timerStart": {
-    "description": "Timer pill: start the brew timer."
+    "description": "Timer button (icon only, tooltip): start the clock; with a bloom it also starts the bloom water, else the first pour."
   },
-  "timerEndBloom": "End bloom",
+  "timerEndBloom": "End blooming",
   "@timerEndBloom": {
     "description": "Timer pill: mark the end of the bloom."
   },
-  "timerPour": "Pour {n}",
-  "@timerPour": {
-    "description": "Timer pill: mark pour number n.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "timerStop": "Stop",
-  "@timerStop": {
-    "description": "Timer button: stop the timer."
-  },
   "timerResume": "Resume",
   "@timerResume": {
-    "description": "Timer button: continue after a stop."
+    "description": "Timer button (icon only, tooltip): continue after a pause."
   },
   "timerPhaseBloom": "Blooming",
   "@timerPhaseBloom": {
@@ -951,7 +921,7 @@
   "@validationTimeBeforeTotal": {
     "description": "Validation: a mark is not before the total."
   },
-  "validationTimeAfterBloom": "Must be after the bloom ends",
+  "validationTimeAfterBloom": "Must be after the blooming ends",
   "@validationTimeAfterBloom": {
     "description": "Validation: a pour is not after the bloom end."
   },
@@ -1095,7 +1065,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -1945,15 +1915,6 @@
       }
     }
   },
-  "brewSplitAfterLast": "+{time} after the last pour",
-  "@brewSplitAfterLast": {
-    "description": "Helper under Total: time since the last mark.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "brewSplitEnd": "Total {total} (+{time})",
   "@brewSplitEnd": {
     "description": "Timeline: total time and the time since the last mark, when finished.",
@@ -2201,7 +2162,7 @@
   "@linkOpenFailed": {
     "description": "Snack bar when no browser can open a web link."
   },
-  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
+  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nWhen you tap Sync online, the app downloads public data files (waters, grinders, brew methods, recipes, coffee values) from the sources listed in Settings, by default the Coffee Diary repository on GitHub. Nothing about you or your data is sent; like any download, the server sees your IP address.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
   "@aboutPrivacyBody": {
     "description": "Privacy page text; paragraphs separated by a blank line."
   },
@@ -2281,10 +2242,6 @@
   "shareCardDark": "Dark card",
   "@shareCardDark": {
     "description": "Tooltip and label of the sun/moon toggle on the share card preview (selected = dark card)."
-  },
-  "shareCardSave": "Save",
-  "@shareCardSave": {
-    "description": "Tooltip of the Save icon on the share card preview; opens the destination menu."
   },
   "shareCardSaveTitle": "Save the card",
   "@shareCardSaveTitle": {
@@ -2829,5 +2786,550 @@
   "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
   "@settingsNotificationsHint": {
     "description": "Subtitle of the notifications switch."
+  },
+  "helpMoreInfo": "More info",
+  "@helpMoreInfo": {
+    "description": "Tooltip and screen-reader name of the small \"?\" that opens an explanation sheet."
+  },
+  "waterPresetHintShort": "Values from the bottle label.",
+  "@waterPresetHintShort": {
+    "description": "Visible short line on a preset water; the \"?\" opens waterPresetHint."
+  },
+  "waterPresetHintTitle": "Preset values",
+  "@waterPresetHintTitle": {
+    "description": "Title of the sheet explaining a preset water's values."
+  },
+  "ratingDetailsHintShort": "Optional.",
+  "@ratingDetailsHintShort": {
+    "description": "Visible short line under Taste details; the \"?\" opens ratingDetailsHint."
+  },
+  "scanHintShort": "Selected values go into the form.",
+  "@scanHintShort": {
+    "description": "Visible short line on the label review; the \"?\" opens scanHint."
+  },
+  "scanHintTitle": "Filling the form",
+  "@scanHintTitle": {
+    "description": "Title of the sheet explaining what the label review fills."
+  },
+  "backupAutoHintShort": "One file, replaced after each change.",
+  "@backupAutoHintShort": {
+    "description": "Subtitle of the automatic backup switch; the \"?\" opens backupAutoHint."
+  },
+  "catalogSearchOrAddHint": "Search or add",
+  "@catalogSearchOrAddHint": {
+    "description": "Hint of the search field in a choice sheet that can also create a value from the typed text."
+  },
+  "dataSectionReset": "Start over",
+  "@dataSectionReset": {
+    "description": "Data page section header: the reset of the local data."
+  },
+  "resetLocalData": "Reset local data",
+  "@resetLocalData": {
+    "description": "Data page row (destructive) and title of the reset sheet."
+  },
+  "resetLocalDataHint": "Deletes everything on this phone. Backups are kept.",
+  "@resetLocalDataHint": {
+    "description": "Subtitle of the Reset local data row."
+  },
+  "resetSheetMessage": "This deletes everything stored on this phone. Your backups (folder or Google Drive) are not touched.",
+  "@resetSheetMessage": {
+    "description": "Reset sheet: what the reset does."
+  },
+  "resetSheetBackupFirst": "Back up first, so you can restore your data later.",
+  "@resetSheetBackupFirst": {
+    "description": "Reset sheet: invitation to back up first (a backup location is set)."
+  },
+  "resetSheetNoBackup": "Automatic backup isn’t set up. Save a copy to keep your data.",
+  "@resetSheetNoBackup": {
+    "description": "Reset sheet: no backup location is set."
+  },
+  "resetSheetBackupFailed": "The last backup failed: it may not hold your latest data.",
+  "@resetSheetBackupFailed": {
+    "description": "Reset sheet warning: the last backup failed."
+  },
+  "resetSheetBackupStale": "Your latest changes are not in the backup yet.",
+  "@resetSheetBackupStale": {
+    "description": "Reset sheet warning: there are changes since the last backup."
+  },
+  "resetSaveCopy": "Save a copy",
+  "@resetSaveCopy": {
+    "description": "Reset sheet button: export a full backup ZIP (share or save)."
+  },
+  "resetContinue": "Continue without backup",
+  "@resetContinue": {
+    "description": "Reset sheet button: go on to the confirmation without backing up."
+  },
+  "resetConfirmTitle": "Delete all local data?",
+  "@resetConfirmTitle": {
+    "description": "Reset confirmation dialog title."
+  },
+  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings.\n\nKept: backup files and the backup location or Google Drive link.",
+  "@resetConfirmMessage": {
+    "description": "Reset confirmation dialog: what is deleted and what is kept."
+  },
+  "resetConfirmAcknowledge": "I understand this can’t be undone",
+  "@resetConfirmAcknowledge": {
+    "description": "Reset confirmation checkbox; it enables the delete button."
+  },
+  "resetConfirmAction": "Delete everything",
+  "@resetConfirmAction": {
+    "description": "Reset confirmation button (destructive)."
+  },
+  "resetWorking": "Deleting local data…",
+  "@resetWorking": {
+    "description": "Progress dialog while the local data is deleted."
+  },
+  "resetDone": "Local data deleted. Automatic backup is paused so your last backup is kept.",
+  "@resetDone": {
+    "description": "Message after the reset."
+  },
+  "resetFailed": "The local data could not be deleted.",
+  "@resetFailed": {
+    "description": "Message when the reset failed."
+  },
+  "backupPaused": "Automatic backup paused",
+  "@backupPaused": {
+    "description": "Backup status after a local reset: no automatic backup until resumed."
+  },
+  "backupResume": "Resume automatic backup",
+  "@backupResume": {
+    "description": "Row while the backup is paused: lets automatic backup run again."
+  },
+  "backupResumeHint": "Your last backup is kept until you resume.",
+  "@backupResumeHint": {
+    "description": "Subtitle of the Resume automatic backup row."
+  },
+  "backupResumeConfirmTitle": "Resume automatic backup?",
+  "@backupResumeConfirmTitle": {
+    "description": "Confirmation title of Resume automatic backup."
+  },
+  "backupOverwriteMessage": "The next backup replaces the backup file with what is on this phone now.",
+  "@backupOverwriteMessage": {
+    "description": "Warning before resuming, or backing up by hand, while the backup is paused."
+  },
+  "backupResumeConfirm": "Resume",
+  "@backupResumeConfirm": {
+    "description": "Confirm button of Resume automatic backup."
+  },
+  "backupNowPausedTitle": "Replace the backup file?",
+  "@backupNowPausedTitle": {
+    "description": "Confirmation title of Back up now while the backup is paused."
+  },
+  "fieldAltitude": "Altitude",
+  "@fieldAltitude": {
+    "description": "Label of the coffee's altitude (the lower value, or the only one); also its detail row and the label review row."
+  },
+  "fieldAltitudeTo": "Up to",
+  "@fieldAltitudeTo": {
+    "description": "Label of the optional upper altitude next to the altitude field (empty = a single value)."
+  },
+  "unitMetresSuffix": "m",
+  "@unitMetresSuffix": {
+    "description": "Suffix of an altitude field (metres above sea level)."
+  },
+  "altitudeRange": "{min}–{max} m",
+  "@altitudeRange": {
+    "description": "An altitude range in metres, e.g. 1800–2100 m.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "altitudeSingle": "{value} m",
+  "@altitudeSingle": {
+    "description": "A single altitude in metres, e.g. 1900 m.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "validationAltitudeOrder": "Can’t be below the first altitude",
+  "@validationAltitudeOrder": {
+    "description": "Error under the upper altitude when it is lower than the first one."
+  },
+  "syncOnline": "Sync online",
+  "@syncOnline": {
+    "description": "Tooltip of the Sync button and title of the sync result sheet (ADR-0043)."
+  },
+  "syncSourceYours": "Yours",
+  "@syncSourceYours": {
+    "description": "Tag of a record that is the user's own (not from an online source)."
+  },
+  "syncSourceRemoved": "No longer at the source",
+  "@syncSourceRemoved": {
+    "description": "Screen-reader meaning of the 'removed' mark on a source tag."
+  },
+  "syncProgressSource": "{source} · {dataset}…",
+  "@syncProgressSource": {
+    "description": "Sync progress: the source and the dataset being downloaded.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "dataset": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProgressConnecting": "{source}…",
+  "@syncProgressConnecting": {
+    "description": "Sync progress: reading a source's list of datasets.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProgressSaving": "Saving…",
+  "@syncProgressSaving": {
+    "description": "Sync progress: writing the downloaded data."
+  },
+  "syncUpToDate": "Up to date",
+  "@syncUpToDate": {
+    "description": "Snackbar after a sync that changed nothing."
+  },
+  "syncOffline": "No internet connection. Nothing changed.",
+  "@syncOffline": {
+    "description": "Snackbar when no source could be reached."
+  },
+  "syncFailed": "Sync failed. Nothing changed.",
+  "@syncFailed": {
+    "description": "Snackbar when a sync stops on an unexpected error; nothing was written."
+  },
+  "syncNoSource": "No online source is on",
+  "@syncNoSource": {
+    "description": "Snackbar when Sync is tapped with every source off."
+  },
+  "syncSourcesAction": "Sources",
+  "@syncSourcesAction": {
+    "description": "Snackbar action that opens the online sources page."
+  },
+  "syncAdded": "{n} added",
+  "@syncAdded": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUpdated": "{n} updated",
+  "@syncUpdated": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncKeptEdited": "{n, plural, =1{1 kept: you edited it} other{{n} kept: you edited them}}",
+  "@syncKeptEdited": {
+    "description": "Sync result line: records the source changed but the user had edited.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncKeptUsed": "{n, plural, =1{1 kept: you used it} other{{n} kept: you used them}}",
+  "@syncKeptUsed": {
+    "description": "Sync result line: records the source changed but the user had used; they are now the user's.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncGone": "{n} no longer at the source, kept",
+  "@syncGone": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSkippedTaken": "{n} skipped: you already have one with that name",
+  "@syncSkippedTaken": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSkippedMethod": "{n, plural, =1{1 recipe skipped: its method is missing} other{{n} recipes skipped: their method is missing}}",
+  "@syncSkippedMethod": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNeedsNewerApp": "{dataset}: needs a newer version of the app",
+  "@syncNeedsNewerApp": {
+    "description": "Sync result line for a dataset this app cannot read.",
+    "placeholders": {
+      "dataset": {
+        "type": "String"
+      }
+    }
+  },
+  "syncInvalid": "{dataset}: the data isn’t valid ({detail})",
+  "@syncInvalid": {
+    "description": "Sync result line for an invalid dataset; detail names the record and field.",
+    "placeholders": {
+      "dataset": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailOffline": "Couldn’t reach it. Check the connection.",
+  "@syncFailOffline": {
+    "description": "Sync result: a source could not be reached."
+  },
+  "syncFailNotFound": "Not found (HTTP 404)",
+  "@syncFailNotFound": {
+    "description": "Sync result: the source address has no list."
+  },
+  "syncFailHttp": "Server error (HTTP {status})",
+  "@syncFailHttp": {
+    "description": "Sync result: the server answered with an error.",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailNewerFormat": "This source needs a newer version of the app",
+  "@syncFailNewerFormat": {
+    "description": "Sync result."
+  },
+  "syncFailInsecure": "Not a secure address",
+  "@syncFailInsecure": {
+    "description": "Sync result: not https, or a redirect to http."
+  },
+  "syncFailInvalid": "Its list of data isn’t valid",
+  "@syncFailInvalid": {
+    "description": "Sync result: the source's manifest could not be read."
+  },
+  "syncHelp": "How sync works",
+  "@syncHelp": {
+    "description": "Tooltip of the '?' button and title of the sync rules sheet."
+  },
+  "syncHelpBody": "Sync online downloads public lists (waters, grinders, methods, recipes, coffee values) from the sources you choose. It runs only when you tap Sync online (the two arrows); the app works fully without it.\n\nA record you edit becomes yours and is never changed again. A record you only use stays the source’s until the source changes it: then it is kept as it is and becomes yours, so your history never changes. Records you delete are not added again. A new record is skipped when you already have one with the same name.\n\nNothing about you or your data is sent; like any download, the server sees your IP address.",
+  "@syncHelpBody": {
+    "description": "Body of the sync rules sheet."
+  },
+  "sourcesTitle": "Online sources",
+  "@sourcesTitle": {
+    "description": "Settings row and page title of the sync sources."
+  },
+  "sourcesAdd": "Add source",
+  "@sourcesAdd": {
+    "description": "Add button of the sources page."
+  },
+  "sourceNewTitle": "New source",
+  "@sourceNewTitle": {
+    "description": "Form title."
+  },
+  "sourceEditTitle": "Edit source",
+  "@sourceEditTitle": {
+    "description": "Form title."
+  },
+  "sourceName": "Name",
+  "@sourceName": {
+    "description": "Source form field."
+  },
+  "sourceAddress": "Address",
+  "@sourceAddress": {
+    "description": "Source form field: the base URL."
+  },
+  "sourceAddressHint": "https://…",
+  "@sourceAddressHint": {
+    "description": "Hint of the address field."
+  },
+  "sourceInvalidUrl": "Use an https:// address",
+  "@sourceInvalidUrl": {
+    "description": "Address field error."
+  },
+  "sourceDuplicate": "This source is already in the list",
+  "@sourceDuplicate": {
+    "description": "Address field error."
+  },
+  "sourceEnabled": "On",
+  "@sourceEnabled": {
+    "description": "Switch of a source: sync uses it."
+  },
+  "sourceRemove": "Remove",
+  "@sourceRemove": {
+    "description": "Menu action and confirm button."
+  },
+  "sourceRemoveTitle": "Remove {name}?",
+  "@sourceRemoveTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceRemoveBody": "{count, plural, =0{Nothing synced from it is in your lists.} =1{Its 1 record stays in your lists as yours.} other{Its {count} records stay in your lists as yours.}}",
+  "@sourceRemoveBody": {
+    "description": "Confirm body.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourcesAddDefault": "Add the Coffee Diary source",
+  "@sourcesAddDefault": {
+    "description": "Tooltip of the button shown when the default source was removed."
+  },
+  "sourceLastSync": "Last sync {date}",
+  "@sourceLastSync": {
+    "description": "Subtitle of a source.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceNeverSynced": "Never synced",
+  "@sourceNeverSynced": {
+    "description": "Subtitle of a source."
+  },
+  "sourcesAllOff": "Off",
+  "@sourcesAllOff": {
+    "description": "Settings subtitle when every source is off."
+  },
+  "sourceOff": "Off",
+  "@sourceOff": {
+    "description": "Subtitle part of a source that is off."
+  },
+  "emptySyncHint": "Add your own, or tap Sync to download a list.",
+  "@emptySyncHint": {
+    "description": "Hint under an empty list that can be synced."
+  },
+  "timerEndPour": "End pour",
+  "@timerEndPour": {
+    "description": "Timer button (icon only, tooltip): the water of the open pour (or of the bloom) stops."
+  },
+  "timerStartPour": "Start pour",
+  "@timerStartPour": {
+    "description": "Timer button (icon only, tooltip): the next pour starts."
+  },
+  "timerPause": "Pause",
+  "@timerPause": {
+    "description": "Timer button (icon only, tooltip): pause the timer; closes an open pour or bloom."
+  },
+  "timerUndo": "Undo last tap",
+  "@timerUndo": {
+    "description": "Timer button (icon only, tooltip): take back the last timer tap."
+  },
+  "timerReset": "Reset timer",
+  "@timerReset": {
+    "description": "Timer button (icon only, tooltip) and confirm button: clear the time and every mark."
+  },
+  "timerResetTitle": "Reset the timer?",
+  "@timerResetTitle": {
+    "description": "Title of the confirm dialog before resetting the timer."
+  },
+  "timerResetMessage": "The time and every mark are cleared.",
+  "@timerResetMessage": {
+    "description": "Body of the confirm dialog before resetting the timer."
+  },
+  "brewBloomPour": "Blooming water",
+  "@brewBloomPour": {
+    "description": "Edit times: field for when the bloom water stopped."
+  },
+  "brewBloomPourAt": "Bloom water {time}",
+  "@brewBloomPourAt": {
+    "description": "Timeline caption: how long the bloom water ran.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewBloomWaterUntil": "Water until {time}",
+  "@brewBloomWaterUntil": {
+    "description": "Brew detail, under the bloom row: when the bloom water stopped.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewGapAt": "Wait {time}",
+  "@brewGapAt": {
+    "description": "Times: the pause between two pours.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewTotalAt": "Total {time}",
+  "@brewTotalAt": {
+    "description": "Timeline caption: the total when there is no drawdown to show.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewDrawdownAt": "Drawdown {time}",
+  "@brewDrawdownAt": {
+    "description": "Times: from the end of the last pour to the total.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewPourStart": "{n} start",
+  "@brewPourStart": {
+    "description": "Edit times: start field of pour n.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "brewPourEnd": "End",
+  "@brewPourEnd": {
+    "description": "Edit times: end field of a pour."
+  },
+  "validationTimeBeforeBloomEnd": "Must be before the bloom ends",
+  "@validationTimeBeforeBloomEnd": {
+    "description": "Validation: the bloom water ends after the bloom."
+  },
+  "validationTimeAfterStart": "Must be after the start",
+  "@validationTimeAfterStart": {
+    "description": "Validation: a pour ends before it starts."
+  },
+  "validationPourOverlap": "Overlaps another pour",
+  "@validationPourOverlap": {
+    "description": "Validation: two pours overlap in time."
+  },
+  "unitMinutes": "{minutes} min",
+  "@unitMinutes": {
+    "description": "A delay in whole minutes, e.g. 15 min.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

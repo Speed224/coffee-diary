@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/database_provider.dart';
@@ -177,3 +178,13 @@ final bagsBoughtProvider = StreamProvider.autoDispose
 final worldMapProvider = FutureProvider<WorldMap>(
   (ref) async => WorldMap.decode(await rootBundle.load(worldMapAsset)),
 );
+
+/// The Stats choices held in memory (period, metric, grouping, filters, map
+/// colouring); a local reset forgets them (ADR-0041).
+final List<ProviderOrFamily> statsSessionProviders = [
+  statsPeriodProvider,
+  statsMetricProvider,
+  statsGroupProvider,
+  statsFilterProvider,
+  mapMetricProvider,
+];

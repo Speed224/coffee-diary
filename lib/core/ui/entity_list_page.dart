@@ -10,6 +10,7 @@ import 'icon_action_button.dart';
 import 'record_actions.dart';
 import 'section_header.dart';
 import 'snack.dart';
+import 'status_chip.dart';
 import 'tokens.dart';
 
 export 'record_actions.dart';
@@ -25,6 +26,7 @@ class EntityRow {
     this.subtitleOneLine = false,
     this.icon,
     this.trailing,
+    this.tag,
     this.actions = const [],
   });
 
@@ -42,6 +44,9 @@ class EntityRow {
 
   /// Leading icon.
   final IconData? icon;
+
+  /// A small tag after the title (the source tag, ADR-0043).
+  final Widget? tag;
 
   /// Widget shown at the end of the row, before the menu button (a score chip,
   /// a quick action).
@@ -92,6 +97,7 @@ class EntityListPage extends ConsumerWidget {
     this.addLabel,
     this.onAdd,
     this.inUseMessage,
+    this.actions = const [],
     super.key,
   }) : assert(onAdd == null || addLabel != null, 'onAdd needs an addLabel');
 
@@ -122,6 +128,9 @@ class EntityListPage extends ConsumerWidget {
   /// Snackbar text when an action throws `InUseException`.
   final String? inUseMessage;
 
+  /// App-bar actions: small icon-only buttons with tooltips (Sync, "?").
+  final List<Widget> actions;
+
   /// A row; [moves] (Move up/down) join its menu and [handle] its end.
   Widget _row(
     EntityRow row, {
@@ -135,7 +144,7 @@ class EntityListPage extends ConsumerWidget {
       inUseMessage: inUseMessage,
       child: ListTile(
         leading: row.icon == null ? null : Icon(row.icon),
-        title: Text(row.title),
+        title: TaggedLabel(label: row.title, tag: row.tag),
         subtitle: row.subtitle == null
             ? null
             : row.subtitleOneLine
@@ -238,7 +247,7 @@ class EntityListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(title: Text(title), actions: actions),
     body: _body(context),
     floatingActionButton: onAdd == null
         ? null

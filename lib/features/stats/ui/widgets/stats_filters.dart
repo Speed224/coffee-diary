@@ -194,8 +194,9 @@ class StatsFiltersSheet extends ConsumerWidget {
                 set(method: f.methodId, roaster: f.roaster, process: k),
             searchable: true,
           ),
-          HandedButtonBar(
-            secondary: TextButton(
+          // Filters apply live; the sheet closes on dismiss (no OK).
+          HandedAlign(
+            child: TextButton(
               onPressed: statsActiveFilters(period, f) == 0
                   ? null
                   : () {
@@ -203,10 +204,6 @@ class StatsFiltersSheet extends ConsumerWidget {
                       filters.select(StatsFilter.none);
                     },
               child: Text(l10n.mapFiltersClear),
-            ),
-            primary: FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(MaterialLocalizations.of(context).okButtonLabel),
             ),
           ),
         ],

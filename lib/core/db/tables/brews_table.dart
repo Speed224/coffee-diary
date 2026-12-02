@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../pour_marks_converter.dart';
+import '../pour_intervals_converter.dart';
 import 'brew_methods_table.dart';
 import 'entity_columns.dart';
 import 'grinders_table.dart';
@@ -8,7 +8,7 @@ import 'lots_table.dart';
 import 'recipes_table.dart';
 import 'waters_table.dart';
 
-/// A brew: method, bag, values and timing (ADR-0009, ADR-0013).
+/// A brew: method, bag, values and timing (ADR-0009, ADR-0013, ADR-0044).
 @DataClassName('Brew')
 @TableIndex(name: 'brews_lot', columns: {#lotId})
 @TableIndex(name: 'brews_method', columns: {#methodId})
@@ -64,12 +64,17 @@ class Brews extends Table with EntityColumns {
   /// Total brew time in milliseconds.
   IntColumn get totalTimeMs => integer().nullable()();
 
+  /// When the bloom water stopped, in milliseconds from the start (the bloom
+  /// pour runs from 0; ADR-0044).
+  IntColumn get bloomPourEndMs => integer().nullable()();
+
   /// When the bloom ended, in milliseconds from the start.
   IntColumn get bloomEndMs => integer().nullable()();
 
-  /// Pour marks in milliseconds from the start, ascending.
-  TextColumn get pourMarksMs =>
-      text().map(const PourMarksConverter()).withDefault(const Constant(''))();
+  /// The pours as start-end intervals, sorted by start (ADR-0044).
+  TextColumn get pours => text()
+      .map(const PourIntervalsConverter())
+      .withDefault(const Constant('[]'))();
 
   /// Free notes.
   TextColumn get notes => text().nullable()();

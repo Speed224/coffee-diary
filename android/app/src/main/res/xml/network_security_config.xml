@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ADR-0037: blocks Java-stack HTTPS to *.googleapis.com from this app (ML Kit datatransport telemetry).
-     The pin matches no certificate. Dart's HttpClient (Drive backup) does not read this file. -->
+<!-- ADR-0037, ADR-0043. Java stack in this process (ML Kit, Play services clients): no cleartext and system CAs
+     only (the Android defaults, explicit so release gate 1b can check them), and HTTPS to *.googleapis.com is
+     blocked (ML Kit datatransport telemetry): the pin matches no certificate.
+     Dart's HttpClient (Drive backup, online sync) reads neither this file nor the pin: those clients enforce
+     HTTPS in Dart. -->
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
     <domain-config tools:ignore="MissingBackupPin">
         <domain includeSubdomains="true">googleapis.com</domain>
         <pin-set>

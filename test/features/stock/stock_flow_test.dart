@@ -4,6 +4,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/settings/stock_view.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
+import 'package:coffee_diary/core/ui/search_field.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:drift/drift.dart' show Value;
@@ -190,29 +191,45 @@ void main() {
 
       await _tap(tester, find.byTooltip('Filters'));
       await _tap(tester, find.widgetWithText(ChoiceChip, 'All'));
-      await _tapText(tester, 'OK');
+      // Filters apply live: no OK, a tap outside closes the sheet.
+      expect(find.text('OK'), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Clear filters'), findsNothing);
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsOneWidget);
       // One filter differs from the default: the button says so.
       expect(find.widgetWithText(Badge, '1'), findsOneWidget);
 
-      await tester.enterText(find.byType(SearchBar), 'panama');
+      await tester.enterText(find.byType(SearchField), 'panama');
       await tester.pumpAndSettle();
       expect(find.text('Kenya AA'), findsNothing);
       expect(find.text('Geisha'), findsOneWidget);
 
-      await tester.enterText(find.byType(SearchBar), 'wendel');
+      await tester.enterText(find.byType(SearchField), 'wendel');
       await tester.pumpAndSettle();
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsNothing);
 
-      await tester.enterText(find.byType(SearchBar), 'zzz');
+      await tester.enterText(find.byType(SearchField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('No results'), findsOneWidget);
     });
   });
 
   group('sort', () {
+    testWidgets('accented names sort with their plain letter', (tester) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      await _seed(fx, name: 'Zeta', roaster: 'Roaster');
+      await _seed(fx, name: 'Èlite', roaster: 'Roaster');
+      await _seed(fx, name: 'Alfa', roaster: 'Roaster');
+      await _openStock(tester, db: db);
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(top('Alfa'), lessThan(top('Èlite')));
+      expect(top('Èlite'), lessThan(top('Zeta')));
+    });
+
     testWidgets('the sort is remembered when the app restarts', (tester) async {
       final db = createTestDb();
       final fx = Fixtures(db);

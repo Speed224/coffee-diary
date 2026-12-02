@@ -4,8 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/stock/altitude.dart';
+import '../../../core/stock/altitude_label.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/photo_thumb.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/scan_models.dart';
@@ -41,7 +44,6 @@ class ScanSidesRow extends StatelessWidget {
         for (final path in images)
           PhotoThumb(
             file: File(path),
-            size: 64,
             semanticLabel: l10n.photoSemantic,
             onTap: () => onView(path),
           ),
@@ -141,6 +143,44 @@ class ScanBagRow extends StatelessWidget {
   }
 }
 
+/// The coffee's altitude read (one chip, ADR-0042).
+class ScanAltitudeRow extends StatelessWidget {
+  /// Shows [altitude], picked when [selected].
+  const ScanAltitudeRow({
+    required this.altitude,
+    required this.selected,
+    required this.onChanged,
+    this.replaces = false,
+    super.key,
+  });
+
+  /// The value read.
+  final Altitude altitude;
+
+  /// Whether it goes into the form.
+  final bool selected;
+
+  /// Called with the new choice.
+  final ValueChanged<bool> onChanged;
+
+  /// Whether the form already has an altitude ("Replaces" hint).
+  final bool replaces;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ChipsField<Altitude>(
+      label: l10n.fieldAltitude,
+      options: [altitude],
+      selected: {if (selected) altitude},
+      onChanged: (on) => onChanged(on.isNotEmpty),
+      labelOf: (a) => altitudeLabel(l10n, a),
+      allowNone: true,
+      helperText: replaces ? l10n.scanReplaces : null,
+    );
+  }
+}
+
 /// Reading (no [sides]), failed or "nothing found" with the sides above.
 class ScanStatus extends StatelessWidget {
   /// Shows the spinner while [sides] is null.
@@ -170,17 +210,23 @@ class ScanStatus extends StatelessWidget {
       children: [
         Padding(padding: const EdgeInsets.all(Spacing.m), child: top),
         Expanded(
-          child: failed
-              ? EmptyState(
-                  icon: Icons.error_outline,
-                  title: l10n.scanFailedTitle,
-                  message: l10n.scanFailedMessage,
-                )
-              : EmptyState(
-                  icon: Icons.search_off,
-                  title: l10n.scanNothingTitle,
-                  message: l10n.scanNothingMessage,
-                ),
+          // Centred above the floating Continue.
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: FloatingActionScaffold.clearance(context),
+            ),
+            child: failed
+                ? EmptyState(
+                    icon: Icons.error_outline,
+                    title: l10n.scanFailedTitle,
+                    message: l10n.scanFailedMessage,
+                  )
+                : EmptyState(
+                    icon: Icons.search_off,
+                    title: l10n.scanNothingTitle,
+                    message: l10n.scanNothingMessage,
+                  ),
+          ),
         ),
       ],
     );

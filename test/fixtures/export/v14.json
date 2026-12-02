@@ -1,0 +1,228 @@
+{
+  "format": "coffee-diary",
+  "schemaVersion": 14,
+  "exportedAt": "2026-11-30T10:00:00.000Z",
+  "appVersion": "1.0.0-rc.11",
+  "settings": {
+    "themeMode": "light",
+    "locale": "en",
+    "timerSound": false
+  },
+  "catalogItems": [],
+  "coffees": [
+    {
+      "id": "coffee-1",
+      "roaster": null,
+      "name": "Yirgacheffe",
+      "region": "Gedeo",
+      "farm": null,
+      "notes": null,
+      "photoPath": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:30:00.000Z",
+      "altitudeMinM": 1900,
+      "altitudeMaxM": 2100
+    }
+  ],
+  "lots": [
+    {
+      "id": "lot-1",
+      "coffeeId": "coffee-1",
+      "weightGrams": 250,
+      "roastDate": null,
+      "purchaseDate": null,
+      "price": null,
+      "lowStockThresholdGrams": null,
+      "archived": false,
+      "notes": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z"
+    }
+  ],
+  "grinders": [
+    {
+      "id": "grinder-1",
+      "name": "Comandante",
+      "notes": null,
+      "clickMin": 0,
+      "clickMax": 40,
+      "clickStep": 1,
+      "rpmMin": null,
+      "rpmMax": null,
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z"
+    }
+  ],
+  "brewMethods": [
+    {
+      "id": "method-custom",
+      "builtInKey": null,
+      "name": "Kalita",
+      "icon": "pourOver",
+      "fields": [
+        "dose",
+        "water",
+        "grinder",
+        "grindSetting"
+      ],
+      "ratioBasis": "water",
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    }
+  ],
+  "recipes": [],
+  "brews": [
+    {
+      "id": "brew-1",
+      "lotId": "lot-1",
+      "methodId": "method-custom",
+      "recipeId": null,
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": null,
+      "grinderId": "grinder-1",
+      "grindSetting": "14",
+      "grindClicks": 14,
+      "grindRpm": null,
+      "totalTimeMs": null,
+      "bloomEndMs": null,
+      "bloomPourEndMs": null,
+      "pours": [],
+      "waterId": "water:fiuggi",
+      "notes": null,
+      "brewedAt": "2026-06-01T09:00:00.000Z",
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z"
+    }
+  ],
+  "ratings": [],
+  "ratingFlavorTags": [],
+  "waters": [
+    {
+      "id": "water-1",
+      "name": "Casa",
+      "brand": null,
+      "kind": "tap",
+      "tdsMgL": 310.5,
+      "calciumMgL": 80.2,
+      "magnesiumMgL": 20.1,
+      "bicarbonateMgL": 290,
+      "ph": 7.6,
+      "conductivityUsCm": 520.5,
+      "sodiumMgL": 12,
+      "potassiumMgL": 1.5,
+      "chlorideMgL": 20,
+      "sulfateMgL": 30.25,
+      "nitrateMgL": 8,
+      "notes": "Kitchen tap",
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-03-01T08:00:00.000Z"
+    },
+    {
+      "id": "water:panna",
+      "name": "Panna",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 143,
+      "calciumMgL": 32.3,
+      "magnesiumMgL": 6.7,
+      "bicarbonateMgL": 107,
+      "ph": null,
+      "conductivityUsCm": 225,
+      "sodiumMgL": 7,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": "My bottle",
+      "sortOrder": 2,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "water:fiuggi",
+      "name": "Fiuggi",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 150,
+      "calciumMgL": 25,
+      "magnesiumMgL": 7.8,
+      "bicarbonateMgL": null,
+      "ph": null,
+      "conductivityUsCm": 210,
+      "sodiumMgL": 8.1,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": null,
+      "sortOrder": 3,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "water:boario",
+      "name": "Boario",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 565,
+      "calciumMgL": 120,
+      "magnesiumMgL": 40,
+      "bicarbonateMgL": 300,
+      "ph": null,
+      "conductivityUsCm": 745,
+      "sodiumMgL": 4.9,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": null,
+      "sortOrder": 4,
+      "archived": true,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "syncSources": [
+    {
+      "id": "coffee-diary",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "name": "Coffee Diary",
+      "baseUrl": "https://raw.githubusercontent.com/Speed224/coffee-diary/main/data/",
+      "enabled": true,
+      "lastSyncedAt": "2026-11-30T09:00:00.000Z"
+    },
+    {
+      "id": "source-1",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T09:00:00.000Z",
+      "name": "Club",
+      "baseUrl": "https://example.com/club/",
+      "enabled": false,
+      "lastSyncedAt": null
+    }
+  ],
+  "syncRecords": [
+    {
+      "id": "source-1:waters:acqua",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T09:00:00.000Z",
+      "sourceId": "source-1",
+      "target": "waters",
+      "recordId": "acqua",
+      "state": "released",
+      "baseline": null,
+      "goneUpstream": false
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/ui/handed.dart';
+import 'package:coffee_diary/core/ui/search_field.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -219,10 +220,63 @@ void main() {
     });
   });
 
+  group('Stock search', () {
+    testWidgets('at 360x640: at the bottom above the navigation, under the '
+        'FABs, in every handedness; typing lifts it alone', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
+      final search = find.byType(SearchField);
+      for (final h in Handedness.values) {
+        await pumpCoffeeDiary(
+          tester,
+          db: db,
+          settings: AppSettings(handedness: h),
+        );
+        await _tapNav(tester, 'Stock');
+        final field = tester.getRect(search);
+        final nav = tester.getRect(find.byType(NavigationBar));
+        expect(field.bottom, lessThanOrEqualTo(nav.top), reason: '$h');
+        expect(field.top, greaterThan(320), reason: '$h: thumb zone');
+        for (final fab in ['Add coffee', 'Add coffee from photo']) {
+          final r = tester.getRect(find.byTooltip(fab));
+          expect(r.bottom, lessThanOrEqualTo(field.top), reason: '$h $fab');
+        }
+        expect(
+          tester.getRect(find.text('Yirgacheffe')).bottom,
+          lessThanOrEqualTo(field.top),
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      // Typing: the field rides on the keyboard; navigation and FABs go.
+      await tester.showKeyboard(search);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(search).bottom, lessThanOrEqualTo(640 - 300));
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byTooltip('Add coffee'), findsNothing);
+      await tester.enterText(search, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No results'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isTrue, reason: 'focus kept');
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byTooltip('Add coffee'), findsOneWidget);
+    });
+  });
+
   group('bottom bar insets', () {
     // A gesture-nav phone with a status bar: rc.6 handed the bar the shell's
     // MediaQuery, whose top inset the bar's SafeArea added (an empty band).
-    for (final h in Handedness.values) {
+    // One edge and one centred mode: the two code paths (right and
+    // centre-right only mirror them).
+    for (final h in [Handedness.left, Handedness.centerLeft]) {
       testWidgets('${h.name}: as tall as a plain NavigationBar', (
         tester,
       ) async {
@@ -362,18 +416,7 @@ void main() {
   });
 
   group('empty states', () {
-    testWidgets('English', (tester) async {
-      await pumpCoffeeDiary(tester);
-      expect(find.text('No brews yet'), findsOneWidget);
-      expect(find.text('Your first cup will show up here.'), findsOneWidget);
-      await _tapNav(tester, 'Stock');
-      expect(find.text('No coffees yet'), findsOneWidget);
-      expect(
-        find.text('Add a coffee and its first bag to see what is left.'),
-        findsOneWidget,
-      );
-    });
-
+    // One locale (TESTING "one combination"): Italian also proves the keys.
     testWidgets('Italian', (tester) async {
       await pumpCoffeeDiary(tester, settings: _it);
       expect(find.text('Ancora nessuna estrazione'), findsOneWidget);

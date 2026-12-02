@@ -148,37 +148,36 @@ void main() {
     expect(find.text('1'), findsOneWidget);
   });
 
-  group('add button follows handedness', () {
+  // One test over every handedness (a pump each), not four copies.
+  testWidgets('add button follows handedness', (tester) async {
+    usePhoneView(tester);
     for (final h in Handedness.values) {
-      testWidgets(h.name, (tester) async {
-        usePhoneView(tester);
-        var added = 0;
-        await pumpApp(
-          tester,
-          _page(
-            sections: [
-              EntitySection(rows: [_row('a')]),
-            ],
-            onAdd: () => added++,
-          ),
-          handedness: h,
-        );
-        final fab = tester.getRect(find.byType(FloatingActionButton));
-        const width = 360.0;
-        switch (h) {
-          case Handedness.left:
-            expect(fab.left, closeTo(16, 0.01));
-          case Handedness.right:
-            expect(fab.right, closeTo(width - 16, 0.01));
-          case Handedness.centerLeft:
-            expect(fab.center.dx, inExclusiveRange(width / 4, width / 2));
-          case Handedness.centerRight:
-            expect(fab.center.dx, inExclusiveRange(width / 2, width * 3 / 4));
-        }
-        expect(find.text('Add thing'), findsNothing, reason: 'icon only');
-        await tester.tap(find.byTooltip('Add thing'));
-        expect(added, 1);
-      });
+      var added = 0;
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            EntitySection(rows: [_row('a')]),
+          ],
+          onAdd: () => added++,
+        ),
+        handedness: h,
+      );
+      final fab = tester.getRect(find.byType(FloatingActionButton));
+      const width = 360.0;
+      switch (h) {
+        case Handedness.left:
+          expect(fab.left, closeTo(16, 0.01));
+        case Handedness.right:
+          expect(fab.right, closeTo(width - 16, 0.01));
+        case Handedness.centerLeft:
+          expect(fab.center.dx, inExclusiveRange(width / 4, width / 2));
+        case Handedness.centerRight:
+          expect(fab.center.dx, inExclusiveRange(width / 2, width * 3 / 4));
+      }
+      expect(find.text('Add thing'), findsNothing, reason: 'icon only');
+      await tester.tap(find.byTooltip('Add thing'));
+      expect(added, 1, reason: h.name);
     }
   });
 

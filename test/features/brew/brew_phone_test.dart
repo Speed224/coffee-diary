@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/features/brew/ui/widgets/brew_timer_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,55 +16,45 @@ class _L {
   const _L({
     required this.settings,
     required this.start,
-    required this.bloom,
-    required this.pour,
-    required this.stop,
+    required this.endPour,
+    required this.endBloom,
+    required this.startPour,
+    required this.pause,
     required this.resume,
     required this.save,
-    required this.edit,
-    required this.rate,
-    required this.addPour,
     required this.tapToEdit,
     required this.notes,
   });
 
   final AppSettings settings;
-  final String start, bloom, stop, resume, save, edit, rate, addPour, tapToEdit;
-  final String Function(int) pour;
-  final String notes;
+  final String start, endPour, endBloom, startPour, pause, resume, save;
+  final String tapToEdit, notes;
 }
 
 const _en = _L(
   settings: AppSettings(),
-  start: 'Start',
-  bloom: 'End bloom',
-  pour: _pourEn,
-  stop: 'Stop',
+  start: 'Start timer',
+  endPour: 'End pour',
+  endBloom: 'End blooming',
+  startPour: 'Start pour',
+  pause: 'Pause',
   resume: 'Resume',
   save: 'Save',
-  edit: 'Edit',
-  rate: 'Rate',
-  addPour: 'Add pour',
   tapToEdit: 'Tap to enter times',
   notes: 'Notes',
 );
 const _it = _L(
   settings: AppSettings(locale: Locale('it')),
-  start: 'Avvia',
-  bloom: 'Fine blooming',
-  pour: _pourIt,
-  stop: 'Ferma',
+  start: 'Avvia timer',
+  endPour: 'Fine versata',
+  endBloom: 'Fine blooming',
+  startPour: 'Inizia versata',
+  pause: 'Pausa',
   resume: 'Riprendi',
   save: 'Salva',
-  edit: 'Modifica',
-  rate: 'Valuta',
-  addPour: 'Aggiungi versata',
   tapToEdit: 'Tocca per inserire i tempi',
   notes: 'Note',
 );
-
-String _pourEn(int n) => 'Pour $n';
-String _pourIt(int n) => 'Versata $n';
 
 Duration _s(int s) => Duration(seconds: s);
 
@@ -80,8 +71,9 @@ Future<String> _seedFull(Fixtures fx) async {
     notes: 'Sweet and clean',
     brewedAt: DateTime.now(),
     totalTimeMs: 125000,
+    bloomPourEndMs: 10000,
     bloomEndMs: 30000,
-    pourMarksMs: [75000, 105000],
+    pours: const [PourInterval(35000, 60000), PourInterval(75000, 105000)],
   );
 }
 
@@ -101,7 +93,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder f) => tester
 void main() {
   for (final (name, l) in [('EN', _en), ('IT', _it)]) {
     group('brew form at phone size $name', () {
-      testWidgets('idle, bloom, pour and stopped render', (tester) async {
+      testWidgets('idle, bloom, pour and paused render', (tester) async {
         final rig = await BrewRig.pump(
           tester,
           phone: true,
@@ -115,22 +107,20 @@ void main() {
         expect(find.text(l.tapToEdit), findsOneWidget);
 
         await rig.tapTimer(l.start);
-        expect(rig.button(l.bloom), findsOneWidget);
-        expect(rig.button(l.stop), findsOneWidget);
+        expect(rig.button(l.endPour), findsOneWidget);
+        expect(rig.button(l.pause), findsOneWidget);
+        _barFits(tester);
+        await rig.tapTimer(l.endPour, after: _s(10));
+        await rig.tapTimer(l.endBloom, after: _s(20));
+        await rig.tapTimer(l.startPour, after: _s(5));
+        expect(rig.button(l.endPour), findsOneWidget);
         expect(tester.takeException(), isNull);
         _barFits(tester);
-
-        await rig.tapTimer(l.bloom, after: _s(30));
-        expect(rig.button(l.pour(1)), findsOneWidget);
-        _barFits(tester);
-        await rig.tapTimer(l.pour(1), after: _s(40));
-        expect(rig.button(l.pour(2)), findsOneWidget);
-        expect(tester.takeException(), isNull);
 
         // Hours-long brew time still fits the display.
-        await rig.tapTimer(l.stop, after: _s(3600 * 5));
+        await rig.tapTimer(l.pause, after: _s(3600 * 5));
         await tester.pumpAndSettle();
-        expect(find.text('5:01:10'), findsOneWidget);
+        expect(find.text('5:00:35'), findsOneWidget);
         expect(rig.button(l.resume), findsOneWidget);
         expect(rig.button(l.save), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -186,10 +176,11 @@ void main() {
       expect(tester.takeException(), isNull);
       await goBack(tester);
       await rig.openNewBrew();
-      await rig.tapTimer('Start');
-      await rig.tapTimer('End bloom', after: _s(20));
+      await rig.tapTimer('Start timer');
+      await rig.tapTimer('End pour', after: _s(10));
+      await rig.tapTimer('End blooming', after: _s(10));
       expect(tester.takeException(), isNull);
-      await rig.tapTimer('Stop', after: _s(20));
+      await rig.tapTimer('Pause', after: _s(20));
       await tester.pumpAndSettle();
       await rig.openTimes(time: '0:40');
       expect(tester.takeException(), isNull);

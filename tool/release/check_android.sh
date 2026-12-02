@@ -56,7 +56,7 @@ for apk in "$@"; do
     grep -qxF "$p" <<<"$allowed" || bad 1 "$name" "permission not in android_permissions.txt: $p"
   done
 
-  # 1b. Telemetry pin, only when INTERNET is present.
+  # 1b. Telemetry pin and HTTPS-only base config, only when INTERNET is present.
   if grep -qxF "android.permission.INTERNET" <<<"$perms"; then
     manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
     ref="$(echo "$manifest" | sed -n 's/.*:networkSecurityConfig([^)]*)=@\(0x[0-9a-f]*\).*/\1/p' | head -n 1)"
@@ -87,6 +87,19 @@ for apk in "$@"; do
         case "$scope" in *P*) ;; *) bad 1b "$name" "dummy pin missing in the googleapis.com domain-config" ;; esac
         if grep -qE 'overridePins|expiration' <<<"$nsc"; then
           bad 1b "$name" "overridePins/expiration present"
+        fi
+        # ADR-0043: the base-config forbids cleartext (its own attributes, before
+        # its first child element) and no element trusts user-installed CAs.
+        base="$(echo "$nsc" | awk '
+          /E: base-config/ { b = 1; next }
+          b && /E: / { b = 0 }
+          b && /cleartextTrafficPermitted=.?false/ { ok = 1 }
+          END { print ok + 0 }')"
+        if [ "$base" != 1 ]; then
+          bad 1b "$name" "base-config must forbid cleartext"
+        fi
+        if grep -qE 'src=.?user' <<<"$nsc"; then
+          bad 1b "$name" "user CAs trusted"
         fi
       fi
     fi

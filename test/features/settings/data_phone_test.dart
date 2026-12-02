@@ -44,12 +44,9 @@ _Look _look(String name, Locale? locale, ThemeMode mode) => (
       : 'L’ultimo backup non è riuscito. Verrà ritentato.',
 );
 
-final _looks = [
-  _look('EN light', null, ThemeMode.light),
-  _look('IT light', const Locale('it'), ThemeMode.light),
-  _look('EN dark', null, ThemeMode.dark),
-  _look('IT dark', const Locale('it'), ThemeMode.dark),
-];
+// One combination (TESTING): EN light. `_look` keeps the IT texts for a
+// one-line switch when a test needs them.
+final _looks = [_look('EN light', null, ThemeMode.light)];
 
 Future<void> _fillCoffee(AppDatabase db) async {
   final fx = Fixtures(db);
@@ -69,7 +66,7 @@ Future<void> _scrollAll(WidgetTester t) async {
 void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
-  for (final look in _looks.take(1)) {
+  for (final look in _looks) {
     group('phone 360x640, ${look.name}', () {
       testWidgets('data page: undo row, then import sheet and replace '
           'confirmation', (t) async {

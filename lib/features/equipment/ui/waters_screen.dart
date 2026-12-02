@@ -9,6 +9,8 @@ import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_values.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/status_chip.dart';
 
@@ -23,8 +25,12 @@ class WatersScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toString();
     final waters = ref.watch(watersProvider);
     final all = waters.value;
+    final tag = watchSourceTags(context, ref, 'waters');
     return EntityListPage(
       title: l10n.equipmentWaters,
+      actions: const [
+        SyncButton(targets: {'waters'}),
+      ],
       sections: all == null
           ? null
           : orderedSections(
@@ -36,6 +42,7 @@ class WatersScreen extends ConsumerWidget {
                 subtitle: waterSubtitle(l10n, locale, w),
                 subtitleOneLine: true,
                 icon: waterIcon,
+                tag: tag(w.id),
                 trailing: switch (judgeWater(w.values).verdict) {
                   final v? => StatusChip(
                     dense: true,
@@ -54,7 +61,7 @@ class WatersScreen extends ConsumerWidget {
       failed: waters.hasError,
       emptyIcon: waterIcon,
       emptyTitle: l10n.watersEmptyTitle,
-      emptyMessage: l10n.watersEmptyMessage,
+      emptyMessage: '${l10n.watersEmptyMessage}\n${l10n.emptySyncHint}',
       addLabel: l10n.waterAdd,
       onAdd: () => context.push(AppRoutes.waterNew),
       inUseMessage: l10n.waterInUse,

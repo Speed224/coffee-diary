@@ -7,6 +7,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/text_recognizer.dart';
+import '../../../core/stock/altitude.dart';
 import 'label_lexicon.dart';
 import 'label_lexicon_builder.dart';
 import 'label_parser.dart';
@@ -71,6 +72,7 @@ class ScanService {
     Iterable<ScanSuggestion> chosen, {
     String? notes,
     BagFacts? bag,
+    Altitude? altitude,
   }) async {
     final texts = <ScanField, String>{};
     final ids = <CatalogKind, List<String>>{};
@@ -89,6 +91,7 @@ class ScanService {
       itemIds: ids,
       notes: notes,
       bag: bag ?? const BagFacts(),
+      altitude: altitude,
     );
   }
 

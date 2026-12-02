@@ -21,7 +21,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
-import 'generated/schema_v11.dart' as v11;
+import 'generated/schema_v13.dart' as v13;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -57,16 +57,16 @@ void main() {
       const v1.SettingsData(key: 'themeMode', value: '"dark"'),
       const v1.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
-    final expectedNewSettingsData = <v11.SettingsData>[
-      const v11.SettingsData(key: 'themeMode', value: '"dark"'),
-      const v11.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    final expectedNewSettingsData = <v13.SettingsData>[
+      const v13.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v13.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
 
     await verifier.testWithDataIntegrity(
       oldVersion: 1,
-      newVersion: 11,
+      newVersion: 13,
       createOld: v1.DatabaseAtV1.new,
-      createNew: v11.DatabaseAtV11.new,
+      createNew: v13.DatabaseAtV13.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.settings, oldSettingsData);
@@ -84,7 +84,7 @@ void main() {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 13);
     // beforeOpen seeds the catalog; the new tables are empty otherwise.
     final expected = CatalogKind.values.fold<int>(
       0,
@@ -101,13 +101,13 @@ void main() {
   });
 
   test(
-    'migration from v2 to v11 keeps rows and seeds built-in methods',
+    'migration from v2 to v13 keeps rows and seeds built-in methods',
     () async {
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 11,
+        newVersion: 13,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v11.DatabaseAtV11.new,
+        createNew: v13.DatabaseAtV13.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -117,18 +117,18 @@ void main() {
         },
         validateItems: (newDb) async {
           expect(await newDb.select(newDb.settings).get(), [
-            const v11.SettingsData(key: 'themeMode', value: '"dark"'),
+            const v13.SettingsData(key: 'themeMode', value: '"dark"'),
           ]);
         },
       );
     },
   );
 
-  test('after v2 to v11 upgrade the built-in methods exist', () async {
+  test('after v2 to v13 upgrade the built-in methods exist', () async {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 13);
     expect(
       await db.select(db.brewMethods).get(),
       hasLength(BuiltInMethod.values.length),
@@ -138,7 +138,7 @@ void main() {
   });
 
   test(
-    'v2 data survives the upgrade to v11 and new tables are usable',
+    'v2 data survives the upgrade to v13 and new tables are usable',
     () async {
       const t = '2026-03-01T12:00:00.000Z';
       const custom = v2.CatalogItemsData(
@@ -177,9 +177,9 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 11,
+        newVersion: 13,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v11.DatabaseAtV11.new,
+        createNew: v13.DatabaseAtV13.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(oldDb.settings, setting);
@@ -208,8 +208,8 @@ void main() {
           final b = await newDb.select(newDb.brews).getSingle();
           expect((b.lotId, b.doseGrams), ('l1', 18.5));
           expect(
-            (b.methodId, b.pourMarksMs, b.totalTimeMs),
-            ('method:v60', '', null),
+            (b.methodId, b.pours, b.totalTimeMs),
+            ('method:v60', '[]', null),
           );
           final links = await newDb.select(newDb.coffeeCatalogItems).get();
           expect(links.single.itemId, 'custom1');
@@ -230,11 +230,11 @@ void main() {
     },
   );
 
-  test('a v11 database created by upgrade accepts recipe rows', () async {
+  test('a v13 database created by upgrade accepts recipe rows', () async {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 13);
     await db.customStatement('PRAGMA foreign_keys = ON');
     final t = DateTime.utc(2026);
     await db
@@ -272,14 +272,14 @@ void main() {
   });
 
   test(
-    'a v3 brew survives the v11 upgrade with method:v60 and no marks',
+    'a v3 brew survives the v13 upgrade with method:v60 and no marks',
     () async {
       const t = '2026-03-01T12:00:00.000Z';
       await verifier.testWithDataIntegrity(
         oldVersion: 3,
-        newVersion: 11,
+        newVersion: 13,
         createOld: v3.DatabaseAtV3.new,
-        createNew: v11.DatabaseAtV11.new,
+        createNew: v13.DatabaseAtV13.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -322,7 +322,7 @@ void main() {
             ('b1', 'l1', 18.5, t),
           );
           expect(b.methodId, 'method:v60');
-          expect(b.pourMarksMs, '');
+          expect(b.pours, '[]');
           expect(b.recipeId, isNull);
           expect(b.notes, isNull);
           expect(b.totalTimeMs, isNull);
@@ -331,13 +331,13 @@ void main() {
     },
   );
 
-  test('v3 to v11 keeps several brews, grinders and recipes intact', () async {
+  test('v3 to v13 keeps several brews, grinders and recipes intact', () async {
     const t = '2026-03-01T12:00:00.000Z';
     await verifier.testWithDataIntegrity(
       oldVersion: 3,
-      newVersion: 11,
+      newVersion: 13,
       createOld: v3.DatabaseAtV3.new,
-      createNew: v11.DatabaseAtV11.new,
+      createNew: v13.DatabaseAtV13.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(
@@ -405,7 +405,7 @@ void main() {
         final brews = await newDb.select(newDb.brews).get();
         expect(brews.map((b) => b.id), unorderedEquals(['b1', 'b2', 'b3']));
         expect(brews.map((b) => b.methodId).toSet(), {'method:v60'});
-        expect(brews.map((b) => b.pourMarksMs).toSet(), {''});
+        expect(brews.map((b) => b.pours).toSet(), {'[]'});
         expect(
           {for (final b in brews) b.id: (b.lotId, b.doseGrams)},
           {'b1': ('l1', 15.0), 'b2': ('l1', 18.5), 'b3': (null, 20.0)},
@@ -434,7 +434,7 @@ void main() {
       );
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 11);
+      await verifier.migrateAndValidate(db, 13);
       final lots = LotsRepository(db);
       final repo = BrewsRepository(
         db,
@@ -442,7 +442,7 @@ void main() {
       );
       final entry = (await repo.watch('b1').first)!;
       expect(entry.method.id, 'method:v60');
-      expect(entry.brew.pourMarksMs, isEmpty);
+      expect(entry.brew.pours, isEmpty);
       await repo.update(
         'b1',
         BrewDraft(
@@ -451,17 +451,17 @@ void main() {
           timing: const BrewTiming(
             totalMs: 120000,
             bloomEndMs: 30000,
-            pourMs: [60000, 90000],
+            pours: [PourInterval(60000, 90000)],
           ),
         ),
       );
       final b = (await repo.watch('b1').first)!.brew;
-      expect(b.pourMarksMs, [60000, 90000]);
+      expect(b.pours, const [PourInterval(60000, 90000)]);
       expect(b.timing.totalMs, 120000);
     },
   );
 
-  test('a v4 brew survives the v11 upgrade unrated and can be rated', () async {
+  test('a v4 brew survives the v13 upgrade unrated and can be rated', () async {
     final schema = await verifier.schemaAt(4);
     const t = '2026-03-01T12:00:00.000Z';
     schema.rawDatabase.execute(
@@ -471,7 +471,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 13);
     expect(await db.select(db.ratings).get(), isEmpty);
     expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
     final brew = await db.select(db.brews).getSingle();
@@ -506,7 +506,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 13);
     final coffee = await db.select(db.coffees).getSingle();
     expect(
       (coffee.id, coffee.name, coffee.roaster, coffee.notes, coffee.photoPath),

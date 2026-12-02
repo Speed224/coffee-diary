@@ -28,29 +28,35 @@ Future<void> _pump(WidgetTester tester, {BrewTiming? initial}) async {
 }
 
 void main() {
-  testWidgets('shows splits per mark and after the last; total is last', (
-    tester,
-  ) async {
+  testWidgets('two fields per pour with durations, the drawdown, and the '
+      'interval rules on Save', (tester) async {
     await _pump(
       tester,
       initial: const BrewTiming(
         totalMs: 140000,
+        bloomPourEndMs: 10000,
         bloomEndMs: 35000,
-        pourMs: [100000, 65000],
+        pours: [PourInterval(40000, 65000), PourInterval(75000, 100000)],
       ),
     );
-    // Out-of-order pours get their split in time order.
-    expect(find.text('+0:35'), findsNWidgets(2)); // bloom and the last pour
-    expect(find.text('+0:30'), findsOneWidget);
-    expect(find.text('+0:40 after the last pour'), findsOneWidget);
-    // One block: Times header, Blooming, a single Pours label, numbers, Total.
+    expect(find.text('+0:25'), findsNWidgets(2)); // under each pour's end
+    expect(find.text('Drawdown 0:40'), findsOneWidget);
+    // One block: Times, bloom water, Blooming, Pours, the pours, Total.
     double top(String t) => tester.getTopLeft(find.text(t)).dy;
-    expect(find.text('Pours'), findsOneWidget);
-    expect(find.textContaining('Pour '), findsNothing);
-    expect(top('Times'), lessThan(top('Blooming')));
+    expect(top('Times'), lessThan(top('Blooming water')));
+    expect(top('Blooming water'), lessThan(top('Blooming')));
     expect(top('Blooming'), lessThan(top('Pours')));
-    expect(top('Pours'), lessThan(top('1')));
-    expect(top('2'), lessThan(top('Total')));
+    expect(top('Pours'), lessThan(top('1 start')));
+    expect(tester.getTopLeft(find.text('End').first).dy, top('1 start'));
+    expect(top('2 start'), lessThan(top('Total')));
+
+    await typeInto(tester, 'Blooming water', '0:50');
+    await typeInto(tester, '2 start', '1:00');
+    await tester.tap(saveButton());
+    await tester.pumpAndSettle();
+    expect(find.text('Must be before the bloom ends'), findsOneWidget);
+    expect(find.text('Overlaps another pour'), findsNWidgets(2));
+    expect(find.byType(BrewTimesPage), findsOneWidget);
   });
 
   testWidgets(
@@ -63,7 +69,10 @@ void main() {
         initial: BrewTiming(
           totalMs: 4000000,
           bloomEndMs: 30000,
-          pourMs: [for (var i = 1; i <= 30; i++) 30000 + i * 60000],
+          pours: [
+            for (var i = 1; i <= 30; i++)
+              PourInterval(30000 + i * 60000, 60000 + i * 60000),
+          ],
         ),
       );
       expect(tester.takeException(), isNull);

@@ -17,7 +17,7 @@ stock of coffee bags that decreases as brews are logged.
 | # | Requirement |
 |---|---|
 | N1 | All data exportable in a structured format, and re-importable. |
-| N2 | Works fully offline. Online features are optional. |
+| N2 | Works fully offline. Online features are optional (Google Drive backup, dataset sync). |
 | N3 | Lightweight install size and memory footprint. |
 | N4 | Versioned on git (private GitHub repo). |
 | N5 | Theme: light / dark / system. |
@@ -69,7 +69,7 @@ stock of coffee bags that decreases as brews are logged.
   decisions until the first final version, 2026-11-30). Details: [specs/m3-equipment.md](specs/m3-equipment.md).
   - P1: Equipment lives in Settings: section "Equipment" (Brew methods, Grinders, Recipes) and section
     "Coffee lists" (one row per catalog kind). No new tab.
-  - P2: Built-in methods: icon, fields and ratio editable; hide/show; reset to defaults. Not renamed, not deleted.
+  - P2: Built-in methods: icon, fields and ratio editable; archive/unarchive (R8: "keep but hide" is always Archive); reset to defaults. Not renamed, not deleted.
   - P3: No manual reordering: built-ins in fixed order, then custom A–Z; the brew picker (M4) shows
     recently used methods first.
   - P4: Dose is always recorded for every method (stock depends on it).
@@ -112,6 +112,9 @@ stock of coffee bags that decreases as brews are logged.
     first, searchable; it shows the grams left after this brew and warns, without blocking, when negative.
   - B4: Recipe is shown when the method has recipes (or the brew links one). Picking one overwrites every
     value field, blanks included. Changing the method clears the recipe link (values stay).
+  - B5–B7, B10 (the Stop/Resume pill) are **superseded by R8** (ADR-0044, OWNER_DECISIONS "Brew timer"): icon-only
+    buttons, the big one shows the next action, pours are start–end intervals, a real Pause (Resume continues),
+    Undo last tap and Reset timer; Save after Pause. Read "Stop" below as Pause.
   - B5: Big handed pill (≥ 72 dp): Start → End bloom → Pour N (repeats) → Stop when nothing else can be
     marked. While the pill is not Stop, a smaller Stop sits beside it on the inner side. No long-press.
   - B6: Accident-proof: every timer control ignores taps within 500 ms of the previous timer action. Stop is
@@ -133,7 +136,8 @@ stock of coffee bags that decreases as brews are logged.
     method when there is no bag) and `method · dose · ratio · time`. Row menu: Delete (confirm). Tap opens
     the detail.
   - B14: Brew detail shows every stored value, even fields the method no longer lists. Handed FAB: Edit.
-    Menu: Delete. Deleting gives the grams back to the bag; a bag archived by that brew stays archived.
+    Menu: Delete. *(Since R4/R7: the FAB is Rate (star) on an unrated brew, none on a rated one; Edit, Remove
+    rating and Delete are in the menu.)* Deleting gives the grams back to the bag; a bag archived by that brew stays archived.
   - B15: Limits: total time ≤ 48 h; at most 30 pour marks.
   - B16: Several bags auto-archived by one save → one SnackBar with the count and one Undo.
   - B17: A running timer is not recovered if the OS kills the app in the background (deferred).
@@ -356,6 +360,8 @@ stock of coffee bags that decreases as brews are logged.
   - WP1: Conductivity (µS/cm, as printed, usually at 20 °C), optional, full width after pH in the water form.
   - WP2: TDS meter estimate = conductivity × 0.5 (pen meters' usual factor), shown in the form, never stored.
   - WP3: Conductivity is read from labels (IT, EN, DE, FR, ES, PT); the temperature after the name is skipped.
+  - WP4–WP10 are **superseded in R8** (SY1–SY2, ADR-0043): the app ships no preset waters; the same 12 waters
+    are the first online dataset.
   - WP4–WP6: 12 preset bottled waters for everyone (Levissima, Panna, Fiuggi, Pura di Roccia, San Bernardo,
     Sant'Anna, Lauretana, Rocchetta, San Benedetto, Consilia, Boario, Fonte Essenziale), compiled into the app,
     editable, archivable, deletable; stable ids so backups never duplicate them; name only, no brand.
@@ -381,5 +387,25 @@ stock of coffee bags that decreases as brews are logged.
     round 5's "one tap acts on the next field". Exceptions acting on the first tap (and ending the editing):
     Save, every brew timer bar button, Back. Scrolling still scrolls.
 
+### Owner feedback round 8 (R8) — Online sync of datasets, no preset data
+- Owner decisions 2026-12-02. Details filled in by the architect are **pending owner verification**. Details:
+  [specs/r8-online-sync.md](specs/r8-online-sync.md) §0, §10; ADR-0043.
+  - SY1–SY2: The app ships clean: built-ins are only the catalog fundamentals (origins, processes, roast levels,
+    varieties, SCA flavours) and the brew methods. No preset waters; the update removes the untouched, unused
+    ones and keeps edited or used ones as the user's.
+  - SY3–SY4: "Sync online" (icon in the app bar) in Waters, Grinders, Methods and Recipes, and each catalog list.
+    One generic engine; datasets are JSON files.
+  - SY5–SY6: Sources in Settings › Online sources: name + https address; add, edit, turn off, remove. Default
+    "Coffee Diary" = this repository's `data/` folder on GitHub. Manifest + dataset files with stable ids.
+  - SY7–SY8: Sync never overwrites: a record you edited or used becomes yours and is not updated again;
+    records you deleted are not added again (the list of them is in backups).
+  - SY9–SY10: Removed at the source = kept and marked; a new record whose name you already have is skipped.
+  - SY11: A small tag on every non-built-in record in pickers and lists: the source name or "Yours"
+    (IT "Personale").
+  - SY12: Manual only, with progress, Cancel and a result summary; offline it says so and changes nothing.
+  - SY13: First dataset: the 12 waters; CI validates every data file.
+  - SY14: Not in R8: roasters, translated labels for synced values, background sync, uploading to a source.
+
 ## Out of scope (for now)
-- Accounts, multi-user, server sync. Imperial units.
+- Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial
+  units.

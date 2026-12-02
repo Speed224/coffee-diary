@@ -18,10 +18,10 @@ List<EntitySection> orderedSections<T extends OrderedItem>({
   required AppLocalizations l10n,
 }) {
   EntityRow row(T item) => rowOf(item, [
-    EntityAction(
-      icon: item.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-      label: item.archived ? l10n.commonUnarchive : l10n.commonArchive,
-      onSelected: (_) => repository.setArchived(item.id, !item.archived),
+    archiveAction(
+      archived: item.archived,
+      l10n: l10n,
+      onToggle: () => repository.setArchived(item.id, !item.archived),
     ),
     EntityAction(
       icon: Icons.delete_outline,

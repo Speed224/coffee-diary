@@ -35,6 +35,8 @@ Owner feedback round 5 (rc.9, 2026-12-03) ☑: preset Italian waters, conductivi
 
 Owner feedback round 6 (rc.10, 2026-12-03) ☑: floppy-disk Save and "+" add icons with long-press names, first-tap-only-ends-editing in forms, slider tap fix. See CHANGELOG.
 
+Owner feedback round 7 (rc.11, 2026-12-03) ☑: online sync with configurable sources (ADR-0043), new brew timer (ADR-0044), reset local data (ADR-0041), coffee altitude (ADR-0042), search and sort, database v15. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

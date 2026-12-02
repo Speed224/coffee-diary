@@ -40,6 +40,10 @@ Owner: **Rita**. This is the checklist used in every review.
   its `check`/`columnNormalizers` hooks, never in a per-table `if`/`switch` elsewhere (ADR-0020).
 - Every `schemaVersion` bump: an `exportSteps` entry (identity allowed) + a fixture
   `test/fixtures/export/vN.json` and its test.
+- A schema bump on a synced table (a `SyncTarget`) must keep the sync "edited" check stable: baselines are
+  compared decoded with `SyncContentEquality` (a missing key = the column's absent value), never as strings, and
+  a new content column needs no default other than null or its constant default (ADR-0043,
+  `sync_targets_test.dart`).
 - No `insertOrReplace` / `InsertMode.replace` on tables with children (it deletes and cascades); merge uses
   `insertOnConflictUpdate`.
 - Device-local state (backup location, status) stays out of the DB and the export (`backup_state.json`,
@@ -51,7 +55,8 @@ Owner: **Rita**. This is the checklist used in every review.
   SHA-256 + licence, and a test on the committed file.
 - Label words (field keywords, aliases, boilerplate, roaster words) are **data** in
   `features/scan/data/label_*.dart` covered by `label_data_test.dart`, never parser branches (ADR-0024).
-- Network: only `core/backup/drive_backup.dart` opens connections (guard test). A new online feature needs an
+- Network: only `core/backup/drive_backup.dart` (Drive, ADR-0037) and `core/sync/https_fetcher.dart` (online sync,
+  ADR-0043) open connections (`network_guard_test.dart`). A new online feature needs an
   ADR, must be opt-in, and must work as "pending" offline. `INTERNET` ships only with the ML Kit telemetry pin
   (ADR-0037, gate 1b); after adding an Android
   library, check the release APK with `aapt2 dump permissions`.

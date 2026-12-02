@@ -14,7 +14,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Navigation | go_router | Declarative, deep-link ready (notification → rating via `push`) |
 | Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
-| IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>`; preset waters `water:<key>` (ordinary rows, ADR-0040) | Merge-safe import/export (ADR-0008) |
+| IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>`; synced rows `<sourceId>:<target>:<recordId>` (`core/sync/sync_ids.dart`, ADR-0043); kept old preset waters keep `water:<key>` | Merge-safe import/export (ADR-0008); route-safe (no `/`) |
 | App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build, `captures/` photo originals), app-support dir (import snapshot, `backup_state.json`) and documents dir (`photos/`). ADR-0019, ADR-0022 |
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
 | Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019; backup location ADR-0036 (F1) |
@@ -23,6 +23,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
 | OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). ML Kit telemetry blocked by network_security_config pins (ADR-0037); the datatransport scheduler and `ACCESS_NETWORK_STATE` stay (uploads fail the pin). ADR-0023 |
 | Google Drive backup (Android, optional, online) | Own channel `coffee_diary/google_auth` (`play-services-auth` AuthorizationClient, `drive.file`) + Drive REST v3 on `dart:io` `HttpClient` | No `googleapis`/`http`/`google_sign_in`. Arm64 release +279,709 B (dex +78 KB; Dart +192 KB, mostly the dart:io HTTP client that was tree-shaken before). ADR-0037 |
+| Online dataset sync (optional, manual) | `dart:io` `HttpClient` behind `HttpsFetcher` (`core/sync/https_fetcher.dart`), own JSON format (manifest + datasets), one generic engine | No `http` package. HTTPS enforced in Dart (Dart ignores the Network Security Config). iOS gains the Dart HTTP stack (~190 KB). ADR-0043 |
 
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
@@ -38,6 +39,7 @@ lib/
   main.dart
   app/                  # App widget, router, theme wiring
   core/
+    data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041)
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
                         # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
@@ -48,7 +50,7 @@ lib/
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
                         # orderedSections, OrderedItemField); water_params.dart (pure: limits, units, derived
                         # hardness/alkalinity/TDS-meter estimate) + water_values.dart (column mapping) (ADR-0039);
-                        # preset_waters.dart + water_judgement.dart (pure: preset data, coffee judgement) (ADR-0040)
+                        # water_judgement.dart (pure: coffee judgement) (ADR-0040)
                         # — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013)
@@ -65,7 +67,13 @@ lib/
                         # normalizer/checks/importer, DataTransfer; exportSerializer
                         # (ADR-0010, ADR-0018, ADR-0020)
     backup/             # automatic backup state + service (ADR-0021); drive_backup.dart = Drive
-                        # REST client, the only network code (ADR-0037)
+                        # REST client (ADR-0037)
+    sync/               # optional online dataset sync (ADR-0043): sync_ids (ids, default source, URL
+                        # normalization), sync_format (manifest/dataset parsing), sync_targets (registry, data),
+                        # sync_content + sync_plan (pure diff rules), https_fetcher (the only network file
+                        # besides drive_backup.dart), sync_engine (run) = sync_fetch (network phase) +
+                        # sync_apply (write phase), sync_report (result types), sync_repository (sources, tags),
+                        # sync_providers, sync_button + sync_report_sheet (shared by equipment and settings)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
@@ -87,6 +95,8 @@ lib/
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
+data/                   # the default sync source: manifest.json + dataset files + README (ADR-0043);
+                        # validated by test/data/data_files_test.dart
 assets/sounds/          # timer_edge.wav, timer_mark.wav (generated, stored uncompressed in the APK; ADR-0034)
 tool/sounds/            # make_timer_sounds.dart: deterministic WAV generator (byte test in test/tool/)
 assets/map/world_110m.bin  # generated by tool/world_map (ADR-0027)
@@ -102,22 +112,25 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5: water conductivity + preset waters, ADR-0040).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **14** (R8: sync sources and records,
+no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042; v11 = water conductivity, ADR-0040).
 
 | Table | Key fields |
 |---|---|
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
+| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
-| `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. 12 preset bottled waters `water:<key>` seeded once (onCreate, v10 → v11), then ordinary rows. ADR-0039, ADR-0040 |
+| `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
+| `sync_sources` | name, baseUrl (normalized `https://…/`), enabled, lastSyncedAt (nullable), removed (v15, default false: removed by the user but kept, hidden and never synced, while it holds released records; adding its address again lists it again). Default row `coffee-diary` seeded once (onCreate, v13 → v14, local reset, replace of a pre-v14 file). ADR-0043 |
+| `sync_records` | id = `<sourceId>:<target>:<recordId>` (= the local row's id while linked), sourceId → sync_sources (cascade), target (`SyncTarget.key`), recordId, state (`linked` \| `released`), baseline (canonical content as sync last wrote it; null when released), goneUpstream. Index `sync_records_source`. Released rows = the dismissed list. ADR-0043 |
 
 ### Rules
 - **Remaining grams are derived**, never stored: `lot.weightGrams − Σ brews.doseGrams where lotId = lot.id`,
@@ -154,13 +167,24 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   estimate** = conductivity × `tdsMeterFactor` (0.5) and the **coffee judgement** (`judgeWater`,
   `core/equipment/water_judgement.dart`: hardness, alkalinity and TDS rounded to whole mg/L, ranges as data on
   `WaterMetric`, worst level wins, at least two measures) are derived, never stored or exported.
-  **Preset waters** (`PresetWater`, `preset_waters.dart`) are seeded **once** — in `onCreate` and in the v10 → v11
-  step, raw SQL with a fixed column list — never in `beforeOpen`, never by import; skipped when a water with the
-  same name exists (`waterNameKey`); ids `water:<key>`, `builtInTimestamp`, placed after the user's waters. After
-  seeding they are ordinary rows (edit, archive, delete). A brew's water is brew-level (not in
+  **No preset waters** since v14 (ADR-0043, superseding ADR-0040's seeding): the same 12 waters are the first
+  online dataset (`data/waters.json`). The frozen ADR-0040 data lives only in `core/db/legacy_preset_waters.dart`
+  for the v13 → v14 step and `exportSteps[13]`. A brew's water is brew-level (not in
   `BrewValues`, not on recipes, not a `BrewField`); a new brew starts with the water of the most recent brew while
   it is active. Grinders and waters share the ordered-item code (`OrderedItem`, `OrderedRows`, `orderedSections`,
   `OrderedItemField`); never a per-entity copy.
+- **Online sync** (ADR-0043): optional and manual (a Sync button per section; no background sync). One engine:
+  fetch (`HttpsFetcher`, HTTPS only, redirects by hand to HTTPS only, same-origin dataset paths, size limits,
+  timeouts) → parse (`sync_format.dart`) → rows built through the import path (`normalizeRow` →
+  `ExportTable.fromJson` → `checkRow`; no second validator) → `planTarget` (pure, the only place the diff rules
+  live) → apply every target of every source in **one** transaction. Targets are data (`syncTargets`: fields,
+  name fields, `SyncUse` references, fixed values); a guard test compares the uses with `exportReferences`.
+  **Never overwrite:** a linked row whose content (export JSON minus id, timestamps, `sortOrder`, `archived`)
+  differs from its baseline, or that is used, is released for good; a released record is never updated or
+  added again; a deleted row is released at the next sync. Removed at the source = kept with `goneUpstream`.
+  A new record whose name (folded, `syncNameKey`) or id is taken is skipped. Built-in methods and catalog values
+  are never synced. **Tags:** `SyncRepository.watchTags(target)` lists rows that are still the source's
+  (linked, present, unedited, unused); every other non-built-in row is "Yours".
 - **Price per kg is derived, never stored** (`pricePerKg` / `priceFromPerKg` in `core/stock/stock_math.dart`);
   only the bag `price` is persisted and exported.
 - **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
@@ -168,10 +192,13 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   throw `InUseException`. Deleting a recipe unlinks its brews (`recipeId = null`) and bumps their
   `updatedAt` in the same transaction (the FK `SET NULL` is only the backstop). Pickers show active items
   plus the current selection, even if archived or hidden.
-- **Brew timing** (ADR-0013): times are ms from the start, stored on the brew row (`totalTimeMs`,
-  `bloomEndMs`, `pourMarksMs`; no marks table). `checkBrewTiming` (`core/brew/brew_timing.dart`) is the
-  only place the invariants live (total ≤ 48 h, marks inside the total, pours ascending and distinct,
-  ≤ 30, any mark needs a total). A running timer's elapsed time = max(monotonic, wall clock).
+- **Brew timing** (ADR-0013, ADR-0044 from v13, 2026-12-02): times are ms from the start, stored on the brew
+  row (`totalTimeMs`, `bloomPourEndMs`, `bloomEndMs`, `pours` as start–end intervals; no marks table).
+  `checkBrewTiming` (`core/brew/brew_timing.dart`) is the only place the invariants live (total ≤ 48 h,
+  `bloomPourEnd ≤ bloomEnd ≤ total`, pours sorted, `bloomEnd ≤ start < end ≤ total`, non-overlapping, ≤ 30,
+  any mark needs a total). Pour durations, gaps, bloom, drawdown are derived getters on `BrewTiming` (null
+  when an end is unknown). The timer runs, pauses (paused time not counted), undoes and resets; elapsed of a
+  running span = max(monotonic, wall clock).
 - **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
   update keeps the method's fields and phases plus every one the brew already has a value for.
 - `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
@@ -197,9 +224,16 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   `columnNormalizers` hooks, never in a `switch`). Every `schemaVersion` bump adds an `exportSteps` entry
   (identity allowed) and a fixture `test/fixtures/export/vN.json`.
 - **Device-local state** (backup location/grant — Android folder tree URI or Drive ref
-  `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag) lives in
+  `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag, the `paused` flag a local
+  reset sets (ADR-0041)) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
   golden rule 4.
+- **Local reset** (ADR-0041): `LocalReset.run()` pauses the automatic backup first (strict save of the
+  device-local `paused` flag, waits for a write in flight), cancels reminders, deletes every row and reseeds
+  the fresh-install rows in one transaction (`deleteAllRows` + `AppDatabase.seedFreshInstall`), deletes the
+  photo directory, backup build copy and import safety copy, and publishes default settings. While paused only
+  explicit "Back up now" writes; only Resume (confirmed) lifts it, never an import or its undo (amended
+  2026-12-03).
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
   removed photo is deleted only **after the commit** and only when no row references it and no open form has
@@ -226,7 +260,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
   is persisted (ADR-0030).
-- **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind` or `WaterKind` bumps `schemaVersion`
+- **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind` or `SyncState` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
 ## Export format
@@ -245,7 +279,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":11,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":14,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -258,7 +292,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 ```
 
 - Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, grinders, waters, brewMethods,
-  recipes, brews, ratings, ratingFlavorTags` (parents first = import order). Layout is fixed so diffs and
+  recipes, brews, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
 - Rows are drift's generated `toJson`/`fromJson` with `exportSerializer` (ADR-0010): field names are the
@@ -268,13 +302,14 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `lots`, `brews` ([m2](specs/m2-stock.md#27-export-implications-adr-0010)); M3 `grinders`, `brewMethods`
   (built-ins included; `fields` = JSON array of `BrewField` names in enum order), `recipes`
   ([m3](specs/m3-equipment.md#26-export-adr-0010)); M4 completes `brews` (`pourMarksMs` = JSON array of
-  ints, ADR-0013; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
+  ints, ADR-0013, replaced in v13 by `pours`; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
   `ratingFlavorTags`, reminders not exported ([m5](specs/m5-rating.md#28-export-adr-0010)).
 - `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import). It
   includes the Stock tab's sort and filters and the sort of the bags inside a coffee (`stock*` keys,
   `StockView`; `stockBagSort` / `stockBagDescending` default to roast date ascending, the use order, for
   older backups), so they travel with a backup.
-  Device-local backup state is not exported (ADR-0021).
+  Device-local backup state is not exported (ADR-0021), including the `paused` flag of a local reset
+  (ADR-0041).
 - `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export. A ZIP carries `photos/<name>`
   entries (after `data.json`) for every photo column value whose file exists; a missing file is exported as
   `photoPath: null`. A bare `data.json` carries no photos: on replace its photo paths import as `null`; on merge
@@ -297,8 +332,21 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `checkWater` (name + `checkWaterValues`, `invalidData`); `brews.waterId` must resolve inside the file. Hardness
   and alkalinity are not exported (derived).
 - v11 (R5) adds `waters.conductivityUsCm` (`exportSteps[10]` identity: null in v10; fixture `v10.json`; ADR-0040).
-  Preset waters are ordinary rows in the `waters` array; an older file gets no presets on import (merge keeps the
-  device's, replace keeps only the file's). The TDS meter estimate and the coffee judgement are not exported.
+  Preset waters were ordinary rows in the `waters` array (until v14). The TDS meter estimate and the coffee
+  judgement are not exported.
+- v12 adds `coffees.altitudeMinM` / `altitudeMaxM` (`exportSteps[11]` identity: null in v11; fixture `v11.json`;
+  ADR-0042). Import runs `checkAltitude` (`invalidData`).
+- v13 (R8, 2026-12-02) replaces `brews.pourMarksMs` with `pours` (`[{"startMs": int, "endMs": int|null}]`,
+  sorted by start) and adds `brews.bloomPourEndMs`. `exportSteps[12]` turns each old mark into a pour starting
+  there with `endMs: null` and sets `bloomPourEndMs: null` (fixture `v12.json`; ADR-0044). Import runs
+  `checkBrewTiming` (`invalidData`).
+- v14 (R8) adds `syncSources` and `syncRecords` (ADR-0043). `exportSteps[13]` drops from a v11–v13 file the legacy
+  preset waters that are untouched and used by no brew of the file (mirrors the DB step, so a merge cannot bring
+  them back; fixture `v13.json`). A **replace** of a pre-v14 file seeds the default source afterwards; a merge
+  never adds sources. Import checks: `checkSyncSource` (name, normalized HTTPS URL), `checkSyncRecord` (target
+  known, id shape, baseline iff linked); a linked record's local row is not checked (a missing row = deleted).
+- v15 adds `syncSources[].removed` (ADR-0043 amendment 2026-12-03); `exportSteps[14]` sets it `false` on every
+  source of a v14 file (fixture `v14.json`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -311,7 +359,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 - CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
   [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018), plus (F1) `grindClicks`
   (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`, plus (R4) `brewWater` (the
-  water's name) right after `grindRpm`.
+  water's name) right after `grindRpm`, plus (v12) `altitudeMin` / `altitudeMax` (numeric, metres) right after
+  `variety`. v13: `bloomPourEnd` (s) before `bloomEnd`; `pours` is text `0:45–1:05; 1:15–1:40` (a pour with an
+  unknown end shows its start only); derived `drawdown` (s) after it.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
@@ -324,9 +374,13 @@ Natural Earth 1:110m asset (public domain, Equal Earth, ~18 KB) built by `tool/w
 OCR runs on the device (bundled ML Kit on Android, Vision on iOS; works in airplane mode and without Google
 Play services). ML Kit telemetry is blocked by a Network Security Config pin (ADR-0037, gate 1b).
 Reminders are local notifications scheduled on the device; no push service.
-Nothing requires network. One optional online feature, the Google Drive backup (ADR-0037): network only
-when the user picks it and for its uploads; no token stored; only `drive_backup.dart` opens connections
-(guard test `test/core/network_guard_test.dart`). Offline it waits ("Waiting for internet") and retries on
-the next trigger. The release build has `INTERNET` for it alone; ML Kit telemetry is blocked by a Network
+Nothing requires network. Two optional online features: the Google Drive backup (ADR-0037): network only
+when the user picks it and for its uploads; no token stored; and the dataset sync (ADR-0043): network only
+while a sync the user started runs, public files only, nothing about the user sent. Only `drive_backup.dart`
+and `core/sync/https_fetcher.dart` open connections (guard test `test/core/network_guard_test.dart`, which also
+asserts no ATS exception in `Info.plist`). Dart's `HttpClient` ignores the Network Security Config, so HTTPS is
+enforced in Dart; the NSC `base-config` (no cleartext, system CAs only) covers the Java stack and is checked by
+gate 1b. Offline, the Drive backup waits ("Waiting for internet") and retries on the next trigger; a sync
+says "No internet connection" and changes nothing. The release build has `INTERNET` for these two; ML Kit telemetry is blocked by a Network
 Security Config pin (gate 1b). Every other backup location uses the OS file pickers (ADR-0021, ADR-0036).
 Timer cues add only `VIBRATE` (normal permission, ADR-0034).

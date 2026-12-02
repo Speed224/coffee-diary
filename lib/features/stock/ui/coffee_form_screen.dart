@@ -14,6 +14,7 @@ import '../../../core/photos/photo_flow.dart';
 import '../../../core/photos/photo_providers.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/platform/photo_capture.dart';
+import '../../../core/stock/altitude.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/photo_field.dart';
@@ -21,6 +22,7 @@ import '../../../core/ui/section_header.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
+import 'widgets/altitude_fields.dart';
 import 'widgets/lot_fields.dart';
 
 enum _PhotoAction { view, take, choose, read, remove }
@@ -67,6 +69,12 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
   late final _name = TextEditingController(text: widget.view?.coffee.name);
   late final _region = TextEditingController(text: widget.view?.coffee.region);
   late final _farm = TextEditingController(text: widget.view?.coffee.farm);
+  late final _altitude = AltitudeController(
+    Altitude.of(
+      widget.view?.coffee.altitudeMinM,
+      widget.view?.coffee.altitudeMaxM,
+    ),
+  );
   late final _notes = TextEditingController(text: widget.view?.coffee.notes);
   LotFieldsController? _firstBag;
   late final PhotoStore _store = ref.read(photoStoreProvider);
@@ -112,6 +120,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     for (final c in [_roaster, _name, _region, _farm, _notes]) {
       c.dispose();
     }
+    _altitude.dispose();
     _firstBag?.dispose();
     if (!_saved) {
       for (final path in _taken) {
@@ -194,6 +203,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
         filled: _filled,
         newCoffee: widget.view == null,
         bagFilled: _bagFilled,
+        altitudeFilled: _altitude.value != null,
       ),
     );
     if (!mounted) return;
@@ -241,6 +251,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
             break;
         }
       }
+      if (prefill.altitude case final altitude?) _altitude.value = altitude;
       _ids = mergeItemIds(_ids, prefill);
       _notes.text = appendNotes(_notes.text, prefill.notes);
     });
@@ -303,6 +314,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       farm: _farm.text,
       notes: _notes.text,
       photoPath: _photo,
+      altitude: _altitude.value,
       itemIds: _ids,
     );
     final id = widget.view?.coffee.id;
@@ -363,6 +375,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
           decoration: InputDecoration(labelText: l10n.fieldRegion),
           textCapitalization: TextCapitalization.words,
         ),
+        AltitudeFields(controller: _altitude),
         TextFormField(
           controller: _farm,
           decoration: InputDecoration(labelText: l10n.fieldFarm),

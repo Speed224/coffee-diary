@@ -22,6 +22,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.searchable,
     required this.onCreate,
     required this.groupOf,
+    this.tagOf,
     this.subtitleOf,
     this.holder,
   });
@@ -36,6 +37,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final bool searchable;
   final Future<T> Function(String)? onCreate;
   final String? Function(T)? groupOf;
+  final Widget? Function(T)? tagOf;
 
   /// Multi mode only: receives the selection after every change.
   final _Selection<T>? holder;
@@ -94,12 +96,13 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
 
   String get _trimmed => _query.trim();
 
-  bool get _canCreate =>
-      widget.onCreate != null &&
-      _trimmed.isNotEmpty &&
-      !_items.any(
-        (o) => widget.labelOf(o).toLowerCase() == _trimmed.toLowerCase(),
-      );
+  /// Offers to create the typed text unless an option already folds to it
+  /// ("caffe" when "Caffè" exists).
+  bool get _canCreate {
+    if (widget.onCreate == null || _trimmed.isEmpty) return false;
+    final typed = foldForSearch(_trimmed);
+    return !_items.any((o) => foldForSearch(widget.labelOf(o)) == typed);
+  }
 
   Future<void> _create() async {
     if (_creating) return;
@@ -147,11 +150,10 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final needle = _trimmed.toLowerCase();
+    final needle = foldForSearch(_trimmed);
     final shown = [
       for (final o in _items)
-        if (needle.isEmpty || widget.labelOf(o).toLowerCase().contains(needle))
-          o,
+        if (needle.isEmpty || foldedContains(widget.labelOf(o), needle)) o,
     ];
     // With icons the icon leads and the control moves to the trailing side.
     final iconOf = widget.iconOf;
@@ -160,6 +162,8 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         : ListTileControlAffinity.trailing;
     Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
     final subtitleOf = widget.subtitleOf;
+    Widget title(T o) =>
+        TaggedLabel(label: widget.labelOf(o), tag: widget.tagOf?.call(o));
     Widget? subtitle(T o) {
       final text = subtitleOf?.call(o);
       return text == null ? null : Text(text);
@@ -168,7 +172,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
     final Widget Function(T) tile = widget.multi
         ? (o) => CheckboxListTile(
             value: _chosen.contains(o),
-            title: Text(widget.labelOf(o)),
+            title: title(o),
             subtitle: subtitle(o),
             secondary: leading(o),
             controlAffinity: affinity,
@@ -182,25 +186,27 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         // otherwise look checked next to a null group value).
         ? (o) => ListTile(
             leading: leading(o),
-            title: Text(widget.labelOf(o)),
+            title: title(o),
             subtitle: subtitle(o),
             onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
-        : (o) => RadioListTile<T>(
-            value: o,
-            title: Text(widget.labelOf(o)),
-            subtitle: subtitle(o),
-            secondary: leading(o),
-            controlAffinity: affinity,
-          );
-    final rows = Column(children: _withHeaders(shown, tile));
-    final Widget list = widget.multi || widget.initial.isEmpty
-        ? rows
-        : RadioGroup<T>(
+        // One group per tile, so the callback knows its option: a radio
+        // never reports the current value again, and `toggleable` makes a
+        // tap on the current choice report (null) too, so it closes the
+        // sheet with that choice instead of doing nothing.
+        : (o) => RadioGroup<T>(
             groupValue: widget.initial.first,
-            onChanged: (v) => Navigator.of(context).pop(_Single<T>(v as T)),
-            child: rows,
+            onChanged: (_) => Navigator.of(context).pop(_Single<T>(o)),
+            child: RadioListTile<T>(
+              value: o,
+              toggleable: true,
+              title: title(o),
+              subtitle: subtitle(o),
+              secondary: leading(o),
+              controlAffinity: affinity,
+            ),
           );
+    final list = Column(children: _withHeaders(shown, tile));
 
     // showSafeSheet keeps the sheet clear of the keyboard, the system inset
     // and rounded screen corners.
@@ -218,7 +224,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         if (widget.searchable) ...[
           if (_canCreate)
             ListTile(
-              leading: const Icon(Icons.add),
+              leading: const Icon(addIcon),
               title: Text(l10n.catalogAddCustom(_trimmed)),
               enabled: !_creating,
               onTap: _create,
@@ -230,18 +236,16 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               Spacing.m,
               Spacing.m,
             ),
-            child: TextField(
+            child: SearchField(
               controller: _search,
               onChanged: (v) => setState(() {
                 _query = v;
                 _createFailed = false;
               }),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                errorText: _createFailed ? l10n.commonSaveError : null,
-                hintText: l10n.catalogSearchHint,
-                prefixIcon: const Icon(Icons.search),
-              ),
+              errorText: _createFailed ? l10n.commonSaveError : null,
+              hint: widget.onCreate == null
+                  ? l10n.catalogSearchHint
+                  : l10n.catalogSearchOrAddHint,
             ),
           ),
         ],

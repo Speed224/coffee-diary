@@ -105,7 +105,9 @@ void main() {
   });
 
   group('the first tap while editing only ends the editing', () {
-    // Both platforms: iOS and Android route text-field taps differently.
+    // Both platforms where the tap lands on a text field: iOS and Android
+    // route text-field taps differently. The rest (FormPage's recognizer and
+    // tap-up-outside action) is the same code on both: Android only.
     const platforms = TargetPlatformVariant({
       TargetPlatform.android,
       TargetPlatform.iOS,
@@ -185,7 +187,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Option 2'), findsNothing);
       expect(_focused(tester, const Key('a')), isFalse);
-    }, variant: platforms);
+    });
 
     testWidgets('a switch: the first tap does not toggle it', (tester) async {
       var on = false;
@@ -200,7 +202,7 @@ void main() {
       expect(_focused(tester, const Key('a')), isFalse);
       await tapOnce(tester, find.byType(Switch));
       expect(on, isTrue);
-    }, variant: platforms);
+    });
 
     testWidgets('keyboard hidden (Android Back keeps the focus): the first '
         'tap acts and still ends the editing', (tester) async {
@@ -214,7 +216,7 @@ void main() {
       await tapOnce(tester, find.byType(Switch));
       expect(on, isTrue);
       expect(_focused(tester, const Key('a')), isFalse);
-    }, variant: platforms);
+    });
 
     testWidgets('a slider: a held first press neither moves it nor keeps '
         'editing; the second press moves it', (tester) async {
@@ -247,7 +249,7 @@ void main() {
       expect(_focused(tester, const Key('a')), isFalse);
       await press();
       expect(value, greaterThan(30));
-    }, variant: platforms);
+    });
 
     testWidgets('Save acts on the first tap, once', (tester) async {
       var saves = 0;
@@ -261,7 +263,7 @@ void main() {
       await tapOnce(tester, find.byTooltip('Save'));
       expect(saves, 1);
       expect(_focused(tester, const Key('a')), isFalse);
-    }, variant: platforms);
+    });
 
     testWidgets('custom actions (the timer bar) act on the first tap and end '
         'the editing', (tester) async {
@@ -280,7 +282,7 @@ void main() {
       await tapOnce(tester, find.text('Mark'));
       expect(taps, 1);
       expect(_focused(tester, const Key('a')), isFalse);
-    }, variant: platforms);
+    });
 
     testWidgets('Back acts on the first tap', (tester) async {
       await pumpApp(
@@ -306,7 +308,7 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.byType(FormPage), findsNothing);
-    }, variant: platforms);
+    });
 
     testWidgets('a drag scrolls the form', (tester) async {
       await pumpEditing(tester, [
@@ -321,6 +323,6 @@ void main() {
         greaterThan(before),
       );
       expect(_focused(tester, const Key('f1')), isFalse);
-    }, variant: platforms);
+    });
   });
 }

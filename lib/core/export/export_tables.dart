@@ -271,7 +271,29 @@ final List<ExportTable> exportTables = [
       onlyKind: CatalogKind.flavor,
     ),
   ),
+  ExportTable<SyncSource>(
+    key: 'syncSources',
+    table: (db) => db.syncSources,
+    fromJson: (j) => SyncSource.fromJson(j, serializer: exportSerializer),
+    check: checkSyncSource,
+  ),
+  ExportTable<SyncRecord>(
+    key: 'syncRecords',
+    table: (db) => db.syncRecords,
+    fromJson: (j) => SyncRecord.fromJson(j, serializer: exportSerializer),
+    check: checkSyncRecord,
+  ),
 ];
+
+/// Deletes every exported row (children first) and the settings rows: where
+/// a replace import and the local reset (ADR-0041) start. Run it in a
+/// transaction with `PRAGMA defer_foreign_keys = ON`.
+Future<void> deleteAllRows(AppDatabase db) async {
+  for (final table in exportTables.reversed) {
+    await table.deleteAll(db);
+  }
+  await db.delete(db.settingsTable).go();
+}
 
 /// The registry entry with [key].
 ExportTable exportTableOf(String key) =>
@@ -297,4 +319,5 @@ const Map<String, Map<String, String>> exportReferences = {
   },
   'ratings': {'brewId': 'brews'},
   'ratingFlavorTags': {'brewId': 'ratings', 'itemId': 'catalogItems'},
+  'syncRecords': {'sourceId': 'syncSources'},
 };

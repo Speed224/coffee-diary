@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Required'), findsOneWidget);
     expect(saved, isEmpty);
     // Save is enabled again.
-    expect(tester.widget<IconButton>(saveButton()).onPressed, isNotNull);
+    expect(saveEnabled(tester), isTrue);
   });
 
   testWidgets('onSave gets the trimmed name and null for blank notes', (

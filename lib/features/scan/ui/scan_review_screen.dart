@@ -11,7 +11,9 @@ import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
-import '../../../core/ui/handed.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/help_hint.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_providers.dart';
@@ -54,6 +56,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   /// The user's own choices of bag facts; the rest is on unless filled.
   final Map<BagFact, bool> _bagToggled = {};
+
+  /// The user's choice of the altitude; null follows the form.
+  bool? _altitudeToggled;
+
+  bool get _altitudeOn => _altitudeToggled ?? !widget.request.altitudeFilled;
   (LabelScan, List<CoffeeView>, List<CoffeeMatch>)? _matchCache;
 
   @override
@@ -127,6 +134,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         ],
         notes: _addToNotes ? scan.lines.join('\n') : null,
         bag: widget.request.newCoffee ? scan.bag.only(_bagOn) : null,
+        altitude: _altitudeOn ? scan.altitude : null,
       );
       if (mounted) router.pop(prefill);
     } on Exception {
@@ -201,18 +209,36 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     };
     final matches = _matches(scan);
     return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.fromLTRB(
+        Spacing.m,
+        Spacing.m,
+        Spacing.m,
+        FloatingActionScaffold.clearance(context),
+      ),
       children: [
         if (matches.isNotEmpty)
           ScanMatchCard(matches: matches, onAddBag: _addBag),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
-        Text(l10n.scanHint),
+        HelpHint(
+          short: l10n.scanHintShort,
+          title: l10n.scanHintTitle,
+          body: l10n.scanHint,
+        ),
         for (final field in ScanField.values)
           if (scan.of(field).isNotEmpty) ...[
             const SizedBox(height: Spacing.m),
             _row(l10n, items, field, scan),
           ],
+        if (scan.altitude case final altitude?) ...[
+          const SizedBox(height: Spacing.m),
+          ScanAltitudeRow(
+            altitude: altitude,
+            selected: _altitudeOn,
+            replaces: widget.request.altitudeFilled,
+            onChanged: (on) => setState(() => _altitudeToggled = on),
+          ),
+        ],
         if (widget.request.newCoffee && scan.bag.present.isNotEmpty) ...[
           const SizedBox(height: Spacing.m),
           ScanBagRow(
@@ -237,6 +263,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   bool _hasContent(LabelScan scan) =>
       scan.suggestions.isNotEmpty ||
+      scan.altitude != null ||
       (widget.request.newCoffee && scan.bag.present.isNotEmpty);
 
   @override
@@ -244,7 +271,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final l10n = context.l10n;
     final scan = _scan;
     final hasSuggestions = scan != null && _hasContent(scan);
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -254,15 +281,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         title: Text(l10n.scanTitle),
       ),
       body: _body(l10n),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _loading || _filling
-              ? null
-              : hasSuggestions
-              ? _fill
-              : () => context.pop(),
-          child: Text(hasSuggestions ? l10n.scanFill : l10n.scanContinue),
-        ),
+      action: LabelFab(
+        label: hasSuggestions ? l10n.scanFill : l10n.scanContinue,
+        onPressed: _loading || _filling
+            ? null
+            : hasSuggestions
+            ? _fill
+            : () => context.pop(),
       ),
     );
   }

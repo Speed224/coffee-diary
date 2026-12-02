@@ -106,7 +106,7 @@ Finder _button(String tooltip) => find.ancestor(
 
 /// Opens the Save menu and picks [option].
 Future<void> _saveVia(WidgetTester tester, String option) async {
-  await tester.tap(find.byTooltip('Save'));
+  await tester.tap(find.byTooltip('Save the card'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(option));
   await untilIdle(tester);
@@ -123,7 +123,7 @@ void main() {
     // Icon-only controls; right-handed: Save sits left of the primary Share.
     expect(find.text('Share…'), findsNothing);
     expect(
-      tester.getTopLeft(find.byTooltip('Save')).dx,
+      tester.getTopLeft(find.byTooltip('Save the card')).dx,
       lessThan(tester.getTopLeft(find.byTooltip('Share…')).dx),
     );
     // The theme toggle is down with the switches, on the hand's edge.
@@ -252,7 +252,7 @@ void main() {
     await _open(tester, rig, coffee: true);
     expect(
       tester.getTopLeft(find.byTooltip('Share…')).dx,
-      lessThan(tester.getTopLeft(find.byTooltip('Save')).dx),
+      lessThan(tester.getTopLeft(find.byTooltip('Save the card')).dx),
     );
     // The theme toggle moves to the left edge too.
     expect(

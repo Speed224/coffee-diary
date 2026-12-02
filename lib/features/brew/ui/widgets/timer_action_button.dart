@@ -3,21 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
 
-/// What a timer-bar button shows and does. [iconOnly] (Save) shows just the
-/// icon, named by the label as tooltip and for screen readers.
+/// What a timer-bar button shows and does. Every timer button is icon-only
+/// (R8): [label] is its tooltip (long press) and its semantic name.
+/// [crossed] slashes the icon (`CrossedIcon`).
 typedef TimerActionSpec = ({
   IconData icon,
   String label,
   VoidCallback? onTap,
-  bool iconOnly,
+  bool crossed,
 });
 
-/// A button of the timer bar: the big pill when [big], else the smaller
-/// tonal secondary. [compact] (keyboard open) shrinks the pill and makes the
-/// secondary icon-only; an icon-only spec keeps the pill's size. Labels
-/// scale down instead of overflowing; the bar plays its own feedback, so the
+/// A button of the timer bar: the big pill when [big], else a 48 dp tonal
+/// button (Pause, Resume, Undo, Reset, Save before start). [compact]
+/// (keyboard open) shrinks the pill. The bar plays its own feedback, so the
 /// button's is off. [bloom] paints the pill in the bloom green (tertiary)
-/// while the next mark ends the bloom.
+/// while its action concerns the bloom.
 Widget timerActionButton(
   BuildContext context,
   TimerActionSpec spec, {
@@ -25,45 +25,24 @@ Widget timerActionButton(
   bool compact = false,
   bool bloom = false,
 }) {
-  final theme = Theme.of(context);
-  final text = theme.textTheme;
+  final scheme = Theme.of(context).colorScheme;
   final green = big && bloom;
   final pill = compact
-      ? const Size(Sizes.timerMinWidth * 0.75, Sizes.timerHeight * 0.75)
-      : const Size(Sizes.timerMinWidth, Sizes.timerHeight);
-  final style = FilledButton.styleFrom(
-    minimumSize: big ? pill : const Size(Sizes.minTouch, Sizes.minTouch),
-    textStyle: big
-        ? (compact ? text.titleMedium : text.titleLarge)
-        : text.labelLarge,
-    // The full pill's icon is larger, labelled or icon-only (Save).
+      ? const Size(Sizes.timerPillWidth * 0.75, Sizes.timerHeight * 0.75)
+      : const Size(Sizes.timerPillWidth, Sizes.timerHeight);
+  final style = IconButton.styleFrom(
+    minimumSize: big ? pill : const Size.square(Sizes.minTouch),
     iconSize: big && !compact ? Sizes.pillIcon : null,
     enableFeedback: false,
-    backgroundColor: green ? theme.colorScheme.tertiary : null,
-    foregroundColor: green ? theme.colorScheme.onTertiary : null,
+    backgroundColor: green ? scheme.tertiary : null,
+    foregroundColor: green ? scheme.onTertiary : null,
   );
-  if (spec.iconOnly || (compact && !big)) {
-    return IconActionButton(
-      icon: spec.icon,
-      label: spec.label,
-      onPressed: spec.onTap,
-      tonal: !big,
-      style: style,
-    );
-  }
-  final icon = Icon(spec.icon);
-  final label = FittedBox(fit: BoxFit.scaleDown, child: Text(spec.label));
-  return big
-      ? FilledButton.icon(
-          onPressed: spec.onTap,
-          style: style,
-          icon: icon,
-          label: label,
-        )
-      : FilledButton.tonalIcon(
-          onPressed: spec.onTap,
-          style: style,
-          icon: icon,
-          label: label,
-        );
+  return IconActionButton(
+    icon: spec.icon,
+    label: spec.label,
+    onPressed: spec.onTap,
+    tonal: !big,
+    crossed: spec.crossed,
+    style: style,
+  );
 }

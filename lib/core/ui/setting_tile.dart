@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'choice_sheet.dart';
+import 'help_hint.dart';
 
 /// The one settings row: a switch for `bool`, otherwise a tile opening a choice sheet.
 class SettingTile<T> extends StatelessWidget {
@@ -13,6 +14,7 @@ class SettingTile<T> extends StatelessWidget {
     this.icon,
     this.subtitle,
     this.options,
+    this.help,
     this.enabled = true,
     super.key,
   }) : assert(
@@ -28,6 +30,10 @@ class SettingTile<T> extends StatelessWidget {
 
   /// Optional second line of a `bool` row (choice rows show the value label).
   final String? subtitle;
+
+  /// A long explanation of a `bool` row behind a "?" next to [subtitle]
+  /// ([HelpHint], titled by [title]); null for none.
+  final String? help;
 
   /// Current value.
   final T value;
@@ -52,7 +58,11 @@ class SettingTile<T> extends StatelessWidget {
       return SwitchListTile(
         secondary: leading,
         title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle!),
+        subtitle: help != null
+            ? HelpHint(short: subtitle, title: title, body: help!)
+            : subtitle == null
+            ? null
+            : Text(subtitle!),
         value: current,
         onChanged: enabled ? (v) => onChanged(v as T) : null,
       );

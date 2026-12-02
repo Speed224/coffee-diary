@@ -24,4 +24,11 @@ class Coffees extends Table with EntityColumns {
   /// `photos/<uuid>.jpg` (ADR-0022); null = no photo. Photo files never change
   /// once written.
   TextColumn get photoPath => text().nullable()();
+
+  /// Lowest growing altitude in metres above sea level (v12, ADR-0042); a
+  /// single value has min = max; both or none.
+  IntColumn get altitudeMinM => integer().nullable()();
+
+  /// Highest growing altitude in metres above sea level (v12, ADR-0042).
+  IntColumn get altitudeMaxM => integer().nullable()();
 }

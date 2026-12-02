@@ -24,17 +24,19 @@ import 'transfer.dart';
 /// spinner never settles), then settles the page.
 ///
 /// The database lives in the fake-async zone and the isolate in the real one:
-/// alternate short real waits and pumps until the dialog is gone.
+/// alternate a real-zone yield and a pump until the dialog is gone. Work in
+/// the fake zone (each drift step) needs a pump, not real time, so the yield
+/// is zero-length: a 10 ms real sleep per pump made each export or import
+/// cost ~6 s. Bounds are real time: [_grace] for a dialog that never shows,
+/// [_patience] in all.
 Future<void> untilIdle(WidgetTester t) async {
   var spun = false;
-  for (var i = 0; i < 3000; i++) {
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await t.pump(const Duration(milliseconds: 20));
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < _patience) {
+    await _step(t);
     final up = find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
     if (up) spun = true;
-    if (!up && (spun || i > 20)) break;
+    if (!up && (spun || clock.elapsed > _grace)) break;
   }
   await t.pumpAndSettle();
 }
@@ -42,13 +44,23 @@ Future<void> untilIdle(WidgetTester t) async {
 /// Waits (real time, bounded) until [done] is true, pumping between checks;
 /// for work that has no progress dialog (the automatic backup).
 Future<void> untilTrue(WidgetTester t, bool Function() done) async {
-  for (var i = 0; i < 1000 && !done(); i++) {
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await t.pump(const Duration(milliseconds: 20));
+  final clock = Stopwatch()..start();
+  while (!done() && clock.elapsed < _patience) {
+    await _step(t);
   }
   expect(done(), isTrue, reason: 'condition not reached in time');
+}
+
+/// How long [untilIdle] waits for a progress dialog that may never show.
+const _grace = Duration(milliseconds: 300);
+
+/// The most [untilIdle] and [untilTrue] wait in real time.
+const _patience = Duration(seconds: 30);
+
+/// One turn of the real event loop (isolates, files), then 20 ms of fake time.
+Future<void> _step(WidgetTester t) async {
+  await t.runAsync(() => Future<void>.delayed(Duration.zero));
+  await t.pump(const Duration(milliseconds: 20));
 }
 
 /// Scrolls the page until [text] is on screen.
@@ -135,7 +147,10 @@ Future<DataRig> pumpData(
   if (openPage) {
     final row = find.text(it ? 'Backup ed esportazione' : 'Backup & export');
     await tester.scrollUntilVisible(row, 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -150));
+    // To the top of the list: clear of the bottom navigation, whatever the
+    // rows below it (a fixed drag pushed it under the app bar once Settings
+    // grew a row).
+    await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();

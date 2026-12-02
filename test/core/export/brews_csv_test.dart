@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:coffee_diary/core/brew/brews_repository.dart';
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/export/brews_csv.dart';
@@ -100,7 +101,14 @@ void main() {
       [for (final c in brewCsvColumns) c.key],
       [
         'brewedAt', 'coffee', 'roaster', 'origin', 'process', 'roastLevel', //
-        'variety', 'roastDate', 'method', 'recipe', 'grinder', 'grindSetting',
+        'variety',
+        'altitudeMin',
+        'altitudeMax',
+        'roastDate',
+        'method',
+        'recipe',
+        'grinder',
+        'grindSetting',
         'grindClicks',
         'grindRpm',
         'brewWater',
@@ -110,7 +118,15 @@ void main() {
         'ratio',
         'temperature',
         'totalTime',
-        'bloomEnd', 'pours', 'brewNotes', 'overall', 'aroma', 'acidity', 'body',
+        'bloomPourEnd',
+        'bloomEnd',
+        'pours',
+        'drawdown',
+        'brewNotes',
+        'overall',
+        'aroma',
+        'acidity',
+        'body',
         'sweetness', 'aftertaste', 'flavors', 'ratingNotes', 'brewId',
       ],
     );
@@ -119,7 +135,12 @@ void main() {
   test('a full brew: coffee, bag, rating, flavors, pours, ratio', () async {
     final db = createTestDb();
     final f = Fixtures(db);
-    final coffee = await f.coffee(name: 'Kivu', roaster: 'Roasty');
+    final coffee = await f.coffee(
+      name: 'Kivu',
+      roaster: 'Roasty',
+      altitudeMinM: 1800,
+      altitudeMaxM: 2100,
+    );
     await f.linkBuiltIn(coffee, CatalogKind.origin, 'ET');
     await f.linkBuiltIn(coffee, CatalogKind.variety, 'typica');
     await f.linkBuiltIn(coffee, CatalogKind.variety, 'bourbon');
@@ -137,8 +158,9 @@ void main() {
       grindClicks: 24.5,
       grindRpm: 1200,
       totalTimeMs: 185999,
+      bloomPourEndMs: 12000,
       bloomEndMs: 40500,
-      pourMarksMs: [70000, 110250],
+      pours: const [PourInterval(45000, 65500), PourInterval(75000)],
       notes: 'Line one\nline, two',
     );
     await f.rating(
@@ -153,6 +175,8 @@ void main() {
     expect(row['Roaster'], 'Roasty');
     expect(row['Origin'], 'Ethiopia');
     expect(row['Varieties'], 'Bourbon; Typica');
+    expect(row['Altitude min (m)'], '1800');
+    expect(row['Altitude max (m)'], '2100');
     expect(row['Roast date'], '2026-02-05');
     expect(row['Recipe'], 'Basic');
     expect(row['Grinder'], 'Niche');
@@ -162,10 +186,13 @@ void main() {
     expect(row['Dose (g)'], '15');
     expect(row['Water (g)'], '250');
     expect(row['Ratio'], '16.7');
-    expect(row['Temperature (°C)'], '93');
+    expect(row['Water temperature (°C)'], '93');
     expect(row['Total time (s)'], '185');
-    expect(row['Bloom end (s)'], '40');
-    expect(row['Pours (s)'], '70; 110');
+    expect(row['Blooming end (s)'], '40');
+    expect(row['Blooming water end (s)'], '12');
+    expect(row['Pours'], '0:45–1:05; 1:15');
+    // The last pour's end is unknown: no drawdown.
+    expect(row['Drawdown (s)'], '');
     expect(row['Brew notes'], 'Line one\nline, two');
     expect(row['Overall'], '9');
     expect(row['Aroma'], '8');

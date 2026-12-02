@@ -59,4 +59,15 @@ void main() {
     expect(monthNames.values.toSet(), {for (var m = 1; m <= 12; m++) m});
     expect(monthNames.keys.where((k) => k != foldText(k)), isEmpty);
   });
+
+  test('altitude words: headings are not roast words, units are distinct '
+      'by their letters and metres or feet only (ADR-0042)', () {
+    final roast = roastDateHeadings.map(_compact).toSet();
+    expect(altitudeHeadings.map(_compact).where(roast.contains), isEmpty);
+    final letters = altitudeUnits.keys.map(
+      (k) => k.toLowerCase().replaceAll(RegExp(r'[.\s]'), ''),
+    );
+    expect(letters.toSet(), hasLength(altitudeUnits.length));
+    expect(altitudeUnits.values.toSet(), {1, 0.3048});
+  });
 }

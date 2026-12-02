@@ -25,9 +25,12 @@ import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
 import '../../../core/stock/stock_providers.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/picker_field.dart';
+import '../../../core/utils/fold.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
@@ -188,11 +191,13 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   Future<void> _pickRecipe(List<Recipe> recipes) async {
+    final tags = ref.read(sourceTagsProvider('recipes')).value;
     final picked = await showPickSheet<Recipe>(
       context: context,
       title: context.l10n.fieldRecipe,
       options: recipes,
       labelOf: (r) => r.name,
+      tagOf: (r) => sourceTagChip(context, tags, r.id),
       searchable: true,
     );
     if (picked == null || !mounted) return;
@@ -202,7 +207,10 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   void _onEvent(TimerEvent event) {
+    // The brew time is the start of the run; an undo of Start or a reset
+    // forgets it (an undo of a later tap keeps it).
     if (event == TimerEvent.started) _startedAt = _timer.startedAt;
+    if (_timer.status == TimerStatus.idle) _startedAt = null;
     _page.markDirty();
     unawaited(_giveFeedback(event));
   }
@@ -210,7 +218,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   /// Feedback is best effort: a failing haptic must not break the timer.
   Future<void> _giveFeedback(TimerEvent event) async {
     try {
-      await _feedback.on(event);
+      await _feedback.on(event, running: _timer.status == TimerStatus.running);
     } on Exception catch (e) {
       debugPrint('Timer feedback failed: $e');
     }
@@ -271,7 +279,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final recipes = [
       for (final r in all)
         if (r.methodId == _methodId) r,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ]..sort((a, b) => compareFolded(a.name, b.name));
     final linked = all.where((r) => r.id == _recipeId).firstOrNull;
     return PickerField(
       label: l10n.fieldRecipe,
@@ -292,6 +300,8 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final method = methods.where((m) => m.id == _methodId).firstOrNull;
     final recipes = ref.watch(recipesProvider).value ?? const [];
+    // Loaded here so the recipe sheet has the source tags at once.
+    ref.watch(sourceTagsProvider('recipes'));
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
     return FormPage(
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,

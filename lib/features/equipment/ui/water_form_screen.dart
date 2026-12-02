@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
-import '../../../core/equipment/preset_waters.dart';
 import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
@@ -13,9 +12,12 @@ import '../../../core/equipment/water_values.dart';
 import '../../../core/equipment/waters_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_flow.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/handed.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/section_header.dart';
@@ -201,8 +203,7 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
                   tone: waterVerdictTone(verdict),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.help_outline),
+              HelpButton(
                 tooltip: l10n.waterJudgeHelp,
                 onPressed: () => showWaterJudgementSheet(context, judgement),
               ),
@@ -245,10 +246,19 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
           },
         ),
         SectionHeader(l10n.waterAnalysis),
-        if (widget.id case final id? when isPresetWaterId(id))
-          _muted(l10n.waterPresetHint),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
+        // Values from an online source change with each analysis (ADR-0043).
+        if (widget.id case final id?
+            when ref
+                    .watch(sourceTagsProvider('waters'))
+                    .value
+                    ?.containsKey(id) ??
+                false)
+          HelpHint(
+            short: l10n.waterPresetHintShort,
+            title: l10n.waterPresetHintTitle,
+            body: l10n.waterPresetHint,
+          ),
+        HandedAlign(
           child: OutlinedButton.icon(
             onPressed: _readLabel,
             icon: const Icon(Icons.document_scanner_outlined),

@@ -1,3 +1,5 @@
+import '../../../core/utils/fold.dart';
+
 /// One folded token and where it came from in the raw text.
 class FoldedToken {
   /// Creates a token; [start]/[end] are code-unit offsets into the raw text.
@@ -13,47 +15,14 @@ class FoldedToken {
   final int end;
 }
 
-const _foldPairs = <(String, String)>[
-  ('a', 'àáâãäåāăą'),
-  ('c', 'çćĉċč'),
-  ('d', 'ďđð'),
-  ('e', 'èéêëēĕėęě'),
-  ('g', 'ĝğġģ'),
-  ('h', 'ĥħ'),
-  ('i', 'ìíîïĩīĭįı'),
-  ('j', 'ĵ'),
-  ('k', 'ķ'),
-  ('l', 'ĺļľŀł'),
-  ('n', 'ñńņňŉ'),
-  ('o', 'òóôõöøōŏő'),
-  ('r', 'ŕŗř'),
-  ('s', 'śŝşš'),
-  ('t', 'ţťŧ'),
-  ('u', 'ùúûüũūŭůűų'),
-  ('w', 'ŵ'),
-  ('y', 'ýÿŷ'),
-  ('z', 'źżž'),
-  ('ss', 'ß'),
-  ('ae', 'æ'),
-  ('oe', 'œ'),
-  ('th', 'þ'),
-];
-
-final Map<String, String> _foldTable = {
-  for (final (ascii, chars) in _foldPairs)
-    for (final c in chars.split('')) c: ascii,
-};
-
 bool _isAlnum(int c) => (c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x7a);
 
-/// Folds one character to `[a-z0-9]` runs, spaces for anything else, and the
-/// empty string for a combining accent.
+/// Folds one character with [foldForSearch] to `[a-z0-9]` runs, spaces for
+/// anything else, and the empty string for a combining accent.
 String _foldChar(String ch) {
   final out = StringBuffer();
-  for (final c in ch.toLowerCase().split('')) {
-    final code = c.codeUnitAt(0);
-    if (code >= 0x300 && code <= 0x36f) continue;
-    out.write(_foldTable[c] ?? (_isAlnum(code) ? c : ' '));
+  for (final c in foldForSearch(ch).split('')) {
+    out.write(_isAlnum(c.codeUnitAt(0)) ? c : ' ');
   }
   return out.toString();
 }

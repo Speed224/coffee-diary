@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
 import 'web_links.dart';
 
@@ -26,10 +27,12 @@ class PrivacyScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: Spacing.m),
                 child: Text(p, style: Theme.of(context).textTheme.bodyLarge),
               ),
-            TextButton.icon(
-              onPressed: () => openWebLink(context, ref, privacyUrl),
-              icon: const Icon(Icons.open_in_new),
-              label: Text(l10n.aboutPrivacyOnline(displayUrl(privacyUrl))),
+            HandedAlign(
+              child: TextButton.icon(
+                onPressed: () => openWebLink(context, ref, privacyUrl),
+                icon: const Icon(Icons.open_in_new),
+                label: Text(l10n.aboutPrivacyOnline(displayUrl(privacyUrl))),
+              ),
             ),
           ],
         ),

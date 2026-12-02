@@ -8,6 +8,7 @@ import '../../../../core/catalog/catalog_providers.dart';
 import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
+import '../../../../core/ui/handed.dart';
 import '../../data/stats_models.dart';
 import '../../data/stats_repository.dart';
 import '../keep_last.dart';
@@ -84,8 +85,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
                   : null,
             ),
           if (ranked.length > _topCount)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
+            HandedAlign(
               child: TextButton(
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(

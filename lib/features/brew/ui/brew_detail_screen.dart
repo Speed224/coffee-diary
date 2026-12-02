@@ -14,16 +14,14 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
-import '../../../core/settings/settings_providers.dart';
-import '../../../core/ui/confirm_dialog.dart';
-import '../../../core/ui/handed.dart';
-import '../../../core/ui/snack.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/icon_action_button.dart';
+import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
+import 'brew_actions.dart';
 import 'widgets/rating_section.dart';
-
-enum _BrewAction { edit, removeRating, delete }
 
 /// Everything stored about one brew; rate from the FAB (unrated) or edit the
 /// rating from the icon next to its header, edit or delete from the menu.
@@ -31,67 +29,6 @@ class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
   final String brewId;
-
-  /// Asks for confirmation, then runs [action]; a failure shows the save
-  /// error.
-  Future<void> _confirmAndRun(
-    BuildContext context, {
-    required String title,
-    String? message,
-    required String confirmLabel,
-    required Future<void> Function() action,
-  }) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
-      title: title,
-      message: message,
-      confirmLabel: confirmLabel,
-      destructive: true,
-    );
-    if (!confirmed) return;
-    try {
-      await action();
-    } on Exception {
-      snackOn(messenger, l10n.commonSaveError);
-    }
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final repo = ref.read(brewsRepositoryProvider);
-    // The screen leaves when the row disappears (see build).
-    return _confirmAndRun(
-      context,
-      title: l10n.brewDeleteTitle,
-      message: l10n.brewDeleteMessage,
-      confirmLabel: l10n.commonDelete,
-      action: () => repo.delete(brewId),
-    );
-  }
-
-  Future<void> _removeRating(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final repo = ref.read(ratingsRepositoryProvider);
-    return _confirmAndRun(
-      context,
-      title: l10n.ratingRemoveTitle,
-      confirmLabel: l10n.ratingRemove,
-      action: () => repo.delete(brewId),
-    );
-  }
-
-  void _onAction(BuildContext context, WidgetRef ref, _BrewAction action) {
-    switch (action) {
-      case _BrewAction.edit:
-        context.push(AppRoutes.brewEdit(brewId));
-      case _BrewAction.removeRating:
-        _removeRating(context, ref);
-      case _BrewAction.delete:
-        _delete(context, ref);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,7 +42,7 @@ class BrewDetailScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar());
     }
     final rating = ratingState.value;
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
@@ -114,28 +51,21 @@ class BrewDetailScreen extends ConsumerWidget {
             tooltip: l10n.shareCardAction,
             onPressed: () => context.push(AppRoutes.brewShare(brewId)),
           ),
-          PopupMenuButton<_BrewAction>(
-            onSelected: (a) => _onAction(context, ref, a),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _BrewAction.edit,
-                child: Text(l10n.brewEdit),
-              ),
-              if (rating != null)
-                PopupMenuItem(
-                  value: _BrewAction.removeRating,
-                  child: Text(l10n.ratingRemove),
-                ),
-              PopupMenuItem(
-                value: _BrewAction.delete,
-                child: Text(l10n.commonDelete),
-              ),
-            ],
+          RecordActionsButton(
+            actions: brewActions(
+              context,
+              ref,
+              brewId: brewId,
+              rated: rating != null,
+              detail: true,
+            ),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
+        padding: EdgeInsets.only(
+          bottom: FloatingActionScaffold.clearance(context),
+        ),
         children: [
           ..._rows(context, entry),
           RatingSection(
@@ -144,16 +74,15 @@ class BrewDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // Rated brews edit the rating from the icon next to its header.
-      floatingActionButton: rating != null
+      // Icon-only, named by its tooltip (owner, round 7). Rated brews edit
+      // the rating from the icon next to its header.
+      action: rating != null
           ? null
-          : FloatingActionButton.extended(
-              heroTag: null,
+          : IconFab(
+              icon: rateIcon,
+              label: l10n.ratingRate,
               onPressed: () => context.push(AppRoutes.brewRate(brewId)),
-              icon: const Icon(Icons.star_outline),
-              label: Text(l10n.ratingRate),
             ),
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 }
@@ -210,20 +139,26 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   ];
 }
 
-/// The marks of [timing] in the shared times block, with splits.
+/// The marks of [timing] in the shared times block: the bloom (with its
+/// water), each pour as an interval with its duration and the wait before
+/// it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
 Widget _timesBlock(BuildContext context, BrewTiming timing) {
   final l10n = context.l10n;
-  final segments = timingSegments(timing);
-  String? split(SegmentEnd kind, int ms) {
-    final seg = segments
-        .where((s) => s.kind == kind && s.endMs == ms)
-        .firstOrNull;
-    return seg == null ? null : l10n.brewSplit(_time(seg.endMs - seg.startMs));
+  final bloom = timing.bloomMs;
+  final bloomPour = timing.bloomPourEndMs;
+  final total = timing.totalMs;
+  final durations = timing.pourDurationsMs;
+  final gaps = timing.gapsMs;
+  final drawdown = timing.drawdownMs;
+  String? pourSplit(int i) {
+    final gap = i == 0 ? null : gaps[i - 1];
+    final parts = [
+      if (durations[i] case final d?) l10n.brewSplit(_time(d)),
+      if (gap != null && gap > 0) l10n.brewGapAt(_time(gap)),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  final bloom = timing.bloomEndMs;
-  final total = timing.totalMs;
-  final tail = segments.where((s) => s.kind == SegmentEnd.end).firstOrNull;
   return Padding(
     padding: const EdgeInsets.all(Spacing.m),
     child: TimesBlock(
@@ -232,16 +167,18 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewBloom,
               time: _time(bloom),
-              split: split(SegmentEnd.bloom, bloom),
+              split: bloomPour == null
+                  ? null
+                  : l10n.brewBloomWaterUntil(_time(bloomPour)),
               icon: Icons.local_florist_outlined,
               tint: Theme.of(context).colorScheme.tertiary,
             ),
       pours: [
-        for (final (i, ms) in timing.pourMs.indexed)
+        for (final (i, p) in timing.pours.indexed)
           TimesRow(
             label: '${i + 1}',
-            time: _time(ms),
-            split: split(SegmentEnd.pour, ms),
+            time: formatPourInterval(p),
+            split: pourSplit(i),
           ),
       ],
       total: total == null
@@ -249,9 +186,9 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewTotalTime,
               time: _time(total),
-              split: tail == null
+              split: drawdown == null
                   ? null
-                  : l10n.brewSplitAfterLast(_time(tail.endMs - tail.startMs)),
+                  : l10n.brewDrawdownAt(_time(drawdown)),
               emphasized: true,
             ),
     ),

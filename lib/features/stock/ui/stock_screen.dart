@@ -20,6 +20,9 @@ import 'widgets/coffee_stock_card.dart';
 import 'widgets/stock_view_sheets.dart';
 
 /// The Stock tab: searchable list of coffees with the grams left per bag.
+///
+/// The search sits at the bottom, in the thumb zone: the shell shows
+/// `StockSearchBar` above the navigation, under the FABs.
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 
@@ -28,7 +31,7 @@ class StockScreen extends ConsumerStatefulWidget {
 }
 
 class _StockScreenState extends ConsumerState<StockScreen> {
-  String _query = '';
+  String get _query => ref.watch(stockQueryProvider);
 
   @override
   Widget build(BuildContext context) {
@@ -68,31 +71,23 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (all.isNotEmpty) _controls(l10n),
-          Expanded(
-            child: !loaded
-                ? const SizedBox.shrink()
-                : all.isEmpty
-                ? EmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    title: l10n.stockEmptyTitle,
-                    message: l10n.stockEmptyMessage,
-                  )
-                : shown.isEmpty
-                ? _noMatches(l10n, view)
-                : ListView.builder(
-                    padding: const EdgeInsets.only(
-                      bottom: Sizes.fabStackClearance,
-                    ),
-                    itemCount: shown.length,
-                    itemBuilder: (context, i) =>
-                        _card(shown[i], defaultThreshold),
-                  ),
-          ),
-        ],
-      ),
+      body: !loaded
+          ? const SizedBox.shrink()
+          : all.isEmpty
+          ? EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: l10n.stockEmptyTitle,
+              message: l10n.stockEmptyMessage,
+            )
+          : shown.isEmpty
+          ? _noMatches(l10n, view)
+          : ListView.builder(
+              // Scrolling the list closes the search keyboard.
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.only(bottom: Sizes.fabStackClearance),
+              itemCount: shown.length,
+              itemBuilder: (context, i) => _card(shown[i], defaultThreshold),
+            ),
     );
   }
 
@@ -113,15 +108,6 @@ class _StockScreenState extends ConsumerState<StockScreen> {
       inUseMessage: context.l10n.stockInUseError,
     );
   }
-
-  Widget _controls(AppLocalizations l10n) => Padding(
-    padding: const EdgeInsets.fromLTRB(Spacing.m, Spacing.s, Spacing.m, 0),
-    child: SearchBar(
-      hintText: l10n.stockSearchHint,
-      leading: const Icon(Icons.search),
-      onChanged: (v) => setState(() => _query = v),
-    ),
-  );
 
   /// The search, the filters or "in stock" hide every coffee.
   Widget _noMatches(AppLocalizations l10n, StockView view) {

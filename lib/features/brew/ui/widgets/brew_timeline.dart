@@ -71,11 +71,13 @@ List<({double left, double width})> timelineRects(
 /// The brew so far as a thin strip of segments plus a short caption.
 ///
 /// The strip has one stadium per [TimingSegment], widths proportional to the
-/// durations: bloom (and the still open first segment while [bloomOpen]) in
-/// `tertiary`, pours alternating `secondary` and `outline`, the tail (end or
-/// now) in `outlineVariant`. The caption shows the last two closed segments and
-/// the tail as splits (`Blooming +0:35 · Pour 2 +0:30 · Total 2:20 (+0:40)`), one line that
-/// scales down. Semantics: one label with every mark and split.
+/// durations: the bloom water `tertiary`, the rest of the bloom `tertiary` at
+/// half strength, pours alternating `secondary` and `outline` (half strength
+/// when the end is unknown), gaps and the tail (drawdown, end or now)
+/// `outlineVariant`. The caption shows the last two closed segments (gaps
+/// left out) and the tail as splits (`Blooming +0:35 · Pour 2 +0:20 ·
+/// Total 2:20 (+0:40)`), one line that scales down. Semantics: one label
+/// with every segment, gaps included.
 class BrewTimeline extends StatelessWidget {
   /// Creates the timeline for [segments] (see `timingSegments`).
   const BrewTimeline({
@@ -89,7 +91,7 @@ class BrewTimeline extends StatelessWidget {
   /// Segments in time order.
   final List<TimingSegment> segments;
 
-  /// Whether the bloom is still running: the open segment is drawn as bloom.
+  /// Whether the bloom is still running: the caption is green.
   final bool bloomOpen;
 
   /// Whether to show the caption under the strip (false for the compact bar).
@@ -98,33 +100,45 @@ class BrewTimeline extends StatelessWidget {
   /// Height of the strip in dp.
   final double stripHeight;
 
-  static String _split(int startMs, int endMs) => formatBrewDuration(
-    Duration(milliseconds: endMs > startMs ? endMs - startMs : 0),
-  );
+  static String _time(int ms) =>
+      formatBrewDuration(Duration(milliseconds: ms < 0 ? 0 : ms));
 
   /// Caption text of one segment, e.g. `Pour 2 +0:30`.
   static String partLabel(AppLocalizations l10n, TimingSegment s) {
-    final split = _split(s.startMs, s.endMs);
+    final split = l10n.brewSplit(_time(s.endMs - s.startMs));
     return switch (s.kind) {
-      SegmentEnd.bloom => l10n.brewBloomAt(l10n.brewSplit(split)),
-      SegmentEnd.pour => l10n.brewPourAt(s.pour, l10n.brewSplit(split)),
-      SegmentEnd.end => l10n.brewSplitEnd(
-        formatBrewDuration(Duration(milliseconds: s.endMs)),
-        split,
+      SegmentKind.bloomPour => l10n.brewBloomPourAt(split),
+      // The bloom counts from the start, its water included.
+      SegmentKind.bloom => l10n.brewBloomAt(l10n.brewSplit(_time(s.endMs))),
+      SegmentKind.pour when s.unknownEnd => l10n.brewPourAt(
+        s.pour,
+        _time(s.startMs),
       ),
-      SegmentEnd.now => l10n.brewSplitNow(split),
+      SegmentKind.pour => l10n.brewPourAt(s.pour, split),
+      SegmentKind.gap => l10n.brewGapAt(split),
+      SegmentKind.end when s.endMs == s.startMs => l10n.brewTotalAt(
+        _time(s.endMs),
+      ),
+      SegmentKind.end => l10n.brewSplitEnd(
+        _time(s.endMs),
+        _time(s.endMs - s.startMs),
+      ),
+      SegmentKind.now => l10n.brewSplitNow(_time(s.endMs - s.startMs)),
     };
   }
 
-  /// The caption parts: the last two closed segments, then the tail.
+  /// The caption parts: the last two closed segments (no gaps), then the
+  /// tail.
   List<String> captionParts(AppLocalizations l10n) {
     final hasTail =
         segments.isNotEmpty &&
-        (segments.last.kind == SegmentEnd.end ||
-            segments.last.kind == SegmentEnd.now);
-    final closed = hasTail
-        ? segments.sublist(0, segments.length - 1)
-        : segments;
+        (segments.last.kind == SegmentKind.end ||
+            segments.last.kind == SegmentKind.now);
+    final closed = [
+      for (final s
+          in hasTail ? segments.sublist(0, segments.length - 1) : segments)
+        if (s.kind != SegmentKind.gap) s,
+    ];
     final shown = [
       ...closed.skip(closed.length > 2 ? closed.length - 2 : 0),
       if (hasTail) segments.last,
@@ -136,15 +150,17 @@ class BrewTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    Color colorOf(TimingSegment s) {
-      if (s.kind == SegmentEnd.bloom) return scheme.tertiary;
-      if (s.kind == SegmentEnd.pour) {
-        return s.pour.isOdd ? scheme.secondary : scheme.outline;
-      }
-      return bloomOpen && s.kind == SegmentEnd.now
-          ? scheme.tertiary
-          : scheme.outlineVariant;
-    }
+    Color colorOf(TimingSegment s) => switch (s.kind) {
+      SegmentKind.bloomPour => scheme.tertiary,
+      SegmentKind.bloom => scheme.tertiary.withValues(alpha: 0.5),
+      SegmentKind.pour =>
+        (s.pour.isOdd ? scheme.secondary : scheme.outline).withValues(
+          alpha: s.unknownEnd ? 0.5 : 1,
+        ),
+      SegmentKind.gap ||
+      SegmentKind.end ||
+      SegmentKind.now => scheme.outlineVariant,
+    };
 
     final strip = SizedBox(
       height: stripHeight,

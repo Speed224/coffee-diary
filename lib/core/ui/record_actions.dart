@@ -59,6 +59,23 @@ class EntityAction {
   bool get destructive => confirm?.destructive ?? false;
 }
 
+/// Archive / Unarchive: the one "keep it but hide it" action of every list
+/// (grinders, waters, brew methods, bags), with the archive icons. A list
+/// with its own words passes [archiveLabel] / [unarchiveLabel].
+EntityAction archiveAction({
+  required bool archived,
+  required AppLocalizations l10n,
+  required Future<void> Function() onToggle,
+  String? archiveLabel,
+  String? unarchiveLabel,
+}) => EntityAction(
+  icon: archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+  label: archived
+      ? unarchiveLabel ?? l10n.commonUnarchive
+      : archiveLabel ?? l10n.commonArchive,
+  onSelected: (_) => onToggle(),
+);
+
 /// Runs [action]: the optional confirm, then [EntityAction.onSelected];
 /// `InUseException` shows [inUseMessage], any other `Exception` shows
 /// `commonSaveError`, both in a SnackBar.
@@ -105,9 +122,12 @@ List<PopupMenuEntry<EntityAction>> _entries(
           children: [
             if (a.icon != null)
               Icon(a.icon, color: a.destructive ? error : null),
-            Text(
-              a.label,
-              style: a.destructive ? TextStyle(color: error) : null,
+            // Long labels (Italian, large text) wrap instead of overflowing.
+            Flexible(
+              child: Text(
+                a.label,
+                style: a.destructive ? TextStyle(color: error) : null,
+              ),
             ),
           ],
         ),

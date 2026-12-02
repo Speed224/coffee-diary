@@ -5,32 +5,32 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
 import '../timer/brew_timer.dart';
 
-/// Text shown instead of the timeline while [t] has no mark to draw.
-String? timerCaption(AppLocalizations l10n, BrewTimer t) {
-  if (t.bloomEnd != null || t.pours.isNotEmpty) return null;
-  if (t.status == TimerStatus.running) {
-    return t.nextAction == TimerAction.endBloom
-        ? l10n.timerPhaseBloom
-        : l10n.timerPhaseBrewing;
-  }
-  return l10n.timerTapToEdit;
-}
-
 /// The segments of the marks of [t] so far; recompute with the shown second.
 List<TimingSegment> timerSegments(BrewTimer t) {
   if (t.status != TimerStatus.running) return timingSegments(t.toTiming());
   return timingSegments(
-    BrewTiming(
-      bloomEndMs: t.bloomEnd?.inMilliseconds,
-      pourMs: [for (final p in t.pours) p.inMilliseconds],
-    ),
+    t.marks,
     nowMs: t.elapsed().inMilliseconds,
+    bloomOpen: t.bloomOpen,
   );
 }
 
-/// Whether the timer runs and waits for the end of the bloom.
-bool timerBloomOpen(BrewTimer t) =>
-    t.status == TimerStatus.running && t.nextAction == TimerAction.endBloom;
+/// Text shown instead of the timeline while [segments] (of [t]) hold no
+/// mark: only the running time or the total.
+String? timerCaption(
+  AppLocalizations l10n,
+  BrewTimer t,
+  List<TimingSegment> segments,
+) {
+  final marked = segments.any(
+    (s) => s.kind != SegmentKind.now && s.kind != SegmentKind.end,
+  );
+  if (marked) return null;
+  if (t.status == TimerStatus.running) {
+    return t.bloomOpen ? l10n.timerPhaseBloom : l10n.timerPhaseBrewing;
+  }
+  return l10n.timerTapToEdit;
+}
 
 /// Tappable elapsed time that calls [onTap] (opens the edit-times page).
 Widget timerEditTarget(

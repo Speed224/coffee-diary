@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../utils/fold.dart';
+import 'icon_action_button.dart';
 import 'safe_bottom.dart';
+import 'search_field.dart';
 import 'section_header.dart';
+import 'status_chip.dart';
 import 'tokens.dart';
 
 part 'choice_sheet_view.dart';
@@ -10,12 +14,14 @@ part 'choice_sheet_view.dart';
 /// Shows a modal radio list; returns `(value: picked)`, or null if dismissed.
 ///
 /// The record wrapper lets callers tell a dismissal from picking a null option.
-/// With [searchable] a search field filters the options; with [onCreate] a
-/// tile offers to create a value from the typed text and returns it.
+/// With [searchable] a search field filters the options (case and accents
+/// ignored, see [foldForSearch]); with [onCreate] a tile offers to create a
+/// value from the typed text and returns it, and the hint says so.
 /// [groupOf] files options under section headers: a header is inserted whenever
 /// the group of consecutive options changes (null = no header), so callers keep
 /// the order and headers follow the search filter. [subtitleOf] adds a
-/// wrapping second line to a tile (null = none).
+/// wrapping second line to a tile (null = none). [tagOf] adds a small tag
+/// after the label (the source tag, ADR-0043; the label ellipsizes first).
 Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -27,6 +33,7 @@ Future<({T value})?> showChoiceSheet<T>({
   bool searchable = false,
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
+  Widget? Function(T)? tagOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -41,6 +48,7 @@ Future<({T value})?> showChoiceSheet<T>({
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
+      tagOf: tagOf,
     ),
   );
   return result is _Single<T> ? (value: result.value) : null;
@@ -49,7 +57,8 @@ Future<({T value})?> showChoiceSheet<T>({
 /// Like [showChoiceSheet] but with no current value: plain tiles without radios
 /// and nothing is inserted into [options]. Returns `(value: picked)`, or null if
 /// dismissed (used to pick a replacement, a recipe or a backup location).
-/// [subtitleOf] adds a wrapping second line to a tile (null = none).
+/// [subtitleOf] adds a wrapping second line to a tile (null = none), [tagOf]
+/// a tag after the label.
 Future<({T value})?> showPickSheet<T>({
   required BuildContext context,
   required String title,
@@ -60,6 +69,7 @@ Future<({T value})?> showPickSheet<T>({
   bool searchable = false,
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
+  Widget? Function(T)? tagOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -74,6 +84,7 @@ Future<({T value})?> showPickSheet<T>({
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
+      tagOf: tagOf,
     ),
   );
   return result is _Single<T> ? (value: result.value) : null;
@@ -85,8 +96,8 @@ Future<({T value})?> showPickSheet<T>({
 /// drag handle and keeps the selection in a holder, so a dismissal is never a
 /// cancel.
 ///
-/// [searchable] and [onCreate] behave as in [showChoiceSheet]; a created value
-/// is selected.
+/// [searchable], [onCreate] and [tagOf] behave as in [showChoiceSheet]; a
+/// created value is selected.
 Future<List<T>> showMultiChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -97,6 +108,7 @@ Future<List<T>> showMultiChoiceSheet<T>({
   bool searchable = false,
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
+  Widget? Function(T)? tagOf,
 }) async {
   final holder = _Selection<T>([...selected]);
   await _show<T>(
@@ -112,6 +124,7 @@ Future<List<T>> showMultiChoiceSheet<T>({
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
+      tagOf: tagOf,
     ),
     dragHandle: true,
   );

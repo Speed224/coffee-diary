@@ -1,4 +1,6 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:coffee_diary/features/share/ui/share_card_screen.dart';
@@ -34,8 +36,9 @@ Future<String> _fullBrew(Fixtures fx, String? lot, {String? methodId}) async {
     notes: 'Sweet and clean',
     brewedAt: _day(0),
     totalTimeMs: 125000,
+    bloomPourEndMs: 10000,
     bloomEndMs: 30000,
-    pourMarksMs: [75000, 105000],
+    pours: const [PourInterval(35000, 60000), PourInterval(75000, 105000)],
   );
 }
 
@@ -155,6 +158,34 @@ void main() {
   });
 
   group('detail', () {
+    testWidgets('the app bar menu is the shared record menu; Delete leaves', (
+      tester,
+    ) async {
+      final rig = await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await fx.brew(lot, 18, brewedAt: _day(0));
+        },
+      );
+      await tapText(tester, 'Kenya');
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      // Same items, icons and red Delete as the diary row menu.
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(find.text('Share card'), findsNothing, reason: 'in the app bar');
+      await tapText(tester, 'Delete');
+      await tapAndSettle(tester, _confirm('Delete'));
+      expect(await rig.brews(), isEmpty);
+      expect(find.byType(BrewDetailScreen), findsNothing);
+    });
+
     testWidgets('shows every stored value', (tester) async {
       await BrewRig.pump(
         tester,
@@ -182,12 +213,16 @@ void main() {
         '0:30',
         'Times', // one bounded block: Blooming, Pours once, numbered, Total
         'Blooming',
+        'Water until 0:10',
         'Pours',
         '1',
-        '1:15',
+        '0:35–1:00',
+        '+0:25',
         '2',
-        '1:45',
+        '1:15–1:45',
+        '+0:30 · Wait 0:15',
         'Total',
+        'Drawdown 0:20',
         'Sweet and clean',
       ]) {
         await tester.scrollUntilVisible(
@@ -197,7 +232,21 @@ void main() {
         );
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.text('Rate'), findsOneWidget);
+      // Rate is an icon-only FAB named by its tooltip (owner, round 7).
+      final rate = find.byTooltip('Rate');
+      expect(rate, findsOneWidget);
+      expect(
+        find.ancestor(of: rate, matching: find.byType(FloatingActionButton)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(FloatingActionButton),
+          matching: find.byIcon(rateIcon),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rate'), findsNothing);
       double top(String t) => tester.getTopLeft(find.text(t)).dy;
       expect(top('Blooming'), lessThan(top('Pours')));
       expect(top('Pours'), lessThan(top('1')));
@@ -235,7 +284,10 @@ void main() {
       expect(brew.waterGrams, 300);
       expect(brew.waterTempC, 93);
       expect(brew.bloomEndMs, 30000);
-      expect(brew.pourMarksMs, [75000, 105000]);
+      expect(brew.pours, const [
+        PourInterval(35000, 60000),
+        PourInterval(75000, 105000),
+      ]);
       expect(brew.totalTimeMs, 125000);
     });
   });

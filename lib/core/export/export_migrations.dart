@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
+import '../db/legacy_preset_waters.dart';
 import '../equipment/equipment_order.dart';
 
 /// A decoded `data.json` object.
@@ -22,9 +23,27 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // v11 added waters.conductivityUsCm (null in v10); presets are not added
   // to old files (ADR-0040).
   10: _same,
+  11: _same, // v12 added coffees.altitudeMinM/MaxM (null in v11, ADR-0042)
+  12: _v12To13,
+  13: _v13To14,
+  14: _v14To15,
 };
 
 JsonMap _same(JsonMap json) => json;
+
+/// Mirrors the DB step `from14To15`: every source of a v14 file is listed
+/// (`removed: false`).
+JsonMap _v14To15(JsonMap json) {
+  final sources = json['syncSources'];
+  if (sources is! List) return json;
+  return {
+    ...json,
+    'syncSources': [
+      for (final s in sources)
+        if (s is Map) {...s.cast<String, Object?>(), 'removed': false} else s,
+    ],
+  };
+}
 
 /// Mirrors the DB step `from3To4`: a brew without a method gets the built-in
 /// V60, a brew without pour marks gets none.
@@ -40,6 +59,32 @@ JsonMap _v3To4(JsonMap json) {
             ...b.cast<String, Object?>(),
             'methodId': b['methodId'] ?? builtInId('method', 'v60'),
             'pourMarksMs': b['pourMarksMs'] ?? const <int>[],
+          }
+        else
+          b,
+    ],
+  };
+}
+
+/// Mirrors the DB step `from12To13`: each pour mark becomes a pour starting
+/// there with an unknown end; the bloom pour end is unknown (ADR-0044).
+JsonMap _v12To13(JsonMap json) {
+  final brews = json['brews'];
+  if (brews is! List) return json;
+  return {
+    ...json,
+    'brews': [
+      for (final b in brews)
+        if (b is Map)
+          {
+            for (final MapEntry(:key, :value)
+                in b.cast<String, Object?>().entries)
+              if (key != 'pourMarksMs') key: value,
+            'bloomPourEndMs': null,
+            'pours': [
+              if (b['pourMarksMs'] case final List<Object?> marks)
+                for (final ms in marks) {'startMs': ms, 'endMs': null},
+            ],
           }
         else
           b,
@@ -78,6 +123,30 @@ JsonMap _v8To9(JsonMap json) {
       'grinders': [
         for (final g in grinders) {...g, 'sortOrder': grinderAt['${g['id']}']},
       ],
+  };
+}
+
+/// Mirrors the DB step `from13To14` (ADR-0043): drops the preset waters of
+/// ADR-0040 that are untouched and used by no brew of the file, so a merge
+/// cannot bring them back. Adds no source and no sync records.
+JsonMap _v13To14(JsonMap json) {
+  final waters = json['waters'];
+  if (waters is! List) return json;
+  final brews = json['brews'];
+  final used = {
+    if (brews is List)
+      for (final b in brews)
+        if (b is Map && b['waterId'] is String) b['waterId'],
+  };
+  return {
+    ...json,
+    'waters': [
+      for (final w in waters)
+        if (w is! Map ||
+            used.contains(w['id']) ||
+            !isUntouchedLegacyPreset(w.cast<String, Object?>()))
+          w,
+    ],
   };
 }
 

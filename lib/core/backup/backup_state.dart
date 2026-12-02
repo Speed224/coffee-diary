@@ -33,6 +33,7 @@ class BackupState {
     this.lastAttemptAt,
     this.lastError,
     this.running = false,
+    this.paused = false,
   });
 
   /// Reads a state saved by [toJson]; never throws (anything unreadable falls
@@ -58,6 +59,7 @@ class BackupState {
       lastSuccessAt: date(j['lastSuccessAt']),
       lastAttemptAt: date(j['lastAttemptAt']),
       lastError: BackupError.values.where((e) => e.name == error).firstOrNull,
+      paused: j['paused'] == true,
     );
   }
 
@@ -81,6 +83,11 @@ class BackupState {
 
   /// Whether a backup is being written now (memory only, not saved).
   final bool running;
+
+  /// Whether automatic backup is held after a local reset (ADR-0041), so the
+  /// backup file keeps the data from before it. Only explicit user actions
+  /// write until it is cleared.
+  final bool paused;
 
   /// How long waiting for the network stays neutral before it is an error.
   static const Duration offlineGrace = Duration(days: 7);
@@ -106,6 +113,7 @@ class BackupState {
     'lastSuccessAt': lastSuccessAt?.toUtc().millisecondsSinceEpoch,
     'lastAttemptAt': lastAttemptAt?.toUtc().millisecondsSinceEpoch,
     'lastError': lastError?.name,
+    'paused': paused,
   };
 
   /// A copy with the given fields replaced; pass null to clear a nullable one.
@@ -117,6 +125,7 @@ class BackupState {
     Object? lastAttemptAt = _keep,
     Object? lastError = _keep,
     bool? running,
+    bool? paused,
   }) => BackupState(
     location: identical(location, _keep)
         ? this.location
@@ -133,6 +142,7 @@ class BackupState {
         ? this.lastError
         : lastError as BackupError?,
     running: running ?? this.running,
+    paused: paused ?? this.paused,
   );
 }
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show BuildContext, MaterialPage;
 import '../core/catalog/catalog_kind.dart';
 import '../core/l10n/l10n.dart';
 import '../core/platform/photo_capture.dart';
+import '../core/sync/sync_button.dart';
 import '../core/ui/photo_viewer_page.dart';
 import '../features/brew/ui/brew_detail_screen.dart';
 import '../features/brew/ui/brew_form_screen.dart';
@@ -29,6 +30,8 @@ import '../features/settings/ui/catalog_values_screen.dart';
 import '../features/settings/ui/data_screen.dart';
 import '../features/settings/ui/privacy_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
+import '../features/settings/ui/source_form_screen.dart';
+import '../features/settings/ui/sources_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
@@ -52,6 +55,15 @@ abstract final class AppRoutes {
   static const String data = '/settings/data';
 
   /// The privacy statement (About section).
+  /// The online sync sources (ADR-0043).
+  static const String sources = syncSourcesPath;
+
+  /// Adds a sync source.
+  static const String sourceNew = '$syncSourcesPath/new';
+
+  /// Edits sync source [id].
+  static String sourceEdit(String id) => '$syncSourcesPath/$id/edit';
+
   static const String privacy = '/settings/privacy';
   static const String coffeeNew = '/coffees/new';
 
@@ -301,6 +313,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.data,
         builder: (context, state) => const DataScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.sources,
+        builder: (context, state) => const SourcesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.sourceNew,
+        builder: (context, state) => const SourceFormScreen(),
+      ),
+      GoRoute(
+        path: '$syncSourcesPath/:sourceId/edit',
+        builder: (context, state) =>
+            SourceFormScreen(sourceId: state.pathParameters['sourceId']),
       ),
       // Equipment and catalog screens. `new` stays before the `:id` routes.
       GoRoute(

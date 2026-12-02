@@ -11,14 +11,11 @@ import '../data/share_card_data.dart';
 
 part 'share_card_body.dart';
 
-/// Logical size of the exported image (4:5), backdrop margin included.
+/// Logical size of the exported image (4:5).
 const Size shareCardSize = Size(360, 450);
 
 /// Capture scale: 360 x 450 logical px become a 1080 x 1350 px image.
 const double shareCardPixelRatio = 3;
-
-/// Backdrop margin around the rounded card, so its corners read in any chat.
-const double shareCardMargin = Spacing.m;
 
 /// Smallest share of the card height the photo band keeps when text is long.
 const double shareCardPhotoMinFraction = 1 / 3;
@@ -26,8 +23,9 @@ const double shareCardPhotoMinFraction = 1 / 3;
 /// The image card of a brew or a coffee (ADR-0030).
 ///
 /// A fixed [shareCardSize] box with its own theme and no text scaling, so the
-/// captured image never depends on the device: a neutral backdrop with the
-/// card inside, rounded like every card of the app. With a photo, the band
+/// captured image never depends on the device: the rounded card fills the whole
+/// box and everything outside its corners is transparent (no backdrop, no
+/// shadow, so no margin). With a photo, the band
 /// takes all the height the text does not need (at least
 /// [shareCardPhotoMinFraction] of the card); past that the text shrinks.
 class ShareCard extends StatelessWidget {
@@ -58,10 +56,6 @@ class ShareCard extends StatelessWidget {
   static Color backgroundOf(ShareCardOptions options) =>
       _themeOf(options).colorScheme.surface;
 
-  /// The neutral backdrop around the card, for [options].
-  static Color backdropOf(ShareCardOptions options) =>
-      _themeOf(options).colorScheme.outlineVariant;
-
   static ThemeData _themeOf(ShareCardOptions options) =>
       options.brightness == Brightness.dark
       ? AppTheme.dark()
@@ -85,47 +79,38 @@ class ShareCard extends StatelessWidget {
       child: MediaQuery.withNoTextScaling(
         child: SizedBox.fromSize(
           size: shareCardSize,
-          child: ColoredBox(
-            color: backdropOf(options),
-            child: Padding(
-              padding: const EdgeInsets.all(shareCardMargin),
-              child: Material(
-                color: theme.colorScheme.surface,
-                shape: theme.cardTheme.shape,
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (showPhoto)
-                      Expanded(
-                        child: _PhotoAndBody(
-                          photo: photo!,
-                          body: Padding(padding: inset, child: body),
-                          onSettled: onSettled,
-                        ),
-                      )
-                    else
-                      Expanded(
-                        child: Padding(
-                          padding: inset.copyWith(top: Spacing.m),
-                          child: FitTextHeight(
-                            onSettled: onSettled,
-                            child: body,
-                          ),
-                        ),
-                      ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        Spacing.m,
-                        0,
-                        Spacing.m,
-                        Spacing.m,
-                      ),
-                      child: _Footer(),
+          child: Material(
+            color: theme.colorScheme.surface,
+            shape: theme.cardTheme.shape,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showPhoto)
+                  Expanded(
+                    child: _PhotoAndBody(
+                      photo: photo!,
+                      body: Padding(padding: inset, child: body),
+                      onSettled: onSettled,
                     ),
-                  ],
+                  )
+                else
+                  Expanded(
+                    child: Padding(
+                      padding: inset.copyWith(top: Spacing.m),
+                      child: FitTextHeight(onSettled: onSettled, child: body),
+                    ),
+                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    Spacing.m,
+                    0,
+                    Spacing.m,
+                    Spacing.m,
+                  ),
+                  child: _Footer(),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -150,9 +135,7 @@ class _PhotoAndBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minPhoto =
-        (shareCardSize.height - 2 * shareCardMargin) *
-        shareCardPhotoMinFraction;
+    final minPhoto = shareCardSize.height * shareCardPhotoMinFraction;
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

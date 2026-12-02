@@ -1,10 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/equipment/preset_waters.dart';
-import 'package:coffee_diary/core/equipment/waters_repository.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -190,7 +187,7 @@ void main() {
         lotId: 'no-such-lot',
         methodId: 'method:v60',
         doseGrams: 15,
-        pourMarksMs: const [],
+        pours: const [],
         brewedAt: DateTime.utc(2026),
         createdAt: DateTime.utc(2026),
         updatedAt: DateTime.utc(2026),
@@ -258,80 +255,6 @@ void main() {
       );
       expect(await exportText(db, settings: nonDefaultSettings), before);
       expect(await TestTransfer(db).stored(), nonDefaultSettings);
-    });
-  });
-
-  group('merge and preset waters (ADR-0040)', () {
-    late AppDatabase device;
-    late Importer merger;
-    setUp(() {
-      device = createTestDb(presetWaters: true);
-      merger = Importer(device, cancelReminders: () async {});
-    });
-
-    Future<List<Water>> waters() => device.select(device.waters).get();
-    String preset(PresetWater p) => presetWaterId(p);
-
-    /// Phone A: the user had their own "Panna" (the preset was skipped)
-    /// and deleted Rocchetta.
-    Future<String> phoneA() async {
-      final a = createTestDb(presetWaters: true);
-      await WatersRepository(a).delete(preset(PresetWater.panna));
-      await WatersRepository(a).delete(preset(PresetWater.rocchetta));
-      await WatersRepository(a).create(const WaterDraft(name: 'panna '));
-      return exportText(a);
-    }
-
-    test('drops untouched presets the file deleted or shadows', () async {
-      // Content decides, not the stamp: a newer untouched row still goes.
-      await (device.update(device.waters)
-            ..where((w) => w.id.equals(preset(PresetWater.rocchetta))))
-          .write(WatersCompanion(updatedAt: Value(DateTime.utc(2027))));
-      await merger.apply(
-        await planOf(device, await phoneA()),
-        ImportMode.merge,
-      );
-
-      final rows = await waters();
-      final names = rows.map((w) => waterNameKey(w.name)).toList();
-      expect(names.where((n) => n == 'panna'), hasLength(1));
-      expect(names, isNot(contains('rocchetta')));
-      expect(rows, hasLength(11));
-      expect(rows.map((w) => w.id), isNot(contains(preset(PresetWater.panna))));
-    });
-
-    test('keeps a preset that is used or edited', () async {
-      await Fixtures(device).brew(null, 15, waterId: preset(PresetWater.panna));
-      await WatersRepository(device).update(
-        preset(PresetWater.rocchetta),
-        WaterDraft(
-          name: 'Rocchetta',
-          notes: 'My bottle',
-          values: PresetWater.rocchetta.analysis,
-        ),
-      );
-      await merger.apply(
-        await planOf(device, await phoneA()),
-        ImportMode.merge,
-      );
-
-      final ids = (await waters()).map((w) => w.id);
-      expect(ids, contains(preset(PresetWater.panna)));
-      expect(ids, contains(preset(PresetWater.rocchetta)));
-      expect(ids, hasLength(13));
-    });
-
-    test('a v10 file leaves the device presets alone', () async {
-      await merger.apply(
-        await planOf(
-          device,
-          File('test/fixtures/export/v10.json').readAsStringSync(),
-        ),
-        ImportMode.merge,
-      );
-      final ids = (await waters()).map((w) => w.id).toSet();
-      expect(ids, hasLength(14));
-      expect(ids, containsAll(PresetWater.values.map(presetWaterId)));
     });
   });
 }

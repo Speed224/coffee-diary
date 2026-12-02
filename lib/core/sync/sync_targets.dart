@@ -1,0 +1,222 @@
+import '../catalog/catalog_kind.dart';
+import '../equipment/brew_field.dart';
+import '../equipment/built_in_method.dart';
+import '../equipment/method_icon.dart';
+
+// The kinds of records online sync can write (ADR-0043). Behaviour is data:
+// a new kind of synced record is one [SyncTarget] entry, no engine change.
+
+/// A table column that references a synced row: "used" = any row of
+/// [tableKey] whose [column] points at it.
+class SyncUse {
+  /// Creates the description.
+  const SyncUse(
+    this.tableKey,
+    this.column, {
+    this.ignoreLinkedOfSameSource = false,
+  });
+
+  /// The `ExportTable.key` of the referencing table, e.g. `brews`.
+  final String tableKey;
+
+  /// The JSON key of the referencing column, e.g. `waterId`.
+  final String column;
+
+  /// References from rows that are themselves linked to the same source do
+  /// not count (a synced method used only by its synced recipes is unused).
+  final bool ignoreLinkedOfSameSource;
+}
+
+/// A kind of record sync can write (ADR-0043).
+class SyncTarget {
+  /// Creates a target.
+  const SyncTarget({
+    required this.key,
+    required this.tableKey,
+    required this.schemaVersion,
+    required this.fields,
+    required this.required,
+    required this.nameFields,
+    required this.uses,
+    this.fixed = const {},
+    this.refs = const {},
+    this.ordered = false,
+    this.recordCheck,
+  });
+
+  /// The dataset `target`: `waters`, `catalog.variety`, ...
+  final String key;
+
+  /// The `ExportTable.key` of the table the rows go to.
+  final String tableKey;
+
+  /// The highest record schema this app reads.
+  final int schemaVersion;
+
+  /// The JSON keys a record may carry besides `id` (the backup's names).
+  final List<String> fields;
+
+  /// The keys every record must carry.
+  final Set<String> required;
+
+  /// The fields whose values make the "same name" key, e.g. `methodId|name`.
+  final List<String> nameFields;
+
+  /// Where rows of this target are referenced ("used").
+  final List<SyncUse> uses;
+
+  /// Values every synced row gets, e.g. `{'kind': 'variety'}`.
+  final Map<String, Object?> fixed;
+
+  /// Record field to the target key it may reference (same source).
+  final Map<String, String> refs;
+
+  /// The table has `sortOrder` and `archived`: new rows go last.
+  final bool ordered;
+
+  /// Rules on the raw record that the table's row check cannot see (enum
+  /// names stored as free text). Throws [ArgumentError].
+  final void Function(Map<String, Object?> record)? recordCheck;
+}
+
+/// The `catalog.<kind>` target key of [kind].
+String catalogTargetKey(CatalogKind kind) => 'catalog.${kind.name}';
+
+/// The prefix of built-in method ids in recipe records (`method:v60`).
+const String builtInMethodPrefix = 'method:';
+
+void _checkMethodRecord(Map<String, Object?> record) {
+  final icon = record['icon'];
+  if (icon is! String || !MethodIcon.values.asNameMap().containsKey(icon)) {
+    throw ArgumentError.value(icon, 'icon', 'not a method icon');
+  }
+  final fields = record['fields'];
+  final names = BrewField.values.asNameMap();
+  if (fields is! List ||
+      fields.any((f) => f is! String || !names.containsKey(f))) {
+    throw ArgumentError.value(fields, 'fields', 'not brew fields');
+  }
+}
+
+void _checkRecipeRecord(Map<String, Object?> record) {
+  final method = record['methodId'];
+  if (method is String && method.startsWith(builtInMethodPrefix)) {
+    final key = method.substring(builtInMethodPrefix.length);
+    if (!BuiltInMethod.values.asNameMap().containsKey(key)) {
+      throw ArgumentError.value(method, 'methodId', 'not a built-in method');
+    }
+  }
+}
+
+/// Every target, in apply order (methods before the recipes that use them).
+final List<SyncTarget> syncTargets = [
+  const SyncTarget(
+    key: 'waters',
+    tableKey: 'waters',
+    schemaVersion: 1,
+    fields: [
+      'name',
+      'brand',
+      'kind',
+      'tdsMgL',
+      'calciumMgL',
+      'magnesiumMgL',
+      'bicarbonateMgL',
+      'ph',
+      'conductivityUsCm',
+      'sodiumMgL',
+      'potassiumMgL',
+      'chlorideMgL',
+      'sulfateMgL',
+      'nitrateMgL',
+      'notes',
+    ],
+    required: {'name'},
+    nameFields: ['name'],
+    uses: [SyncUse('brews', 'waterId')],
+    ordered: true,
+  ),
+  const SyncTarget(
+    key: 'grinders',
+    tableKey: 'grinders',
+    schemaVersion: 1,
+    fields: [
+      'name',
+      'notes',
+      'clickMin',
+      'clickMax',
+      'clickStep',
+      'rpmMin',
+      'rpmMax',
+    ],
+    required: {'name'},
+    nameFields: ['name'],
+    uses: [SyncUse('brews', 'grinderId'), SyncUse('recipes', 'grinderId')],
+    ordered: true,
+  ),
+  const SyncTarget(
+    key: 'methods',
+    tableKey: 'brewMethods',
+    schemaVersion: 1,
+    fields: ['name', 'icon', 'fields', 'ratioBasis'],
+    required: {'name', 'icon', 'fields', 'ratioBasis'},
+    nameFields: ['name'],
+    uses: [
+      SyncUse('brews', 'methodId'),
+      SyncUse('recipes', 'methodId', ignoreLinkedOfSameSource: true),
+    ],
+    fixed: {'builtInKey': null},
+    ordered: true,
+    recordCheck: _checkMethodRecord,
+  ),
+  const SyncTarget(
+    key: 'recipes',
+    tableKey: 'recipes',
+    schemaVersion: 1,
+    fields: [
+      'methodId',
+      'name',
+      'doseGrams',
+      'waterGrams',
+      'beverageGrams',
+      'waterTempC',
+      'grindSetting',
+      'notes',
+    ],
+    required: {'methodId', 'name', 'doseGrams'},
+    nameFields: ['methodId', 'name'],
+    uses: [SyncUse('brews', 'recipeId')],
+    refs: {'methodId': 'methods'},
+    recordCheck: _checkRecipeRecord,
+  ),
+  for (final kind in CatalogKind.values)
+    SyncTarget(
+      key: catalogTargetKey(kind),
+      tableKey: 'catalogItems',
+      schemaVersion: 1,
+      fields: const ['label'],
+      required: const {'label'},
+      nameFields: const ['label'],
+      uses: const [
+        SyncUse('coffeeCatalogItems', 'itemId'),
+        SyncUse('ratingFlavorTags', 'itemId'),
+      ],
+      fixed: {'kind': kind.name, 'builtInKey': null},
+    ),
+];
+
+/// The target with [key], or null for a key this app does not know.
+SyncTarget? syncTargetOrNull(String key) {
+  for (final t in syncTargets) {
+    if (t.key == key) return t;
+  }
+  return null;
+}
+
+/// The target with [key]; throws [ArgumentError] for an unknown key.
+SyncTarget syncTargetOf(String key) =>
+    syncTargetOrNull(key) ??
+    (throw ArgumentError.value(key, 'key', 'unknown sync target'));
+
+/// The keys of every target.
+Set<String> get allSyncTargetKeys => {for (final t in syncTargets) t.key};

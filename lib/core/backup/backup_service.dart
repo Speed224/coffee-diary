@@ -76,6 +76,7 @@ class BackupService {
 
   bool get _canAuto =>
       _state.auto &&
+      !_state.paused &&
       _state.location != null &&
       _state.lastError != BackupError.unavailable;
 
@@ -127,7 +128,9 @@ class BackupService {
     await _commit(
       _state.copyWith(location: picked, auto: true, lastError: null),
     );
-    await _run();
+    // Paused (ADR-0041): picking a place is no consent to overwrite a backup
+    // that may already be there.
+    if (!_state.paused) await _run();
     return _state;
   }
 
@@ -142,14 +145,40 @@ class BackupService {
     }
   }
 
-  /// Backs up now, whatever "automatic" and a previous `unavailable` say.
-  /// Needs a location.
+  /// Backs up now, whatever "automatic", "paused" and a previous
+  /// `unavailable` say. Needs a location.
   Future<BackupState> backUpNow() async {
     if (_state.location == null) throw StateError('No backup location');
     _timer?.cancel();
     _timer = null;
-    await _run();
+    await _run(manual: true);
     return _state;
+  }
+
+  /// Stops every automatic write until [resume] (local reset, ADR-0041):
+  /// cancels the debounce, waits for a write in flight (it holds the data
+  /// from before), then saves the flag. Throws when the flag cannot be saved,
+  /// so the caller deletes nothing.
+  Future<void> pause() async {
+    _timer?.cancel();
+    _timer = null;
+    await _commit(_state.copyWith(paused: true));
+    try {
+      await _current;
+    } on Object catch (e) {
+      debugPrint('Backup before pause failed: $e');
+    }
+    final strict = _saves.then((_) => _store.save(_state));
+    _saves = strict.then((_) {}, onError: (Object _) {});
+    await strict;
+  }
+
+  /// Lets automatic backup run again: pending changes are written after the
+  /// debounce and replace the backup file.
+  Future<void> resume() async {
+    if (!_state.paused) return;
+    await _commit(_state.copyWith(paused: false));
+    if (_state.pending && _canAuto) _arm();
   }
 
   /// Gives the location up: no more automatic backups, no error to show.
@@ -199,19 +228,22 @@ class BackupService {
   }
 
   /// Runs a backup; never two at once (a trigger during a run makes it run
-  /// again once it ends).
-  Future<void> _run() {
+  /// again once it ends). Only a [manual] run writes while paused.
+  Future<void> _run({bool manual = false}) {
     final current = _current;
     if (current != null) {
       _runAgain = true;
       return current;
     }
-    return _current = _loop().whenComplete(() => _current = null);
+    return _current = _loop(manual).whenComplete(() => _current = null);
   }
 
-  Future<void> _loop() async {
+  Future<void> _loop(bool manual) async {
     int generation;
     do {
+      // Checked before every build: a timer that already fired or a queued
+      // run never writes once paused.
+      if (_state.paused && !manual) return;
       _runAgain = false;
       generation = _generation;
       await _runOnce(generation);

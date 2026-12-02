@@ -19,7 +19,8 @@ import 'backup_status.dart';
 /// The automatic-backup rows: one explicit row per destination this device
 /// offers ("Cloud backup" = Google Drive, "Backup to a folder"). Only one is
 /// active; under it come the switch, "Back up now" and "Disconnect" / "Stop
-/// using this folder".
+/// using this folder". While paused (ADR-0041) "Resume automatic backup"
+/// comes first.
 List<Widget> backupSection(
   BuildContext context,
   WidgetRef ref,
@@ -35,6 +36,7 @@ List<Widget> backupSection(
   if (offered == null) return [SectionHeader(l10n.dataSectionBackup)];
   return [
     SectionHeader(l10n.dataSectionBackup),
+    if (state.paused) resumeTile(context, ref),
     for (final target in BackupTarget.values)
       if (offered.contains(target) || target == active) ...[
         ActionTile(
@@ -60,7 +62,8 @@ List<Widget> backupSection(
         if (target == active) ...[
           SettingTile<bool>(
             title: l10n.backupAuto,
-            subtitle: l10n.backupAutoHint,
+            subtitle: l10n.backupAutoHintShort,
+            help: l10n.backupAutoHint,
             icon: Icons.sync,
             value: state.auto,
             onChanged: (on) => guarded(
@@ -137,7 +140,11 @@ Future<void> chooseLocation(
     final changed =
         after.location?.ref != before.location?.ref ||
         after.lastAttemptAt != before.lastAttemptAt;
-    if (changed && after.lastError == null && context.mounted) {
+    // Paused: the location is kept but nothing was written (ADR-0041).
+    if (changed &&
+        after.lastError == null &&
+        !after.paused &&
+        context.mounted) {
       snack(context, l10n.backupDone);
     }
   } on BackupLocationRejected {
@@ -156,24 +163,67 @@ Future<void> chooseLocation(
   }
 }
 
-Future<void> backUpNow(BuildContext context, WidgetRef ref) async {
+/// Writes the backup now, with progress and the result in a SnackBar; while
+/// paused it first asks, since it replaces the kept backup (ADR-0041).
+/// Returns true when the backup was written.
+Future<bool> backUpNow(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final service = ref.read(backupServiceProvider);
+  if (service.state.paused) {
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.backupNowPausedTitle,
+      message: l10n.backupOverwriteMessage,
+      confirmLabel: l10n.backupNow,
+    );
+    if (!ok || !context.mounted) return false;
+  }
   try {
     final after = await runWithProgress(
       context,
       message: l10n.backupRunning,
       task: service.backUpNow,
     );
-    if (!context.mounted) return;
+    if (!context.mounted) return after.lastError == null;
     if (after.lastError == null) snack(context, l10n.backupDone);
     if (after.lastError == BackupError.offline) {
       snack(context, l10n.backupDriveOffline);
     }
+    return after.lastError == null;
   } on Exception {
     // The service records its own failures; this is a picker or busy error.
     if (context.mounted) snack(context, l10n.commonSaveError);
+    return false;
   }
+}
+
+/// The "Resume automatic backup" row shown while paused (ADR-0041).
+Widget resumeTile(BuildContext context, WidgetRef ref) {
+  final l10n = context.l10n;
+  return ActionTile(
+    icon: Icons.play_circle_outline,
+    title: l10n.backupResume,
+    subtitle: l10n.backupResumeHint,
+    onTap: () => resumeBackup(context, ref),
+  );
+}
+
+/// Asks, then lets automatic backup run again: the next backup replaces the
+/// backup file with the data on the phone.
+Future<void> resumeBackup(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final ok = await showConfirmDialog(
+    context: context,
+    title: l10n.backupResumeConfirmTitle,
+    message: l10n.backupOverwriteMessage,
+    confirmLabel: l10n.backupResumeConfirm,
+  );
+  if (!ok || !context.mounted) return;
+  await guarded(
+    context,
+    ref.read(backupServiceProvider).resume,
+    message: l10n.commonSaveError,
+  );
 }
 
 /// Title and message of "stop using this location": Drive says Disconnect.

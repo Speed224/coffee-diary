@@ -16,14 +16,26 @@ Mandatory tests:
   `migrateAndValidate`, and intermediate targets lack the tables it seeds, so they cannot be
   validated. Chain coverage comes from every start version -> latest, plus a data-integrity
   test per step.
-- Preset waters (R5, ADR-0040): `createTestDb()` opens the DB **without** the 12 preset waters, so tests of
-  other features keep an empty waters table; pass `createTestDb(presetWaters: true)` to test them. Migration tests
-  and `AppDatabase(NativeDatabase(file))` use the app default (seeded once, on create or in the v10 -> v11 step).
+- No preset data (R8, ADR-0043): `createTestDb()` is a fresh install: built-ins and the default sync source, no
+  waters. Sync never touches the network in tests: `testOverrides` serves the repository's `data/` through
+  `FakeHttpsFetcher`; `syncInto(db)` (same helper file) fills a DB the way the Sync button does.
+- Sync (ADR-0043): the rules live in the pure planner (`sync_plan_test.dart`, table-driven); engine tests use an
+  in-memory DB and the fake fetcher; `test/data/data_files_test.dart` validates every file in `data/` with the
+  app's own parser (CI gate for the default source).
 - Timer state machine: start → bloom → pours → stop, and editing marks afterwards.
 - Both locales build every screen without missing keys.
 
 Commands: `flutter analyze`, `flutter test`, `flutter test integration_test -d flutter-tester` (headless, no
 device; runs in CI after `flutter test`). On a device/emulator: `flutter test integration_test -d <id>`.
+- Run **one** `flutter test` process per worktree, with the default concurrency (about 50 s for the whole
+  suite). It builds the sqlite3 native asset once and shares it, so it does not race (checked 2026-12-02 from a
+  deleted `build/native_assets`). Two `flutter test` processes at once in the same worktree DO race on
+  `build/native_assets` (libsqlite3) and unrelated files fail. CI runs one `flutter test`: nothing to change.
+- Timing: `flutter test -j 1 --file-reporter json:<file>` gives one test at a time with start/done times per
+  test (and a `loading` entry per file, the compile); sum them per test and per file to find slow ones.
+- Wait helpers (`untilIdle`, `untilTrue` in `test/helpers/data_ui.dart`) alternate a zero-length real-zone yield
+  and a 20 ms pump, bounded by real time. Never sleep real milliseconds per pump: drift runs in the fake zone and
+  needs pumps, not time (a 10 ms sleep per pump made each export/import wait cost ~6 s).
 
 Regression rules (M3):
 - Every form gets at least one phone-size (360x640) test; the tall view alone hides overflow and range bugs.
@@ -140,6 +152,12 @@ in total, full suite under ~4 minutes.** Every agent follows these rules when ad
 Second lean pass (2026-12-01): 1167 -> about 510 tests, full suite about 55 s. Untouched on purpose: round trip,
 migrations, real-label fixtures, release keep rules. Property tests run 2 seeds; EN/IT x theme x handedness
 matrices are one combination each. Count includes the Drive-target picker test in `data_flow_test`.
+
+Speed pass (2026-12-02, owner: the count may grow with features, slow tests are the problem): 810 -> 796 tests.
+`-j 1`: 216 s -> 159 s wall, test bodies 145 s -> 89 s (the rest is ~69 s of per-file compile); slowest test
+14.3 s -> 1.6 s, slowest file `data_flow_test` 32.6 s -> 4.0 s. Default `flutter test`: about 52 s. The cause was
+the 10 ms sleep per pump in `untilIdle`/`untilTrue`; removed tests were parameter copies of one code path
+(iOS variants of platform-agnostic keyboard cases, per-handedness copies of kit placement, EN+IT empty states).
 
 Owner feedback (F1):
 - `FakeTimerCues` (`test/helpers/`) is in `testOverrides` and records `(cue, vibrate, sound)`; only

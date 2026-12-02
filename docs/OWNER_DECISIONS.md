@@ -1,0 +1,114 @@
+# Owner design decisions — always apply
+
+Short, binding list of UI/UX choices the owner already made. **Every agent reads this before any UI task and
+checks the result against it.** A newer line wins over an older one. Details live in DESIGN.md / PRODUCT.md;
+this file is the checklist. When the owner decides something new, add a line here in the same change.
+
+## Buttons and actions
+- **Save** is a floppy-disk icon (`saveIcon`), no text; **add** is `+` (`addIcon`), no text. Name in tooltip +
+  semantics (R6). Every other button keeps its text (Fill, Continue, Merge, Clear filters, ...) (R6).
+- The brew detail's **Rate** FAB is icon-only: the star (`rateIcon`), "Rate" in tooltip + semantics (R7, replaces
+  "Rate keeps its label").
+- **A screen whose bottom area would hold only Save has no bar**: Save is a floating button placed by handedness,
+  like the other FABs (R7, replaces the R4 "framed save bar" for the single-Save case). A bar is used only when it
+  holds several actions (e.g. the brew timer). Kit: `FormPage` / `IconFab.save`; never per screen.
+- The label review's single **Fill / Continue** (coffee and water) floats too, as a labelled extended FAB at the
+  handedness position, no bar (R7). Kit: `FloatingActionScaffold` + `LabelFab`.
+- FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
+  column (R3, R5).
+- Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.
+- Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link) follow handedness too: at the hand side's
+  edge, the centred modes keep their side (R7). Kit: `HandedAlign`.
+- The bottom navigation follows handedness too: right reverses the order, the centred modes pack it in the middle
+  (R5). Switching tabs shows, hides and moves the FABs with no animation.
+- A rated brew edits its rating from an edit icon at the end of the "Rating" header, not a FAB (R4).
+- Pencil = edit, star = rate (the first rating only): "Edit rating" is a pencil everywhere, menus included
+  (coordinator, R8 consistency).
+- Filter / sort controls are small: icon-only buttons, a floating filter button that is grey with no filter and
+  coloured with a count when filters are on. Nothing takes a full-width row just for filters (R4).
+- Filter colours are neutral/primary, never reddish (R3).
+- Archive icons mean only Archive: export is `upload_file`, import `file_open` (coordinator, R8 consistency).
+- One name and one icon for the same action: the import flow is "Import a backup" / "Importa un backup" everywhere
+  (coordinator, R8 consistency).
+- "Keep it but hide it from pickers" is always called Archive / Unarchive, with the archive icons: grinders, waters,
+  brew methods (built-in ones too) (coordinator, R8 consistency).
+
+## Menus, sheets, messages
+- Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
+- Bottom sheets and bottom content keep a safe margin above the system inset on rounded screens (R3).
+- Snackbars dismiss themselves (R2).
+- Multi-choice sheets apply on dismiss (tap outside, swipe, Back); no Done button (F1).
+- Filter and choice sheets have no OK/Done: changes apply live and the sheet closes on dismiss; "Clear filters"
+  stays, at the hand side (`HandedAlign`) (coordinator, R8 consistency).
+- Explanations go behind a small "?" that opens a sheet (R5).
+- The "?" sits at the end of the text it explains (same row), never at the hand side (coordinator, R8 consistency).
+- Long explanations too: one short line stays visible (when useful) plus the "?" that opens the full text in a sheet
+  (R7: preset water, taste details, label review, automatic backup). Warnings about data loss (import merge /
+  replace) stay fully visible. Kit: `HelpHint` / `HelpButton`.
+
+## Forms and keyboard
+- While the soft keyboard is open, the first tap outside the field only ends editing; Save, the timer buttons and
+  Back act at once (R6).
+- Android Back closes the keyboard first (R2). Save is hidden while the keyboard is open (R2).
+- Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
+- Every search field sits at the bottom, in the thumb zone (R7): the choice sheets' last row, Stock's search above
+  the navigation with the FABs above it; while typing it rides on the keyboard. Kit: `SearchField` /
+  `BottomSearchBar`.
+- Missing inputs are explained inline (e.g. "Enter the weight to calculate it") (R3).
+
+## Lists, stats, map
+- Lists build lazily; navigation must stay fast (R4 perf). Page transitions are short (280/220 ms) (R4).
+- Sort and filter choices are remembered and exported as settings (R3, R4).
+- Period filters everywhere: 1d, 3d, 7d, 1m, 3m, 6m, 9m, 12m, All (R4).
+- Map: borders on every country, any country tappable, green ramp, collapses while the list scrolls and grows on
+  touch keeping zoom (R3, R4).
+
+## Notifications
+- Rating reminder delay is chosen freely from 1 to 60 minutes (R8); the master switch is the only "off".
+
+## Visual style
+- "Carta" style: C1 colours + C3 pill shapes (2026-11-29). Light/dark/system themes.
+- Show the owner visual options as rendered mockups, not descriptions.
+- Share card appears whole after a loader, no text shift; theme toggle at the bottom (R3).
+- Share card PNG has a transparent background, minimal margin (R7): the card fills the image, nothing painted
+  behind it.
+
+## Data
+- Everything persisted is exported/imported; device-local backup config is the only exception.
+- Metric units only. All UI text localized (EN default, IT).
+- The bloom is "Blooming" in EN and IT everywhere, the owner's own word (DESIGN, R8); never "Pre-infusione".
+- Export headers (CSV) use the same words as the UI labels, units in brackets apart (coordinator, R8 consistency).
+- Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
+- Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
+  backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041); only the confirmed
+  Resume lifts the pause, never an import (coordinator, 2026-12-03).
+- A coffee records its altitude as metres, one value or a range, also read from the label; feet are converted (R7,
+  ADR-0042).
+
+## Brew timer (R8, 2026-12-03)
+- Timer buttons are icon-only with tooltips. The big button always shows the next action.
+- Methods with bloom start with a green flower ("Start timer"); others with play.
+- Bloom sequence: flower (start, bloom pour) → crossed drop (end pour) → crossed flower (end bloom) → drop (start
+  pour) → crossed drop (end pour) → … Pause is two vertical bars, Resume is play; Save after pause.
+- Starting the next pour (or pausing) closes a still-open pour or bloom automatically at that instant.
+- Reset timer (confirm) and Undo last tap are both available. Reset is offered while paused; a small Start pour
+  skips ahead and auto-closes (an open bloom or pour after the bloom; not the bloom water) (2026-12-02).
+- Pours are start–end intervals; pour durations, gaps, bloom, drawdown and total are derived.
+- Methods without pours: play → pause → Save.
+
+## Online sync (R8, 2026-12-03)
+- The app ships clean: only fundamentals are built in (flavours, roast levels, countries, varieties, processes,
+  brew methods). Everything else comes from "Sync online" (waters, grinders, catalog values, methods and recipes,
+  future datasets as data). Roasters are not synced.
+- Sources are configurable; the default is this repository's `data/` folder.
+- A record you EDIT is yours forever. A record you only USE stays the source's until sync would change it: then it
+  is frozen and becomes yours, so history never changes. Untouched, unused records get updates. Records you delete
+  are never re-added.
+- Every record shows a small source tag (source name or "Yours", IT "Personale") when you select it — always, in
+  pickers and lists, in the StatusChip style.
+- "Sync online" is a small icon-only app-bar button with a tooltip in each section; manual only. Nothing syncs on
+  its own and the app works fully without it.
+
+## Tests
+- Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
+  or removed.

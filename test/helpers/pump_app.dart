@@ -12,12 +12,14 @@ import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/sync/sync_providers.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_https_fetcher.dart';
 import 'fake_reminder_scheduler.dart';
 import 'fake_timer_cues.dart';
 import 'temp_dir.dart';
@@ -25,11 +27,13 @@ import 'test_db.dart';
 
 /// Provider overrides every test needs: in-memory [db] and initial [settings].
 ///
-/// Timer cues go to [cues] (a fresh [FakeTimerCues] by default).
+/// Timer cues go to [cues] (a fresh [FakeTimerCues] by default); sync
+/// reads from [fetcher] (default: the repository's data/, no network).
 List<Override> testOverrides(
   AppDatabase db,
   AppSettings settings, {
   FakeTimerCues? cues,
+  FakeHttpsFetcher Function() fetcher = FakeHttpsFetcher.dataDir,
 }) {
   final root = createTestDir();
   return [
@@ -38,6 +42,8 @@ List<Override> testOverrides(
     timerCuesProvider.overrideWithValue(cues ?? FakeTimerCues()),
     photoStoreProvider.overrideWithValue(PhotoStore(root)),
     capturesDirProvider.overrideWithValue(Directory('${root.path}/captures')),
+    // Sync never reaches the network in tests: the repo's data/ is served.
+    httpsFetcherFactoryProvider.overrideWithValue(fetcher),
   ];
 }
 
@@ -113,13 +119,14 @@ Future<AppDatabase> pumpCoffeeDiary(
   FakeReminderScheduler? scheduler,
   BackupStateStore? backupStore,
   FakeTimerCues? cues,
+  FakeHttpsFetcher Function() fetcher = FakeHttpsFetcher.dataDir,
   List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...testOverrides(database, settings, cues: cues),
+        ...testOverrides(database, settings, cues: cues, fetcher: fetcher),
         reminderSchedulerProvider.overrideWithValue(
           scheduler ?? FakeReminderScheduler(),
         ),

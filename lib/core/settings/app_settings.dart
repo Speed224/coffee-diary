@@ -18,11 +18,18 @@ const Map<String, Handedness> _legacyHandedness = {
 /// Allowed low-stock thresholds offered in the UI (grams).
 const List<int> lowStockGramsPresets = [25, 50, 100, 150, 200, 250];
 
-/// Allowed rating reminder delays offered in the UI (minutes, 0 = off).
-const List<int> reminderMinutesPresets = [0, 5, 10, 15, 20, 30, 45, 60];
+/// Shortest rating reminder delay in minutes (R8).
+const int minRatingReminderMinutes = 1;
 
-/// Longest rating reminder delay in minutes (the setting is 0 to this).
-const int maxRatingReminderMinutes = 240;
+/// Longest rating reminder delay in minutes (R8).
+const int maxRatingReminderMinutes = 60;
+
+/// Default rating reminder delay in minutes.
+const int defaultRatingReminderMinutes = 15;
+
+/// Largest delay older versions stored (up to 240 minutes, 0 = off); read
+/// as is and brought into range by [normalizeSettings].
+const int _storedMaxReminderMinutes = 240;
 
 const Object _unset = Object();
 final RegExp _languageCode = RegExp(r'^[a-z]{2,3}$');
@@ -36,7 +43,7 @@ class AppSettings {
     this.locale,
     this.handedness = Handedness.right,
     this.lowStockDefaultGrams = 50,
-    this.ratingReminderMinutes = 15,
+    this.ratingReminderMinutes = defaultRatingReminderMinutes,
     this.notifications = true,
     this.timerHaptics = true,
     this.timerSound = true,
@@ -67,7 +74,7 @@ class AppSettings {
       ratingReminderMinutes: _intOf(
         json['ratingReminderMinutes'],
         0,
-        maxRatingReminderMinutes,
+        _storedMaxReminderMinutes,
         d.ratingReminderMinutes,
       ),
       notifications: _boolOf(json['notifications'], d.notifications),
@@ -94,7 +101,7 @@ class AppSettings {
   /// Default low-stock threshold for new bags, in grams (0-5000).
   final int lowStockDefaultGrams;
 
-  /// Minutes after a brew before the rating reminder (0-240, 0 = off).
+  /// Minutes after a brew before the rating reminder (1-60).
   final int ratingReminderMinutes;
 
   /// Master switch: false silences every notification the app sends.
@@ -209,15 +216,28 @@ int _intOf(Object? raw, int min, int max, int fallback) =>
 
 bool _boolOf(Object? raw, bool fallback) => raw is bool ? raw : fallback;
 
-/// Resets a locale the app doesn't ship to `null` (follow the system); the one
-/// rule shared by the settings controller and the import normalizer.
+/// Brings settings into their valid shape; the one rule shared by the
+/// settings controller and the import normalizer. A locale the app doesn't
+/// ship resets to `null` (follow the system); a reminder delay above the
+/// maximum clamps to it; an old delay of 0 (which meant "off") becomes the
+/// notifications switch off plus the default delay.
 AppSettings normalizeSettings(AppSettings settings) {
-  final locale = settings.locale;
-  if (locale == null ||
-      AppLocalizations.supportedLocales.any(
+  var next = settings;
+  final locale = next.locale;
+  if (locale != null &&
+      !AppLocalizations.supportedLocales.any(
         (l) => l.languageCode == locale.languageCode,
       )) {
-    return settings;
+    next = next.copyWith(locale: null);
   }
-  return settings.copyWith(locale: null);
+  final minutes = next.ratingReminderMinutes;
+  if (minutes < minRatingReminderMinutes) {
+    next = next.copyWith(
+      notifications: false,
+      ratingReminderMinutes: defaultRatingReminderMinutes,
+    );
+  } else if (minutes > maxRatingReminderMinutes) {
+    next = next.copyWith(ratingReminderMinutes: maxRatingReminderMinutes);
+  }
+  return next;
 }

@@ -4,20 +4,33 @@ import '../../../core/brew/brew_timing.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
 
-/// One pour mark being edited; the key keeps its field while others go.
+/// One pour being edited; the key keeps its fields while others go.
 class _Pour {
-  _Pour(Duration? initial) : controller = DurationController(initial: initial);
+  _Pour(PourInterval? initial)
+    : start = DurationController(initial: _ms(initial?.startMs)),
+      end = DurationController(initial: _ms(initial?.endMs));
 
-  final DurationController controller;
+  final DurationController start;
+  final DurationController end;
   final Key key = UniqueKey();
+
+  void dispose() {
+    start.dispose();
+    end.dispose();
+  }
 }
 
-/// Edits the times of a brew by hand (also the manual entry, spec m4 §3.4).
+Duration? _ms(int? ms) => ms == null ? null : Duration(milliseconds: ms);
+
+/// Edits the times of a brew by hand (also the manual entry, spec m4 §3.4):
+/// the bloom water end and the bloom end, a start and an end per pour, and
+/// the total (ADR-0044).
 ///
 /// Pop result: the checked [BrewTiming] (pours sorted), or an empty one for
 /// "Clear times"; null when the page is left without saving.
@@ -38,73 +51,104 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
   final _page = FormPageController();
   late final BrewTiming _initial = widget.initial.only(widget.phases);
   late final _total = DurationController(initial: _ms(_initial.totalMs));
+  late final _bloomPour = DurationController(
+    initial: _ms(_initial.bloomPourEndMs),
+  );
   late final _bloom = DurationController(initial: _ms(_initial.bloomEndMs));
-  late final List<_Pour> _pours = [
-    for (final ms in _initial.pourMs) _Pour(Duration(milliseconds: ms)),
-  ];
-
-  static Duration? _ms(int? ms) =>
-      ms == null ? null : Duration(milliseconds: ms);
+  late final List<_Pour> _pours = [for (final p in _initial.pours) _Pour(p)];
 
   @override
   void dispose() {
     _total.dispose();
+    _bloomPour.dispose();
     _bloom.dispose();
     for (final p in _pours) {
-      p.controller.dispose();
+      p.dispose();
     }
     super.dispose();
   }
 
   bool get _anyMark =>
-      (widget.phases.bloom && _bloom.text.trim().isNotEmpty) ||
+      (widget.phases.bloom &&
+          (_bloom.text.trim().isNotEmpty ||
+              _bloomPour.text.trim().isNotEmpty)) ||
       (widget.phases.pours && _pours.isNotEmpty);
+
+  String get _minText => formatBrewDuration(const Duration(seconds: 1));
 
   String? _checkTotal(AppLocalizations l10n, Duration? d) {
     if (d == null) return _anyMark ? l10n.validationTotalNeeded : null;
-    return d <= Duration.zero
-        ? l10n.validationMin(formatBrewDuration(const Duration(seconds: 1)))
-        : null;
+    return d <= Duration.zero ? l10n.validationMin(_minText) : null;
   }
 
-  // A mark must be after zero (or the bloom) and before the total.
-  String? _checkMark(AppLocalizations l10n, Duration d, {Duration? after}) {
+  // A time must be after zero and not after the total (a missing total is
+  // reported once, on the Total field).
+  String? _checkTime(AppLocalizations l10n, Duration d) {
     final total = _total.duration;
-    // A missing total is reported once, on the Total field.
+    if (total != null && total > Duration.zero && d > total) {
+      return l10n.validationTimeBeforeTotal;
+    }
+    return d <= Duration.zero ? l10n.validationMin(_minText) : null;
+  }
+
+  String? _checkBloomPour(AppLocalizations l10n, Duration? d) {
+    if (d == null) return null;
+    final bloom = _bloom.duration;
+    if (bloom != null && d > bloom) return l10n.validationTimeBeforeBloomEnd;
+    return _checkTime(l10n, d);
+  }
+
+  String? _checkBloom(AppLocalizations l10n, Duration? d) {
+    if (d == null) {
+      return _bloomPour.duration == null ? null : l10n.validationRequired;
+    }
+    return _checkTime(l10n, d);
+  }
+
+  // A pour as ms; an unknown end counts as just after the start.
+  static ({int start, int end}) _span(int start, Duration? end) =>
+      (start: start, end: end?.inMilliseconds ?? start + 1);
+
+  String? _checkStart(AppLocalizations l10n, _Pour pour, Duration? d) {
+    if (d == null) return null;
+    final total = _total.duration;
     if (total != null && total > Duration.zero && d >= total) {
       return l10n.validationTimeBeforeTotal;
     }
-    if (after != null && d <= after) return l10n.validationTimeAfterBloom;
-    if (d <= Duration.zero) {
-      return l10n.validationMin(formatBrewDuration(const Duration(seconds: 1)));
+    final bloom = widget.phases.bloom ? _bloom.duration : null;
+    if (bloom != null && d < bloom) return l10n.validationTimeAfterBloom;
+    final me = _span(d.inMilliseconds, pour.end.duration);
+    for (final other in _pours) {
+      final start = other.start.duration;
+      if (other == pour || start == null) continue;
+      if (start == d) return l10n.validationDuplicate;
+      final it = _span(start.inMilliseconds, other.end.duration);
+      if (me.start < it.end && it.start < me.end) {
+        return l10n.validationPourOverlap;
+      }
     }
-    return null;
+    return d.isNegative ? l10n.validationMin(_minText) : null;
   }
 
-  String? _checkBloom(AppLocalizations l10n, Duration? d) =>
-      d == null ? null : _checkMark(l10n, d);
-
-  String? _checkPour(AppLocalizations l10n, _Pour pour, Duration? d) {
+  String? _checkEnd(AppLocalizations l10n, _Pour pour, Duration? d) {
     if (d == null) return null;
-    final bloom = widget.phases.bloom ? _bloom.duration : null;
-    final taken = [
-      for (final p in _pours)
-        if (p != pour) p.controller.duration,
-    ];
-    if (taken.contains(d)) return l10n.validationDuplicate;
-    return _checkMark(l10n, d, after: bloom);
+    final start = pour.start.duration;
+    if (start != null && d <= start) return l10n.validationTimeAfterStart;
+    return _checkTime(l10n, d);
   }
 
   BrewTiming _timing() {
-    final total = _total.duration;
+    final bloom = widget.phases.bloom;
     return BrewTiming(
-      totalMs: total?.inMilliseconds,
-      bloomEndMs: widget.phases.bloom ? _bloom.duration?.inMilliseconds : null,
-      pourMs: [
+      totalMs: _total.duration?.inMilliseconds,
+      bloomPourEndMs: bloom ? _bloomPour.duration?.inMilliseconds : null,
+      bloomEndMs: bloom ? _bloom.duration?.inMilliseconds : null,
+      pours: [
         if (widget.phases.pours)
           for (final p in _pours)
-            if (p.controller.duration case final d?) d.inMilliseconds,
-      ],
+            if (p.start.duration case final d?)
+              PourInterval(d.inMilliseconds, p.end.duration?.inMilliseconds),
+      ]..sort((a, b) => a.startMs.compareTo(b.startMs)),
     );
   }
 
@@ -119,22 +163,9 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
 
   void _removePour(_Pour pour) {
     setState(() => _pours.remove(pour));
-    // The field is still mounted until the next frame.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => pour.controller.dispose(),
-    );
+    // The fields are still mounted until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => pour.dispose());
     _page.markDirty();
-  }
-
-  // `+m:ss` of the first segment matching [at], null when none.
-  String? _split(
-    List<TimingSegment> segments,
-    bool Function(TimingSegment) at,
-  ) {
-    final seg = segments.where(at).firstOrNull;
-    return seg == null
-        ? null
-        : formatBrewDuration(Duration(milliseconds: seg.endMs - seg.startMs));
   }
 
   @override
@@ -150,13 +181,13 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
         ListenableBuilder(
           listenable: Listenable.merge([
             _total,
+            _bloomPour,
             _bloom,
-            for (final p in _pours) p.controller,
+            for (final p in _pours) ...[p.start, p.end],
           ]),
           builder: (context, _) => _fields(l10n, phases),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
+        HandedAlign(
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(const BrewTiming()),
             child: Text(l10n.brewClearTimes),
@@ -167,27 +198,31 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
   }
 
   Widget _fields(AppLocalizations l10n, TimerPhases phases) {
-    final segments = timingSegments(_timing());
-    String? split(int? ms, SegmentEnd kind) => ms == null
+    final timing = _timing();
+    String? helper(int? ms) => ms == null || ms <= 0
         ? null
-        : _split(segments, (s) => s.kind == kind && s.endMs == ms);
-    String? tail() {
-      final text = _split(segments, (s) => s.kind == SegmentEnd.end);
-      return text == null ? null : l10n.brewSplitAfterLast(text);
-    }
-
+        : l10n.brewSplit(formatBrewDuration(Duration(milliseconds: ms)));
+    final drawdown = timing.drawdownMs;
     return TimesBlock(
       bloom: phases.bloom
-          ? DurationField(
-              label: l10n.brewBloom,
-              controller: _bloom,
-              icon: Icons.local_florist_outlined,
-              accent: true,
-              helperText: _helper(
-                l10n,
-                split(_bloom.duration?.inMilliseconds, SegmentEnd.bloom),
-              ),
-              validator: (d) => _checkBloom(l10n, d),
+          ? Column(
+              spacing: Spacing.s,
+              children: [
+                DurationField(
+                  label: l10n.brewBloomPour,
+                  controller: _bloomPour,
+                  icon: Icons.water_drop_outlined,
+                  accent: true,
+                  validator: (d) => _checkBloomPour(l10n, d),
+                ),
+                DurationField(
+                  label: l10n.brewBloom,
+                  controller: _bloom,
+                  icon: Icons.local_florist_outlined,
+                  accent: true,
+                  validator: (d) => _checkBloom(l10n, d),
+                ),
+              ],
             )
           : null,
       pours: phases.pours
@@ -200,17 +235,20 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
                   children: [
                     Expanded(
                       child: DurationField(
-                        label: '${i + 1}',
-                        controller: pour.controller,
+                        label: l10n.brewPourStart(i + 1),
+                        controller: pour.start,
                         required: true,
-                        helperText: _helper(
-                          l10n,
-                          split(
-                            pour.controller.duration?.inMilliseconds,
-                            SegmentEnd.pour,
-                          ),
+                        validator: (d) => _checkStart(l10n, pour, d),
+                      ),
+                    ),
+                    Expanded(
+                      child: DurationField(
+                        label: l10n.brewPourEnd,
+                        controller: pour.end,
+                        helperText: helper(
+                          _durationOf(pour.start.duration, pour.end.duration),
                         ),
-                        validator: (d) => _checkPour(l10n, pour, d),
+                        validator: (d) => _checkEnd(l10n, pour, d),
                       ),
                     ),
                     IconButton(
@@ -222,7 +260,7 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
                 ),
             ]
           : const [],
-      poursFooter: phases.pours && _pours.length < maxPourMarks
+      poursFooter: phases.pours && _pours.length < maxPours
           ? Align(
               alignment: AlignmentDirectional.centerStart,
               child: IconButton(
@@ -235,12 +273,16 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
       total: DurationField(
         label: l10n.brewTotalTime,
         controller: _total,
-        helperText: tail(),
+        helperText: drawdown == null || drawdown < 0
+            ? null
+            : l10n.brewDrawdownAt(
+                formatBrewDuration(Duration(milliseconds: drawdown)),
+              ),
         validator: (d) => _checkTotal(l10n, d),
       ),
     );
   }
 }
 
-String? _helper(AppLocalizations l10n, String? time) =>
-    time == null ? null : l10n.brewSplit(time);
+int? _durationOf(Duration? start, Duration? end) =>
+    start == null || end == null ? null : (end - start).inMilliseconds;

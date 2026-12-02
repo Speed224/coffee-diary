@@ -66,7 +66,7 @@ void main() {
           timing: const BrewTiming(
             totalMs: 180000,
             bloomEndMs: 40000,
-            pourMs: [110000, 70000],
+            pours: [PourInterval(110000, 120000), PourInterval(70000, 80000)],
           ),
           notes: '  sweet ',
         ),
@@ -75,7 +75,10 @@ void main() {
       expect((b.doseGrams, b.waterGrams, b.waterTempC), (15, 250, 93));
       expect((b.grindSetting, b.notes), ('14', 'sweet'));
       expect((b.totalTimeMs, b.bloomEndMs), (180000, 40000));
-      expect(b.pourMarksMs, [70000, 110000]);
+      expect(b.pours, const [
+        PourInterval(70000, 80000),
+        PourInterval(110000, 120000),
+      ]);
       expect(b.brewedAt, clock);
       expect(b.createdAt, clock);
     });
@@ -94,14 +97,14 @@ void main() {
           timing: const BrewTiming(
             totalMs: 100000,
             bloomEndMs: 20000,
-            pourMs: [50000],
+            pours: [PourInterval(50000, 60000)],
           ),
         ),
       );
       final b = (await repo.watch(r.id).first)!.brew;
       expect((b.waterGrams, b.waterTempC, b.grindSetting), (200, null, null));
       expect((b.totalTimeMs, b.bloomEndMs), (100000, null));
-      expect(b.pourMarksMs, isEmpty);
+      expect(b.pours, isEmpty);
     });
 
     test(
@@ -154,7 +157,7 @@ void main() {
           timing: const BrewTiming(
             totalMs: 100000,
             bloomEndMs: 20000,
-            pourMs: [60000],
+            pours: [PourInterval(60000, 70000)],
           ),
         ),
         brewedAt: at,
@@ -174,7 +177,7 @@ void main() {
           timing: const BrewTiming(
             totalMs: 110000,
             bloomEndMs: 25000,
-            pourMs: [70000],
+            pours: [PourInterval(70000, 80000)],
           ),
         ),
       );
@@ -184,7 +187,7 @@ void main() {
       expect((b.doseGrams, b.waterGrams, b.grindSetting), (16, 260, '13'));
       expect(b.waterTempC, isNull);
       expect((b.bloomEndMs, b.totalTimeMs), (25000, 110000));
-      expect(b.pourMarksMs, [70000]);
+      expect(b.pours, const [PourInterval(70000, 80000)]);
       expect(b.brewedAt, at);
       expect(b.createdAt, DateTime.utc(2026, 4, 1, 9));
       expect(b.updatedAt, clock);
@@ -274,7 +277,7 @@ void main() {
         timing: const BrewTiming(
           totalMs: 100000,
           bloomEndMs: 20000,
-          pourMs: [50000, 70000],
+          pours: [PourInterval(50000, 60000), PourInterval(70000, 80000)],
         ),
       ),
     )).id;
@@ -295,7 +298,10 @@ void main() {
           (250, 40, 92, '12'),
         );
         expect((b.totalTimeMs, b.bloomEndMs), (100000, 20000));
-        expect(b.pourMarksMs, [50000, 70000]);
+        expect(b.pours, const [
+          PourInterval(50000, 60000),
+          PourInterval(70000, 80000),
+        ]);
       },
     );
   });

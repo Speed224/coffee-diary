@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../utils/fold.dart';
 import 'catalog_kind.dart';
 
 /// Localized title of a catalog kind (field label, sheet title).
@@ -47,10 +48,8 @@ String? catalogGroupLabel(AppLocalizations l10n, CatalogItem item) {
 List<CatalogItem> sortCatalog(List<CatalogItem> items, AppLocalizations l10n) {
   if (items.isEmpty) return const [];
   final kind = items.first.kind;
-  int byLabel(CatalogItem a, CatalogItem b) => catalogLabel(
-    l10n,
-    a,
-  ).toLowerCase().compareTo(catalogLabel(l10n, b).toLowerCase());
+  int byLabel(CatalogItem a, CatalogItem b) =>
+      compareFolded(catalogLabel(l10n, a), catalogLabel(l10n, b));
   if (kind.sortByLabel) return [...items]..sort(byLabel);
   final order = kind.builtInKeys;
   int rank(CatalogItem i) {

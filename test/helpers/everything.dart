@@ -1,8 +1,10 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:drift/drift.dart';
 
 import 'fixtures.dart';
@@ -77,7 +79,7 @@ class EverythingIds {
 /// A database with every table filled (T1 `Fixtures.everything()`).
 extension FixturesEverything on Fixtures {
   /// Fills every table: every column set at least once and null at least
-  /// once, built-in and custom rows, archived flags, pour marks, a rating with
+  /// once, built-in and custom rows, archived flags, a full timing, a rating with
   /// tags and one without. Times are whole seconds (they could carry milliseconds; the export keeps them).
   Future<EverythingIds> everything() async {
     final t1 = DateTime.utc(2026, 3, 1, 8, 30, 15);
@@ -125,6 +127,8 @@ extension FixturesEverything on Fixtures {
             region: const Value('South Kivu'),
             farm: const Value('Co-op'),
             notes: const Value('Sweet\nand clean'),
+            altitudeMinM: const Value(1800),
+            altitudeMaxM: const Value(2100),
             createdAt: t1,
             updatedAt: t2,
           ),
@@ -267,8 +271,13 @@ extension FixturesEverything on Fixtures {
             grindRpm: const Value(800),
             waterId: const Value('water-full'),
             totalTimeMs: const Value(185000),
+            bloomPourEndMs: const Value(10000),
             bloomEndMs: const Value(40000),
-            pourMarksMs: const Value([70000, 110000, 150000]),
+            pours: const Value([
+              PourInterval(40000, 65000),
+              PourInterval(70000, 100000),
+              PourInterval(110000, 140000),
+            ]),
             notes: const Value('Bright, a bit "tea-like"'),
             brewedAt: t2,
             createdAt: t2,
@@ -321,6 +330,44 @@ extension FixturesEverything on Fixtures {
           );
     }
     await rating(brewBare, 4, createdAt: t3);
+
+    // Sync (ADR-0043): a second source, off, and a linked (gone upstream)
+    // and a released record; the default source is seeded.
+    await db
+        .into(db.syncSources)
+        .insert(
+          SyncSourcesCompanion.insert(
+            id: 'source-friends',
+            createdAt: t3,
+            updatedAt: t3,
+            name: 'Friends',
+            baseUrl: 'https://example.com/coffee/',
+            enabled: const Value(false),
+            lastSyncedAt: Value(t3),
+          ),
+        );
+    for (final (recordId, target, state) in [
+      ('evian', 'waters', SyncState.linked),
+      ('sudan-rume', 'catalog.variety', SyncState.released),
+    ]) {
+      await db
+          .into(db.syncRecords)
+          .insert(
+            SyncRecordsCompanion.insert(
+              id: syncLocalId('source-friends', target, recordId),
+              createdAt: t3,
+              updatedAt: t3,
+              sourceId: 'source-friends',
+              target: target,
+              recordId: recordId,
+              state: state,
+              baseline: Value(
+                state == SyncState.linked ? '{"name":"Evian"}' : null,
+              ),
+              goneUpstream: Value(state == SyncState.linked),
+            ),
+          );
+    }
 
     return EverythingIds(
       coffeeFull: 'coffee-full',

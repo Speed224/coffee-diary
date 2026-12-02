@@ -146,7 +146,8 @@ class BrewRig {
   /// Types a decimal into the field [label].
   Future<void> type(String label, String text) => typeInto(tester, label, text);
 
-  /// The filled button showing [label] (pill or secondary of the timer bar).
+  /// The button named [label]: a labelled filled button, else an icon-only
+  /// one by its tooltip (every timer button, R8).
   Finder button(String label) {
     final labelled = find.ancestor(
       of: find.text(label),
@@ -164,7 +165,7 @@ class BrewRig {
   }) async {
     clock.advance(after);
     await tester.pump(after);
-    final started = label == 'Start' || label == 'Avvia';
+    final started = label == 'Start timer' || label == 'Avvia timer';
     await tester.tap(button(label));
     await tester.pump(const Duration(milliseconds: 50));
     if (started) startedAt = clock.now();
@@ -208,21 +209,25 @@ class BrewRig {
   Future<void> openTimes({String? time}) =>
       tapAndSettle(tester, find.text(time ?? 'Tap to enter times'));
 
-  /// Runs a V60 timer: start, [bloom] to end bloom, then one pour after each
-  /// of [pourGaps], then [stopAfter] to Stop (secondary button).
+  /// Runs a V60 timer: start, end the bloom water after [bloomWater], end the
+  /// bloom after [bloomRest], then each pour (wait before it, how long it
+  /// runs), then Pause after [pauseAfter].
   Future<void> runV60({
-    Duration bloom = const Duration(seconds: 30),
-    List<Duration> pourGaps = const [
-      Duration(seconds: 45),
-      Duration(seconds: 30),
+    Duration bloomWater = const Duration(seconds: 10),
+    Duration bloomRest = const Duration(seconds: 20),
+    List<(Duration, Duration)> pours = const [
+      (Duration(seconds: 5), Duration(seconds: 25)),
+      (Duration(seconds: 10), Duration(seconds: 25)),
     ],
-    Duration stopAfter = const Duration(seconds: 20),
+    Duration pauseAfter = const Duration(seconds: 20),
   }) async {
-    await tapTimer('Start');
-    await tapTimer('End bloom', after: bloom);
-    for (var i = 0; i < pourGaps.length; i++) {
-      await tapTimer('Pour ${i + 1}', after: pourGaps[i]);
+    await tapTimer('Start timer');
+    await tapTimer('End pour', after: bloomWater);
+    await tapTimer('End blooming', after: bloomRest);
+    for (final (wait, run) in pours) {
+      await tapTimer('Start pour', after: wait);
+      await tapTimer('End pour', after: run);
     }
-    await tapTimer('Stop', after: stopAfter);
+    await tapTimer('Pause', after: pauseAfter);
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
@@ -8,9 +9,12 @@ import 'package:coffee_diary/core/equipment/grinders_repository.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
+import 'package:coffee_diary/core/export/import_normalizer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
+import 'package:coffee_diary/core/sync/sync_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +47,8 @@ void main() {
       'id': 'b',
       'doseGrams': 15,
       'methodId': builtInId('method', 'v60'),
-      'pourMarksMs': <int>[],
+      'bloomPourEndMs': null,
+      'pours': <Object?>[],
     });
     expect(input['schemaVersion'], 3);
     expect((input['brews']! as List).single, {'id': 'b', 'doseGrams': 15});
@@ -97,7 +102,7 @@ void main() {
     expect(plan.sourceSchemaVersion, 3);
     final brew = plan.rows['brews']!.single as Brew;
     expect(brew.methodId, 'method:v60');
-    expect(brew.pourMarksMs, isEmpty);
+    expect(brew.pours, isEmpty);
     expect(brew.doseGrams, 15.0);
     expect(brew.lotId, 'lot-1');
     expect(plan.count('grinders'), 1);
@@ -116,11 +121,22 @@ void main() {
     final (_, plan) = await readFixture('v4.json');
     expect(plan.sourceSchemaVersion, 4);
     final brew = plan.rows['brews']!.single as Brew;
-    expect(brew.pourMarksMs, [60000, 90000]);
+    expect(brew.pours, const [PourInterval(60000), PourInterval(90000)]);
     expect(brew.totalTimeMs, 180000);
     expect(plan.count('ratings'), 0);
     expect(plan.count('ratingFlavorTags'), 0);
     expect(plan.settings.ratingReminderMinutes, 10);
+  });
+
+  test('old backups: reminder delay 0 imports as notifications off (R8)', () {
+    final off = normalizeImportedSettings({'ratingReminderMinutes': 0});
+    expect(off.notifications, isFalse);
+    expect(off.ratingReminderMinutes, 15);
+    expect(
+      normalizeImportedSettings({'ratingReminderMinutes': 240})
+          .ratingReminderMinutes,
+      60,
+    );
   });
 
   test('v5: ratings and tags', () async {
@@ -245,12 +261,78 @@ void main() {
     );
     expect((plan.rows['brews']!.single as Brew).waterId, 'water-1');
     expect(exportSteps[10]!({'x': 1}), {'x': 1});
-    // A replace leaves only the file's waters, even on a device with presets.
-    final db = createTestDb(presetWaters: true);
-    expect(await db.select(db.waters).get(), hasLength(12));
-    await replaceWith(db, fixture('v10.json').readAsStringSync());
-    final stored = await db.select(db.waters).get();
-    expect(stored.map((w) => w.id).toSet(), {'water-1', 'water-2'});
+  });
+
+  test('v11: coffees get no altitude, conductivity is kept', () async {
+    final (_, plan) = await readFixture('v11.json');
+    expect(plan.sourceSchemaVersion, 11);
+    final coffee = plan.rows['coffees']!.single as Coffee;
+    expect(
+      (coffee.region, coffee.altitudeMinM, coffee.altitudeMaxM),
+      ('Gedeo', null, null),
+    );
+    final waters = plan.rows['waters']!.cast<Water>();
+    expect(waters.map((w) => w.conductivityUsCm), [520.5, null]);
+    expect(exportSteps[11]!({'x': 1}), {'x': 1});
+  });
+
+  test('v12: pour marks become pours with unknown ends', () async {
+    final (_, plan) = await readFixture('v12.json');
+    expect(plan.sourceSchemaVersion, 12);
+    final brew = plan.rows['brews']!.single as Brew;
+    expect(
+      (brew.totalTimeMs, brew.bloomPourEndMs, brew.bloomEndMs),
+      (180000, null, 40000),
+    );
+    expect(brew.pours, const [PourInterval(70000), PourInterval(110000)]);
+    expect(brew.timing.drawdownMs, isNull);
+    final coffee = plan.rows['coffees']!.single as Coffee;
+    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+  });
+
+  test('v13: untouched unused presets are dropped; a replace seeds the '
+      'default source, a merge does not', () async {
+    final (_, plan) = await readFixture('v13.json');
+    expect(plan.sourceSchemaVersion, 13);
+    expect(plan.rows['waters']!.map((w) => (w as Water).id), [
+      'water-1',
+      'water:panna', // edited
+      'water:fiuggi', // used by brew-1
+      'water:boario', // archived
+    ]);
+    expect(plan.count('syncSources'), 0);
+
+    final replaced = createTestDb();
+    await SyncRepository(replaced).removeSource(defaultSourceId);
+    await replaceWith(replaced, fixture('v13.json').readAsStringSync());
+    expect(
+      (await replaced.select(replaced.syncSources).get()).map((s) => s.id),
+      [defaultSourceId],
+    );
+    // A current file is the truth: a removed default source stays removed.
+    await SyncRepository(replaced).removeSource(defaultSourceId);
+    await replaceWith(replaced, await exportText(replaced));
+    expect(await replaced.select(replaced.syncSources).get(), isEmpty);
+
+    final merged = createTestDb();
+    await SyncRepository(merged).removeSource(defaultSourceId);
+    await Importer(
+      merged,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.merge);
+    expect(await merged.select(merged.syncSources).get(), isEmpty);
+  });
+
+  test('v14: every source is listed (removed: false)', () async {
+    final (_, plan) = await readFixture('v14.json');
+    expect(plan.sourceSchemaVersion, 14);
+    final sources = plan.rows['syncSources']!.cast<SyncSource>();
+    expect(sources.map((s) => (s.id, s.removed)), [
+      (defaultSourceId, false),
+      ('source-1', false),
+    ]);
+    expect(plan.count('syncRecords'), 1);
+    expect(exportSteps[14]!({'x': 1}), {'x': 1});
   });
 
   test('the user order survives export and replace import', () async {
@@ -282,6 +364,9 @@ void main() {
     'v8',
     'v9',
     'v10',
+    'v11',
+    'v12',
+    'v13',
   ]) {
     test(
       '$name can be replace-imported and re-exports as the current version',

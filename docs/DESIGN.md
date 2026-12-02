@@ -79,27 +79,45 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `Icons.save_outlined`) and every add only "+" (`addIcon`), with no text; the localized name ("Save",
   "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
   `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
-  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp) and `AddFab(label, onPressed)` (a regular FAB;
-  the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
+  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera FAB is the small one) /
+  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
-  Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
-  filters, Rate, Add another side, dialog buttons).
-- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
-  the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
-  tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
-  enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
-  (Save before start, Stop while running, Resume after stop). Save is the icon-only floppy disk (tooltip
-  "Save", round 6) in both slots; the other labels scale down instead of overflowing;
-  timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
-  ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
-- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
+  Other actions keep their labels (Fill, Continue, Merge, Clear filters, Add another side, dialog buttons). The
+  share card's save-to-gallery button is icon-only (`save_alt`, tooltip "Save the card"). The brew detail's Rate FAB is icon-only too (owner, round 7):
+  `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows. The star means only Rate (the
+  first rating); editing a rating is the pencil (`Icons.edit_outlined`), in the detail header and the diary menu
+  alike (R8 consistency).
+- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3; **R8 2026-12-02**, ADR-0044):
+  pinned at the bottom of the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to
+  bottom: elapsed time (`displayMedium`, tabular figures), the timeline or a caption ("Blooming"/"Brewing" while
+  nothing is marked, "Tap to enter times" when not running), then a handed **multi-action row** of icon-only
+  buttons (tooltip = name = semantics), outer to inner:
+  - the **big button** (`Sizes.timerPillWidth` 112 × 72 dp, 32 dp icon) always shows the NEXT action from the
+    method's phases: Start timer = flower `Icons.local_florist` with a bloom, else play `Icons.play_arrow`;
+    End pour = crossed drop `Icons.format_color_reset` (also the bloom water); End bloom = crossed flower
+    (`CrossedIcon(Icons.local_florist)`); Start pour = drop `Icons.water_drop`; Pause `Icons.pause` when nothing else
+    is left (methods without pours: play → pause → Save); once paused it is Save (floppy). It is bloom green
+    (`tertiary`) while its action concerns the bloom (Start of a bloom method, End pour of the bloom water, End
+    bloom);
+  - then 48 dp tonal buttons, outer to inner, at most four buttons in all: Save before start; while **running**
+    a small **Start pour** (drop, skip-ahead: shown while the big button is End bloom or End pour of a pour after
+    the bloom, never for the bloom water; it closes the open bloom or pour at that instant and starts the next
+    pour), **Pause** (two bars) and **Undo last tap** (`Icons.undo`); while **paused** **Resume** (play), Undo and
+    **Reset timer** (`Icons.restart_alt`, confirm dialog "Reset the timer?"). Reset is offered only while paused
+    (owner, 2026-12-02): a running brew is paused first.
+  Timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0034). At 360×640 the bar is ≤ 210 dp
+  tall and the four buttons fit in IT, left hand (tested, with the skip-ahead shown).
+- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate (the star alone, tooltip "Rate",
+  round 7); a rated brew has no FAB and edits
   its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
-  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
+  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu (the shared record menu: `RecordActionsButton` over
+  `brewActions(detail: true)`, the same list the diary rows use). A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.
 - **Coffee detail bag sort** (owner, round 4): with two or more bags an icon-only sort button (tooltip "Sort
   bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's
   `StockSortSheet.coffees()`): roast date (default, ascending = use order), purchase date, grams left, price
   per kg; bags without the value go last. Remembered in `StockView` like the Stock list's sort.
+- **Reminder delay** (R8): Settings > Notifications "Remind me after" is a `StepSliderField` (1-60 min, no clear button), greyed while the master switch is off.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
@@ -113,12 +131,27 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
   offline Drive backup is neutral, never red — F2).
   The page (`/settings/data`, full screen) is a plain list in three sections — Export (backup ZIP, brews
-  CSV), Restore (import; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
+  CSV), Restore ("Import a backup"; "Undo the last import" only while a snapshot exists), Automatic backup (one row per
   destination: "Cloud backup" = Google Drive, Android with Play services only, and "Backup to a folder";
   under the active one the switch, "Back up now" with status, "Disconnect Google Drive" / "Stop using this
   folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
-  results carry Undo). Error text uses `colorScheme.error`; no other status colors.
+  results carry Undo). Error text uses `colorScheme.error`; no other status colors. Icons (R8 consistency):
+  export backup `exportIcon` (`upload_file`), import `importIcon` (`file_open`), both in `data_actions.dart`;
+  archive icons mean only Archive.
+- **Reset local data** (owner request 2026-12-02, ADR-0041, `reset_flow.dart`): the data page ends with a
+  "Start over" section and one destructive `ActionTile` (icon and title in `colorScheme.error`). Step 1 is a
+  sheet laid out like the import sheet: title, what is deleted and that backups are not touched, the backup
+  status line and, in error colour, "last backup failed" or "latest changes not in the backup"; then handed
+  actions: primary **Back up now** (or **Save a copy** without a location), **Save a copy**, **Continue without
+  backup**. A successful backup or copy goes straight to step 2, a failed or cancelled one shows the sheet again.
+  Step 2 is `showConfirmDialog(acknowledge:)`: deleted / kept lists, a checkbox that enables the red **Delete
+  everything**, Cancel focused. After the reset the app opens the Diary with "Local data deleted. Automatic
+  backup is paused…". While paused, Settings shows "Automatic backup paused" as the Backup & export subtitle with
+  **Import a backup** (the data page's `importBackupTile`, same name and icon) and **Resume automatic backup** (confirm: the next backup replaces the file) under it;
+  the data page shows Resume first in its backup section, and Back up now asks before replacing the file.
+  An import (merge or replace) or its undo never resumes: the Resume row stays until the user confirms it
+  (ADR-0041 amendment 2026-12-03).
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
@@ -136,7 +169,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     a sides row (thumbnails + "Add another side" while fewer than 3), a hint line, then one `ChipsField` per
     field in form order (chips selectable/deselectable with `allowNone`; new values carry a + icon, never
     preselected; a helper line on fields the form already has), then a collapsed "All text read" with the
-    "Add this text to the notes" switch (off). The primary **Fill the form** sits in `HandedActionArea`;
+    "Add this text to the notes" switch (off). The primary **Fill the form** floats with its label (`LabelFab`
+    in a `FloatingActionScaffold`, owner, round 7: no bar for a single action; the water review too);
     empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
     Scrollable at 360×640 with 12 flavor chips.
   - **Coffee detail:** the photo on top only when the coffee has one (tap → full-screen viewer, black in both
@@ -166,35 +200,63 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   icons via `methodIconName` (M3). Flavors are the SCA wheel keys in the `catalogFlavor` select (all three
   tiers, wheel order); pickers group them under the label of their root key (`catalogGroupLabel`), custom
   values under "Added by you" (`catalogCustomGroup`) (M5, ADR-0016). Italian keeps V60, Chemex, AeroPress and
-  Hoop; bloom is "Pre-infusione", yield is "Resa".
+  Hoop; bloom is "Blooming" (the owner's word, also in Italian), yield is "Resa".
 
 ## Component kit (`lib/core/ui/`)
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
   hex values live only there; `AppColors` extension holds `tertiaryOutline`).
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
+  Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link, Clear
+  filters) sit on the hand's side of their row
+  (coordinator, round 7): `HandedAlign(child)` puts them at the side's edge (`Handedness.sideAlignment`: left or
+  right, the centered modes keep their side), never a per-screen `Align`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
   `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
-  `outlineVariant` top border (both themes, no added height), so Save and the like read as separate from
-  the page (owner, round 4). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
+  `outlineVariant` top border (both themes, no added height), so its actions read as separate from the page
+  (owner, round 4). **A bar only holds several actions** (owner, round 7): Save alone is never a bar but the
+  floating `IconFab.save` (see `FormPage`), and any other lone action a labelled `LabelFab` (the label review's
+  Fill / Continue). `floating_action_scaffold.dart` (`FloatingActionScaffold(appBar, body, action,
+  bottomNavigationBar)`) is the one scaffold for a lone floating action: handed location, no animation, hidden
+  while the keyboard is open; scrolling bodies end with `FloatingActionScaffold.clearance(context)`. Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
   bare.
-- `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
+- `help_hint.dart`: **long explanations go behind a "?"** (owner, round 7). `HelpButton(tooltip, onPressed)` is the
+  one "?" (`help_outline` `IconButton`, 48 dp; the water judgement uses it too); `HelpHint(short, title, body)` keeps
+  one short muted line visible (when useful) and opens `title` + `body` in a safe sheet (`HelpSheet(title, children)`,
+  also the water judgement sheet's layout); tooltip "More info". Used for the preset water values, the rating's taste
+  details, the label review hint and the automatic backup switch (`SettingTile(help:)`). Warnings about data loss
+  (the import sheet's merge / replace hints) stay fully visible.
+- `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet; `help` puts a long explanation
+  behind a "?" next to the subtitle),
   `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
-- `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
+- `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`;
+  any tap closes it with that row, the current choice too) and
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
   clears the bottom safe area).
-  `searchable` adds a case-insensitive filter; `onCreate` shows the `Add "text"` tile when no label matches
-  exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
+  `searchable` adds a case- and accent-insensitive filter (`foldForSearch`, `core/utils/fold.dart`, the one fold
+  for every typed-text match: "e" finds "è"); `onCreate` shows the `Add "text"` tile when no label folds to the
+  text (single mode pops with the created value, multi mode selects it) and switches the hint from
+  `catalogSearchHint` ("Search") to `catalogSearchOrAddHint` ("Search or add"). When `searchable`, search sits in
   the thumb zone: the field is at the bottom with the Add tile right above it,
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
   keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
   cleared on the next keystroke; a SnackBar would hide behind the modal).
+- `search_field.dart`: **every search sits at the bottom, in the thumb zone** (owner, round 7). `SearchField(hint,
+  onChanged, controller, errorText)` is the one search field (search glyph, keyboard search action; matching
+  stays with the caller): the choice sheet's last row and, framed as a bar, `BottomSearchBar` (an
+  `ActionBarFrame`). Stock's search is the shell's bar accessory for that tab (`_Destination.bottom`:
+  `StockSearchBar`, the text in `stockQueryProvider`, hidden without coffees) between the tab and the
+  navigation, so the + and camera FABs float above it in every handedness. While typing in it the bar alone
+  rides on the keyboard; the navigation and the FABs step aside until the keyboard closes.
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
-  so every field is mounted and `validate()` covers all. Save (`IconActionButton.save` in `HandedActionArea`) validates, disables
-  itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
+  so every field is mounted and `validate()` covers all. **Save floats** (owner, round 7, replaces round 4's framed
+  save bar): `IconFab.save` at `handedness.fabLocation` (FAB margin above the system inset, no animation, like the
+  shell FABs), no bottom bar; the scroll content ends with `Sizes.fabClearance` + the bottom inset so the FAB never
+  covers the last field. Save validates, is disabled (grey) while `onSave` runs, always resets
+  the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
-  The Save area **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
+  Save **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
   "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
   keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
   snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
@@ -236,20 +298,28 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   value (+/- from null sets the middle). +/- are disabled at the ends. Semantics: the slider node carries the
   formatted value (`–` when unset) with increase and decrease. No keyboard. It takes a `GrindScale` because that is
   its only use; extract a generic numeric slider on a second use.
-- `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
+- `handed.dart` also has `HandedActionPair(primary, secondary?, more = [], inner?)`: a row with the secondary on the inner side of
   the primary (left of it for a right-hand layout, right of it for a left-hand one), `Spacing.m` apart, physical order (no RTL
-  mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
+  mirroring); `more` (R8: the timer's Undo and Reset) follow the secondary inwards; `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
-  squeezing when the row does not fit, e.g. the scan match card and the map filters sheet at 360 dp in Italian.
+  squeezing when the row does not fit, e.g. the scan match card at 360 dp in Italian. Filter and choice sheets have no OK/Done (R8).
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
-- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel).
+- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
-  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger.
+  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger. Optional `icon`
+  (leading, text colour) and `semanticsLabel`. `TaggedLabel(label, tag)`: a one-line label with a tag after it
+  (both ellipsize; under `Sizes.taggedLabelRow` the tag moves below), used by `EntityRow.tag` and the sheets'
+  `tagOf`.
+- Source tags (R8, ADR-0043, owner Q4): every non-built-in row in pickers and lists shows a dense neutral
+  `StatusChip`: the source name (with `Icons.link_off` when no longer at the source) or "Yours"/"Personale";
+  built through `sourceTagChip` / `watchSourceTags` (`core/sync/source_tag.dart`), never by hand. The Sync
+  button is a plain app-bar `IconButton(Icons.sync, tooltip)` (`SyncButton`); `runWithProgress` shows the live
+  step (`status`) and a Cancel button (`onCancel`).
 - Catalog (`lib/core/catalog/`): `catalog_labels.dart` holds the single `switch` kind to ARB getter
   (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
   search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,
@@ -260,7 +330,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`Icons.filter_list`); grey with no filter, `primaryContainer` + count `Badge` with some. `floating` = small FAB
   (Stats tab, origins map); otherwise an app bar `IconButton` tinted only while filters are on (Stock).
 - Checkbox, Switch and Radio use `secondary` (brown) when selected; SegmentedButton selected state is a
-  brown tint, SearchBar is a stadium on `surfaceContainer`. Red stays for the main action and active nav.
+  brown tint. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
   use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.
 - `choice_sheet.dart` also has `iconOf` (both sheets: a leading icon, the radio or checkbox moves to the
@@ -275,9 +345,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
   `commonLoadError`, no rows = empty state, add = handed icon-only `AddFab` ("+", `addLabel` as tooltip). A row menu appears
-  only with actions. Every action runs the same way: optional confirm, then `on InUseException` shows
+  only with actions. When a tap opens a detail the menu has Edit; when a tap already edits (equipment, catalog
+  values, bags, online sources) it has none (round-2 record menus). Every action runs the same way: optional confirm, then `on InUseException` shows
   `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
   inside a sheet). Actions need no try/catch of their own.
+  `archiveAction(archived, l10n, onToggle)` (`core/ui/record_actions.dart`) is the one "keep it but hide
+  it from pickers" action: Archive / Unarchive with the archive icons, for grinders, waters and brew methods
+  (built-in ones too) and bags (their own labels via `archiveLabel` / `unarchiveLabel`); archived rows sit in an "Archived" section (R8 consistency, replaces the methods' Hide/Show).
 - `name_form_page.dart` (`NameFormPage`): a `FormPage` (`guardDiscard`) with a required name, an optional
   `nameError(trimmed)` check, optional notes, `children` between name and notes and an optional
   `FormPageController` (chip fields call `markDirty`); `onSave(name, notes)` gets the trimmed name and null for
@@ -329,30 +403,38 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
   grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
-  timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
-  Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
-  wide in EN and IT, the then three handedness modes (probed, not committed). While the keyboard is open
-  (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
-  icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
-  (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a
-  Resume then takes the outer slot) and keeps every timer control, so a running timer stays reachable.
+  timer runs and sets state only when the shown second changes. R8 (2026-12-02): every button is icon-only
+  (`timerActionButton` over `IconActionButton`, `crossed` for the End bloom flower); see the Timer bar entry above
+  for the sequence. While the keyboard is open (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed
+  time (tap to edit when not running), the 84 × 54 dp big button and up to two small buttons (skip-ahead and
+  Pause, or Pause and Undo when there is no skip-ahead), ordered by handedness
+  (`HandedActionArea(dense: true)`). It drops Save (before start and when paused; Resume then takes the outer
+  slot) and Reset there, and keeps every timer control, so a running timer stays reachable.
   A timer tap while a form field has focus acts at once and ends the editing (round 6; before, it kept the
   keyboard open).
+- `crossed_icon.dart` (R8): `CrossedIcon(icon)` paints a glyph with a diagonal slash (top left to bottom right,
+  2/24 of the size, a cleared band on both sides) for glyphs without a Material "off" variant; size and colour
+  follow `IconTheme`. No image asset. `IconActionButton(crossed: true)` uses it.
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
   stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
-  Colors: bloom and the open running segment while `bloomOpen` `tertiary`; pours alternate `secondary` (odd) and
-  `outline` (even); the tail (end or now) `outlineVariant`. Caption: the last two closed segments plus the tail as
-  splits (`Blooming +0:35`, `Pour 2 +0:30`, `Total 2:20 (+0:40)` once finished, `+0:12` while running), joined ` · `, `bodyMedium` tabular, one line scaled
+  Colors (R8): bloom water `tertiary`, the rest of the bloom `tertiary` at half strength, pours alternate `secondary` (odd) and
+  `outline` (even; half strength when the end is unknown, pre-v13 data), gaps and the tail (drawdown, end or now)
+  `outlineVariant`. Caption: the last two closed segments (gaps left out) plus the tail as
+  splits (`Bloom water +0:10`, `Blooming +0:35` counted from the start, `Pour 2 +0:30`, `Total 2:20 (+0:40)` once finished
+  where `+0:40` is the drawdown, `Total 3:00` when there is none, `Pour 2 1:15` for an unknown end, `+0:12` while running),
+  joined ` · `, `bodyMedium` tabular, one line scaled
   down by `FittedBox`, `tertiary` while the bloom is open else `onSurfaceVariant`. At most three parts. Semantics: a
-  single label with every mark and split (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
+  single label with every segment and split, gaps as "Wait +0:10" (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
   `TimelinePainter` is public only so tests can read its colors.
 - `times_block.dart` (F1): `TimesBlock(bloom, pours, poursFooter, total)` is the ONE layout for a brew's marks: an outlined
   card headed "Times"/"Tempi", the bloom first (tertiary, flower icon), one "Pours"/"Versate" group label, rows labelled
-  only 1, 2, 3..., a divider, then the total on a filled `surfaceContainerHighest` band, bold ("Total"/"Totale", with
-  "+0:40 after the last pour"). Slots take widgets: read-only `TimesRow(label, time, split, icon, tint, emphasized)` on
-  the brew detail, `DurationField`s (labels "Blooming", "1", "2", "Total") on the edit-times page. The bloom is called
-  "Blooming" in EN and IT everywhere.
+  only 1, 2, 3..., a divider, then the total on a filled `surfaceContainerHighest` band, bold ("Total"/"Totale").
+  R8 (2026-12-02): the brew detail shows Blooming with "Water until 0:10", each pour as `0:45–1:05` with
+  "+0:20 · Wait 0:10" (duration, gap before it), and the total with "Drawdown 0:40"; unknown ends show only the
+  start and no duration. The edit-times page has "Bloom water" and "Blooming" fields, two `DurationField`s per pour
+  ("1 start" / "End", the duration as helper) and the total with the drawdown as helper; overlaps, an end before the
+  start and a bloom water after the bloom end are inline errors. The bloom is called "Blooming" in EN and IT everywhere.
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;
@@ -379,7 +461,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   with a "Rate" action; the Android notification small icon is `ic_stat_reminder` (monochrome coffee cup).
 - `action_tile.dart` (M6): `ActionTile(icon, title, subtitle?, error, navigates, onTap)` is the one settings-style
   row for navigation and actions (replaced the private `_navTile`). `navigates` adds a chevron, `error` paints the
-  subtitle in `colorScheme.error` (status line of a failed backup), null `onTap` = disabled look. Subtitles wrap
+  subtitle in `colorScheme.error` (status line of a failed backup), `destructive` paints icon and title in it (Reset local data), null `onTap` = disabled look. Subtitles wrap
   (no truncation), rows are at least 48 dp. `SettingTile` has `subtitle` for `bool` rows (choice rows keep the value
   label as subtitle).
 - `progress_dialog.dart` (M6): `runWithProgress<T>(context, message, task)` shows a modal, non-dismissible dialog
@@ -395,7 +477,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   handed primary Merge (`HandedActionArea`), then the replace hint and a secondary Replace in the error color. Errors
   show in a dialog (never behind a sheet). Strings: `data*`, `export*`, `import*`, `backup*` in the ARB files
   (`importErrorUnreadable/NotBackup/Newer/TooLarge/Invalid/BrokenLink/Failed` map 1:1 to `ImportProblem`;
-  `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key.
+  `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key; its
+  headers use the UI's words, units apart (R8 consistency: "Water temperature (°C)", "Blooming end (s)"; IT
+  "Torrefazione", "Grado di macinatura", "Fine acqua del blooming (s)", "Versate", "estrazione" not "preparazione").
 
 
 - F1 strings (D1): grinder form and list (`grinderClick*`, `grinderRpm*`, `grinderRange*`, `grinderClickRange` and
@@ -423,7 +507,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `widgets/stats_filters.dart` (`StatsFiltersButton({withMetric})`, `StatsFiltersSheet({withMetric})`,
   `statsActiveFilters`): the button is a floating `FilterButton` (count = non-default period + filters); the sheet
   (`showSafeSheet`) holds the period as a `ChipsField(scroll: true)` row and `ChoicePickerField`s for method,
-  roaster, process and, with `withMetric` (map only), "Colour by"; Clear resets the period too. Shared by the Stats
+  roaster, process and, with `withMetric` (map only), "Colour by"; changes apply live and the sheet closes on
+  dismiss, no OK (R8); "Clear filters" sits at the hand side (`HandedAlign`) and resets the period too. Shared by the Stats
   tab and the origins map through `statsPeriodProvider` / `statsFilterProvider`. Day buckets read "Tue, 3 Nov".
 - `widgets/stats_card.dart` (`StatsCard(title, child, subtitle, header, emptyHint)`): 16 dp card; title is a
   semantics header; `emptyHint` replaces header and child with one muted line.
@@ -448,9 +533,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Brand hex values live only in `BrandColors` (`theme.dart`). The ribbon is the **only decorative red** in the app.
 - **`ShareCard`** (`features/share/ui/share_card.dart`, body in `share_card_body.dart`): fixed `shareCardSize` 360 x 450
   (4:5), captured at `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked) and
-  `MediaQuery.withNoTextScaling`. The image is a neutral backdrop (`outlineVariant` of the picked theme,
-  `shareCardMargin` = `Spacing.m`) with the card inside: a `Material` in `surface` with the app's card shape
-  (`Radii.card`), so it reads as a rounded card in any chat (owner feedback 2026-12-01).
+  `MediaQuery.withNoTextScaling`. The image is the card itself: a `Material` in `surface` with the app's card shape
+  (`Radii.card`) filling the whole 360 x 450 box; everything outside the rounded corners is fully transparent
+  (alpha 0, corners antialiased onto transparency). No backdrop, no shadow, so no margin (amended 2026-12-02,
+  owner; it replaces the 2026-12-01 `outlineVariant` backdrop with `Spacing.m` margin). Size stays 1080 x 1350, PNG.
   **With a photo** (full-bleed at the top, `BoxFit.cover`, centered crop, never stretched): the text keeps its natural
   height and the band takes all the rest, never less than `shareCardPhotoMinFraction` (1/3) of the card; only then
   `FitTextHeight(shrinkWrap: true)` shrinks the text. The body is compact there: 4 dp rows, `displaySmall` score,
@@ -462,8 +548,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Fit with Roboto: the realistic full brew card (3 lines, 6 recipe + 6 flavor chips, notes) fits at text scale 0.8 with
   photo (band at its minimum) and 0.7 without; a short coffee card keeps scale 1.0 with a larger band.
 - **Preview:** the exact image (what you see is what is exported) on a lifted frame (outline + elevation shadow), so a
-  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle in the app bar
-  (`IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save (tonal) in a `HandedActionPair`; Save opens
+  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle at the bottom with the
+  switches (R3; `IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save the card (tonal, `save_alt`; its tooltip
+  is "Save the card", never the forms' plain "Save" of the floppy disk) in a `HandedActionPair`; it opens
   `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
   "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
   Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.
@@ -527,7 +614,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   it never pushes the chip). The water picker shows the full label plus the first fact as the tile's second line
   (`showChoiceSheet(subtitleOf:)`, the same wrapping subtitle as `showPickSheet`).
 - **Form readout:** the derived lines (`bodySmall`, `onSurfaceVariant`, now with "TDS meter ≈ … ppm"), then one
-  row: "For coffee" (`bodyMedium`), the chip, a `help_outline` `IconButton` (48 dp, tooltip "How is this judged?").
+  row: "For coffee" (`bodyMedium`), the chip, the kit "?" (`HelpButton`, 48 dp, tooltip "How is this judged?").
   The row is always shown. A preset water shows a `bodySmall` / `onSurfaceVariant` hint under the Analysis header.
 - **Judgement sheet** (`showSafeSheet`, drag handle, scrollable, `Spacing.m` sides, `Spacing.s` between blocks):
   `titleLarge` title; the verdict chip and one `bodyMedium` line per measure ("Hardness 65 mg/L CaCO₃ · Excellent"),

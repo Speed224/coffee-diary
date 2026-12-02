@@ -279,16 +279,6 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
         ),
       ),
     ),
-    searchBarTheme: SearchBarThemeData(
-      elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
-      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      shape: const WidgetStatePropertyAll(stadium),
-      side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
-      hintStyle: WidgetStatePropertyAll(
-        base.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
-      ),
-    ),
     listTileTheme: ListTileThemeData(
       minVerticalPadding: Spacing.s,
       iconColor: scheme.secondary,
