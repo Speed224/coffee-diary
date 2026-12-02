@@ -9,11 +9,11 @@ import '../../../core/equipment/grind_scale.dart';
 import '../../../core/equipment/grinders_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
+import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/section_header.dart';
-import '../../../core/ui/tokens.dart';
 import '../../../core/utils/numbers.dart';
 
 /// Creates a grinder, or edits grinder [grinderId].
@@ -137,14 +137,6 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final stepLabel = NumberFormat('0.##', locale).format;
-    Widget pair(Widget a, Widget b) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Spacing.m,
-      children: [
-        Expanded(child: a),
-        Expanded(child: b),
-      ],
-    );
     return NameFormPage(
       title: widget.grinder == null ? l10n.grinderNew : l10n.grinderEditTitle,
       nameLabel: l10n.fieldName,
@@ -155,7 +147,7 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
       onSave: _save,
       children: [
         SectionHeader(l10n.grinderClicksTitle),
-        pair(
+        FieldPair(
           NumberField(
             label: l10n.grinderClickMin,
             controller: _clickMin,
@@ -188,7 +180,7 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-        pair(
+        FieldPair(
           NumberField(
             label: l10n.grinderRpmMin,
             controller: _rpmMin,

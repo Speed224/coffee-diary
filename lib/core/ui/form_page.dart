@@ -41,6 +41,7 @@ class FormPage extends ConsumerStatefulWidget {
     this.guardDiscard = false,
     this.controller,
     this.actions,
+    this.onInvalid,
     super.key,
   });
 
@@ -66,6 +67,10 @@ class FormPage extends ConsumerStatefulWidget {
   /// there (`viewInsets.bottom > 0`). `save` is null while saving and runs
   /// the same validate, saving and error path as that button.
   final Widget Function(BuildContext context, VoidCallback? save)? actions;
+
+  /// Called when Save finds an invalid field, before returning (e.g. to open
+  /// a collapsed section that holds it).
+  final VoidCallback? onInvalid;
 
   @override
   ConsumerState<FormPage> createState() => _FormPageState();
@@ -107,7 +112,11 @@ class _FormPageState extends ConsumerState<FormPage> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    if (!_formKey.currentState!.validate()) {
+      widget.onInvalid?.call();
+      return;
+    }
     final message = context.l10n.commonSaveError;
     final messenger = ScaffoldMessenger.of(context);
     final wasDirty = _dirty;
