@@ -14,7 +14,7 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Navigation | go_router | Declarative, deep-link ready (notification → rating via `push`) |
 | Persistence | drift + `drift_flutter` (SQLite) | ADR-0002, ADR-0007. Also stores settings (one storage, one export path) |
 | l10n | `flutter_localizations` + `gen-l10n` (ARB) | EN template, IT |
-| IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>` | Merge-safe import/export (ADR-0008) |
+| IDs | UUID v4 strings (`core/utils/ids.dart`, no package); built-in rows use `<kind>:<key>`; preset waters `water:<key>` (ordinary rows, ADR-0040) | Merge-safe import/export (ADR-0008) |
 | App directories | `path_provider` (direct since M6; already pulled by `drift_flutter`, zero added code) | Temp dir (exports, backup build, `captures/` photo originals), app-support dir (import snapshot, `backup_state.json`) and documents dir (`photos/`). ADR-0019, ADR-0022 |
 | ZIP and CSV | Own encoders on `dart:io` (raw zlib + CRC-32, RFC 4180 CSV) | No `archive`. ADR-0018 |
 | Share / save / open / backup location | Own platform channel `coffee_diary/files` | No `share_plus`/`file_selector`. ADR-0019; backup location ADR-0036 (F1) |
@@ -46,8 +46,9 @@ lib/
     equipment/          # brew fields, built-in methods, methods/grinders/waters/recipes repos, pickers,
                         # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035);
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
-                        # orderedSections, OrderedItemField); water_params.dart (pure: limits, derived
-                        # hardness/alkalinity) + water_values.dart (column mapping) (ADR-0039)
+                        # orderedSections, OrderedItemField); water_params.dart (pure: limits, units, derived
+                        # hardness/alkalinity/TDS-meter estimate) + water_values.dart (column mapping) (ADR-0039);
+                        # preset_waters.dart + water_judgement.dart (pure: preset data, coffee judgement) (ADR-0040)
                         # — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013)
@@ -101,7 +102,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **10** (R4: waters, ADR-0039).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5: water conductivity + preset waters, ADR-0040).
 
 | Table | Key fields |
 |---|---|
@@ -110,7 +111,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **10** (R4
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
-| `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No built-ins. ADR-0039 |
+| `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. 12 preset bottled waters `water:<key>` seeded once (onCreate, v10 → v11), then ordinary rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
 | `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
@@ -148,7 +149,15 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **10** (R4
   the analysis values (repository, import, form, label parser plausibility); limits live on the `WaterParam`
   enum; too many decimals are rejected, never rounded. **Hardness and alkalinity are derived, never stored**:
   hardness as CaCO₃ = 2.497·Ca + 4.118·Mg (needs both), French degrees = ÷ 10; alkalinity as CaCO₃ = 0.8202·HCO₃.
-  The param ↔ column mapping lives only in `water_values.dart`. A brew's water is brew-level (not in
+  The param ↔ column mapping lives only in `water_values.dart`. Each `WaterParam` has a `unit` (`mgPerL`, `none`,
+  `microSiemensPerCm`); formatting and the label parser's accepted units follow it (ADR-0040). The **TDS meter
+  estimate** = conductivity × `tdsMeterFactor` (0.5) and the **coffee judgement** (`judgeWater`,
+  `core/equipment/water_judgement.dart`: hardness, alkalinity and TDS rounded to whole mg/L, ranges as data on
+  `WaterMetric`, worst level wins, at least two measures) are derived, never stored or exported.
+  **Preset waters** (`PresetWater`, `preset_waters.dart`) are seeded **once** — in `onCreate` and in the v10 → v11
+  step, raw SQL with a fixed column list — never in `beforeOpen`, never by import; skipped when a water with the
+  same name exists (`waterNameKey`); ids `water:<key>`, `builtInTimestamp`, placed after the user's waters. After
+  seeding they are ordinary rows (edit, archive, delete). A brew's water is brew-level (not in
   `BrewValues`, not on recipes, not a `BrewField`); a new brew starts with the water of the most recent brew while
   it is active. Grinders and waters share the ordered-item code (`OrderedItem`, `OrderedRows`, `orderedSections`,
   `OrderedItemField`); never a per-entity copy.
@@ -175,7 +184,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **10** (R4
   coffee **and** rating links (one link-table list in `CatalogRepository`).
 - **Reminder** (ADR-0017): derived, never stored — `dueAt = brew.createdAt + ratingReminderMinutes`
   (≤ `maxRatingReminderMinutes` = 240), scheduled by `RatingReminders` from the unrated-brews stream and
-  settings; restarts re-sync from the DB.
+  settings (`activeReminderMinutes`: 0 while the `notifications` master switch is off); restarts re-sync from the DB.
 - **Import** (ADR-0020) = read (isolate) → migrate (`exportSteps`) → normalize → check → apply in **one**
   transaction (`PRAGMA defer_foreign_keys = ON`); refused whole on any problem, references must resolve
   inside the file. Merge = upsert (`ON CONFLICT DO UPDATE`), strictly newer `updatedAt` wins (compared at
@@ -236,7 +245,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":10,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":11,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -287,6 +296,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `brews.waterId` (`exportSteps[9]` identity: a v9 file has neither; fixture `v9.json`; ADR-0039). Import runs
   `checkWater` (name + `checkWaterValues`, `invalidData`); `brews.waterId` must resolve inside the file. Hardness
   and alkalinity are not exported (derived).
+- v11 (R5) adds `waters.conductivityUsCm` (`exportSteps[10]` identity: null in v10; fixture `v10.json`; ADR-0040).
+  Preset waters are ordinary rows in the `waters` array; an older file gets no presets on import (merge keeps the
+  device's, replace keeps only the file's). The TDS meter estimate and the coffee judgement are not exported.
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on

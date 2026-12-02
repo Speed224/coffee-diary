@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/ui/form_page.dart';
+import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,5 +100,88 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
       isFalse,
     );
+  });
+
+  group('one tap acts while a field is being edited', () {
+    Future<void> pumpEditing(WidgetTester tester, List<Widget> more) async {
+      await _pumpWithKeyboard(
+        tester,
+        FormPage(
+          title: 'Form',
+          onSave: () async {},
+          children: [
+            TextFormField(key: const Key('a')),
+            ...more,
+          ],
+        ),
+      );
+      await tester.tap(find.byKey(const Key('a')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_focused(tester, const Key('a')), isTrue);
+    }
+
+    testWidgets('tapping another field once focuses it', (tester) async {
+      await pumpEditing(tester, [TextFormField(key: const Key('b'))]);
+      await tester.tap(find.byKey(const Key('b')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_focused(tester, const Key('b')), isTrue);
+      expect(_focused(tester, const Key('a')), isFalse);
+    });
+
+    testWidgets('tapping a picker once opens its sheet; closing it does not '
+        'refocus the field', (tester) async {
+      await pumpEditing(tester, [
+        ChoicePickerField<int>(
+          label: 'Picker',
+          options: const [1, 2],
+          selected: 1,
+          labelOf: (v) => 'Option $v',
+          onChanged: (_) {},
+        ),
+      ]);
+      await tester.tap(find.byType(PickerField));
+      await tester.pumpAndSettle();
+      expect(find.text('Option 2'), findsOneWidget);
+      expect(_focused(tester, const Key('a')), isFalse);
+      await tester.tap(find.text('Option 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Option 2'), findsNothing);
+      // Before, the page refocused the field and the keyboard came back.
+      expect(_focused(tester, const Key('a')), isFalse);
+    });
+
+    testWidgets('tapping a switch once toggles it', (tester) async {
+      var on = false;
+      await pumpEditing(tester, [
+        StatefulBuilder(
+          builder: (context, setState) =>
+              Switch(value: on, onChanged: (v) => setState(() => on = v)),
+        ),
+      ]);
+      await tester.tap(find.byType(Switch));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(on, isTrue);
+      expect(_focused(tester, const Key('a')), isFalse);
+    });
+
+    testWidgets('custom actions keep the field focused', (tester) async {
+      var taps = 0;
+      await _pumpWithKeyboard(
+        tester,
+        FormPage(
+          title: 'Form',
+          onSave: () async {},
+          actions: (context, save) =>
+              TextButton(onPressed: () => taps++, child: const Text('Mark')),
+          children: [TextFormField(key: const Key('a'))],
+        ),
+      );
+      await tester.tap(find.byKey(const Key('a')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Mark'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(taps, 1);
+      expect(_focused(tester, const Key('a')), isTrue);
+    });
   });
 }

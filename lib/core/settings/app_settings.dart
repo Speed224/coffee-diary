@@ -5,8 +5,15 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import '../l10n/l10n.dart';
 import 'stock_view.dart';
 
-/// Which hand the user holds the phone with; drives primary action placement.
-enum Handedness { left, center, right }
+/// Where primary actions sit: a left- or right-hand layout at the screen edge
+/// or shifted toward the middle (`core/ui/handed.dart`).
+enum Handedness { left, centerLeft, centerRight, right }
+
+/// Handedness names written by older versions (settings rows and backups):
+/// `center` (until 1.0.0-rc.8) laid actions out like today's center-left.
+const Map<String, Handedness> _legacyHandedness = {
+  'center': Handedness.centerLeft,
+};
 
 /// Allowed low-stock thresholds offered in the UI (grams).
 const List<int> lowStockGramsPresets = [25, 50, 100, 150, 200, 250];
@@ -30,6 +37,7 @@ class AppSettings {
     this.handedness = Handedness.right,
     this.lowStockDefaultGrams = 50,
     this.ratingReminderMinutes = 15,
+    this.notifications = true,
     this.timerHaptics = true,
     this.timerSound = true,
     this.timerKeepAwake = true,
@@ -47,7 +55,9 @@ class AppSettings {
       locale: language is String && _languageCode.hasMatch(language)
           ? Locale(language)
           : d.locale,
-      handedness: _enumOf(Handedness.values, json['handedness'], d.handedness),
+      handedness:
+          _legacyHandedness[json['handedness']] ??
+          _enumOf(Handedness.values, json['handedness'], d.handedness),
       lowStockDefaultGrams: _intOf(
         json['lowStockDefaultGrams'],
         0,
@@ -60,6 +70,7 @@ class AppSettings {
         maxRatingReminderMinutes,
         d.ratingReminderMinutes,
       ),
+      notifications: _boolOf(json['notifications'], d.notifications),
       timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),
       timerSound: _boolOf(json['timerSound'], d.timerSound),
       timerKeepAwake: _boolOf(json['timerKeepAwake'], d.timerKeepAwake),
@@ -86,6 +97,13 @@ class AppSettings {
   /// Minutes after a brew before the rating reminder (0-240, 0 = off).
   final int ratingReminderMinutes;
 
+  /// Master switch: false silences every notification the app sends.
+  final bool notifications;
+
+  /// The rating reminder delay in effect: 0 (off) while [notifications] is
+  /// off, whatever [ratingReminderMinutes] says.
+  int get activeReminderMinutes => notifications ? ratingReminderMinutes : 0;
+
   /// Vibrate on timer events.
   final bool timerHaptics;
 
@@ -109,6 +127,7 @@ class AppSettings {
     Handedness? handedness,
     int? lowStockDefaultGrams,
     int? ratingReminderMinutes,
+    bool? notifications,
     bool? timerHaptics,
     bool? timerSound,
     bool? timerKeepAwake,
@@ -122,6 +141,7 @@ class AppSettings {
       lowStockDefaultGrams: lowStockDefaultGrams ?? this.lowStockDefaultGrams,
       ratingReminderMinutes:
           ratingReminderMinutes ?? this.ratingReminderMinutes,
+      notifications: notifications ?? this.notifications,
       timerHaptics: timerHaptics ?? this.timerHaptics,
       timerSound: timerSound ?? this.timerSound,
       timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
@@ -138,6 +158,7 @@ class AppSettings {
     'handedness': handedness.name,
     'lowStockDefaultGrams': lowStockDefaultGrams,
     'ratingReminderMinutes': ratingReminderMinutes,
+    'notifications': notifications,
     'timerHaptics': timerHaptics,
     'timerSound': timerSound,
     'timerKeepAwake': timerKeepAwake,
@@ -153,6 +174,7 @@ class AppSettings {
       other.handedness == handedness &&
       other.lowStockDefaultGrams == lowStockDefaultGrams &&
       other.ratingReminderMinutes == ratingReminderMinutes &&
+      other.notifications == notifications &&
       other.timerHaptics == timerHaptics &&
       other.timerSound == timerSound &&
       other.timerKeepAwake == timerKeepAwake &&
@@ -166,6 +188,7 @@ class AppSettings {
     handedness,
     lowStockDefaultGrams,
     ratingReminderMinutes,
+    notifications,
     timerHaptics,
     timerSound,
     timerKeepAwake,

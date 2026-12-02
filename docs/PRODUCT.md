@@ -28,7 +28,10 @@ stock of coffee bags that decreases as brews are logged.
 ## Features
 
 ### F1 — Settings
-- Theme mode (light / dark / system), language, handedness (left / center / right).
+- Theme mode (light / dark / system), language, handedness (left / center-left / center-right / right; owner round 5: an old
+  `center` setting or backup reads as center-left: the left layout moved toward the centre, as the owner described
+  the old Center. Action pairs and the FAB row now follow the left side's order, so they may be swapped compared
+  with the old center).
 - Handedness applies to **all** primary action buttons (FAB, timer, save, add).
 - Low-stock threshold (default value, overridable per lot).
 - "How was the coffee?" reminder delay in minutes (configurable, can be disabled): local notification
@@ -306,7 +309,7 @@ stock of coffee bags that decreases as brews are logged.
 ### Owner feedback round 1 (F1)
 - Owner requests from testing M6 on his phone; details filled in by the architect are **pending owner
   verification** (on his phone, before the F1 merge). Details: [specs/f1-owner-feedback.md](specs/f1-owner-feedback.md) §0, §10.
-  - OF1: Bottom navigation follows handedness: right = Settings · Stats · Stock · Diary; left and center = Diary first.
+  - OF1: Bottom navigation follows handedness: right = Settings · Stats · Stock · Diary; left and center-left = Diary first, center-right = right order (round 5).
   - OF2–OF3: Grinder clicks (min, max, step 1 · 0.5 · 0.25 · 0.1) and RPM (min, max, multiples of 10), optional.
   - OF4–OF5: Brew/recipe form: clicks and RPM sliders (− / + and clear) when the grinder has a range, else free
     text; stored as numbers, never checked against the grinder's current range; another grinder clears them.
@@ -342,8 +345,31 @@ stock of coffee bags that decreases as brews are logged.
   - WA11: Share card water line (name · TDS · hardness) with a "Water" switch, on by default.
   - WA12: Stats filters: "Brew water" after Method (all waters, user order); bags bought ignore it.
   - WA13: Brews CSV gains a "Brew water" column; backups carry the waters.
-  - WA14: No built-in waters (analyses differ by source and change; nothing downloaded).
+  - WA14: ~~No built-in waters~~ — superseded in R5 by owner decision: 12 preset waters (WP4–WP10, ADR-0040).
   - WA15: Not in R4: water on recipes, average score by water, water photo, target advice, reading name/brand.
+
+### Owner feedback round 5 (R5) — Water conductivity, preset waters, coffee judgement
+- Owner request 2026-12-02 after testing rc.8 (table of 12 Italian bottled waters with conductivity, a TDS
+  meter estimate and a verdict). This reverses R4 WA14 ("no built-in waters"). Details filled in by the architect
+  are **pending owner verification**. Details: [specs/r5-water-presets.md](specs/r5-water-presets.md) §0, §9;
+  ADR-0040.
+  - WP1: Conductivity (µS/cm, as printed, usually at 20 °C), optional, full width after pH in the water form.
+  - WP2: TDS meter estimate = conductivity × 0.5 (pen meters' usual factor), shown in the form, never stored.
+  - WP3: Conductivity is read from labels (IT, EN, DE, FR, ES, PT); the temperature after the name is skipped.
+  - WP4–WP6: 12 preset bottled waters for everyone (Levissima, Panna, Fiuggi, Pura di Roccia, San Bernardo,
+    Sant'Anna, Lauretana, Rocchetta, San Benedetto, Consilia, Boario, Fonte Essenziale), compiled into the app,
+    editable, archivable, deletable; stable ids so backups never duplicate them; name only, no brand.
+  - WP7–WP8: Seeded once (new install, or the update from rc.8), skipping a water with the same name; never
+    re-added after a delete; placed after the user's own waters in the table order.
+  - WP9: Label values change with each analysis: a preset's form and the "?" say to check the bottle.
+  - WP10: Restoring an rc.8 backup adds no presets (merge keeps the device's).
+  - WP11–WP12: "For coffee" judgement, computed, never stored: Excellent · Good · Light · Only for blending ·
+    Not recommended (IT Ottima · Buona · Leggera · Solo nei mix · No), or Not enough data. Hardness, alkalinity
+    and TDS each get a level from ranges built around the SCA water standard; the water gets the worst; at least
+    two of the three are needed. Reproduces the owner's table.
+  - WP13: Shown in the water form (with a "?" sheet: levels, ranges, why, sources), as a chip in the waters list,
+    and under each water in the brew form's picker.
+  - WP14: Not in R5: verdict on the share card/brew detail/stats, per-method verdicts, 20/25 °C conversion.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync. Imperial units.

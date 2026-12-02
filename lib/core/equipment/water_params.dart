@@ -18,6 +18,18 @@ enum WaterKind {
   recipe,
 }
 
+/// The unit of a water value. Not persisted.
+enum WaterUnit {
+  /// Milligrams per litre.
+  mgPerL,
+
+  /// No unit (pH).
+  none,
+
+  /// Microsiemens per centimetre (conductivity).
+  microSiemensPerCm,
+}
+
 /// One analysis value of a water. Declaration order is the form order.
 enum WaterParam {
   /// Dry residue at 180 °C (TDS), mg/L.
@@ -33,7 +45,10 @@ enum WaterParam {
   bicarbonate,
 
   /// pH (no unit).
-  ph,
+  ph(unit: WaterUnit.none),
+
+  /// Electrical conductivity, µS/cm, as printed (usually at 20 °C).
+  conductivity(unit: WaterUnit.microSiemensPerCm),
 
   /// Sodium (Na⁺), mg/L.
   sodium(advanced: true),
@@ -50,18 +65,21 @@ enum WaterParam {
   /// Nitrate (NO₃⁻), mg/L.
   nitrate(advanced: true);
 
-  const WaterParam({this.advanced = false});
+  const WaterParam({this.advanced = false, this.unit = WaterUnit.mgPerL});
 
   /// True for the values under "Other minerals" (collapsed in the form).
   final bool advanced;
 
-  /// True for pH, the only value without a unit.
+  /// The unit of the value.
+  final WaterUnit unit;
+
+  /// True for pH (its range is 0–14).
   bool get isPh => this == ph;
 
   /// Lowest allowed value.
   double get min => 0;
 
-  /// Highest allowed value (pH 14, mg/L 20,000).
+  /// Highest allowed value (pH 14, mg/L and µS/cm 20,000).
   double get max => isPh ? 14 : 20000;
 
   /// Decimals allowed.
@@ -115,3 +133,13 @@ double? waterAlkalinity(WaterValues v) {
 
 /// French degrees (°f) of a hardness in mg/L CaCO₃.
 double frenchDegrees(double caco3MgL) => caco3MgL / 10;
+
+/// Pen TDS meters convert conductivity with about this factor (NaCl scale).
+const double tdsMeterFactor = 0.5;
+
+/// What a pen TDS meter would read (ppm ≈ mg/L), or null without
+/// conductivity. Derived, never stored; not the dry residue.
+double? waterTdsMeterEstimate(WaterValues v) {
+  final c = v[WaterParam.conductivity];
+  return c == null ? null : c * tdsMeterFactor;
+}

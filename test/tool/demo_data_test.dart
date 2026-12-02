@@ -16,6 +16,7 @@ import 'dart:math';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/preset_waters.dart';
 import 'package:coffee_diary/core/export/export_tables.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -164,6 +165,9 @@ Future<void> _seed(AppDatabase db) async {
         methodId: m,
         recipeId: m == 'method:v60' && i % 3 == 0 ? v60Recipe : null,
         grinderId: grinders[rnd.nextInt(2)],
+        waterId: i % 3 == 0
+            ? null
+            : presetWaterId(demoWaters[i % demoWaters.length]),
         water: espresso ? null : dose * 16,
         beverage: espresso ? dose * 2 : null,
         tempC: 90 + rnd.nextInt(7),
@@ -205,7 +209,8 @@ void main() {
   test(
     'the demo backup imports into an empty database with the same counts',
     () async {
-      final source = createTestDb();
+      // Like a real install: the preset waters are seeded.
+      final source = createTestDb(presetWaters: true);
       final summary = large ? await seedLarge(source, _end) : null;
       if (!large) await _seed(source);
       final zip = await TestTransfer(
@@ -248,6 +253,11 @@ void main() {
         expect(counts['lots'], 16);
         expect(counts['brews'], 200);
       }
+      expect(counts['waters'], PresetWater.values.length);
+      final withWater = (await source.select(source.brews).get()).where(
+        (b) => b.waterId != null,
+      );
+      expect(withWater, isNotEmpty);
       expect(await _counts(target), counts);
 
       // Realistic stock: no brew before its bag was bought, no negative

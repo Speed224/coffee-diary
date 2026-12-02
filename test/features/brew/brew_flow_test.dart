@@ -28,8 +28,10 @@ void main() {
         switch (h) {
           case Handedness.left:
             expect(fab, lessThan(width / 4));
-          case Handedness.center:
-            expect(fab, closeTo(width / 2, 0.5));
+          case Handedness.centerLeft:
+            expect(fab, inExclusiveRange(width / 4, width / 2));
+          case Handedness.centerRight:
+            expect(fab, inExclusiveRange(width / 2, width * 3 / 4));
           case Handedness.right:
             expect(fab, greaterThan(width * 3 / 4));
         }
@@ -42,11 +44,9 @@ void main() {
         // The pill sits on the handed side of the screen.
         final pill = tester.getCenter(rig.button('Start')).dx;
         switch (h) {
-          case Handedness.left:
+          case Handedness.left || Handedness.centerLeft:
             expect(pill, lessThan(width / 2));
-          case Handedness.center:
-            break;
-          case Handedness.right:
+          case Handedness.right || Handedness.centerRight:
             expect(pill, greaterThan(width / 2));
         }
         expect(tester.takeException(), isNull);

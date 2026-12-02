@@ -26,4 +26,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(changed, isFalse);
   });
+
+  testWidgets('disabled rows ignore taps', (tester) async {
+    final changes = <Object>[];
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: Column(
+          children: [
+            SettingTile<bool>(
+              title: 'Switch',
+              value: true,
+              enabled: false,
+              onChanged: changes.add,
+            ),
+            SettingTile<int>(
+              title: 'Choice',
+              value: 1,
+              options: const [1, 2],
+              labelOf: (v) => 'v$v',
+              enabled: false,
+              onChanged: changes.add,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('Switch'));
+    await tester.tap(find.text('Choice'));
+    await tester.pumpAndSettle();
+    expect(find.text('v2'), findsNothing, reason: 'no sheet');
+    expect(changes, isEmpty);
+  });
 }

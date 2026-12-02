@@ -197,7 +197,7 @@ class _PreviewState extends ConsumerState<_Preview> {
     final options = _options!;
     final data = widget.data;
     final dark = options.brightness == Brightness.dark;
-    final left = ref.watch(handednessProvider) == Handedness.left;
+    final left = ref.watch(handednessProvider).leftSide;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
       child: Row(

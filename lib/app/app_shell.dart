@@ -113,7 +113,7 @@ const double _navLabelMinShrink = 0.85;
 ) {
   final scaler = MediaQuery.textScalerOf(context)
       .clamp(maxScaleFactor: _navLabelMaxScale);
-  if (handedness != Handedness.center) return (side: 0, labels: scaler);
+  if (!handedness.centered) return (side: 0, labels: scaler);
   final style = Theme.of(context).navigationBarTheme.labelTextStyle
       ?.resolve({WidgetState.selected});
   var widest = 0.0;
@@ -171,41 +171,27 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   /// Icon-only FABs (the long-press menu must not be covered by a label),
-  /// named by their tooltips. A secondary sits above the main one, or beside
-  /// it in center handedness.
+  /// named by their tooltips, grouped by [HandedFabGroup].
   Widget _fabs(
     BuildContext context,
     _ShellAction action,
     AppLocalizations l10n,
-    Handedness handedness,
   ) {
-    final main = FloatingActionButton(
-      tooltip: action.label(l10n),
-      onPressed: () => action.onPressed(context),
-      child: Icon(action.icon),
-    );
     final secondary = action.secondary;
-    if (secondary == null) return main;
-    final small = FloatingActionButton.small(
-      heroTag: null,
-      tooltip: secondary.label(l10n),
-      onPressed: () => secondary.onPressed(context),
-      child: Icon(secondary.icon),
-    );
-    // Physical alignment: a hand does not mirror in RTL.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Flex(
-        direction: handedness == Handedness.center
-            ? Axis.horizontal
-            : Axis.vertical,
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: handedness == Handedness.center
-            ? CrossAxisAlignment.center
-            : handedness.crossAxis,
-        spacing: Spacing.m,
-        children: [small, main],
+    return HandedFabGroup(
+      primary: FloatingActionButton(
+        tooltip: action.label(l10n),
+        onPressed: () => action.onPressed(context),
+        child: Icon(action.icon),
       ),
+      secondary: secondary == null
+          ? null
+          : FloatingActionButton.small(
+              heroTag: null,
+              tooltip: secondary.label(l10n),
+              onPressed: () => secondary.onPressed(context),
+              child: Icon(secondary.icon),
+            ),
     );
   }
 
@@ -224,12 +210,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       // empty FAB reserves no room.
       floatingActionButton: action == null
           ? const SizedBox.shrink()
-          : _fabs(context, action, l10n, handedness),
+          : _fabs(context, action, l10n),
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
-      // Physical order, not mirrored by RTL (like HandedActionPair). Center
-      // packs the destinations in the middle through the bar's own SafeArea
-      // (side padding), so its background still spans the whole width.
+      // Physical order, not mirrored by RTL (like HandedActionPair). Centered
+      // modes pack the destinations in the middle through the bar's own
+      // SafeArea (side padding), so its background still spans the whole width.
       // The Builder reads the slot's MediaQuery, which Scaffold has stripped
       // of the top inset: the shell's own one would let the bar's SafeArea
       // add the status bar height to the bar (rc.6 empty band).

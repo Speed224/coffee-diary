@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../equipment/methods_repository.dart';
+import '../equipment/preset_waters.dart';
+import '../equipment/water_params.dart';
+import '../equipment/water_values.dart';
 import '../photos/photo_janitor.dart';
 import '../photos/photo_store.dart';
 import '../settings/settings_repository.dart';
@@ -56,7 +59,11 @@ class Importer {
               ...photoPathsOf(t, plan.rows[t.key] ?? const <DataClass>[]),
           };
         }
-        return _merge(plan);
+        final photos = await _merge(plan);
+        if (plan.sourceSchemaVersion >= presetWatersSchemaVersion) {
+          await _dropUntouchedPresets(plan);
+        }
+        return photos;
       });
     } on Exception catch (e) {
       debugPrint('Import failed: $e');
@@ -206,6 +213,52 @@ class Importer {
     }
     return photos;
   }
+
+  /// After a merge of a file that carries presets (v11+): deletes the
+  /// device's preset waters the file did not keep. A preset goes when it is
+  /// untouched (its content is still the compiled [PresetWater] data, whatever
+  /// its `updatedAt`), no brew uses it, and the file either lacks it (deleted
+  /// on the other phone) or has another water with the same name (the other
+  /// phone skipped it for the user's own). ADR-0040 "merge reconciles
+  /// untouched presets".
+  Future<void> _dropUntouchedPresets(ImportPlan plan) async {
+    final fileWaters = (plan.rows['waters'] ?? const <DataClass>[])
+        .cast<Water>();
+    final fileIds = {for (final w in fileWaters) w.id};
+    final ids = {for (final p in PresetWater.values) presetWaterId(p): p};
+    final device = await (_db.select(
+      _db.waters,
+    )..where((w) => w.id.isIn(ids.keys))).get();
+    final used =
+        await (_db.selectOnly(_db.brews, distinct: true)
+              ..addColumns([_db.brews.waterId])
+              ..where(_db.brews.waterId.isIn(ids.keys)))
+            .map((r) => r.read(_db.brews.waterId))
+            .get();
+    final drop = [
+      for (final w in device)
+        if (_isUntouched(w, ids[w.id]!) &&
+            !used.contains(w.id) &&
+            (!fileIds.contains(w.id) ||
+                fileWaters.any(
+                  (f) =>
+                      f.id != w.id &&
+                      waterNameKey(f.name) == waterNameKey(w.name),
+                )))
+          w.id,
+    ];
+    if (drop.isEmpty) return;
+    await (_db.delete(_db.waters)..where((w) => w.id.isIn(drop))).go();
+  }
+
+  /// Whether [w] still holds exactly what [p] seeded (sort order aside).
+  static bool _isUntouched(Water w, PresetWater p) =>
+      w.name == p.label &&
+      w.brand == null &&
+      w.kind == WaterKind.bottled &&
+      w.notes == null &&
+      !w.archived &&
+      mapEquals(w.values, p.analysis);
 
   /// [row] with the photo paths the device has for [key]: a file without
   /// photos (bare `data.json`) must not wipe them (the sweep would delete the

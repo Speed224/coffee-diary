@@ -206,13 +206,12 @@ void main() {
               case Handedness.left:
                 expect(big.left, closeTo(Spacing.m, 0.01));
                 expect(small.left, greaterThan(big.right - 0.01));
-              case Handedness.center:
+              case Handedness.centerLeft:
+                expect(small.left, greaterThan(big.right - 0.01));
+                expect((big.left + small.right) / 2, lessThan(180));
+              case Handedness.centerRight:
                 expect(small.right, lessThan(big.left + 0.01));
-                expect(
-                  (small.left + big.right) / 2,
-                  closeTo(180, 0.01),
-                  reason: 'pair is centered',
-                );
+                expect((small.left + big.right) / 2, greaterThan(180));
               case Handedness.right:
                 expect(big.right, closeTo(360 - Spacing.m, 0.01));
                 expect(small.right, lessThan(big.left + 0.01));

@@ -6,6 +6,7 @@ import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/equipment_order.dart';
 import 'package:coffee_diary/core/equipment/grinders_repository.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
+import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -87,7 +88,8 @@ void main() {
     expect(plan.count('brews'), 0);
     expect(plan.count('brewMethods'), 0);
     expect(plan.count('ratings'), 0);
-    expect(plan.settings.handedness, Handedness.center);
+    // Old "center" (rc.8 and earlier) looked like today's center-left.
+    expect(plan.settings.handedness, Handedness.centerLeft);
   });
 
   test('v3: a brew gets method:v60 and no pour marks', () async {
@@ -228,6 +230,29 @@ void main() {
     expect(exportSteps[9]!({'x': 1}), {'x': 1});
   });
 
+  test('v10: waters keep every value, no conductivity, no presets', () async {
+    final (_, plan) = await readFixture('v10.json');
+    expect(plan.sourceSchemaVersion, 10);
+    final waters = plan.rows['waters']!.cast<Water>();
+    expect(waters.map((w) => (w.id, w.archived, w.conductivityUsCm)), [
+      ('water-1', false, null),
+      ('water-2', true, null),
+    ]);
+    final casa = waters.first;
+    expect(
+      (casa.kind, casa.tdsMgL, casa.ph, casa.sulfateMgL, casa.nitrateMgL),
+      (WaterKind.tap, 310.5, 7.6, 30.25, 8.0),
+    );
+    expect((plan.rows['brews']!.single as Brew).waterId, 'water-1');
+    expect(exportSteps[10]!({'x': 1}), {'x': 1});
+    // A replace leaves only the file's waters, even on a device with presets.
+    final db = createTestDb(presetWaters: true);
+    expect(await db.select(db.waters).get(), hasLength(12));
+    await replaceWith(db, fixture('v10.json').readAsStringSync());
+    final stored = await db.select(db.waters).get();
+    expect(stored.map((w) => w.id).toSet(), {'water-1', 'water-2'});
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());
@@ -246,7 +271,18 @@ void main() {
     expect(grinders.map((g) => g.id), ['grinder-1', 'grinder-2']);
   });
 
-  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) {
+  for (final name in [
+    'v1',
+    'v2',
+    'v3',
+    'v4',
+    'v5',
+    'v6',
+    'v7',
+    'v8',
+    'v9',
+    'v10',
+  ]) {
     test(
       '$name can be replace-imported and re-exports as the current version',
       () async {

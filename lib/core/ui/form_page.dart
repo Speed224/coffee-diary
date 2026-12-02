@@ -25,7 +25,7 @@ class FormPageController {
 /// A full-screen form: app bar, scrolling fields and a handed Save button
 /// (or a custom bottom area, see [actions]). Save hides while the keyboard
 /// is open; text fields end editing with their keyboard action (Next moves
-/// on, Done unfocuses).
+/// on, Done unfocuses) or when a tap outside every text field ends.
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -78,6 +78,14 @@ class FormPage extends ConsumerStatefulWidget {
 
 class _FormPageState extends ConsumerState<FormPage> {
   final _formKey = GlobalKey<FormState>();
+
+  /// Unfocuses a text field when a tap outside every text field ends.
+  final _unfocusOnTapUpOutside = CallbackAction<EditableTextTapUpOutsideIntent>(
+    onInvoke: (intent) {
+      intent.focusNode.unfocus();
+      return null;
+    },
+  );
   bool _dirty = false;
   bool _saving = false;
 
@@ -165,9 +173,13 @@ class _FormPageState extends ConsumerState<FormPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        body: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        // A tap outside the text fields ends editing on PointerUp, just
+        // before the tapped control's onTap runs in the same tap (one tap
+        // opens a picker, toggles a chip; a tap on another field just moves
+        // the focus). Unfocusing first also stops a closing sheet or dialog
+        // from refocusing the last field and reopening the keyboard.
+        body: Actions(
+          actions: {EditableTextTapUpOutsideIntent: _unfocusOnTapUpOutside},
           child: Form(
             key: _formKey,
             onChanged: _markDirty,
@@ -184,14 +196,19 @@ class _FormPageState extends ConsumerState<FormPage> {
         ),
         // While the keyboard is open the Save area hides: a Save floating on
         // the keyboard reads as "confirm this field" and leaves the form.
-        // Done, Back or a tap outside closes the keyboard and brings it back.
+        // Done, Back or a tap outside the fields closes the keyboard and
+        // brings it back.
         // Custom [actions] (the brew timer) stay, padded by the inset because
         // Scaffold never lifts the bottom bar; they hide their own Save. The
         // body is sized by max(bar height, inset): no double resize.
         bottomNavigationBar: widget.actions != null
-            ? Padding(
-                padding: EdgeInsets.only(bottom: keyboard),
-                child: widget.actions!(context, _saving ? null : _save),
+            // Inside the text field tap group: its buttons (the brew timer)
+            // keep the keyboard open, as before.
+            ? TextFieldTapRegion(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: widget.actions!(context, _saving ? null : _save),
+                ),
               )
             : keyboard > 0
             ? null

@@ -1,6 +1,7 @@
 # ADR-0039: Waters as user-ordered equipment, one column per analysis value, a brew-level link
 
-- Status: Accepted · 2026-12-02 (to be implemented in R4, schema **v10**, spec `docs/specs/r4-waters.md`)
+- Status: Accepted · 2026-12-02 (implemented in R4, rc.8, schema **v10**, spec `docs/specs/r4-waters.md`).
+  The "No built-in waters" point is **superseded by ADR-0040** (preset waters, R5).
 - Builds on ADR-0011 (equipment, FK rules), ADR-0012 (`EntityListPage`), ADR-0035 (nullable value columns on
   equipment), ADR-0038 (`sortOrder`), ADR-0024 (label reading as data) and ADR-0010/0020 (export, import).
 

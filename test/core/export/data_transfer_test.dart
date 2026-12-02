@@ -65,7 +65,7 @@ void main() {
         await Fixtures(other).coffee(name: 'Imported');
         final text = await exportText(
           other,
-          settings: const AppSettings(handedness: Handedness.center),
+          settings: const AppSettings(handedness: Handedness.centerRight),
         );
         final plan = await t.transfer.readImport(await incoming(null, text));
         await t.transfer.applyImport(plan, ImportMode.replace);
@@ -74,7 +74,7 @@ void main() {
         expect((await db.select(db.coffees).get()).map((c) => c.name), [
           'Imported',
         ]);
-        expect(t.settings.handedness, Handedness.center);
+        expect(t.settings.handedness, Handedness.centerRight);
         expect(t.published, [plan.settings]);
         expect(t.cancelled, 1);
 
@@ -89,7 +89,7 @@ void main() {
         expect((await db.select(db.coffees).get()).map((c) => c.name), [
           'Imported',
         ]);
-        expect(t.settings.handedness, Handedness.center);
+        expect(t.settings.handedness, Handedness.centerRight);
       },
     );
 

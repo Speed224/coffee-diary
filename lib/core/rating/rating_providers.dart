@@ -24,17 +24,20 @@ final notificationsEnabledProvider = FutureProvider<bool>(
   (ref) => ref.watch(reminderSchedulerProvider).areEnabled(),
 );
 
-/// The reminder service on the unrated brews and the delay setting.
+/// The reminder service on the unrated brews, the delay setting and the
+/// notifications switch.
 final ratingRemindersProvider = Provider<RatingReminders>((ref) {
   final reminders = RatingReminders(
     scheduler: ref.watch(reminderSchedulerProvider),
     unratedSince: ref.watch(brewsRepositoryProvider).watchUnratedSince,
     isForeground: () =>
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
-    minutes: ref.read(settingsProvider).ratingReminderMinutes,
+    minutes: ref.read(settingsProvider).activeReminderMinutes,
   );
+  // The notifications switch off reads as 0: everything scheduled is
+  // cancelled and nothing new is scheduled until it is back on.
   ref.listen(
-    settingsProvider.select((s) => s.ratingReminderMinutes),
+    settingsProvider.select((s) => s.activeReminderMinutes),
     (_, minutes) => reminders.setMinutes(minutes),
   );
   ref.onDispose(reminders.dispose);

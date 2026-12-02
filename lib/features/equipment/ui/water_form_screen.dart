@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/preset_waters.dart';
+import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
 import '../../../core/equipment/water_values.dart';
@@ -17,10 +19,12 @@ import '../../../core/ui/form_page.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/section_header.dart';
+import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/numbers.dart';
 import '../../scan/data/scan_models.dart';
 import '../../scan/data/water_scan_models.dart';
+import 'water_judgement_sheet.dart';
 
 /// Creates a water, or edits water [waterId] (ADR-0039).
 class WaterFormScreen extends ConsumerWidget {
@@ -160,25 +164,54 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
     decimals: p.decimals,
     min: p.min,
     max: p.max,
-    suffixText: p.isPh ? null : l10n.unitMgPerL,
+    suffixText: waterUnitLabel(l10n, p.unit),
   );
 
-  Widget _readout(AppLocalizations l10n, String locale) {
+  /// A muted `bodySmall` text (derived values, preset hint).
+  Widget _muted(String text) {
     final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: Listenable.merge(_values.values.toList()),
-      builder: (context, _) {
-        final lines = waterDerived(l10n, locale, _typed);
-        if (lines.isEmpty) return const SizedBox.shrink();
-        return Text(
-          lines.join('\n'),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        );
-      },
+    return Text(
+      text,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
+
+  /// The derived values, then "For coffee" with the verdict chip and "?",
+  /// updated as the user types (ADR-0040).
+  Widget _readout(AppLocalizations l10n, String locale) => ListenableBuilder(
+    listenable: Listenable.merge(_values.values.toList()),
+    builder: (context, _) {
+      final typed = _typed;
+      final lines = waterDerived(l10n, locale, typed);
+      final judgement = judgeWater(typed);
+      final verdict = judgement.verdict;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (lines.isNotEmpty) _muted(lines.join('\n')),
+          Row(
+            spacing: Spacing.s,
+            children: [
+              Text(l10n.waterForCoffee),
+              Flexible(
+                child: StatusChip(
+                  label: waterVerdictLabel(l10n, verdict),
+                  tone: waterVerdictTone(verdict),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.help_outline),
+                tooltip: l10n.waterJudgeHelp,
+                onPressed: () => showWaterJudgementSheet(context, judgement),
+              ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +245,8 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
           },
         ),
         SectionHeader(l10n.waterAnalysis),
+        if (widget.id case final id? when isPresetWaterId(id))
+          _muted(l10n.waterPresetHint),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
@@ -223,6 +258,7 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
         f(WaterParam.tds),
         FieldPair(f(WaterParam.calcium), f(WaterParam.magnesium)),
         FieldPair(f(WaterParam.bicarbonate), f(WaterParam.ph)),
+        f(WaterParam.conductivity),
         _readout(l10n, locale),
         ExpansionTile(
           controller: _minerals,

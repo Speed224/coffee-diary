@@ -312,3 +312,28 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - OCR drops/misreads the degree sign: treat a lone `c`/`oc`/`0c` token after a number as a temperature unit (token regex, not `startsWith`, so "calcio" is safe).
 - Thousands dot plus decimal comma ("1.250,5") needs its own alternative in the number regex, else the comma part is cut off.
 - Reuse shared constants (`waterIcon`) instead of re-typing an icon; update doc comments when a filter set grows.
+## 2026-12-02 (owner feedback 5: four handedness positions)
+- A setting with "variants of a side" is two derived properties, not new cases: `Handedness.leftSide` (layout: order, column edge, nav order, OverflowBar direction) and `alignment.x` (anchor: -1, -0.2, 0.2, 1). Every consumer reads one of the two; no `== Handedness.x` outside `handed.dart`.
+- Renaming an exported enum value: one alias map in `AppSettings.fromJson` (`'center' -> centerLeft`) covers both the settings table and import (`normalizeImportedSettings` calls fromJson); the v2 fixture with `center` became the old-backup test.
+- `OverflowBar` sizes to its children when they fit and to maxWidth when stacked: wrap it in `Align(alignment, heightFactor: 1)` to place a fitting row at a fraction; `MainAxisAlignment` alone only offers start/center/end.
+- Dart `switch` cases with `||` patterns (`case Handedness.left || Handedness.centerLeft:`) keep exhaustive test switches short after an enum grows.
+- Placement tests across all values: pump once per value in a loop inside one test and assert the x order (left < centerLeft < centerRight < right), cheaper than one test per value.
+- Coordinator: before replacing an earlier owner decision (round-3 centred FAB row) as a side effect of a new rule, check the CHANGELOG/memory for it and keep it unless the new request withdraws it; express it as data (`fabAxis`) in the kit (`HandedFabGroup`).
+## 2026-12-02 (R5 waters: conductivity, presets, judgement, schema v11)
+- An enum cannot declare a field named `values` (clashes with the static `values`); the analyzer reports a misleading "Map can't be assigned to List<PresetWater>". Name data fields `analysis` etc.
+- Seeding rows once = `onCreate` + the migration step only (never `beforeOpen`), with raw SQL and a fixed column list; a constructor flag (`seedPresetWaters`, private named param `this._x`) keeps `createTestDb()` empty so other tests stay untouched. Migrating to latest now seeds: older step tests that expected an empty table need updating.
+- Schema bump checklist held: perl `\bv10\b`→v11 in migration_test, writer header `"schemaVersion":11`, export fixture + loop entry, serializer key set, `everything()` value for the new column.
+- `NumberFormat('0')` rounds halves away from zero (67.5 → 68), the same as `double.round()`, so readout and judgement agree.
+- A probe test that taps after `scrollUntilVisible` must scroll the target itself into view (and set a test `timeout`), or it hangs minutes; kill only my own `flutter_tester` PID.
+## 2026-12-02 (round-5 review follow-ups)
+- Rita: seeded rows with stable ids are not enough for merge: a fresh install already holds them, so a merge resurrects what the other phone deleted and keeps a preset next to the user's same-named water. Reconcile after the merge (v11+ files only), by content (not `updatedAt`), never touching used or edited rows.
+- Rita: a filter that hides itself when its options are empty breaks once rows are seeded; gate it on use (`anyBrewWaterProvider`: a brew has a water) or on the filter being set.
+- Rita: science copy must hedge (pH "mostly reflects", TDS meter factor "often", dry residue "about" the minerals); level meanings must cover every measure the rule uses (TDS too: "too mineral-rich").
+- Rita: labels print `º` (U+00BA) for the degree sign; unit/skip lists need it next to `°`.
+- `customUpdate(..., updateKind: UpdateKind.insert)` returns the affected row count, so an `ON CONFLICT DO NOTHING` insert can tell whether it inserted (no sort-order gap); `customInsert` only returns the last rowid.
+## 2026-12-02 (R5 more: one-tap forms, notifications switch)
+- Form "first tap only closes the keyboard": static taps already won the arena (inner recognizers beat the body's translucent `GestureDetector`); the reproducible defect was focus restoration. A sheet or dialog opened while a field is focused leaves it as the page scope's focused child, so closing it refocuses the field and reopens the keyboard. Fix in `FormPage`: no global GestureDetector; override `EditableTextTapUpOutsideIntent` in an `Actions` above the fields (unfocus on tap-up outside the text-field tap group, before the arena sweep), and wrap custom `actions` in `TextFieldTapRegion` to keep their old "keyboard stays" behaviour.
+- Probe gesture questions in a throwaway widget test first (focus, pickers, switch, sloppy moves with `tester.view.gestureSettings`): five minutes, and it separated the real bug from the suspected one.
+- A master switch over an existing setting is a derived getter (`activeReminderMinutes`) that every consumer reads (provider `select`, permission prompt), never `if (notifications)` scattered around; the stored delay is kept for when it is switched back on.
+- `SettingTile` has `enabled` for dependent rows; a settings section with its own helpers goes in its own widget file (`notifications_section.dart`) to keep `settings_screen.dart` small.
+- A new `AppSettings` field: constructor default, fromJson `_boolOf`, copyWith, toJson, ==, hashCode, `nonDefaultSettings` and an old-backup test (key removed -> default).

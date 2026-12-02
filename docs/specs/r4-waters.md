@@ -31,7 +31,7 @@ the rating section. Every change here to those files is **additive** and placed 
 | WA11 | **Share card** (owner). *(architect)* Under the recipe chips: a water line (drop icon, name · TDS · hardness), with a "Water" switch in the preview (on by default), shown only when the brew has a water. |
 | WA12 | **Stats filters** (owner). *(architect)* "Brew water" after Method in the filters sheet: every water in the user order, archived ones last; hidden while the user has no water. Like the method, it does not narrow "bags bought". |
 | WA13 | *(architect)* Brews CSV: a "Brew water" column (the name) after RPM. Backups carry waters and `waterId`. |
-| WA14 | *(architect)* **No built-in waters**: bottled analyses differ by source and change with each analysis; tap water differs by town. Nothing is downloaded. The empty list explains how to add one from the label. |
+| WA14 | **Superseded in R5** by owner decision (preset waters, `r5-water-presets.md`, ADR-0040). Was: *(architect)* **No built-in waters**: bottled analyses differ by source and change with each analysis; tap water differs by town. Nothing is downloaded. The empty list explains how to add one from the label. |
 | WA15 | Not in R4: water on recipes, "average score by water", water photo, target ranges/advice (SCA), reading name/brand, °dH. |
 
 ## 1. Dependencies, permissions, assets

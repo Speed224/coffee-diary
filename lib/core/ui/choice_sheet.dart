@@ -14,7 +14,8 @@ part 'choice_sheet_view.dart';
 /// tile offers to create a value from the typed text and returns it.
 /// [groupOf] files options under section headers: a header is inserted whenever
 /// the group of consecutive options changes (null = no header), so callers keep
-/// the order and headers follow the search filter.
+/// the order and headers follow the search filter. [subtitleOf] adds a
+/// wrapping second line to a tile (null = none).
 Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -22,6 +23,7 @@ Future<({T value})?> showChoiceSheet<T>({
   required T selected,
   required String Function(T) labelOf,
   IconData Function(T)? iconOf,
+  String? Function(T)? subtitleOf,
   bool searchable = false,
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
@@ -35,6 +37,7 @@ Future<({T value})?> showChoiceSheet<T>({
       multi: false,
       labelOf: labelOf,
       iconOf: iconOf,
+      subtitleOf: subtitleOf,
       searchable: searchable,
       onCreate: onCreate,
       groupOf: groupOf,
