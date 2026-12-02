@@ -155,6 +155,34 @@ void main() {
   });
 
   group('detail', () {
+    testWidgets('the app bar menu is the shared record menu; Delete leaves', (
+      tester,
+    ) async {
+      final rig = await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await fx.brew(lot, 18, brewedAt: _day(0));
+        },
+      );
+      await tapText(tester, 'Kenya');
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      // Same items, icons and red Delete as the diary row menu.
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(find.text('Share card'), findsNothing, reason: 'in the app bar');
+      await tapText(tester, 'Delete');
+      await tapAndSettle(tester, _confirm('Delete'));
+      expect(await rig.brews(), isEmpty);
+      expect(find.byType(BrewDetailScreen), findsNothing);
+    });
+
     testWidgets('shows every stored value', (tester) async {
       await BrewRig.pump(
         tester,

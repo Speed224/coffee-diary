@@ -11,6 +11,7 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/status_chip.dart';
+import 'brew_actions.dart';
 
 /// Brew diary tab: every brew, newest first, grouped by local day.
 class DiaryScreen extends ConsumerWidget {
@@ -39,34 +40,7 @@ class DiaryScreen extends ConsumerWidget {
           onPressed: () => context.push(AppRoutes.brewRate(id)),
         ),
       },
-      actions: [
-        EntityAction(
-          icon: Icons.edit_outlined,
-          label: l10n.brewEdit,
-          onSelected: (ctx) => ctx.push(AppRoutes.brewEdit(id)),
-        ),
-        EntityAction(
-          icon: Icons.star_outline,
-          label: e.rating == null ? l10n.ratingRate : l10n.ratingEdit,
-          onSelected: (ctx) => ctx.push(AppRoutes.brewRate(id)),
-        ),
-        EntityAction(
-          icon: Icons.share_outlined,
-          label: l10n.shareCardAction,
-          onSelected: (ctx) => ctx.push(AppRoutes.brewShare(id)),
-        ),
-        EntityAction(
-          icon: Icons.delete_outline,
-          label: l10n.commonDelete,
-          confirm: EntityConfirm(
-            title: l10n.brewDeleteTitle,
-            message: l10n.brewDeleteMessage,
-            confirmLabel: l10n.commonDelete,
-            destructive: true,
-          ),
-          onSelected: (_) => ref.read(brewsRepositoryProvider).delete(id),
-        ),
-      ],
+      actions: brewActions(context, ref, brewId: id, rated: e.rating != null),
     );
   }
 

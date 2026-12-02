@@ -94,7 +94,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
 - **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
   its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
-  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
+  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu (the shared record menu: `RecordActionsButton` over
+  `brewActions(detail: true)`, the same list the diary rows use). A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.
 - **Coffee detail bag sort** (owner, round 4): with two or more bags an icon-only sort button (tooltip "Sort
   bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's

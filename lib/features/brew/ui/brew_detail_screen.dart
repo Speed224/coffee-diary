@@ -15,15 +15,13 @@ import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/settings_providers.dart';
-import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
-import '../../../core/ui/snack.dart';
+import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
+import 'brew_actions.dart';
 import 'widgets/rating_section.dart';
-
-enum _BrewAction { edit, removeRating, delete }
 
 /// Everything stored about one brew; rate from the FAB (unrated) or edit the
 /// rating from the icon next to its header, edit or delete from the menu.
@@ -31,67 +29,6 @@ class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
   final String brewId;
-
-  /// Asks for confirmation, then runs [action]; a failure shows the save
-  /// error.
-  Future<void> _confirmAndRun(
-    BuildContext context, {
-    required String title,
-    String? message,
-    required String confirmLabel,
-    required Future<void> Function() action,
-  }) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
-      title: title,
-      message: message,
-      confirmLabel: confirmLabel,
-      destructive: true,
-    );
-    if (!confirmed) return;
-    try {
-      await action();
-    } on Exception {
-      snackOn(messenger, l10n.commonSaveError);
-    }
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final repo = ref.read(brewsRepositoryProvider);
-    // The screen leaves when the row disappears (see build).
-    return _confirmAndRun(
-      context,
-      title: l10n.brewDeleteTitle,
-      message: l10n.brewDeleteMessage,
-      confirmLabel: l10n.commonDelete,
-      action: () => repo.delete(brewId),
-    );
-  }
-
-  Future<void> _removeRating(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final repo = ref.read(ratingsRepositoryProvider);
-    return _confirmAndRun(
-      context,
-      title: l10n.ratingRemoveTitle,
-      confirmLabel: l10n.ratingRemove,
-      action: () => repo.delete(brewId),
-    );
-  }
-
-  void _onAction(BuildContext context, WidgetRef ref, _BrewAction action) {
-    switch (action) {
-      case _BrewAction.edit:
-        context.push(AppRoutes.brewEdit(brewId));
-      case _BrewAction.removeRating:
-        _removeRating(context, ref);
-      case _BrewAction.delete:
-        _delete(context, ref);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -114,23 +51,14 @@ class BrewDetailScreen extends ConsumerWidget {
             tooltip: l10n.shareCardAction,
             onPressed: () => context.push(AppRoutes.brewShare(brewId)),
           ),
-          PopupMenuButton<_BrewAction>(
-            onSelected: (a) => _onAction(context, ref, a),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _BrewAction.edit,
-                child: Text(l10n.brewEdit),
-              ),
-              if (rating != null)
-                PopupMenuItem(
-                  value: _BrewAction.removeRating,
-                  child: Text(l10n.ratingRemove),
-                ),
-              PopupMenuItem(
-                value: _BrewAction.delete,
-                child: Text(l10n.commonDelete),
-              ),
-            ],
+          RecordActionsButton(
+            actions: brewActions(
+              context,
+              ref,
+              brewId: brewId,
+              rated: rating != null,
+              detail: true,
+            ),
           ),
         ],
       ),
