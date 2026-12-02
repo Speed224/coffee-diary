@@ -71,7 +71,8 @@ lib/
     sync/               # optional online dataset sync (ADR-0043): sync_ids (ids, default source, URL
                         # normalization), sync_format (manifest/dataset parsing), sync_targets (registry, data),
                         # sync_content + sync_plan (pure diff rules), https_fetcher (the only network file
-                        # besides drive_backup.dart), sync_engine, sync_repository (sources, tags),
+                        # besides drive_backup.dart), sync_engine (run) = sync_fetch (network phase) +
+                        # sync_apply (write phase), sync_report (result types), sync_repository (sources, tags),
                         # sync_providers, sync_button + sync_report_sheet (shared by equipment and settings)
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
