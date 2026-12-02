@@ -108,16 +108,14 @@ void main() {
     await t.tap(find.byTooltip('12m · Filters'));
     await t.pumpAndSettle();
     await pickFilter(t, 'Period', '3m');
-    await t.tap(find.text('OK'));
-    await t.pumpAndSettle();
+    await closeFilters(t);
     expect(find.byTooltip('3m · 1 filter'), findsOneWidget);
     expect(t.element(find.byType(OriginsMap)), same(map));
 
     await t.tap(find.byTooltip('3m · 1 filter'));
     await t.pumpAndSettle();
     await pickFilter(t, 'Period', '12m');
-    await t.tap(find.text('OK'));
-    await t.pumpAndSettle();
+    await closeFilters(t);
     expect(t.element(find.byType(OriginsMap)), same(map));
 
     await t.tapAt(anchorOf(t, 'KE'));
@@ -137,8 +135,7 @@ void main() {
     await t.pumpAndSettle();
     await pickFilter(t, 'Method', 'V60');
     await pickFilter(t, 'Colour by', 'Coffee used (g)');
-    await t.tap(find.text('OK'));
-    await t.pumpAndSettle();
+    await closeFilters(t);
     expect(find.byTooltip('12m · 1 filter'), findsOneWidget);
     expect(find.text('11 brews · 1 coffee'), findsNothing);
     expect(find.text('Coffee used (g)'), findsOneWidget); // legend

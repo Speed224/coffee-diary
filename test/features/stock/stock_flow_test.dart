@@ -191,7 +191,11 @@ void main() {
 
       await _tap(tester, find.byTooltip('Filters'));
       await _tap(tester, find.widgetWithText(ChoiceChip, 'All'));
-      await _tapText(tester, 'OK');
+      // Filters apply live: no OK, a tap outside closes the sheet.
+      expect(find.text('OK'), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Clear filters'), findsNothing);
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsOneWidget);
       // One filter differs from the default: the button says so.

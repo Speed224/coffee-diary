@@ -297,7 +297,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
-  squeezing when the row does not fit, e.g. the scan match card and the map filters sheet at 360 dp in Italian.
+  squeezing when the row does not fit, e.g. the scan match card at 360 dp in Italian. Filter and choice sheets have no OK/Done (R8).
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
@@ -495,7 +495,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `widgets/stats_filters.dart` (`StatsFiltersButton({withMetric})`, `StatsFiltersSheet({withMetric})`,
   `statsActiveFilters`): the button is a floating `FilterButton` (count = non-default period + filters); the sheet
   (`showSafeSheet`) holds the period as a `ChipsField(scroll: true)` row and `ChoicePickerField`s for method,
-  roaster, process and, with `withMetric` (map only), "Colour by"; Clear resets the period too. Shared by the Stats
+  roaster, process and, with `withMetric` (map only), "Colour by"; changes apply live and the sheet closes on
+  dismiss, no OK (R8); "Clear filters" sits at the hand side (`HandedAlign`) and resets the period too. Shared by the Stats
   tab and the origins map through `statsPeriodProvider` / `statsFilterProvider`. Day buckets read "Tue, 3 Nov".
 - `widgets/stats_card.dart` (`StatsCard(title, child, subtitle, header, emptyHint)`): 16 dp card; title is a
   semantics header; `emptyHint` replaces header and child with one muted line.

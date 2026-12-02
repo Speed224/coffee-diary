@@ -114,8 +114,16 @@ Future<void> applyFilter(WidgetTester t, String field, String option) async {
   await t.tap(find.byType(StatsFiltersButton));
   await t.pumpAndSettle();
   await pickFilter(t, field, option);
-  await t.tap(find.text('OK'));
+  await closeFilters(t);
+}
+
+/// Closes the filters sheet by tapping outside it: filters apply live and
+/// the sheet has no OK button.
+Future<void> closeFilters(WidgetTester t) async {
+  expect(find.text('OK'), findsNothing);
+  await t.tapAt(const Offset(10, 10));
   await t.pumpAndSettle();
+  expect(find.text('Clear filters'), findsNothing);
 }
 
 /// The vertical scroll offset of the Stats list.

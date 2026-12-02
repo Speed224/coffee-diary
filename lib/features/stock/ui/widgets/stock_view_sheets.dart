@@ -185,16 +185,13 @@ class StockFiltersSheet extends ConsumerWidget {
           onChanged: (on) =>
               changeStockView(ref, (v) => v.copyWith(lowStockOnly: on)),
         ),
-        HandedButtonBar(
-          secondary: TextButton(
+        // Filters apply live; the sheet closes on dismiss (no OK).
+        HandedAlign(
+          child: TextButton(
             onPressed: view.filterCount == 0
                 ? null
                 : () => changeStockView(ref, (v) => v.withoutFilters),
             child: Text(l10n.mapFiltersClear),
-          ),
-          primary: FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(MaterialLocalizations.of(context).okButtonLabel),
           ),
         ),
       ],
