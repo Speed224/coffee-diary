@@ -5,16 +5,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/stock/lots_repository.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/record_actions.dart';
+import '../../../core/ui/snack.dart';
 import '../data/coffees_providers.dart';
 
 /// The menu of a coffee: edit, share (unless the screen shows it already) and
-/// delete; [onDeleted] runs after a delete (the detail screen leaves).
+/// delete; [onDeleted] runs after a delete (the detail screen leaves). A
+/// delete refused because brews use the coffee says so with [coffeeName] and
+/// the brew count (the bag menus keep their "archive the bag" text).
 List<EntityAction> coffeeActions(
   BuildContext context,
   WidgetRef ref, {
   required String coffeeId,
+  required String coffeeName,
   required int bagCount,
   bool share = true,
   VoidCallback? onDeleted,
@@ -41,8 +46,14 @@ List<EntityAction> coffeeActions(
         confirmLabel: l10n.coffeeDelete,
         destructive: true,
       ),
-      onSelected: (_) async {
-        await ref.read(coffeesRepositoryProvider).delete(coffeeId);
+      onSelected: (ctx) async {
+        final messenger = ScaffoldMessenger.of(ctx);
+        try {
+          await ref.read(coffeesRepositoryProvider).delete(coffeeId);
+        } on CoffeeInUseException catch (e) {
+          snackOn(messenger, l10n.coffeeInUseError(coffeeName, e.brewCount));
+          return;
+        }
         onDeleted?.call();
       },
     ),

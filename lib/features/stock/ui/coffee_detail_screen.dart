@@ -34,13 +34,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
       settingsProvider.select((s) => s.lowStockDefaultGrams),
     );
     if (view == null || lots == null) return Scaffold(appBar: AppBar());
-    final stock = buildStockOverview(
-      coffees: [view],
-      lots: lots,
-      filter: StockFilter.all,
-      query: '',
-      labelOf: (_) => '',
-    ).single;
+    final stock = groupStock(coffees: [view], lots: lots).single;
     final bagCount = stock.active.length + stock.archived.length;
 
     Widget tile(LotStock s) {
@@ -73,6 +67,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
               context,
               ref,
               coffeeId: coffeeId,
+              coffeeName: view.coffee.name,
               bagCount: bagCount,
               share: false,
               onDeleted: () {

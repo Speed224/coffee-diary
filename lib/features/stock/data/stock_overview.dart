@@ -1,16 +1,8 @@
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/settings/stock_view.dart';
 import '../../../core/stock/stock_math.dart';
 import 'coffees_repository.dart';
-
-/// Which coffees the stock list shows.
-enum StockFilter {
-  /// Only coffees with at least one active (non-archived) bag.
-  inStock,
-
-  /// Every coffee.
-  all,
-}
 
 /// A coffee with its bags split into active and archived.
 class CoffeeStock {
@@ -31,36 +23,125 @@ class CoffeeStock {
   final List<LotStock> archived;
 }
 
-/// Groups bags under coffees, then filters, searches and sorts them.
-///
-/// [query] matches roaster, name or origin label (case-insensitive contains);
-/// [labelOf] gives the localized label of a catalog item.
-List<CoffeeStock> buildStockOverview({
+/// Groups bags under [coffees]: one entry per coffee, in [coffees] order.
+List<CoffeeStock> groupStock({
   required List<CoffeeView> coffees,
   required List<LotStock> lots,
-  required StockFilter filter,
-  required String query,
-  required String Function(CatalogItem) labelOf,
 }) {
   final byCoffee = <String, List<LotStock>>{};
   for (final stock in lots) {
     (byCoffee[stock.lot.coffeeId] ??= []).add(stock);
   }
-  final needle = query.trim().toLowerCase();
-  final result = <CoffeeStock>[];
-  for (final view in coffees) {
-    final mine = byCoffee[view.coffee.id] ?? const <LotStock>[];
-    final active = mine.where((s) => !s.lot.archived).toList()
-      ..sort(_byUseOrder);
-    final archived = mine.where((s) => s.lot.archived).toList()
-      ..sort(_byUseOrder);
-    if (filter == StockFilter.inStock && active.isEmpty) continue;
-    if (needle.isNotEmpty && !_matches(view, needle, labelOf)) continue;
-    result.add(CoffeeStock(view: view, active: active, archived: archived));
-  }
-  result.sort((a, b) => _byRoasterThenName(a.view.coffee, b.view.coffee));
-  return result;
+  return [
+    for (final view in coffees)
+      CoffeeStock(
+        view: view,
+        active: _split(byCoffee[view.coffee.id], archived: false),
+        archived: _split(byCoffee[view.coffee.id], archived: true),
+      ),
+  ];
 }
+
+List<LotStock> _split(List<LotStock>? lots, {required bool archived}) =>
+    (lots ?? const <LotStock>[])
+        .where((s) => s.lot.archived == archived)
+        .toList()
+      ..sort(_byUseOrder);
+
+/// Groups bags under coffees, then filters, searches and sorts them as [view]
+/// says.
+///
+/// [query] matches roaster, name or origin label (case-insensitive contains);
+/// [labelOf] gives the localized label of a catalog item;
+/// [defaultThreshold] is the settings low-stock default in grams.
+List<CoffeeStock> buildStockOverview({
+  required List<CoffeeView> coffees,
+  required List<LotStock> lots,
+  required StockView view,
+  required String query,
+  required String Function(CatalogItem) labelOf,
+  required int defaultThreshold,
+}) {
+  final needle = query.trim().toLowerCase();
+  final result = [
+    for (final stock in groupStock(coffees: coffees, lots: lots))
+      if (_passes(stock, view, defaultThreshold) &&
+          (needle.isEmpty || _matches(stock.view, needle, labelOf)))
+        stock,
+  ];
+  return result..sort(_comparator(view));
+}
+
+bool _passes(CoffeeStock stock, StockView view, int defaultThreshold) {
+  final ok = switch (view.status) {
+    StockFilter.inStock => stock.active.isNotEmpty,
+    StockFilter.all => true,
+    StockFilter.archived => stock.active.isEmpty && stock.archived.isNotEmpty,
+  };
+  if (!ok) return false;
+  final items = stock.view.items;
+  bool has(CatalogKind kind, String? id) =>
+      id == null || (items[kind] ?? const []).any((i) => i.id == id);
+  if (!has(CatalogKind.origin, view.originId) ||
+      !has(CatalogKind.process, view.processId) ||
+      !has(CatalogKind.roastLevel, view.roastLevelId)) {
+    return false;
+  }
+  if (view.roaster != null && stock.view.coffee.roaster != view.roaster) {
+    return false;
+  }
+  return !view.lowStockOnly ||
+      stock.active.any((s) => s.statusWith(defaultThreshold) != StockStatus.ok);
+}
+
+/// The order of [view]. Coffees whose bags differ are compared by the bag
+/// that matters for the direction: ascending dates use the oldest bag date,
+/// descending the newest (so each direction surfaces the extreme bag), and
+/// "grams left" sums the active bags. Dates come from the active bags, or the
+/// archived ones when none is active. Coffees without the value go last in
+/// both directions; ties fall back to roaster, then name.
+Comparator<CoffeeStock> _comparator(StockView view) {
+  final sign = view.descending ? -1 : 1;
+  DateTime? date(CoffeeStock s, DateTime? Function(Lot) of) {
+    final bags = s.active.isNotEmpty ? s.active : s.archived;
+    final dates = bags.map((b) => of(b.lot)).nonNulls.toList()..sort();
+    if (dates.isEmpty) return null;
+    return view.descending ? dates.last : dates.first;
+  }
+
+  int byValue(Comparable<Object>? a, Comparable<Object>? b) {
+    if (a == b) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return sign * a.compareTo(b);
+  }
+
+  String? roaster(CoffeeStock s) => s.view.coffee.roaster?.toLowerCase();
+  String name(CoffeeStock s) => s.view.coffee.name.toLowerCase();
+
+  return (a, b) {
+    final first = switch (view.sort) {
+      StockSort.name => byValue(name(a), name(b)),
+      StockSort.roaster => byValue(roaster(a), roaster(b)),
+      StockSort.purchaseDate => byValue(
+        date(a, (l) => l.purchaseDate),
+        date(b, (l) => l.purchaseDate),
+      ),
+      StockSort.roastDate => byValue(
+        date(a, (l) => l.roastDate),
+        date(b, (l) => l.roastDate),
+      ),
+      StockSort.gramsLeft => byValue(_gramsLeft(a), _gramsLeft(b)),
+    };
+    if (first != 0) return first;
+    return view.sort == StockSort.roaster
+        ? byValue(name(a), name(b))
+        : _byRoasterThenName(a.view.coffee, b.view.coffee);
+  };
+}
+
+double _gramsLeft(CoffeeStock s) =>
+    s.active.fold(0, (sum, b) => sum + b.remainingGrams);
 
 bool _matches(
   CoffeeView view,

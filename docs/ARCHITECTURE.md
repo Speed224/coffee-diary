@@ -244,7 +244,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   ([m3](specs/m3-equipment.md#26-export-adr-0010)); M4 completes `brews` (`pourMarksMs` = JSON array of
   ints, ADR-0013; [m4](specs/m4-brew.md#28-export-adr-0010)); M5 `ratings` (key `brewId`) and
   `ratingFlavorTags`, reminders not exported ([m5](specs/m5-rating.md#28-export-adr-0010)).
-- `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import).
+- `settings` is `AppSettings.toJson()` (flat; unknown/missing keys fall back to defaults on import). It
+  includes the Stock tab's sort and filters (`stock*` keys, `StockView`), so they travel with a backup.
   Device-local backup state is not exported (ADR-0021).
 - `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export. A ZIP carries `photos/<name>`
   entries (after `data.json`) for every photo column value whose file exists; a missing file is exported as

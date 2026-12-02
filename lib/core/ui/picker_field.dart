@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'choice_sheet.dart';
 import 'tokens.dart';
 
 /// A read-only field with the text-field look that runs [onTap] (a sheet, a date picker).
@@ -58,4 +59,54 @@ class PickerField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A [PickerField] showing [selected] that picks one of [options] in a
+/// [showChoiceSheet] titled [label] (filter sheets).
+class ChoicePickerField<T> extends StatelessWidget {
+  /// Creates the field; [searchable] adds a search box to the sheet.
+  const ChoicePickerField({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.labelOf,
+    required this.onChanged,
+    this.searchable = false,
+    super.key,
+  });
+
+  /// Field label and sheet title.
+  final String label;
+
+  /// The choices, in display order.
+  final List<T> options;
+
+  /// The current choice.
+  final T selected;
+
+  /// Text of a choice.
+  final String Function(T) labelOf;
+
+  /// Called with the picked choice.
+  final ValueChanged<T> onChanged;
+
+  /// Whether the sheet has a search box.
+  final bool searchable;
+
+  @override
+  Widget build(BuildContext context) => PickerField(
+    label: label,
+    value: labelOf(selected),
+    onTap: () async {
+      final picked = await showChoiceSheet<T>(
+        context: context,
+        title: label,
+        options: options,
+        selected: selected,
+        labelOf: labelOf,
+        searchable: searchable,
+      );
+      if (picked != null) onChanged(picked.value);
+    },
+  );
 }

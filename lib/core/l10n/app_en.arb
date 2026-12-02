@@ -2420,5 +2420,83 @@
   "commonMoveDown": "Move down",
   "@commonMoveDown": {
     "description": "Row menu and screen reader action: move the item one place down in a user-ordered list."
+  },
+  "stockSortTooltip": "Sort",
+  "@stockSortTooltip": {
+    "description": "Tooltip of the icon-only sort button in the Stock app bar."
+  },
+  "stockSortTitle": "Sort",
+  "@stockSortTitle": {
+    "description": "Title of the Stock sort sheet."
+  },
+  "stockSortBy": "Sort by",
+  "@stockSortBy": {
+    "description": "Caption of the sort key chips in the Stock sort sheet."
+  },
+  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} other{}}",
+  "@stockSortKey": {
+    "description": "Stock sort key chip.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "stockSortOrder": "Order",
+  "@stockSortOrder": {
+    "description": "Caption of the direction chips in the Stock sort sheet."
+  },
+  "stockSortAscending": "Ascending",
+  "@stockSortAscending": {
+    "description": "Sort direction chip: ascending (A to Z, oldest first, fewest grams first)."
+  },
+  "stockSortDescending": "Descending",
+  "@stockSortDescending": {
+    "description": "Sort direction chip: descending."
+  },
+  "stockFiltersTooltip": "Filters",
+  "@stockFiltersTooltip": {
+    "description": "Tooltip of the icon-only filter button in the Stock app bar."
+  },
+  "stockFiltersTitle": "Stock filters",
+  "@stockFiltersTitle": {
+    "description": "Title of the Stock filters sheet."
+  },
+  "stockFilterShow": "Show",
+  "@stockFilterShow": {
+    "description": "Caption of the bag state chips (in stock / all / archived) in the Stock filters sheet."
+  },
+  "stockFilterStatus": "{status, select, inStock{In stock} all{All} archived{Archived} other{}}",
+  "@stockFilterStatus": {
+    "description": "Bag state chip of the Stock filters: coffees with an active bag, every coffee, coffees with only archived bags.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "stockFilterLowOnly": "Low stock only",
+  "@stockFilterLowOnly": {
+    "description": "Switch in the Stock filters: only coffees with a bag below its low-stock threshold."
+  },
+  "stockFiltersEmpty": "No coffees match these filters",
+  "@stockFiltersEmpty": {
+    "description": "Stock empty state when the filters hide every coffee."
+  },
+  "coffeeInUseError": "You can’t delete “{name}”: {count, plural, =1{1 brew uses it} other{{count} brews use it}}. Delete those brews first, or archive its bags to take it out of Stock.",
+  "@coffeeInUseError": {
+    "description": "SnackBar when deleting a coffee that brews use.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lotPriceNeedsWeight": "Enter the weight to calculate it",
+  "@lotPriceNeedsWeight": {
+    "description": "Helper under the price or price-per-kg field while the bag weight is empty."
   }
 }
