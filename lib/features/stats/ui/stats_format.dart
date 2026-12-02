@@ -37,19 +37,21 @@ String formatCount(String locale, int value) =>
 /// Short axis label of the bucket starting at [start]: "3 Nov", "Nov", "2026".
 String bucketAxisLabel(String locale, StatsBucket bucket, DateTime start) =>
     switch (bucket) {
+      StatsBucket.day ||
       StatsBucket.week => DateFormat.MMMd(locale).format(start),
       StatsBucket.month => DateFormat.MMM(locale).format(start),
       StatsBucket.year => DateFormat.y(locale).format(start),
     };
 
-/// Full name of the bucket starting at [start]: "Week of 3 Nov",
-/// "November 2026", "2026".
+/// Full name of the bucket starting at [start]: "Tue, 3 Nov",
+/// "Week of 3 Nov", "November 2026", "2026".
 String bucketLabel(
   AppLocalizations l10n,
   String locale,
   StatsBucket bucket,
   DateTime start,
 ) => switch (bucket) {
+  StatsBucket.day => DateFormat.MMMEd(locale).format(start),
   StatsBucket.week => l10n.statsWeekOf(DateFormat.MMMd(locale).format(start)),
   StatsBucket.month => DateFormat.yMMMM(locale).format(start),
   StatsBucket.year => DateFormat.y(locale).format(start),

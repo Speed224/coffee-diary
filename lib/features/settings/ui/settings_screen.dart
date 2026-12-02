@@ -9,6 +9,7 @@ import '../../../core/backup/backup_providers.dart';
 import '../../../core/backup/backup_state.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/equipment/grinder_labels.dart';
+import '../../../core/equipment/water_labels.dart';
 import '../../../core/export/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/reminder_scheduler.dart';
@@ -41,6 +42,11 @@ final List<_NavRow> _equipmentRows = [
     icon: grinderIcon,
     title: (l10n) => l10n.equipmentGrinders,
     route: AppRoutes.grinders,
+  ),
+  (
+    icon: waterIcon,
+    title: (l10n) => l10n.equipmentWaters,
+    route: AppRoutes.waters,
   ),
   (
     icon: Icons.menu_book_outlined,

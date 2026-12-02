@@ -135,6 +135,24 @@ void main() {
     expect(bags.count, 0);
   });
 
+  test('a water filter narrows brews, not bags bought', () async {
+    final c = await fx.coffee();
+    final l = await fx.lot(c);
+    final w1 = await fx.water(name: 'A');
+    final w2 = await fx.water(name: 'B');
+    await fx.brew(l, 10, brewedAt: jan(2), waterId: w1);
+    await fx.brew(l, 12, brewedAt: jan(3), waterId: w2);
+    await fx.brew(l, 14, brewedAt: jan(4));
+    final f = const StatsFilter().withWater(w1);
+    expect(f.count, 1);
+    final t = await repo.watchTotals(range, filter: f).first;
+    expect((t.brews, t.grams), (1, 10));
+    final all = await repo.watchBagsBought(range).first;
+    final bags = await repo.watchBagsBought(range, filter: f).first;
+    expect(bags.count, all.count);
+    expect(f.withWater(null), StatsFilter.none);
+  });
+
   test('consumption: every bucket, ascending, zeros included', () async {
     final c = await fx.coffee();
     final l = await fx.lot(c);
@@ -193,9 +211,17 @@ void main() {
           methodId: 'method:v60',
           roaster: 'rossi',
           processId: 'process:washed',
+          waterId: 'water',
         );
         await r.watchGroups(StatsGroup.origin, big, filter: all).first;
         await r.watchTotals(big, filter: all).first;
+        // 1m: the most buckets (30 days) a period gives.
+        final days = statsRange(
+          StatsPeriod.m1,
+          now: DateTime(2026, 6, 15),
+          firstDayOfWeek: 1,
+        )!;
+        await r.watchConsumption(days).first;
         for (final f in [StatsFilter.none, all]) {
           await r.watchConsumption(big, filter: f).first;
           await r.watchBrewTimes(big, filter: f).first;
@@ -206,8 +232,8 @@ void main() {
               (e) => e.sql.contains('brews') && !e.sql.startsWith('EXPLAIN'),
             )
             .toList();
-        // first-brew, totals x2, 4 groups + filter, consumption x2, times x2.
-        expect(onBrews.length, greaterThanOrEqualTo(8));
+        // first-brew, totals x2, 4 groups + filter, consumption x3, times x2.
+        expect(onBrews.length, greaterThanOrEqualTo(9));
         for (final e in onBrews) {
           final rows = await spy
               .customSelect(

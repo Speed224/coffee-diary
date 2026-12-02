@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/entity_list_page.dart';
+import 'package:coffee_diary/core/ui/section_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,6 +68,84 @@ void main() {
       expect(find.text('Skipped'), findsNothing);
       expect(find.byType(PopupMenuButton<EntityAction>), findsNothing);
     });
+
+    // rc.7 regression: one sliver per section built a row of EVERY section
+    // (the diary has a section per day: ~700 rows rebuilt on each push/pop).
+    testWidgets('many sections build only the rows near the screen', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            for (var s = 0; s < 300; s++)
+              EntitySection(
+                title: 'Day $s',
+                rows: [_row('$s-a'), _row('$s-b')],
+              ),
+          ],
+        ),
+      );
+      expect(
+        find.byType(ListTile, skipOffstage: false).evaluate().length,
+        lessThan(40),
+      );
+      expect(
+        find.byType(SectionHeader, skipOffstage: false).evaluate().length,
+        lessThan(40),
+      );
+      await tester.scrollUntilVisible(find.text('Row 299-b'), 2000);
+      expect(find.text('Day 299'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a row keeps its state when rows above it come and go', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    EntityRow counter(String id) => EntityRow(
+      id: id,
+      title: 'Row $id',
+      onTap: () {},
+      trailing: _Counter(key: ValueKey('c$id')),
+    );
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('b')]),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('cb')));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('a'), counter('b')]),
+        ],
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cb')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('b')]),
+        ],
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
   });
 
   group('add button follows handedness', () {
@@ -133,4 +212,19 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
   });
+}
+
+class _Counter extends StatefulWidget {
+  const _Counter({super.key});
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int n = 0;
+
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: () => setState(() => n++), child: Text('$n'));
 }

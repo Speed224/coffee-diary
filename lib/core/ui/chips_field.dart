@@ -7,6 +7,8 @@ import 'tokens.dart';
 /// Single mode uses `ChoiceChip`s, [multiple] uses `FilterChip`s. [locked]
 /// chips are selected and cannot be toggled. With [iconOnly] each chip shows
 /// just its icon, and [labelOf] becomes its tooltip and semantic label.
+/// With [scroll] the chips stay on one row that scrolls sideways, opening on
+/// the selected chip (compact choices such as the stats periods).
 class ChipsField<T> extends StatelessWidget {
   /// Creates the field; [iconOnly] needs an [iconOf].
   const ChipsField({
@@ -22,6 +24,7 @@ class ChipsField<T> extends StatelessWidget {
     this.iconOnly = false,
     this.locked = const {},
     this.helperText,
+    this.scroll = false,
     super.key,
   }) : assert(!iconOnly || iconOf != null, 'iconOnly needs an iconOf');
 
@@ -63,6 +66,9 @@ class ChipsField<T> extends StatelessWidget {
 
   /// Optional line under the chips.
   final String? helperText;
+
+  /// One row that scrolls sideways instead of wrapping.
+  final bool scroll;
 
   void _toggle(T option, bool on) {
     if (multiple) {
@@ -118,11 +124,17 @@ class ChipsField<T> extends StatelessWidget {
       children: [
         Text(label, style: theme.textTheme.labelLarge?.copyWith(color: muted)),
         const SizedBox(height: Spacing.s),
-        Wrap(
-          spacing: Spacing.s,
-          runSpacing: Spacing.s,
-          children: [for (final o in options) _chip(o)],
-        ),
+        if (scroll)
+          _ChipRow(
+            chips: [for (final o in options) _chip(o)],
+            selected: options.indexWhere(selected.contains),
+          )
+        else
+          Wrap(
+            spacing: Spacing.s,
+            runSpacing: Spacing.s,
+            children: [for (final o in options) _chip(o)],
+          ),
         if (helperText != null) ...[
           const SizedBox(height: Spacing.xs),
           Text(
@@ -133,4 +145,45 @@ class ChipsField<T> extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One sideways-scrolling row of [chips] that shows chip [selected] (-1 for
+/// none) when it opens.
+class _ChipRow extends StatefulWidget {
+  const _ChipRow({required this.chips, required this.selected});
+
+  final List<Widget> chips;
+  final int selected;
+
+  @override
+  State<_ChipRow> createState() => _ChipRowState();
+}
+
+class _ChipRowState extends State<_ChipRow> {
+  final _selectedKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _selectedKey.currentContext;
+      if (mounted && chip != null) {
+        Scrollable.ensureVisible(chip, alignment: 0.5);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      spacing: Spacing.s,
+      children: [
+        for (var i = 0; i < widget.chips.length; i++)
+          i == widget.selected
+              ? KeyedSubtree(key: _selectedKey, child: widget.chips[i])
+              : widget.chips[i],
+      ],
+    ),
+  );
 }

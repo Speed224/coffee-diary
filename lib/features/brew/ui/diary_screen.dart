@@ -25,6 +25,8 @@ class DiaryScreen extends ConsumerWidget {
       icon: methodIconData(e.method.methodIcon),
       title: brewTitle(l10n, e),
       subtitle: brewSubtitle(l10n, locale, e),
+      // The water name ends it: one line, so rows keep one height.
+      subtitleOneLine: true,
       onTap: () => context.push(AppRoutes.brew(id)),
       trailing: switch (e.rating) {
         final rating? => StatusChip(

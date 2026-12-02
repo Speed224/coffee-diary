@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:drift/drift.dart';
 
 import 'fixtures.dart';
@@ -16,6 +17,8 @@ class EverythingIds {
     required this.lotBare,
     required this.grinderFull,
     required this.grinderBare,
+    required this.waterFull,
+    required this.waterArchived,
     required this.methodCustom,
     required this.recipeFull,
     required this.recipeBare,
@@ -42,6 +45,12 @@ class EverythingIds {
 
   /// A grinder with only a name.
   final String grinderBare;
+
+  /// A water with every column set (all ten values).
+  final String waterFull;
+
+  /// An archived water with only a name.
+  final String waterArchived;
 
   /// A custom, archived method with every field.
   final String methodCustom;
@@ -171,6 +180,32 @@ extension FixturesEverything on Fixtures {
     final grinderBare = await grinder(name: 'Hand mill');
 
     await db
+        .into(db.waters)
+        .insert(
+          WatersCompanion.insert(
+            id: 'water-full',
+            name: 'Aurora',
+            brand: const Value('Fonte Aurora'),
+            kind: const Value(WaterKind.tap),
+            tdsMgL: const Value(158),
+            calciumMgL: const Value(39.8),
+            magnesiumMgL: const Value(4.6),
+            bicarbonateMgL: const Value(128),
+            ph: const Value(7.62),
+            sodiumMgL: const Value(3.2),
+            potassiumMgL: const Value(0.8),
+            chlorideMgL: const Value(4.1),
+            sulfateMgL: const Value(18.5),
+            nitrateMgL: const Value(5.6),
+            notes: const Value('Analysis 2025'),
+            sortOrder: const Value(1),
+            createdAt: t1,
+            updatedAt: t2,
+          ),
+        );
+    final waterArchived = await water(name: 'Old tap', archived: true);
+
+    await db
         .into(db.brewMethods)
         .insert(
           BrewMethodsCompanion.insert(
@@ -229,6 +264,7 @@ extension FixturesEverything on Fixtures {
             grindSetting: const Value('14'),
             grindClicks: const Value(22.5),
             grindRpm: const Value(800),
+            waterId: const Value('water-full'),
             totalTimeMs: const Value(185000),
             bloomEndMs: const Value(40000),
             pourMarksMs: const Value([70000, 110000, 150000]),
@@ -292,6 +328,8 @@ extension FixturesEverything on Fixtures {
       lotBare: lotBare,
       grinderFull: 'grinder-full',
       grinderBare: grinderBare,
+      waterFull: 'water-full',
+      waterArchived: waterArchived,
       methodCustom: 'method-custom',
       recipeFull: 'recipe-full',
       recipeBare: recipeBare,

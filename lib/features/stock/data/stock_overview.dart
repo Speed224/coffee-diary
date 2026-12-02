@@ -167,6 +167,31 @@ int _byRoasterThenName(Coffee a, Coffee b) {
   return a.name.toLowerCase().compareTo(b.name.toLowerCase());
 }
 
+/// [bags] sorted as [view]'s bag sort says. Bags without the value (no
+/// date, no price) go last in both directions; ties keep the use order.
+List<LotStock> sortBags(List<LotStock> bags, StockView view) {
+  final sign = view.bagDescending ? -1 : 1;
+  Comparable<Object>? valueOf(LotStock s) => switch (view.bagSort) {
+    BagSort.roastDate => s.lot.roastDate,
+    BagSort.purchaseDate => s.lot.purchaseDate,
+    BagSort.gramsLeft => s.remainingGrams,
+    BagSort.pricePerKg => pricePerKg(s.lot.price, s.lot.weightGrams),
+  };
+  int compare(LotStock a, LotStock b) {
+    final va = valueOf(a);
+    final vb = valueOf(b);
+    if (va != vb) {
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      final c = sign * va.compareTo(vb);
+      if (c != 0) return c;
+    }
+    return _byUseOrder(a, b);
+  }
+
+  return [...bags]..sort(compare);
+}
+
 /// Oldest first: roast date, then purchase date, then creation; unknown
 /// dates go last.
 int _byUseOrder(LotStock a, LotStock b) {

@@ -56,6 +56,10 @@ abstract final class Sizes {
   /// (88 + 40 + 16).
   static const double fabStackClearance = 144;
 
+  /// Bottom list padding under a small FAB, e.g. the floating filters
+  /// button (40 + 16 + 16).
+  static const double smallFabClearance = 72;
+
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;
 

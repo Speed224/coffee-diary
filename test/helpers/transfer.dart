@@ -38,6 +38,8 @@ const AppSettings nonDefaultSettings = AppSettings(
     lowStockOnly: true,
     sort: StockSort.roastDate,
     descending: true,
+    bagSort: BagSort.gramsLeft,
+    bagDescending: true,
   ),
 );
 

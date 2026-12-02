@@ -278,3 +278,37 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
 - State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
 - When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.
+## 2026-12-02 (owner feedback 4: periods, floating filters button, collapsing map)
+- Periods are data: `StatsPeriod(bucket, count)` + one `_lastBuckets` (bucket start, `_shift` by k) for every period and `all`; a new period is one enum line. Add the largest bucket list (1m = 30 VALUES rows) to the query-plan test.
+- `pkill -f flutter_tester` inside a bash command kills the shell itself (its own command line matches): use `pkill -f '[f]lutter_tester'`. Run a suspect widget test alone with `timeout 90 ... --plain-name`; a failing map test hung the whole file for minutes.
+- A resizing interactive map: keep its `TransformationController` (subclass with `placed`/last viewport) on the page and re-centre on the old centre scene point when the viewport changes; setting it inside the `LayoutBuilder` builder is fine (listeners are descendants).
+- Collapsing header without slivers: an `AnimationController` (0 expanded, 1 collapsed) driven by the list's `ScrollUpdateNotification.scrollDelta` and `animateTo(0)` on `Listener.onPointerDown`; it keeps the list position, unlike a pinned `SliverPersistentHeader`.
+- Keep screens under 300 lines by moving layout mechanics into a feature widget (`CollapsingMap(header, map, list)`); `anchorOf` taps on a zoomed map may land off-viewport: select first, then zoom.
+## 2026-12-02 (owner feedback 4: framed save bar, rating edit icon, bag sort)
+- A look shared by bars goes in the kit once (`ActionBarFrame` in `handed.dart`, ex `timerBarFrame`) with an inherited marker: `HandedActionArea` frames itself only when not already framed and not inside a `SafeBottom` (sheets), so inline uses (import sheet, timer bar) stay bare. A `Material` shape `Border(top:)` paints over the child's padding: no added height, budgets unchanged.
+- "Put the button next to the header": extend `SectionHeader` with an optional `trailing` instead of a private Row; the action's touch padding replaces the end/bottom spacing.
+- A second sort of the same area joins the existing view model (`StockView.bagSort/bagDescending`, flat `stockBag*` keys) and the sheet becomes generic over the key enum (`StockSortSheet<K>.coffees()/.bags()`), reusing the `stockSortKey` select ARB with a new case.
+- A new sort's default must equal the old implicit order: use the old comparator as the tie-breaker (`_byUseOrder`) so "roast date ascending" is identical to before; test old-backup defaults by removing the new keys from `defaults.toJson()`.
+- Fresh worktree: run `dart run build_runner build` before `flutter analyze` (1500 bogus errors otherwise).
+## 2026-12-02 (r4 perf: rc.7 slower than rc.6)
+- Root cause was `EntityListPage`: one sliver per section; a `SliverList` always builds its first child, so the diary (a section per day) built ~700 rows + ~550 headers, all rebuilt on every root push/pop (focus scope) and tab switch (TickerMode). Many sections = ONE lazy `SliverList.builder` (+ `findChildIndexCallback` for keyed rows); guard test counts built `ListTile`s with `skipOffstage: false`.
+- Fastest diagnosis: a debug widget test with `debugOnRebuildDirtyWidget` counting rebuilds by type during push/pop/tab switch on `seedLarge`, run on both versions and diffed (1 minute). Then confirm on the phone.
+- Phone probe without the flutter tool: `flutter build apk --profile -t integration_test/<probe>.dart` with a LOCAL `maybeCreate("profile").applicationIdSuffix = ".perf"`, check `aapt dump badging`, `adb install`, `am start`, read `adb logcat --pid` (not `-s flutter`, `logcat -c` does not drop old runs). Set the app locale to English in the probe (phone is Italian).
+- Frames: `addTimingsCallback` + `framePolicy = fullyLive`; wall time = tap until the route's `animation.status` is completed/dismissed. Page transitions are ~455 ms by design (FadeForwards), so "slow" showed as +65 ms and a third of the frames, not seconds.
+- Another agent may SIGTERM flutter_tester mid-run ("Shell subprocess crashed with SIGTERM" after 1 s): just retry. zsh does not word-split `$B` commands: put build commands in a script.
+## 2026-12-02 (r4 perf follow-up: shorter page transitions)
+- Builder durations are fixed getters (PredictiveBack/FadeForwards 450 ms, Cupertino 500 ms): wrap each `const PageTransitionsTheme().builders` entry in a builder that delegates `buildTransitions` + `delegatedTransition` and overrides `transitionDuration`/`reverseTransitionDuration`; give it value `==` (ThemeData compares builders). `MaterialRouteTransitionMixin` (go_router `MaterialPage` too) reads durations from the theme.
+- `CupertinoPageTransitionsBuilder` is not exported by material_ui: in tests compare `inner.runtimeType` with the default theme's builder instead of importing cupertino.
+- The git stash stack is shared by all worktrees: never bare `git stash`/`pop` to test "without the fix"; use `git diff > patch` + `git checkout <file>` + `git apply patch`.
+- The safety hook blocks `rm` of `$VAR/*`: use literal absolute paths (or `"${S:?}"`).
+## 2026-12-02 (R4 waters: schema v10, generic ordered equipment, water labels)
+- drift `@DataClassName('X', extending: Base)` works when Base is `abstract class Base extends DataClass` with a `const` constructor and getters; the generated part needs Base's import in `app_database.dart`. `addColumn` of a nullable `REFERENCES ... RESTRICT` column validated equal in `migrateAndValidate` (no `TableMigration` needed).
+- Generic row writes over `TableInfo<Table, T>`: `update(table)..where((_) => idColumn.equals(id))` + `write(RawValuesInsertable<T>({...}))` type-checks and refreshes streams (columns found by SQL name in `$columns`).
+- A new name in a shared scan file can collide with an older one (`Phrase` already existed in `label_lexicon.dart`): grep the folder before naming an extracted type.
+- Widget tests: close the keyboard (`primaryFocus?.unfocus()` + settle) before `ensureVisible` + tap in long forms, or the focused field scrolls itself back and the tap lands off-screen. A failing widget test hangs the runner: run single tests with `timeout` to a scratch log, kill only my own PIDs (the sandbox refuses `pgrep | xargs kill`).
+- `find.textContaining(x).last` inside a search sheet can hit the search field's own text; tap the create tile by its exact label (`Add “x”`).
+## 2026-12-02 (round-4 review follow-ups)
+- `double.tryParse` of a 309+ digit run is Infinity and `.round()` throws `UnsupportedError` (an Error, not an Exception): parsers return null on non-finite, and async "read" wrappers catch everything so a spinner can never hang.
+- OCR drops/misreads the degree sign: treat a lone `c`/`oc`/`0c` token after a number as a temperature unit (token regex, not `startsWith`, so "calcio" is safe).
+- Thousands dot plus decimal comma ("1.250,5") needs its own alternative in the number regex, else the comma part is cut off.
+- Reuse shared constants (`waterIcon`) instead of re-typing an icon; update doc comments when a filter set grows.

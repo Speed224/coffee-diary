@@ -1,0 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../db/app_database.dart';
+import '../l10n/l10n.dart';
+import 'equipment_providers.dart';
+import 'ordered_item_field.dart';
+import 'waters_repository.dart';
+
+/// An optional "Brew water" picker with search and create-on-the-spot.
+class WaterField extends ConsumerWidget {
+  /// Creates the picker; [onChanged] gets the new id, or null for "Not set".
+  const WaterField({
+    required this.selectedId,
+    required this.onChanged,
+    super.key,
+  });
+
+  /// The chosen water id.
+  final String? selectedId;
+
+  /// Called after the sheet closes with a choice.
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => OrderedItemField<Water>(
+    label: context.l10n.fieldBrewWater,
+    items: ref.watch(watersProvider).value ?? const [],
+    selectedId: selectedId,
+    onChanged: onChanged,
+    onCreate: (n) =>
+        ref.read(watersRepositoryProvider).create(WaterDraft(name: n)),
+  );
+}

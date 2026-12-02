@@ -11,6 +11,7 @@ import '../../../core/brew/brews_repository.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/settings_providers.dart';
@@ -24,8 +25,8 @@ import 'widgets/rating_section.dart';
 
 enum _BrewAction { edit, removeRating, delete }
 
-/// Everything stored about one brew; rate from the FAB, edit or delete from
-/// the menu.
+/// Everything stored about one brew; rate from the FAB (unrated) or edit the
+/// rating from the icon next to its header, edit or delete from the menu.
 class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
@@ -137,15 +138,21 @@ class BrewDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
         children: [
           ..._rows(context, entry),
-          RatingSection(rating: rating),
+          RatingSection(
+            rating: rating,
+            onEdit: () => context.push(AppRoutes.brewRate(brewId)),
+          ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => context.push(AppRoutes.brewRate(brewId)),
-        icon: Icon(rating == null ? Icons.star_outline : Icons.edit_outlined),
-        label: Text(rating == null ? l10n.ratingRate : l10n.ratingEdit),
-      ),
+      // Rated brews edit the rating from the icon next to its header.
+      floatingActionButton: rating != null
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: () => context.push(AppRoutes.brewRate(brewId)),
+              icon: const Icon(Icons.star_outline),
+              label: Text(l10n.ratingRate),
+            ),
       floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
@@ -191,6 +198,12 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         _tile(brewFieldLabel(l10n, f), text),
     if (ratio != null)
       ListTile(title: Text(l10n.brewRatioLabel(brewRatioText(l10n, ratio)))),
+    if (e.water case final w?)
+      _tile(
+        l10n.fieldBrewWater,
+        waterLine(l10n, locale, w),
+        onTap: () => context.push(AppRoutes.waterEdit(w.id)),
+      ),
     if (e.recipe != null) _tile(l10n.brewRecipe, e.recipe!.name),
     if (!timing.isEmpty) _timesBlock(context, timing),
     if (brew.notes != null) _tile(l10n.fieldNotes, brew.notes!),

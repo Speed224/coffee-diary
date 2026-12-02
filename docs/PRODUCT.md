@@ -59,6 +59,8 @@ stock of coffee bags that decreases as brews are logged.
 - Brew methods. Built-in: V60, Chemex, Espresso, AeroPress, French Press, Moka,
   Siphon, Hoop, Cold Brew. Users can add custom methods (name, icon, has bloom, fields shown).
 - Grinders: user-configurable list (name, notes; optional click range + step and RPM range, F1 OF2–OF3).
+- Waters (owner request 2026-12-02, R4): user-configurable list like grinders (brand, type, label analysis values,
+  read from the bottle label with OCR); chosen per brew. Decisions WA1–WA15 below.
 - Recipes: saved templates per method (dose, water, temperature, grinder, grind setting).
 - Decisions below are **Coordinator decision — validate at final test** (the owner delegated product
   decisions until the first final version, 2026-11-30). Details: [specs/m3-equipment.md](specs/m3-equipment.md).
@@ -318,6 +320,30 @@ stock of coffee bags that decreases as brews are logged.
     custom click steps.
   - OF13: Backup location: Google Drive option (one file) or a folder with an automatic "Coffee Diary" folder;
     no Drive API, no sign-in, no internet permission.
+
+### Owner feedback round 4 (R4) — Waters
+- Owner request 2026-12-02: a "Waters" section like brew methods/grinders with the brand and the water's values
+  (dry residue at 180 °C, minerals), read from the label with OCR; the water is chosen in every brew like the
+  grinder and shows in the diary, the share card and the stats filters. Details filled in by the architect are
+  **pending owner verification**. Details: [specs/r4-waters.md](specs/r4-waters.md) §0, §9; ADR-0039.
+  - WA1: Settings → Equipment → Waters, after Grinders: user order, archive, delete only when unused.
+  - WA2: A water = name, brand (optional), type Bottled · Tap · Filtered · Recipe, values, notes. No photo kept.
+  - WA3: Values in mg/L (TDS = dry residue at 180 °C, calcium, magnesium, bicarbonate, sodium, potassium,
+    chloride, sulfate, nitrate) and pH; all optional, up to 2 decimals.
+  - WA4: TDS, calcium, magnesium, bicarbonate and pH always shown; "Other minerals" collapsed (opens when set).
+  - WA5: Hardness (mg/L CaCO₃ and French degrees °f) and alkalinity (mg/L CaCO₃) computed, never stored.
+  - WA6: "Read the label": up to 3 sides, a review with one chip per value; nothing saved before Save; "< 0,1"
+    fills 0.1. Name and brand are typed.
+  - WA7: Labels in IT, EN, DE, FR, ES, PT; formulas with or without charges; decimal comma; mg/l, mg/L, ppm.
+  - WA8: Brew form "Brew water" picker after the method's values, shown when the user has a water; create on the
+    spot; not part of recipes.
+  - WA9: A new brew starts with the water of the most recent brew if still active.
+  - WA10: Brew detail row (tap = edit the water); the diary row ends with the water name.
+  - WA11: Share card water line (name · TDS · hardness) with a "Water" switch, on by default.
+  - WA12: Stats filters: "Brew water" after Method (all waters, user order); bags bought ignore it.
+  - WA13: Brews CSV gains a "Brew water" column; backups carry the waters.
+  - WA14: No built-in waters (analyses differ by source and change; nothing downloaded).
+  - WA15: Not in R4: water on recipes, average score by water, water photo, target advice, reading name/brand.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync. Imperial units.

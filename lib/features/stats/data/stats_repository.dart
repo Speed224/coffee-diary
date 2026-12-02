@@ -94,6 +94,8 @@ class StatsRepository {
     final sql = StringBuffer();
     final methodId = filter.methodId;
     if (methodId != null) sql.write(' AND +b.method_id = ${bind(methodId)}');
+    final waterId = filter.waterId;
+    if (waterId != null) sql.write(' AND +b.water_id = ${bind(waterId)}');
     final coffee = _coffeeWhere(filter, 'fc', bind);
     if (coffee.isNotEmpty) {
       sql.write(
@@ -288,7 +290,8 @@ class StatsRepository {
   /// Bags bought in the period: by purchase date, else the day it was added.
   ///
   /// Archived bags count. Purchase dates are date-only (UTC midnight).
-  /// [filter]'s origin, roaster and process apply; a bag has no method.
+  /// [filter]'s origin, roaster and process apply; a bag has no method and
+  /// no water.
   Stream<BagsBought> watchBagsBought(
     StatsRange r, {
     StatsFilter filter = StatsFilter.none,

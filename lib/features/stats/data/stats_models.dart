@@ -149,6 +149,7 @@ class StatsFilter {
     this.methodId,
     this.roaster,
     this.processId,
+    this.waterId,
   });
 
   /// No filter.
@@ -166,8 +167,12 @@ class StatsFilter {
   /// Only coffees with this process item.
   final String? processId;
 
+  /// Only brews made with this water.
+  final String? waterId;
+
   /// How many fields filter.
-  int get count => [originId, methodId, roaster, processId].nonNulls.length;
+  int get count =>
+      [originId, methodId, roaster, processId, waterId].nonNulls.length;
 
   /// This filter narrowed to the origin [id].
   StatsFilter withOrigin(String id) => StatsFilter(
@@ -175,6 +180,16 @@ class StatsFilter {
     methodId: methodId,
     roaster: roaster,
     processId: processId,
+    waterId: waterId,
+  );
+
+  /// This filter with the water [id] (null = any water).
+  StatsFilter withWater(String? id) => StatsFilter(
+    originId: originId,
+    methodId: methodId,
+    roaster: roaster,
+    processId: processId,
+    waterId: id,
   );
 
   @override
@@ -183,8 +198,10 @@ class StatsFilter {
       other.originId == originId &&
       other.methodId == methodId &&
       other.roaster == roaster &&
-      other.processId == processId;
+      other.processId == processId &&
+      other.waterId == waterId;
 
   @override
-  int get hashCode => Object.hash(originId, methodId, roaster, processId);
+  int get hashCode =>
+      Object.hash(originId, methodId, roaster, processId, waterId);
 }

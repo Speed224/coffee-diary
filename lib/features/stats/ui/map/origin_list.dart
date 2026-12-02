@@ -11,7 +11,8 @@ import '../origin_rows.dart';
 import 'map_legend.dart';
 
 /// The scrolling list under the origins map: countries (with their shade),
-/// other origins and the unknown row, described by [metric].
+/// other origins and the unknown row, described by [metric]. Its scrolling
+/// collapses the map above it (see `OriginsMapScreen`).
 class OriginList extends StatelessWidget {
   /// Creates the list of [data]; [items] names the rows.
   const OriginList({
@@ -19,7 +20,6 @@ class OriginList extends StatelessWidget {
     required this.items,
     required this.metric,
     required this.onTap,
-    this.shrinkWrap = false,
     this.onClearFilters,
     super.key,
   });
@@ -27,10 +27,6 @@ class OriginList extends StatelessWidget {
   /// Clears the map filters; non-null while any is active, so an empty list
   /// blames the filters (with this action) rather than the period.
   final VoidCallback? onClearFilters;
-
-  /// Lays the rows out in full inside an outer scroll view (no own
-  /// scrolling).
-  final bool shrinkWrap;
 
   /// The rows.
   final OriginRows data;
@@ -56,9 +52,7 @@ class OriginList extends StatelessWidget {
         data.unknownBrews == 0) {
       final clear = onClearFilters;
       return ListView(
-        shrinkWrap: shrinkWrap,
         primary: false,
-        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.all(Spacing.m),
         children: [
           Text(
@@ -89,9 +83,9 @@ class OriginList extends StatelessWidget {
     }
 
     return ListView(
-      shrinkWrap: shrinkWrap,
       primary: false,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      // The last row ends above the floating filters button.
+      padding: const EdgeInsets.only(bottom: Sizes.smallFabClearance),
       children: [
         if (data.countries.isNotEmpty) ...[
           SectionHeader(l10n.mapCountries),

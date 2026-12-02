@@ -48,7 +48,7 @@ bool _overlapX(OcrLine a, OcrLine b) {
 }
 
 /// Whether [b] is on the row of [a], to its right and close.
-bool _rightOf(OcrLine a, OcrLine b) {
+bool isRightOf(OcrLine a, OcrLine b) {
   final tall = a.height > b.height ? a.height : b.height;
   final centerA = a.top + a.height / 2;
   final centerB = b.top + b.height / 2;
@@ -78,7 +78,7 @@ List<int> headingValues(
     return best;
   }
 
-  final beside = nearest((l) => _rightOf(head, l), (l) => l.left);
+  final beside = nearest((l) => isRightOf(head, l), (l) => l.left);
   if (beside != null &&
       !headings.contains(beside) &&
       lines[beside].left - (head.left + head.width) <= 3 * head.height) {

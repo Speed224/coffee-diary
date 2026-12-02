@@ -12,6 +12,7 @@ import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/method_icon.dart';
 import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/ratings_repository.dart';
 import '../../../core/utils/durations.dart';
@@ -66,6 +67,10 @@ ShareCardData brewCardData(
     flavors: _flavors(l10n, rating?.flavors ?? const []),
     notes: blankToNull(rating?.rating.notes),
     photoPath: coffee?.coffee.photoPath,
+    water: switch (brew.water) {
+      final w? => waterLine(l10n, locale, w),
+      null => null,
+    },
   );
 }
 

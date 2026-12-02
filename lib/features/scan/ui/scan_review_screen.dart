@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +10,6 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/photos/photo_flow.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/snack.dart';
@@ -21,6 +19,7 @@ import '../../stock/data/coffees_repository.dart';
 import '../data/coffee_match.dart';
 import '../data/scan_models.dart';
 import '../data/scan_service.dart';
+import 'label_reading.dart';
 import 'scan_labels.dart';
 import 'scan_match_card.dart';
 import 'scan_review_parts.dart';
@@ -41,17 +40,14 @@ class ScanReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
-  static const _maxSides = 3;
-
-  late final List<String> _images = [...widget.request.images];
-  final List<File> _sides = [];
   late final ProviderSubscription<ScanService> _subscription;
   late final ScanService _service;
-  LabelScan? _scan;
-  bool _loading = true;
+  late final LabelReading<LabelScan> _reading;
   bool _filling = false;
   bool _addToNotes = false;
-  int _generation = 0;
+
+  LabelScan? get _scan => _reading.result;
+  bool get _loading => _reading.loading;
 
   /// The user's own choices by suggestion key; the rest follows the scan.
   final Map<String, bool> _toggled = {};
@@ -66,44 +62,22 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     // Keeps the autoDispose service alive until this screen is gone.
     _subscription = ref.listenManual(scanServiceProvider, (_, _) {});
     _service = _subscription.read();
-    unawaited(_read());
+    _reading = LabelReading(
+      images: widget.request.images,
+      parse: (images) => _service.read(images, filled: widget.request.filled),
+    )..addListener(_changed);
+    unawaited(_reading.read());
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _reading.dispose();
     _subscription.close();
-    for (final side in _sides) {
-      unawaited(deleteCapture(side));
-    }
     super.dispose();
-  }
-
-  Future<void> _read() async {
-    final generation = ++_generation;
-    setState(() => _loading = true);
-    LabelScan? scan;
-    try {
-      scan = await _service.read(_images, filled: widget.request.filled);
-    } on Exception {
-      scan = null; // OcrException or any failure: shown as the failed state
-    }
-    if (!mounted || generation != _generation) return;
-    setState(() {
-      _scan = scan;
-      _loading = false;
-    });
-  }
-
-  Future<void> _addSide() async {
-    final taken = await takePhoto(context, ref, keep: false);
-    if (taken == null) return;
-    if (!mounted) {
-      await deleteCapture(taken.original);
-      return;
-    }
-    _sides.add(taken.original);
-    _images.add(taken.original.path);
-    await _read();
   }
 
   bool _isOn(ScanSuggestion s) =>
@@ -205,9 +179,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   }
 
   Widget _sidesRow() => ScanSidesRow(
-    images: _images,
+    images: _reading.images,
     onView: (path) => unawaited(context.push(AppRoutes.photo, extra: path)),
-    onAdd: _images.length < _maxSides && !_loading ? _addSide : null,
+    onAdd: _reading.canAddSide ? () => _reading.addSide(context, ref) : null,
   );
 
   Widget _body(AppLocalizations l10n) {

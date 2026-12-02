@@ -5,6 +5,7 @@ class _Body extends StatelessWidget {
     required this.data,
     required this.showIcon,
     required this.showNotes,
+    required this.showWater,
     required this.notesLines,
     required this.compact,
   });
@@ -12,6 +13,7 @@ class _Body extends StatelessWidget {
   final ShareCardData data;
   final bool showIcon;
   final bool showNotes;
+  final bool showWater;
   final int notesLines;
 
   /// Photo cards: less vertical room, so a smaller score, tighter rows, the
@@ -30,6 +32,7 @@ class _Body extends StatelessWidget {
     final subtitle = compact ? null : data.subtitle;
     final tasteLine = data.tasteLine;
     final notes = data.notes;
+    final water = showWater ? data.water : null;
     final score = data.score;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,6 +125,25 @@ class _Body extends StatelessWidget {
           )
         else if (data.recipe.isNotEmpty)
           _Chips(labels: data.recipe, tone: StatusTone.neutral),
+        if (water != null)
+          Row(
+            spacing: Spacing.xs,
+            children: [
+              Icon(
+                waterIcon,
+                size: Sizes.shareCardGlyph,
+                color: scheme.tertiary,
+              ),
+              Expanded(
+                child: Text(
+                  water,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall,
+                ),
+              ),
+            ],
+          ),
         if (tasteLine != null)
           Text(
             tasteLine,

@@ -19,6 +19,7 @@ class BrewDraft {
     required this.values,
     this.timing = const BrewTiming(),
     this.notes,
+    this.waterId,
   });
 
   /// The method used.
@@ -38,6 +39,10 @@ class BrewDraft {
 
   /// Free notes; blank is stored as null.
   final String? notes;
+
+  /// The water used, if any (ADR-0039); not a method value, so a method
+  /// change never drops it.
+  final String? waterId;
 }
 
 /// One brew with the rows it points at, for the diary and the detail.
@@ -51,6 +56,7 @@ class BrewEntry {
     this.grinder,
     this.recipe,
     this.rating,
+    this.water,
   });
 
   /// The brew.
@@ -73,6 +79,9 @@ class BrewEntry {
 
   /// Its rating, or null when it is not rated yet.
   final Rating? rating;
+
+  /// Its water (archived included).
+  final Water? water;
 }
 
 /// Reads and writes brews; the only code that writes the `brews` table.
@@ -101,6 +110,7 @@ class BrewsRepository {
       ),
       leftOuterJoin(_db.recipes, _db.recipes.id.equalsExp(_db.brews.recipeId)),
       leftOuterJoin(_db.ratings, _db.ratings.brewId.equalsExp(_db.brews.id)),
+      leftOuterJoin(_db.waters, _db.waters.id.equalsExp(_db.brews.waterId)),
     ]);
   }
 
@@ -112,6 +122,7 @@ class BrewsRepository {
     grinder: row.readTableOrNull(_db.grinders),
     recipe: row.readTableOrNull(_db.recipes),
     rating: row.readTableOrNull(_db.ratings),
+    water: row.readTableOrNull(_db.waters),
   );
 
   /// Streams every brew, newest first (`brewedAt`, then `createdAt`).
@@ -200,6 +211,10 @@ class BrewsRepository {
     if (lot != null && !await _exists(_db.lots, lot)) {
       throw const NotFoundException();
     }
+    final water = d.waterId;
+    if (water != null && !await _exists(_db.waters, water)) {
+      throw const NotFoundException();
+    }
     String? recipeId;
     if (d.recipeId case final id?) {
       final recipe = await (_db.select(
@@ -253,6 +268,7 @@ class BrewsRepository {
                 grindSetting: Value(c.values.grindSetting),
                 grindClicks: Value(c.values.grindClicks),
                 grindRpm: Value(c.values.grindRpm),
+                waterId: Value(d.waterId),
                 totalTimeMs: Value(c.timing.totalMs),
                 bloomEndMs: Value(c.timing.bloomEndMs),
                 pourMarksMs: Value(c.timing.pourMs),
@@ -297,6 +313,7 @@ class BrewsRepository {
             grindSetting: Value(c.values.grindSetting),
             grindClicks: Value(c.values.grindClicks),
             grindRpm: Value(c.values.grindRpm),
+            waterId: Value(d.waterId),
             totalTimeMs: Value(c.timing.totalMs),
             bloomEndMs: Value(c.timing.bloomEndMs),
             pourMarksMs: Value(c.timing.pourMs),
