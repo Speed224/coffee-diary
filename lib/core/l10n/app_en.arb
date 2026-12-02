@@ -84,9 +84,13 @@
   "@settingsHandednessLeft": {
     "description": "Handedness option."
   },
-  "settingsHandednessCenter": "Center",
-  "@settingsHandednessCenter": {
-    "description": "Handedness option."
+  "settingsHandednessCenterLeft": "Center-left",
+  "@settingsHandednessCenterLeft": {
+    "description": "Handedness option: the left-hand layout shifted toward the middle of the screen."
+  },
+  "settingsHandednessCenterRight": "Center-right",
+  "@settingsHandednessCenterRight": {
+    "description": "Handedness option: the right-hand layout shifted toward the middle of the screen."
   },
   "settingsHandednessRight": "Right",
   "@settingsHandednessRight": {

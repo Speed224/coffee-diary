@@ -87,7 +87,8 @@ void main() {
     expect(plan.count('brews'), 0);
     expect(plan.count('brewMethods'), 0);
     expect(plan.count('ratings'), 0);
-    expect(plan.settings.handedness, Handedness.center);
+    // Old "center" (rc.8 and earlier) looked like today's center-left.
+    expect(plan.settings.handedness, Handedness.centerLeft);
   });
 
   test('v3: a brew gets method:v60 and no pour marks', () async {

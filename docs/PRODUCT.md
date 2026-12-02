@@ -28,7 +28,8 @@ stock of coffee bags that decreases as brews are logged.
 ## Features
 
 ### F1 — Settings
-- Theme mode (light / dark / system), language, handedness (left / center / right).
+- Theme mode (light / dark / system), language, handedness (left / center-left / center-right / right; owner round 5: an old
+  `center` setting or backup reads as center-left, which is what it looked like).
 - Handedness applies to **all** primary action buttons (FAB, timer, save, add).
 - Low-stock threshold (default value, overridable per lot).
 - "How was the coffee?" reminder delay in minutes (configurable, can be disabled): local notification
@@ -306,7 +307,7 @@ stock of coffee bags that decreases as brews are logged.
 ### Owner feedback round 1 (F1)
 - Owner requests from testing M6 on his phone; details filled in by the architect are **pending owner
   verification** (on his phone, before the F1 merge). Details: [specs/f1-owner-feedback.md](specs/f1-owner-feedback.md) §0, §10.
-  - OF1: Bottom navigation follows handedness: right = Settings · Stats · Stock · Diary; left and center = Diary first.
+  - OF1: Bottom navigation follows handedness: right = Settings · Stats · Stock · Diary; left and center-left = Diary first, center-right = right order (round 5).
   - OF2–OF3: Grinder clicks (min, max, step 1 · 0.5 · 0.25 · 0.1) and RPM (min, max, multiples of 10), optional.
   - OF4–OF5: Brew/recipe form: clicks and RPM sliders (− / + and clear) when the grinder has a range, else free
     text; stored as numbers, never checked against the grinder's current range; another grinder clears them.

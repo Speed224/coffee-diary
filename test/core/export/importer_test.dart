@@ -52,7 +52,7 @@ void main() {
       final file = await fileFrom((f) async {
         final c = await f.coffee(name: 'Only');
         await f.lot(c);
-      }, settings: const AppSettings(handedness: Handedness.center));
+      }, settings: const AppSettings(handedness: Handedness.centerRight));
       await importer.apply(await plan(file), ImportMode.replace);
 
       final coffees = await db.select(db.coffees).get();
@@ -63,7 +63,7 @@ void main() {
       expect(await db.select(db.grinders).get(), isEmpty);
       expect(
         (await TestTransfer(db).stored()),
-        const AppSettings(handedness: Handedness.center),
+        const AppSettings(handedness: Handedness.centerRight),
       );
       expect(cancelled, 1);
     });
@@ -196,7 +196,7 @@ void main() {
         sourceSchemaVersion: 5,
         exportedAt: null,
         appVersion: null,
-        settings: const AppSettings(handedness: Handedness.center),
+        settings: const AppSettings(handedness: Handedness.centerRight),
         rows: {
           ...good.rows,
           'brews': [ghostBrew],

@@ -14,7 +14,6 @@ import '../../../core/export/export_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/rating/rating_providers.dart';
-import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/handed.dart';

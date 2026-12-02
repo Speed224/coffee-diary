@@ -34,4 +34,16 @@ void main() {
     expect(AppSettings.fromJson(old).stockView.bagSort, BagSort.roastDate);
     expect(AppSettings.fromJson(old).stockView.bagDescending, isFalse);
   });
+
+  test('handedness: old "center" reads as centerLeft, new names written', () {
+    expect(
+      AppSettings.fromJson({'handedness': 'center'}).handedness,
+      Handedness.centerLeft,
+    );
+    for (final h in Handedness.values) {
+      final json = AppSettings(handedness: h).toJson();
+      expect(json['handedness'], h.name);
+      expect(AppSettings.fromJson(json).handedness, h);
+    }
+  });
 }

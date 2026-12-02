@@ -312,3 +312,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - OCR drops/misreads the degree sign: treat a lone `c`/`oc`/`0c` token after a number as a temperature unit (token regex, not `startsWith`, so "calcio" is safe).
 - Thousands dot plus decimal comma ("1.250,5") needs its own alternative in the number regex, else the comma part is cut off.
 - Reuse shared constants (`waterIcon`) instead of re-typing an icon; update doc comments when a filter set grows.
+## 2026-12-02 (owner feedback 5: four handedness positions)
+- A setting with "variants of a side" is two derived properties, not new cases: `Handedness.leftSide` (layout: order, column edge, nav order, OverflowBar direction) and `alignment.x` (anchor: -1, -0.2, 0.2, 1). Every consumer reads one of the two; no `== Handedness.x` outside `handed.dart`.
+- Renaming an exported enum value: one alias map in `AppSettings.fromJson` (`'center' -> centerLeft`) covers both the settings table and import (`normalizeImportedSettings` calls fromJson); the v2 fixture with `center` became the old-backup test.
+- `OverflowBar` sizes to its children when they fit and to maxWidth when stacked: wrap it in `Align(alignment, heightFactor: 1)` to place a fitting row at a fraction; `MainAxisAlignment` alone only offers start/center/end.
+- Dart `switch` cases with `||` patterns (`case Handedness.left || Handedness.centerLeft:`) keep exhaustive test switches short after an enum grows.
+- Placement tests across all values: pump once per value in a loop inside one test and assert the x order (left < centerLeft < centerRight < right), cheaper than one test per value.

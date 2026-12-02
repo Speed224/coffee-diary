@@ -3,6 +3,7 @@ import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,16 +87,15 @@ void main() {
     });
     // The test font is ~1 em per glyph, far wider than Roboto: 480 dp here
     // leaves the margin a real 360 dp phone gets (probed with Roboto).
-    testWidgets('center: destinations packed in the middle, evenly', (
-      tester,
-    ) async {
+    testWidgets('center-right: destinations packed in the middle, evenly, '
+        'right order', (tester) async {
       tester.view
         ..physicalSize = const Size(480, 780)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpCoffeeDiary(
         tester,
-        settings: const AppSettings(handedness: Handedness.center),
+        settings: const AppSettings(handedness: Handedness.centerRight),
       );
       final rects = [
         for (final e in find.byType(NavigationDestination).evaluate())
@@ -109,6 +109,15 @@ void main() {
       for (var i = 1; i < rects.length; i++) {
         expect(rects[i].left, closeTo(rects[i - 1].right, 0.5));
       }
+      double x(String label) => tester
+          .getCenter(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(label),
+            ),
+          )
+          .dx;
+      expect(x('Settings'), lessThan(x('Diary')), reason: 'right order');
       expect(tester.takeException(), isNull);
     });
   });
@@ -167,24 +176,36 @@ void main() {
       expect(find.byTooltip('New brew'), findsNothing);
     });
 
-    testWidgets('center at 360 dp: the Stock FABs share one centered row', (
-      tester,
-    ) async {
+    testWidgets('Stock FABs at 360 dp: left < center-left < center-right < '
+        'right, the side layout kept', (tester) async {
       tester.view
         ..physicalSize = const Size(360, 780)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await pumpCoffeeDiary(
-        tester,
-        settings: const AppSettings(handedness: Handedness.center),
-      );
-      await _tapNav(tester, 'Stock');
-      final add = tester.getRect(find.byTooltip('Add coffee'));
-      final photo = tester.getRect(find.byTooltip('Add coffee from photo'));
-      expect(photo.center.dy, closeTo(add.center.dy, 0.5), reason: 'one row');
-      expect(photo.right, lessThan(add.left));
-      expect((photo.left + add.right) / 2, closeTo(180, 0.5));
-      expect(tester.takeException(), isNull);
+      final xs = <double>[];
+      for (final h in Handedness.values) {
+        await pumpCoffeeDiary(tester, settings: AppSettings(handedness: h));
+        await _tapNav(tester, 'Stock');
+        final add = tester.getRect(find.byTooltip('Add coffee'));
+        final photo = tester.getRect(find.byTooltip('Add coffee from photo'));
+        expect(photo.bottom, lessThan(add.top), reason: '$h: column');
+        expect(
+          h.leftSide ? photo.left : photo.right,
+          closeTo(h.leftSide ? add.left : add.right, 0.5),
+          reason: '$h: on the side edge',
+        );
+        xs.add(add.center.dx);
+        expect(tester.takeException(), isNull);
+      }
+      for (var i = 1; i < xs.length; i++) {
+        expect(
+          xs[i],
+          greaterThan(xs[i - 1]),
+          reason: Handedness.values[i].name,
+        );
+      }
+      expect(xs[1], lessThan(180));
+      expect(xs[2], greaterThan(180));
     });
   });
 
