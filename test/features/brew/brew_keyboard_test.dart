@@ -8,10 +8,10 @@ import '../../helpers/brew_ui.dart';
 const _keyboard = 300.0;
 const _screen = Size(360, 640);
 
-/// Start, bloom and pour labels per language.
+/// Start, end pour, end bloom and pause per language.
 const _labels = {
-  'en': ('Start', 'End bloom', 'Pour 1', 'Stop'),
-  'it': ('Avvia', 'Fine blooming', 'Versata 1', 'Ferma'),
+  'en': ('Start timer', 'End pour', 'End bloom', 'Pause'),
+  'it': ('Avvia timer', 'Fine versata', 'Fine blooming', 'Pausa'),
 };
 
 void main() {
@@ -19,7 +19,7 @@ void main() {
     for (final h in [Handedness.left]) {
       testWidgets('real brew form, keyboard open: timer stays, Save hides: '
           '${entry.key} $h', (tester) async {
-        final (start, bloom, pour, stop) = entry.value;
+        final (start, endPour, bloom, pause) = entry.value;
         final rig = await BrewRig.pump(
           tester,
           phone: true,
@@ -63,20 +63,17 @@ void main() {
 
         await check('idle');
         await rig.tapTimer(start);
+        await check('running, bloom water');
+        expect(rig.button(endPour), findsOneWidget);
+        expect(find.byTooltip(pause), findsOneWidget);
+        await rig.tapTimer(endPour, after: const Duration(seconds: 10));
         await check('running, bloom');
         expect(rig.button(bloom), findsOneWidget);
-        expect(find.byTooltip(stop), findsOneWidget); // icon-only secondary
-        await rig.tapTimer(bloom, after: const Duration(seconds: 30));
-        await check('running, pour');
-        expect(rig.button(pour), findsOneWidget);
-        // The secondary Stop is a real, tappable control above the keyboard.
-        rig.clock.advance(const Duration(seconds: 20));
-        await tester.pump(const Duration(seconds: 20));
-        await tester.tap(find.byTooltip(stop));
-        await tester.pump(const Duration(milliseconds: 50));
+        // Pause is a real, tappable control above the keyboard.
+        await rig.tapTimer(pause, after: const Duration(seconds: 20));
         expect(tester.takeException(), isNull);
         expect(rig.awake.isOn, isFalse);
-        await check('stopped');
+        await check('paused');
         expect(find.byTooltip('Resume'), findsOneWidget); // now the outer one
         // Closing the keyboard brings Save back.
         tester.view.resetViewInsets();

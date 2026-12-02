@@ -209,4 +209,25 @@ class BrewRig {
   Future<void> openTimes({String? time}) =>
       tapAndSettle(tester, find.text(time ?? 'Tap to enter times'));
 
+  /// Runs a V60 timer: start, end the bloom water after [bloomWater], end the
+  /// bloom after [bloomRest], then each pour (wait before it, how long it
+  /// runs), then Pause after [pauseAfter].
+  Future<void> runV60({
+    Duration bloomWater = const Duration(seconds: 10),
+    Duration bloomRest = const Duration(seconds: 20),
+    List<(Duration, Duration)> pours = const [
+      (Duration(seconds: 5), Duration(seconds: 25)),
+      (Duration(seconds: 10), Duration(seconds: 25)),
+    ],
+    Duration pauseAfter = const Duration(seconds: 20),
+  }) async {
+    await tapTimer('Start timer');
+    await tapTimer('End pour', after: bloomWater);
+    await tapTimer('End bloom', after: bloomRest);
+    for (final (wait, run) in pours) {
+      await tapTimer('Start pour', after: wait);
+      await tapTimer('End pour', after: run);
+    }
+    await tapTimer('Pause', after: pauseAfter);
+  }
 }
