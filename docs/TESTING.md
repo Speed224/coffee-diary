@@ -16,6 +16,9 @@ Mandatory tests:
   `migrateAndValidate`, and intermediate targets lack the tables it seeds, so they cannot be
   validated. Chain coverage comes from every start version -> latest, plus a data-integrity
   test per step.
+- Preset waters (R5, ADR-0040): `createTestDb()` opens the DB **without** the 12 preset waters, so tests of
+  other features keep an empty waters table; pass `createTestDb(presetWaters: true)` to test them. Migration tests
+  and `AppDatabase(NativeDatabase(file))` use the app default (seeded once, on create or in the v10 -> v11 step).
 - Timer state machine: start → bloom → pours → stop, and editing marks afterwards.
 - Both locales build every screen without missing keys.
 

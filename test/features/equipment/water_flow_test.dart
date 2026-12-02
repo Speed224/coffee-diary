@@ -18,6 +18,7 @@ import '../../helpers/photo_files.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/scan_kit.dart';
 import '../../helpers/temp_dir.dart';
+import '../../helpers/test_db.dart';
 
 // Water list, form and label reading at phone size (spec r4-waters §7).
 
@@ -91,7 +92,7 @@ void main() {
     await untilReviewRead(tester);
     expect(find.text('Values read'), findsOneWidget);
     final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
-    expect(chips, hasLength(10));
+    expect(chips, hasLength(11));
     expect(chips.every((c) => c.selected), isTrue);
     expect(find.text('Calcium 39.8 mg/L'), findsOneWidget);
     expect(find.text('pH 7.62'), findsOneWidget);
@@ -115,8 +116,10 @@ void main() {
       find.text('Bottled · TDS 158 mg/L · Hardness 11.8 °f'),
       findsOneWidget,
     );
+    expect(find.text('Good'), findsOneWidget);
     final water = await tester.runAsync(() => db.select(db.waters).getSingle());
-    expect(water!.values, hasLength(10));
+    expect(water!.values, hasLength(11));
+    expect(water.values[WaterParam.conductivity], 231);
     expect(water.values[WaterParam.ph], 7.62);
   });
 
@@ -139,5 +142,42 @@ void main() {
     expect(_visible('Sodium'), isTrue);
     expect(find.text('Enter a value from 0 to 20,000'), findsOneWidget);
     expect(await tester.runAsync(() => db.select(db.waters).get()), isEmpty);
+  });
+
+  testWidgets('a preset water: hint, meter, verdict and the "?" sheet', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    await pumpCoffeeDiary(tester, db: createTestDb(presetWaters: true));
+    await goTo(tester, AppRoutes.waters);
+    expect(find.text('Excellent'), findsOneWidget);
+    await _tap(tester, find.text('Levissima'));
+    expect(find.text('Edit water'), findsOneWidget);
+    expect(find.textContaining('check your bottle'), findsOneWidget);
+    await tester.ensureVisible(find.text('For coffee'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TDS meter ≈ 68 ppm'), findsOneWidget);
+    expect(find.text('Excellent'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip('How is this judged?'));
+    expect(find.text('How the water is judged'), findsOneWidget);
+    expect(find.text('Hardness 65 mg/L CaCO₃ · Excellent'), findsOneWidget);
+    final sheet = find.byType(SingleChildScrollView).last;
+    await tester.scrollUntilVisible(
+      find.text('151 or more'),
+      200,
+      scrollable: find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('151 or more'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Sources'),
+      300,
+      scrollable: find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('Sources'), findsOneWidget);
   });
 }
