@@ -24,8 +24,8 @@ import 'widgets/rating_section.dart';
 
 enum _BrewAction { edit, removeRating, delete }
 
-/// Everything stored about one brew; rate from the FAB, edit or delete from
-/// the menu.
+/// Everything stored about one brew; rate from the FAB (unrated) or edit the
+/// rating from the icon next to its header, edit or delete from the menu.
 class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
@@ -137,15 +137,21 @@ class BrewDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
         children: [
           ..._rows(context, entry),
-          RatingSection(rating: rating),
+          RatingSection(
+            rating: rating,
+            onEdit: () => context.push(AppRoutes.brewRate(brewId)),
+          ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => context.push(AppRoutes.brewRate(brewId)),
-        icon: Icon(rating == null ? Icons.star_outline : Icons.edit_outlined),
-        label: Text(rating == null ? l10n.ratingRate : l10n.ratingEdit),
-      ),
+      // Rated brews edit the rating from the icon next to its header.
+      floatingActionButton: rating != null
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: () => context.push(AppRoutes.brewRate(brewId)),
+              icon: const Icon(Icons.star_outline),
+              label: Text(l10n.ratingRate),
+            ),
       floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }

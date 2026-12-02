@@ -8,13 +8,17 @@ import '../../../../core/ui/section_header.dart';
 import '../../../../core/ui/tokens.dart';
 
 /// The "Rating" block of the brew detail: score, attributes, tags and notes,
-/// or a hint when the brew is not rated.
+/// or a hint when the brew is not rated. A rated brew gets an edit icon next
+/// to the header.
 class RatingSection extends StatelessWidget {
-  /// Shows [rating] (null = not rated yet).
-  const RatingSection({required this.rating, super.key});
+  /// Shows [rating] (null = not rated yet); [onEdit] opens the rating editor.
+  const RatingSection({required this.rating, this.onEdit, super.key});
 
   /// The rating with its tags, or null.
   final RatingEntry? rating;
+
+  /// Opens the rating editor; shown only when [rating] is not null.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +29,16 @@ class RatingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(l10n.ratingSection),
+        SectionHeader(
+          l10n.ratingSection,
+          trailing: entry == null || onEdit == null
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: l10n.ratingEdit,
+                  onPressed: onEdit,
+                ),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
           child: entry == null

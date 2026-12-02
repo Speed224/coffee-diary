@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/handed.dart';
+import 'package:coffee_diary/core/ui/safe_bottom.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +59,44 @@ void main() {
           }
         });
       }
+    });
+  }
+
+  for (final mode in const [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('HandedActionArea is a framed bar in $mode, bare when nested', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        const Scaffold(
+          // Inside a SafeBottom (as in a sheet): no surface of its own.
+          body: SafeBottom(
+            child: HandedActionArea(child: SizedBox(height: 40)),
+          ),
+          bottomNavigationBar: HandedActionArea(
+            child: SizedBox(key: _key, height: 40),
+          ),
+        ),
+        settings: AppSettings(themeMode: mode),
+      );
+      final frame = find.byType(ActionBarFrame);
+      expect(frame, findsOneWidget, reason: 'only the bottom bar is framed');
+      final scheme = Theme.of(tester.element(frame)).colorScheme;
+      final surface = tester.widget<Material>(
+        find.descendant(of: frame, matching: find.byType(Material)).first,
+      );
+      expect(surface.color, scheme.surfaceContainer);
+      expect(
+        surface.color,
+        isNot(Theme.of(tester.element(frame)).scaffoldBackgroundColor),
+      );
+      expect(
+        surface.shape,
+        Border(top: BorderSide(color: scheme.outlineVariant)),
+      );
+      // The border adds no height: padding + child + SafeBottom margin
+      // (no system inset in the test view).
+      expect(tester.getSize(frame).height, Spacing.m * 2 + 40 + Spacing.s);
     });
   }
 }

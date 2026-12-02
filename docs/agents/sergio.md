@@ -278,3 +278,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
 - State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
 - When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.
+## 2026-12-02 (owner feedback 4: framed save bar, rating edit icon, bag sort)
+- A look shared by bars goes in the kit once (`ActionBarFrame` in `handed.dart`, ex `timerBarFrame`) with an inherited marker: `HandedActionArea` frames itself only when not already framed and not inside a `SafeBottom` (sheets), so inline uses (import sheet, timer bar) stay bare. A `Material` shape `Border(top:)` paints over the child's padding: no added height, budgets unchanged.
+- "Put the button next to the header": extend `SectionHeader` with an optional `trailing` instead of a private Row; the action's touch padding replaces the end/bottom spacing.
+- A second sort of the same area joins the existing view model (`StockView.bagSort/bagDescending`, flat `stockBag*` keys) and the sheet becomes generic over the key enum (`StockSortSheet<K>.coffees()/.bags()`), reusing the `stockSortKey` select ARB with a new case.
+- A new sort's default must equal the old implicit order: use the old comparator as the tie-breaker (`_byUseOrder`) so "roast date ascending" is identical to before; test old-backup defaults by removing the new keys from `defaults.toJson()`.
+- Fresh worktree: run `dart run build_runner build` before `flutter analyze` (1500 bogus errors otherwise).
