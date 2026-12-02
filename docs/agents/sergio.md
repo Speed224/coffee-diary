@@ -349,3 +349,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Coordinator: never eat a tap with nothing visible to close: block the first tap only while the soft keyboard shows (Android Back keeps the focus with the keyboard hidden).
 - Rita: icon-only buttons by hand (`IconButton.filledTonal(tooltip:)`, `FloatingActionButton(child: Icon(addIcon))`) are near-copies of `IconActionButton(tonal:)` / `AddFab`; grep `core/ui/icon_action_button.dart` first. A size class goes in a token (`Sizes.pillIcon`) applied through the button style (`iconSize`), not a per-screen literal.
 - Owner rule: one local commit per completed item with explicit `git add <paths>`; keep the coordinator's files (CHANGELOG, ROADMAP, pubspec) out.
+## 2026-12-02 (coffee altitude, schema v12, ADR-0042)
+- Schema bump without cutting `onUpgrade`: bump `latestSchemaVersion`, `build_runner`, `make-migrations` (the old `stepByStep` still compiles without the new step), then add `fromNToM`; rerun make-migrations to prove nothing changes.
+- Run `flutter gen-l10n` AFTER the last ARB edit: a widget test failed on a stale typographic apostrophe ("Can't" vs "Can’t") that the ARB already had fixed.
+- A coffee-level fact read from a label rides next to `BagFacts` (`LabelScan.altitude`, `CoffeePrefill.altitude`, `ScanRequest.altitudeFilled`) instead of becoming a `BagFact` or a `ScanField`; units are data written as printed, the regex allows optional dots/spaces between their letters, and the data test checks the letters stay distinct (it caught "masl" next to "m.a.s.l.").
+- A failing widget test leaves the `flutter_tester` hanging: find it with `pgrep -fl '[f]lutter_tester'`, check the worktree path in its args, kill only that PID.
+- A new test file for a feature flow (`coffee_altitude_flow_test.dart`) avoids merge conflicts with agents editing the big shared flow tests.
