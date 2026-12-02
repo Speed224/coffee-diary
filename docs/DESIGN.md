@@ -185,7 +185,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   bottomNavigationBar)`) is the one scaffold for a lone floating action: handed location, no animation, hidden
   while the keyboard is open; scrolling bodies end with `FloatingActionScaffold.clearance(context)`. Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
   bare.
-- `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
+- `help_hint.dart`: **long explanations go behind a "?"** (owner, round 7). `HelpButton(tooltip, onPressed)` is the
+  one "?" (`help_outline` `IconButton`, 48 dp; the water judgement uses it too); `HelpHint(short, title, body)` keeps
+  one short muted line visible (when useful) and opens `title` + `body` in a safe sheet (`HelpSheet(title, children)`,
+  also the water judgement sheet's layout); tooltip "More info". Used for the preset water values, the rating's taste
+  details, the label review hint and the automatic backup switch (`SettingTile(help:)`). Warnings about data loss
+  (the import sheet's merge / replace hints) stay fully visible.
+- `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet; `help` puts a long explanation
+  behind a "?" next to the subtitle),
   `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
 - `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
@@ -545,7 +552,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   it never pushes the chip). The water picker shows the full label plus the first fact as the tile's second line
   (`showChoiceSheet(subtitleOf:)`, the same wrapping subtitle as `showPickSheet`).
 - **Form readout:** the derived lines (`bodySmall`, `onSurfaceVariant`, now with "TDS meter ≈ … ppm"), then one
-  row: "For coffee" (`bodyMedium`), the chip, a `help_outline` `IconButton` (48 dp, tooltip "How is this judged?").
+  row: "For coffee" (`bodyMedium`), the chip, the kit "?" (`HelpButton`, 48 dp, tooltip "How is this judged?").
   The row is always shown. A preset water shows a `bodySmall` / `onSurfaceVariant` hint under the Analysis header.
 - **Judgement sheet** (`showSafeSheet`, drag handle, scrollable, `Spacing.m` sides, `Spacing.s` between blocks):
   `titleLarge` title; the verdict chip and one `bodyMedium` line per measure ("Hardness 65 mg/L CaCO₃ · Excellent"),

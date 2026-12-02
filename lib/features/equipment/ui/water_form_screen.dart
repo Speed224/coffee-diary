@@ -16,6 +16,7 @@ import '../../../core/photos/photo_flow.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/section_header.dart';
@@ -201,8 +202,7 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
                   tone: waterVerdictTone(verdict),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.help_outline),
+              HelpButton(
                 tooltip: l10n.waterJudgeHelp,
                 onPressed: () => showWaterJudgementSheet(context, judgement),
               ),
@@ -246,7 +246,11 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
         ),
         SectionHeader(l10n.waterAnalysis),
         if (widget.id case final id? when isPresetWaterId(id))
-          _muted(l10n.waterPresetHint),
+          HelpHint(
+            short: l10n.waterPresetHintShort,
+            title: l10n.waterPresetHintTitle,
+            body: l10n.waterPresetHint,
+          ),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(

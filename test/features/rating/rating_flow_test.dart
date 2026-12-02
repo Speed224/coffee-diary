@@ -92,7 +92,8 @@ void main() {
       await tapScore(tester, 'Overall', 8);
       // Open from the start, with a hint: optional, tap again to clear.
       expect(find.text('Taste details'), findsOneWidget);
-      expect(find.textContaining('Optional: also score aroma'), findsOneWidget);
+      expect(find.text('Optional.'), findsOneWidget); // the rest behind "?"
+      expect(find.byTooltip('More info'), findsOneWidget);
       for (final a in ['Aroma', 'Acidity', 'Body', 'Sweetness', 'Aftertaste']) {
         expect(scoreBar(a), findsOneWidget, reason: a);
       }
@@ -371,7 +372,7 @@ void main() {
       await tapSave(tester, label: 'Salva');
       expect(find.text('Scegli un voto complessivo'), findsOneWidget);
       await tapScore(tester, 'Complessivo', 8);
-      expect(find.textContaining('Facoltativo: dai un voto'), findsOneWidget);
+      expect(find.text('Facoltativi.'), findsOneWidget);
       expect(find.text('Retrogusto'), findsOneWidget);
       await tapScore(tester, 'Corpo', 6);
       await tapSave(tester, label: 'Salva');

@@ -12,6 +12,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
@@ -213,7 +214,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           ScanMatchCard(matches: matches, onAddBag: _addBag),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
-        Text(l10n.scanHint),
+        HelpHint(
+          short: l10n.scanHintShort,
+          title: l10n.scanHintTitle,
+          body: l10n.scanHint,
+        ),
         for (final field in ScanField.values)
           if (scan.of(field).isNotEmpty) ...[
             const SizedBox(height: Spacing.m),

@@ -10,6 +10,7 @@ import '../../../core/equipment/water_params.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/label_water.dart';
@@ -126,7 +127,11 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
       children: [
         _sidesRow(),
         const SizedBox(height: Spacing.m),
-        Text(l10n.scanHint),
+        HelpHint(
+          short: l10n.scanHintShort,
+          title: l10n.scanHintTitle,
+          body: l10n.scanHint,
+        ),
         const SizedBox(height: Spacing.m),
         ChipsField<WaterParam>(
           label: l10n.waterScanValues,

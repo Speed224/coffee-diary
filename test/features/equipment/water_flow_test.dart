@@ -161,7 +161,13 @@ void main() {
     expect(find.text('Excellent'), findsOneWidget);
     await _tap(tester, find.text('Levissima'));
     expect(find.text('Edit water'), findsOneWidget);
+    // The short line stays; the rest is behind "?".
+    expect(find.text('Values from the bottle label.'), findsOneWidget);
+    await _tap(tester, find.byTooltip('More info'));
     expect(find.textContaining('check your bottle'), findsOneWidget);
+    await tester.tapAt(const Offset(180, 40)); // outside the sheet
+    await tester.pumpAndSettle();
+    expect(find.textContaining('check your bottle'), findsNothing);
     await tester.ensureVisible(find.text('For coffee'));
     await tester.pumpAndSettle();
     expect(find.textContaining('TDS meter ≈ 68 ppm'), findsOneWidget);

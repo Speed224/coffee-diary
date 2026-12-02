@@ -30,6 +30,9 @@ this file is the checklist. When the owner decides something new, add a line her
 - Snackbars dismiss themselves (R2).
 - Multi-choice sheets apply on dismiss (tap outside, swipe, Back); no Done button (F1).
 - Explanations go behind a small "?" that opens a sheet (R5).
+- Long explanations too: one short line stays visible (when useful) plus the "?" that opens the full text in a sheet
+  (R7: preset water, taste details, label review, automatic backup). Warnings about data loss (import merge /
+  replace) stay fully visible. Kit: `HelpHint` / `HelpButton`.
 
 ## Forms and keyboard
 - While the soft keyboard is open, the first tap outside the field only ends editing; Save, the timer buttons and

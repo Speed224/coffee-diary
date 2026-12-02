@@ -60,7 +60,8 @@ List<Widget> backupSection(
         if (target == active) ...[
           SettingTile<bool>(
             title: l10n.backupAuto,
-            subtitle: l10n.backupAutoHint,
+            subtitle: l10n.backupAutoHintShort,
+            help: l10n.backupAutoHint,
             icon: Icons.sync,
             value: state.auto,
             onChanged: (on) => guarded(
