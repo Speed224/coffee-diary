@@ -349,3 +349,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Coordinator: never eat a tap with nothing visible to close: block the first tap only while the soft keyboard shows (Android Back keeps the focus with the keyboard hidden).
 - Rita: icon-only buttons by hand (`IconButton.filledTonal(tooltip:)`, `FloatingActionButton(child: Icon(addIcon))`) are near-copies of `IconActionButton(tonal:)` / `AddFab`; grep `core/ui/icon_action_button.dart` first. A size class goes in a token (`Sizes.pillIcon`) applied through the button style (`iconSize`), not a per-screen literal.
 - Owner rule: one local commit per completed item with explicit `git add <paths>`; keep the coordinator's files (CHANGELOG, ROADMAP, pubspec) out.
+## 2026-12-02 (owner feedback: "Search or add" hint, accent-insensitive search)
+- One fold for all typed-text matching: `foldForSearch` in `core/utils/fold.dart` (case, diacritics table, ’ ‘ ` ´ → '); the scanner's `text_fold.dart` builds its tokens on it and `waterNameKey` wraps it. Grep `features/scan/data/text_fold.dart` before writing any normalizer: the table already lived there.
+- Dup checks fold too (choice sheet add row, `CatalogRepository.createCustom/rename`, catalog value form): "Etiopia" and "Etiópia" are the same value; stored labels stay as typed.
+- A hint that depends on capability is derived in the shared sheet (`onCreate == null` → search-only key), never passed per screen; add a new ARB key instead of changing what an existing one means.
+- A folded search test must pick a query that no other fixture contains after folding ("è" → "e" matches "Other").
+- To split one working change into two local commits without `git add -p`: copy the files to the scratchpad, strip step 2, commit, copy back.
