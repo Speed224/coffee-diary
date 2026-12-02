@@ -97,7 +97,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (owner feedback 3: equipment order).
 
 | Table | Key fields |
 |---|---|
@@ -105,8 +105,8 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **8** (F1)
 | `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
-| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none). ADR-0035 |
-| `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden). ADR-0011 |
+| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). ADR-0035, ADR-0038 |
+| `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
 | `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
@@ -219,7 +219,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":8,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":9,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -261,6 +261,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 - F1 adds grinder scales (`grinders.clickMin`, `clickMax`, `clickStep`, `rpmMin`, `rpmMax`) and
   `grindClicks`, `grindRpm` on `brews` and `recipes` (`exportSteps[7]` identity: null in v7; fixture `v7.json`).
   Import runs `checkGrinderScales` and `checkBrewValues` on them (`invalidData`). Price per kg is not exported.
+- v9 adds `sortOrder` to `grinders` and `brewMethods` (`exportSteps[8]` gives v8 rows their default order;
+  fixture `v8.json`; ADR-0038).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on

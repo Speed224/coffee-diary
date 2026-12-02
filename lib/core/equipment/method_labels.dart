@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
 import 'brew_field.dart';
-import 'brew_method_config.dart';
-import 'built_in_method.dart';
+import 'equipment_order.dart';
 import 'method_icon.dart';
 
 /// Display name of [method]: localized for built-ins (the raw key when the
@@ -16,22 +15,15 @@ String methodLabel(AppLocalizations l10n, BrewMethod method) {
   return label.isEmpty ? key : label;
 }
 
-/// Sorts [methods]: those in [lastUsed] first (latest first), then built-ins
-/// in [BuiltInMethod] order (unknown keys after them), then custom methods by
-/// lower-cased label.
+/// Sorts [methods]: those in [lastUsed] first (latest first), then by the
+/// user's order (`sortOrder`), ties in the default order
+/// ([compareDefaultMethods] on the localized label).
 List<BrewMethod> sortMethods(
   List<BrewMethod> methods,
   AppLocalizations l10n, {
   Map<String, DateTime> lastUsed = const {},
 }) {
-  final keys = [for (final m in BuiltInMethod.values) m.name];
-  int rank(BrewMethod m) {
-    if (!m.isBuiltIn) return keys.length + 1;
-    final at = keys.indexOf(m.builtInKey!);
-    return at < 0 ? keys.length : at;
-  }
-
-  String label(BrewMethod m) => methodLabel(l10n, m).toLowerCase();
+  String label(BrewMethod m) => methodLabel(l10n, m);
   return [...methods]..sort((a, b) {
     final ua = lastUsed[a.id];
     final ub = lastUsed[b.id];
@@ -41,8 +33,7 @@ List<BrewMethod> sortMethods(
       final c = ub.compareTo(ua);
       if (c != 0) return c;
     }
-    final r = rank(a).compareTo(rank(b));
-    return r != 0 ? r : label(a).compareTo(label(b));
+    return compareMethods(a, b, labelOf: label);
   });
 }
 

@@ -10,7 +10,8 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
 
-/// Lists the brew methods: shown first, hidden ones in their own section.
+/// Lists the brew methods in the user's order (drag or Move up/down):
+/// shown first, hidden ones in their own section.
 class MethodsScreen extends ConsumerWidget {
   const MethodsScreen({super.key});
 
@@ -69,7 +70,9 @@ class MethodsScreen extends ConsumerWidget {
       );
       final sorted = sortMethods(all, l10n);
       sections = [
+        // The user's order; hidden rows keep theirs, after the shown ones.
         EntitySection(
+          onReorder: repo.reorder,
           rows: [
             for (final m in sorted)
               if (!m.archived) row(m),

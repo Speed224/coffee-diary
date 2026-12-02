@@ -7,6 +7,7 @@ import 'empty_state.dart';
 import 'handed.dart';
 import 'record_actions.dart';
 import 'section_header.dart';
+import 'snack.dart';
 import 'tokens.dart';
 
 export 'record_actions.dart';
@@ -50,13 +51,18 @@ class EntityRow {
 /// A group of rows, optionally under a header; empty sections are skipped.
 class EntitySection {
   /// Creates a section.
-  const EntitySection({required this.rows, this.title});
+  const EntitySection({required this.rows, this.title, this.onReorder});
 
   /// Header text; none when null.
   final String? title;
 
   /// The rows.
   final List<EntityRow> rows;
+
+  /// Makes the rows user-ordered: each row gets a drag handle and "Move up" /
+  /// "Move down" in its menu (and as screen reader actions). Called with the
+  /// row ids in the new order; the rows show it until the data catches up.
+  final Future<void> Function(List<String> ids)? onReorder;
 }
 
 /// A full-screen list of rows in sections with a handed add button (ADR-0012).
@@ -66,7 +72,8 @@ class EntitySection {
 /// all shows the empty state. Row actions run through one handler: an optional
 /// confirm, then `on InUseException` shows [inUseMessage] and any other
 /// `Exception` shows `commonSaveError` ([runEntityAction]); long press on a
-/// row opens the same menu as its three dots ([RecordActions]).
+/// row opens the same menu as its three dots ([RecordActions]). A section
+/// with `onReorder` can be reordered (ADR-0038).
 class EntityListPage extends ConsumerWidget {
   /// Creates the page. [onAdd] needs an [addLabel].
   const EntityListPage({
@@ -109,26 +116,36 @@ class EntityListPage extends ConsumerWidget {
   /// Snackbar text when an action throws `InUseException`.
   final String? inUseMessage;
 
-  Widget _row(BuildContext context, EntityRow row) => RecordActions(
-    key: ValueKey(row.id),
-    actions: row.actions,
-    inUseMessage: inUseMessage,
-    child: ListTile(
-      leading: row.icon == null ? null : Icon(row.icon),
-      title: Text(row.title),
-      subtitle: row.subtitle == null ? null : Text(row.subtitle!),
-      onTap: row.onTap,
-      trailing: _trailing(row),
-    ),
-  );
+  /// A row; [moves] (Move up/down) join its menu and [handle] its end.
+  Widget _row(
+    EntityRow row, {
+    List<EntityAction> moves = const [],
+    Widget? handle,
+  }) {
+    final actions = [...moves, ...row.actions];
+    return RecordActions(
+      key: ValueKey(row.id),
+      actions: actions,
+      inUseMessage: inUseMessage,
+      child: ListTile(
+        leading: row.icon == null ? null : Icon(row.icon),
+        title: Text(row.title),
+        subtitle: row.subtitle == null ? null : Text(row.subtitle!),
+        onTap: row.onTap,
+        trailing: _trailing(row, actions, handle),
+      ),
+    );
+  }
 
-  Widget? _trailing(EntityRow row) {
-    final menu = row.actions.isEmpty
-        ? null
-        : RecordActionsButton(actions: row.actions, inUseMessage: inUseMessage);
-    final extra = row.trailing;
-    if (extra == null || menu == null) return extra ?? menu;
-    return Row(mainAxisSize: MainAxisSize.min, children: [extra, menu]);
+  Widget? _trailing(EntityRow row, List<EntityAction> actions, Widget? handle) {
+    final children = [
+      ?row.trailing,
+      ?handle,
+      if (actions.isNotEmpty)
+        RecordActionsButton(actions: actions, inUseMessage: inUseMessage),
+    ];
+    if (children.length < 2) return children.firstOrNull;
+    return Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 
   Widget _body(BuildContext context) {
@@ -149,13 +166,22 @@ class EntityListPage extends ConsumerWidget {
         message: emptyMessage,
       );
     }
-    return ListView(
-      padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
-      children: [
+    return CustomScrollView(
+      slivers: [
         for (final s in filled) ...[
-          if (s.title != null) SectionHeader(s.title!),
-          for (final r in s.rows) _row(context, r),
+          if (s.title != null)
+            SliverToBoxAdapter(child: SectionHeader(s.title!)),
+          if (s.onReorder case final onReorder?)
+            _ReorderableRows(
+              key: ObjectKey(s.title),
+              rows: s.rows,
+              onReorder: onReorder,
+              rowOf: _row,
+            )
+          else
+            SliverList.list(children: [for (final r in s.rows) _row(r)]),
         ],
+        const SliverToBoxAdapter(child: SizedBox(height: Sizes.fabClearance)),
       ],
     );
   }
@@ -174,4 +200,93 @@ class EntityListPage extends ConsumerWidget {
           ),
     floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
   );
+}
+
+/// The rows of a user-ordered section: a drag handle per row, and Move up /
+/// Move down in its menu. Shows the new order at once, until the rows passed
+/// in change.
+class _ReorderableRows extends StatefulWidget {
+  const _ReorderableRows({
+    required this.rows,
+    required this.onReorder,
+    required this.rowOf,
+    super.key,
+  });
+
+  final List<EntityRow> rows;
+  final Future<void> Function(List<String> ids) onReorder;
+  final Widget Function(
+    EntityRow row, {
+    List<EntityAction> moves,
+    Widget? handle,
+  })
+  rowOf;
+
+  @override
+  State<_ReorderableRows> createState() => _ReorderableRowsState();
+}
+
+class _ReorderableRowsState extends State<_ReorderableRows> {
+  /// The order just chosen, shown until the data reflects it.
+  List<EntityRow>? _moved;
+
+  @override
+  void didUpdateWidget(_ReorderableRows old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.rows, widget.rows)) _moved = null;
+  }
+
+  /// Moves the row at [from] so that it ends at index [to].
+  Future<void> _move(int from, int to) async {
+    final rows = [...(_moved ?? widget.rows)];
+    rows.insert(to, rows.removeAt(from));
+    setState(() => _moved = rows);
+    final messenger = ScaffoldMessenger.of(context);
+    final error = context.l10n.commonSaveError;
+    try {
+      await widget.onReorder([for (final r in rows) r.id]);
+    } on Exception {
+      if (mounted) setState(() => _moved = null);
+      snackOn(messenger, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final rows = _moved ?? widget.rows;
+    final last = rows.length - 1;
+    final surface = Theme.of(context).colorScheme.surfaceContainerHigh;
+    return SliverReorderableList(
+      itemCount: rows.length,
+      onReorderItem: _move,
+      proxyDecorator: (child, _, _) => Material(color: surface, child: child),
+      itemBuilder: (context, i) => widget.rowOf(
+        rows[i],
+        moves: [
+          if (i > 0)
+            EntityAction(
+              icon: Icons.arrow_upward,
+              label: l10n.commonMoveUp,
+              onSelected: (_) => _move(i, i - 1),
+            ),
+          if (i < last)
+            EntityAction(
+              icon: Icons.arrow_downward,
+              label: l10n.commonMoveDown,
+              onSelected: (_) => _move(i, i + 1),
+            ),
+        ],
+        handle: ReorderableDragStartListener(
+          index: i,
+          child: const ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: Sizes.minTouch,
+              child: Icon(Icons.drag_handle),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

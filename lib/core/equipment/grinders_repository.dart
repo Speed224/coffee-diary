@@ -4,6 +4,7 @@ import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
+import 'equipment_order.dart';
 import 'grind_scale.dart';
 
 /// Form values of a grinder (immutable).
@@ -67,28 +68,47 @@ class GrindersRepository {
     _db.grinders,
   )..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  /// Adds a grinder and returns the row (for create-on-the-spot pickers).
+  /// Adds a grinder at the end of the user's order and returns the row (for
+  /// create-on-the-spot pickers).
   Future<Grinder> create(GrinderDraft draft) async {
     final name = requireName(draft.name);
     draft._checkScales();
     final now = _now().toUtc();
-    return await _db
-        .into(_db.grinders)
-        .insertReturning(
-          GrindersCompanion.insert(
-            id: newId(),
-            name: name,
-            notes: Value(blankToNull(draft.notes)),
-            clickMin: Value(draft.clickMin),
-            clickMax: Value(draft.clickMax),
-            clickStep: Value(draft.clickStep),
-            rpmMin: Value(draft.rpmMin),
-            rpmMax: Value(draft.rpmMax),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    return _db.transaction(() async {
+      final t = _db.grinders;
+      return _db
+          .into(t)
+          .insertReturning(
+            GrindersCompanion.insert(
+              id: newId(),
+              name: name,
+              notes: Value(blankToNull(draft.notes)),
+              clickMin: Value(draft.clickMin),
+              clickMax: Value(draft.clickMax),
+              clickStep: Value(draft.clickStep),
+              rpmMin: Value(draft.rpmMin),
+              rpmMax: Value(draft.rpmMax),
+              sortOrder: Value(await nextSortOrder(_db, t, t.sortOrder)),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    });
   }
+
+  /// Puts [ids] first, in this order; the other grinders follow in their
+  /// current order. Only moved rows change (and bump `updatedAt`).
+  Future<void> reorder(List<String> ids) => _db.transaction(() async {
+    final all = sortGrinders(await _db.select(_db.grinders).get());
+    final now = _now().toUtc();
+    for (final MapEntry(key: id, value: order) in reorderedPositions(ids, [
+      for (final g in all) (id: g.id, sortOrder: g.sortOrder),
+    ]).entries) {
+      await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
+        GrindersCompanion(sortOrder: Value(order), updatedAt: Value(now)),
+      );
+    }
+  });
 
   /// Updates a grinder's name, notes and scales (a draft without scales clears
   /// them).

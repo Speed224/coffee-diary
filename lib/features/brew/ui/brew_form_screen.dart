@@ -281,7 +281,6 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final l10n = context.l10n;
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final method = methods.where((m) => m.id == _methodId).firstOrNull;
-    final lastUsed = ref.watch(methodLastUsedProvider).value ?? const {};
     final recipes = ref.watch(recipesProvider).value ?? const [];
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
     return FormPage(
@@ -298,7 +297,6 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
       children: [
         MethodField(
           selectedId: _methodId,
-          lastUsed: lastUsed,
           enabled: _timer.status != TimerStatus.running,
           onChanged: (id) {
             final next = methods.where((m) => m.id == id).firstOrNull;

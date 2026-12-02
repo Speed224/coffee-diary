@@ -2412,5 +2412,13 @@
         "type": "String"
       }
     }
+  },
+  "commonMoveUp": "Move up",
+  "@commonMoveUp": {
+    "description": "Row menu and screen reader action: move the item one place up in a user-ordered list."
+  },
+  "commonMoveDown": "Move down",
+  "@commonMoveDown": {
+    "description": "Row menu and screen reader action: move the item one place down in a user-ordered list."
   }
 }

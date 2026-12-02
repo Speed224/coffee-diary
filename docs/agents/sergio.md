@@ -250,3 +250,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A spinner in a screen makes `pumpAndSettle` never settle while real IO (photo decode) runs: pump a few frames, then `untilTrue`/`untilIdle`.
 - "Show it whole once loaded": keep the widget laid out under `Opacity(0)` (its fit needs layout) with a spinner on top, reveal once; start decodes from the route wrapper via a `FutureProvider.autoDispose.family` kept alive with `ref.listen` (no rebuild).
 - Optional sections hidden in an `ExpansionTile` go unnoticed: forms use `SectionHeader` + a muted `bodySmall` hint (grinder form pattern).
+## 2026-12-02 (owner feedback 3: reorder methods and grinders, schema v9)
+- A new non-null column with a default still makes the drift data class constructor require it: grep `BrewMethod(` / `Grinder(` in tests (other agents' files too) and stage only that hunk.
+- An order seeded from a derived sort must be one pure function used by both the DB step and the export step (`defaultMethodPositions`); seeds of built-ins append after existing rows (`nextSortOrder`), or a file without built-ins collides on ties.
+- Reorder writes only rows whose position changes and bumps their `updatedAt` (merge wins); hidden rows simply follow (`reorderedPositions` keeps unlisted ids in order).
+- `SliverReorderableList.onReorder` is deprecated: `onReorderItem` already gives the final index. The drag proxy needs a `Material` (`proxyDecorator`) or `ListTile` asserts; keep the moved order in local state until the stream catches up.
+- Other agents keep staged renames in the shared index: commit through a temporary `GIT_INDEX_FILE` (read-tree HEAD, add my paths/blobs, write-tree, commit-tree, update-ref), then `git reset -- <my paths>` in the real index.

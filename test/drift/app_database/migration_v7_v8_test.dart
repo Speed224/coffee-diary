@@ -38,7 +38,7 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final g = await db.select(db.grinders).getSingle();
     expect(

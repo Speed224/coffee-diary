@@ -91,6 +91,7 @@ BrewEntry _brew({bool bag = true, int? totalMs = 150000}) => BrewEntry(
     fields: const {},
     ratioBasis: RatioBasis.water,
     archived: false,
+    sortOrder: 0,
   ),
   coffee: bag ? _view().coffee : null,
 );
@@ -158,6 +159,7 @@ void main() {
         updatedAt: _t,
         name: 'Niche',
         archived: false,
+        sortOrder: 0,
       ),
     );
     final d = brewCardData(en, 'en', full, null, null);
