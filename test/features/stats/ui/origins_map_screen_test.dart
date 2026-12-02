@@ -60,8 +60,9 @@ void main() {
     expect(caption, lessThan(legend));
     expect(legend, lessThan(map.top));
     expect(map.bottom, lessThan(t.getTopLeft(find.text('Countries')).dy));
-    // Half of 640 dp minus what the list floor (3 x 48 dp) takes back.
-    expect(map.height, greaterThanOrEqualTo(640 * 0.45));
+    // Half of 640 dp minus what the list floor (3 x 48 dp) takes back, and
+    // minus the 8 dp rounded-corner margin under the filters bar (0.43).
+    expect(map.height, greaterThanOrEqualTo(640 * 0.43));
     expect(find.text('Tap a country'), findsOneWidget);
 
     await t.tapAt(anchorOf(t, 'KE'));

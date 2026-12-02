@@ -205,10 +205,6 @@
   "@stockAddCoffee": {
     "description": "Label of the main action on the Stock tab."
   },
-  "stockFilterInStock": "In stock",
-  "@stockFilterInStock": {
-    "description": "Stock filter: coffees with at least one active bag."
-  },
   "stockFilterAll": "All",
   "@stockFilterAll": {
     "description": "Stock filter: every coffee."

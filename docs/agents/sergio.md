@@ -273,3 +273,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A test helper that taps `find.text(field)` breaks once the same label exists under the sheet (Average chip "Method"): scope finders to the sheet widget type.
 - When another agent left staged hunks in the shared index (ARBs, docs), commit from a temp index (`GIT_INDEX_FILE=... git read-tree HEAD`, add my paths, ARB blob = HEAD + my edits), then reset my paths in the real index and set its ARB entries to (index blob + my edits), or the next agent's commit reverts mine.
 - Untracked `test/app/sergio_probe_test.dart` (another agent's probe) imports removed widgets: probes belong in the scratch worktree, never in the shared tree.
+## 2026-12-02 (round-3 review follow-ups)
+- Rita: a shared helper that adds padding (SafeBottom's 8 dp) changes every height budget under it: run the full suite, not only the area, and update budgets (timer bar 210, map 0.43) on purpose with a comment and a DESIGN.md line. One failing UI test can hang 10 minutes and make the next tests fail too.
+- Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
+- State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
+- When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.

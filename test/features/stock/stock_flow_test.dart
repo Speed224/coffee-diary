@@ -110,6 +110,25 @@ void main() {
   });
 
   group('stock list', () {
+    testWidgets('filters hiding every coffee say so; Clear filters restores', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await _seed(Fixtures(db));
+      await _openStock(
+        tester,
+        db: db,
+        settings: const AppSettings(
+          stockView: StockView(status: StockFilter.all, roaster: 'Nobody'),
+        ),
+      );
+      expect(find.text('No coffees match these filters'), findsOneWidget);
+      expect(find.text('Kenya AA'), findsNothing);
+      await _tapText(tester, 'Clear filters');
+      expect(find.text('No coffees match these filters'), findsNothing);
+      expect(find.text('Kenya AA'), findsOneWidget);
+    });
+
     testWidgets('search and the In stock / All filter in the sheet', (
       tester,
     ) async {

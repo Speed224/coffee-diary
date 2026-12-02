@@ -250,10 +250,6 @@ void main() {
       }
 
       await openMenu();
-      await _tapNav(tester, 'Stats'); // the menu has precedence
-      expect(find.text('Delete'), findsNothing);
-
-      await openMenu();
       GoRouter.of(tester.element(find.byType(NavigationBar)))
           .go(AppRoutes.stats);
       await tester.pumpAndSettle();

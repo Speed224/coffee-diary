@@ -87,7 +87,9 @@ Future<String> _seedFull(Fixtures fx) async {
 
 void _barFits(WidgetTester tester) {
   final bar = tester.getRect(find.byType(BrewTimerBar));
-  expect(bar.height, lessThanOrEqualTo(200));
+  // 202 dp: the bar's 194 dp content plus the 8 dp rounded-corner margin
+  // that SafeBottom adds under it; the budget is 210 on purpose.
+  expect(bar.height, lessThanOrEqualTo(210));
   expect(bar.bottom, lessThanOrEqualTo(640));
   expect(bar.left, greaterThanOrEqualTo(0));
   expect(bar.right, lessThanOrEqualTo(360));

@@ -64,7 +64,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
   (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
-  ≤ 200 dp tall.
+  ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
 - **Brew detail and diary** (M5): the detail's handed FAB is Rate / Edit rating; Edit brew, Remove rating
   and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.

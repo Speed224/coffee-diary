@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -233,7 +234,9 @@ class _ReorderableRowsState extends State<_ReorderableRows> {
   @override
   void didUpdateWidget(_ReorderableRows old) {
     super.didUpdateWidget(old);
-    if (!identical(old.rows, widget.rows)) _moved = null;
+    final before = [for (final r in old.rows) r.id];
+    final now = [for (final r in widget.rows) r.id];
+    if (!listEquals(before, now)) _moved = null;
   }
 
   /// Moves the row at [from] so that it ends at index [to].

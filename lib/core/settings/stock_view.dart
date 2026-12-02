@@ -50,7 +50,10 @@ class StockView {
   /// wrong-type values fall back to the defaults.
   factory StockView.fromJson(Map<String, Object?> raw) {
     const d = StockView();
-    String? text(String key) => raw[key] is String ? raw[key] as String : null;
+    String? text(String key) =>
+        raw[key] is String && (raw[key] as String).trim().isNotEmpty
+        ? raw[key] as String
+        : null;
     T pick<T extends Enum>(List<T> values, String key, T fallback) =>
         values.where((v) => v.name == raw[key]).firstOrNull ?? fallback;
     return StockView(
