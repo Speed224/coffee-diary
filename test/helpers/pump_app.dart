@@ -12,12 +12,14 @@ import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/sync/sync_providers.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_https_fetcher.dart';
 import 'fake_reminder_scheduler.dart';
 import 'fake_timer_cues.dart';
 import 'temp_dir.dart';
@@ -38,6 +40,8 @@ List<Override> testOverrides(
     timerCuesProvider.overrideWithValue(cues ?? FakeTimerCues()),
     photoStoreProvider.overrideWithValue(PhotoStore(root)),
     capturesDirProvider.overrideWithValue(Directory('${root.path}/captures')),
+    // Sync never reaches the network in tests: the repo's data/ is served.
+    httpsFetcherFactoryProvider.overrideWithValue(FakeHttpsFetcher.dataDir),
   ];
 }
 

@@ -8,15 +8,15 @@ import 'dart:math';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/equipment/preset_waters.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
 
 import '../helpers/fixtures.dart';
 
-/// Seeded preset waters the demo brews use (both profiles; ADR-0040).
-const demoWaters = [
-  PresetWater.levissima,
-  PresetWater.panna,
-  PresetWater.sanBernardo,
+/// Waters of the default source (synced first, ADR-0043) the demo brews use
+/// (both profiles).
+final demoWaters = [
+  for (final id in ['levissima', 'panna', 'san-bernardo'])
+    syncLocalId(defaultSourceId, 'waters', id),
 ];
 
 /// Counts the profile is built to hit (asserted by the test).
@@ -479,9 +479,7 @@ Future<LargeSummary> seedLarge(AppDatabase db, DateTime end) async {
       methodId: 'method:${s.key}',
       recipeId: follow ? recipes[s.key] : null,
       grinderId: grinders[s.grinder],
-      waterId: n % 3 == 0
-          ? null
-          : presetWaterId(demoWaters[n % demoWaters.length]),
+      waterId: n % 3 == 0 ? null : demoWaters[n % demoWaters.length],
       water: s.beverage ? null : out.roundToDouble(),
       beverage: s.beverage ? out.roundToDouble() : null,
       tempC: temp,

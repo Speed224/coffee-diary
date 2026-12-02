@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
-import '../../../core/equipment/preset_waters.dart';
 import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
@@ -13,6 +12,7 @@ import '../../../core/equipment/water_values.dart';
 import '../../../core/equipment/waters_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_flow.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
@@ -246,7 +246,13 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
           },
         ),
         SectionHeader(l10n.waterAnalysis),
-        if (widget.id case final id? when isPresetWaterId(id))
+        // Values from an online source change with each analysis (ADR-0043).
+        if (widget.id case final id?
+            when ref
+                    .watch(sourceTagsProvider('waters'))
+                    .value
+                    ?.containsKey(id) ??
+                false)
           HelpHint(
             short: l10n.waterPresetHintShort,
             title: l10n.waterPresetHintTitle,

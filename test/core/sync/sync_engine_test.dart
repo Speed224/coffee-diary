@@ -1,0 +1,289 @@
+import 'dart:convert';
+
+import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/water_values.dart';
+import 'package:coffee_diary/core/equipment/waters_repository.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
+import 'package:coffee_diary/core/sync/sync_plan.dart';
+import 'package:coffee_diary/core/sync/sync_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/fake_https_fetcher.dart';
+import '../../helpers/fixtures.dart';
+import '../../helpers/test_db.dart';
+import '../../helpers/transfer.dart';
+
+const _base = defaultSourceUrl;
+
+/// The repository's data/ with waters.json replaced by [records].
+FakeHttpsFetcher _withWaters(List<Map<String, Object?>> records) =>
+    FakeHttpsFetcher.dataDir()
+      ..files['${_base}waters.json'] = utf8.encode(
+        jsonEncode({
+          'format': 'coffee-diary-dataset',
+          'target': 'waters',
+          'schemaVersion': 1,
+          'records': records,
+        }),
+      );
+
+String _id(String recordId) => syncLocalId(defaultSourceId, 'waters', recordId);
+
+void main() {
+  final t0 = DateTime.utc(2026, 12, 2, 10);
+
+  test('waters: adds the 12, tags them, a second run is a no-op', () async {
+    final db = createTestDb();
+    final report = await syncInto(db, now: () => t0);
+    expect(report.sources.single.counts, {SyncOutcome.added: 12});
+    expect(report.changed, isTrue);
+    final waters = await db.select(db.waters).get();
+    expect(waters, hasLength(12));
+    expect(
+      waters.map((w) => (w.id, w.sortOrder)),
+      contains((_id('levissima'), 0)),
+    );
+    final tags = await SyncRepository(db).watchTags('waters').first;
+    expect(tags[_id('panna')], const SourceTag(sourceName: 'Coffee Diary'));
+    final source = await db.select(db.syncSources).getSingle();
+    expect(source.lastSyncedAt, t0);
+
+    final before = await exportText(db);
+    final again = await syncInto(db, now: () => t0);
+    expect(again.changed, isFalse);
+    expect(again.worthShowing, isFalse);
+    expect(await exportText(db), before);
+  });
+
+  test('upstream change: edited, used and deleted rows are never '
+      'overwritten or re-added; untouched ones are updated', () async {
+    final db = createTestDb();
+    await syncInto(db);
+    final repo = WatersRepository(db);
+    // Edited: a note. Used: a brew. Deleted: gone. Untouched: Lauretana.
+    final panna = await (db.select(
+      db.waters,
+    )..where((w) => w.id.equals(_id('panna')))).getSingle();
+    await repo.update(
+      panna.id,
+      WaterDraft(name: panna.name, notes: 'Mine', values: {...panna.values}),
+    );
+    await Fixtures(db).brew(null, 15, waterId: _id('fiuggi'));
+    await repo.delete(_id('boario'));
+
+    final changed = [
+      for (final id in ['panna', 'fiuggi', 'boario', 'lauretana'])
+        {'id': id, 'name': '$id 2027', 'tdsMgL': 99},
+      {
+        'id': 'levissima',
+        'name': 'Levissima',
+        'kind': 'bottled',
+        'tdsMgL': 88,
+        'bicarbonateMgL': 58,
+        'calciumMgL': 23.1,
+        'magnesiumMgL': 1.8,
+        'sodiumMgL': 2.1,
+        'conductivityUsCm': 135,
+      },
+    ];
+    final report = await syncInto(db, fetcher: _withWaters(changed));
+    expect(report.sources.single.counts, {
+      SyncOutcome.keptEdited: 1,
+      SyncOutcome.keptUsed: 1,
+      SyncOutcome.updated: 1,
+      // The other 7 left the dataset: kept, marked.
+      SyncOutcome.goneUpstream: 7,
+    });
+    Future<Water?> row(String id) => (db.select(
+      db.waters,
+    )..where((w) => w.id.equals(_id(id)))).getSingleOrNull();
+    expect((await row('panna'))!.notes, 'Mine');
+    expect((await row('fiuggi'))!.name, 'Fiuggi'); // history unchanged
+    expect(await row('boario'), isNull);
+    expect((await row('lauretana'))!.name, 'lauretana 2027');
+    final tags = await SyncRepository(db).watchTags('waters').first;
+    expect(tags.keys, isNot(contains(_id('fiuggi')))); // now "Yours"
+    expect(tags[_id('rocchetta')]!.goneUpstream, isTrue);
+    expect(tags[_id('levissima')]!.goneUpstream, isFalse);
+
+    // A third run: released rows stay as they are, the deleted one stays out.
+    await syncInto(db, fetcher: _withWaters(changed));
+    expect(await row('boario'), isNull);
+    expect((await row('fiuggi'))!.name, 'Fiuggi');
+  });
+
+  test('used but unchanged upstream: stays linked and keeps its tag', () async {
+    final db = createTestDb();
+    await syncInto(db);
+    await Fixtures(db).brew(null, 15, waterId: _id('panna'));
+    final report = await syncInto(db);
+    expect(report.changed, isFalse);
+    final tags = await SyncRepository(db).watchTags('waters').first;
+    expect(tags.keys, contains(_id('panna')));
+  });
+
+  test('offline: allOffline, nothing written', () async {
+    final db = createTestDb();
+    final before = await exportText(db);
+    final report = await syncInto(
+      db,
+      fetcher: FakeHttpsFetcher.dataDir()..offline = true,
+    );
+    expect(report.allOffline, isTrue);
+    expect(await exportText(db), before);
+  });
+
+  test('an invalid dataset is skipped while another source applies', () async {
+    final db = createTestDb();
+    await SyncRepository(db)
+        .addSource(name: 'Friends', url: 'https://example.com/d/');
+    final fetcher = _withWaters([
+      {'id': 'bad', 'name': 'Bad', 'tdsMgL': -1},
+    ]);
+    fetcher.files.addAll({
+      'https://example.com/d/manifest.json': utf8.encode(
+        jsonEncode({
+          'format': 'coffee-diary-sync',
+          'formatVersion': 1,
+          'datasets': [
+            {
+              'id': 'g',
+              'target': 'grinders',
+              'schemaVersion': 1,
+              'version': 1,
+              'path': 'g.json',
+            },
+            {
+              'id': 'w',
+              'target': 'waters',
+              'schemaVersion': 2,
+              'version': 1,
+              'path': 'w.json',
+            },
+          ],
+        }),
+      ),
+      'https://example.com/d/g.json': utf8.encode(
+        jsonEncode({
+          'format': 'coffee-diary-dataset',
+          'target': 'grinders',
+          'schemaVersion': 1,
+          'records': [
+            {
+              'id': 'c40',
+              'name': 'Comandante C40',
+              'clickMin': 0,
+              'clickMax': 40,
+              'clickStep': 1,
+            },
+          ],
+        }),
+      ),
+    });
+    final report = await syncInto(
+      db,
+      targets: {'waters', 'grinders'},
+      fetcher: fetcher,
+    );
+    final [ours, friends] = report.sources;
+    expect(ours.problems.single.datasetId, 'waters');
+    expect(ours.problems.single.detail, 'waters#bad');
+    expect(friends.problems.single.needsNewerApp, isTrue);
+    expect(friends.counts, {SyncOutcome.added: 1});
+    expect(await db.select(db.waters).get(), isEmpty);
+    expect((await db.select(db.grinders).getSingle()).name, 'Comandante C40');
+    expect(report.worthShowing, isTrue);
+  });
+
+  test('methods and recipes: a recipe refers to a method of its source; '
+      'a method used only by its own recipes is not "used"', () async {
+    final db = createTestDb();
+    FakeHttpsFetcher fetcher(String methodName) {
+      final f = FakeHttpsFetcher.dataDir();
+      Map<String, Object?> dataset(String target, List<Object> records) => {
+        'format': 'coffee-diary-dataset',
+        'target': target,
+        'schemaVersion': 1,
+        'records': records,
+      };
+      f.files
+        ..['${_base}manifest.json'] = utf8.encode(
+          jsonEncode({
+            'format': 'coffee-diary-sync',
+            'formatVersion': 1,
+            'datasets': [
+              {
+                'id': 'recipes',
+                'target': 'recipes',
+                'schemaVersion': 1,
+                'version': 1,
+                'path': 'r.json',
+              },
+              {
+                'id': 'methods',
+                'target': 'methods',
+                'schemaVersion': 1,
+                'version': 1,
+                'path': 'm.json',
+              },
+            ],
+          }),
+        )
+        ..['${_base}m.json'] = utf8.encode(
+          jsonEncode(
+            dataset('methods', [
+              {
+                'id': 'kalita',
+                'name': methodName,
+                'icon': 'pourOver',
+                'fields': ['dose', 'water'],
+                'ratioBasis': 'water',
+              },
+            ]),
+          ),
+        )
+        ..['${_base}r.json'] = utf8.encode(
+          jsonEncode(
+            dataset('recipes', [
+              {
+                'id': 'k1',
+                'methodId': 'kalita',
+                'name': 'Base',
+                'doseGrams': 15,
+                'waterGrams': 250,
+              },
+              {
+                'id': 'v1',
+                'methodId': 'method:v60',
+                'name': '4:6',
+                'doseGrams': 20,
+                'waterGrams': 300,
+                'waterTempC': 93,
+              },
+            ]),
+          ),
+        );
+      return f;
+    }
+
+    final first = await syncInto(
+      db,
+      targets: {'methods', 'recipes'},
+      fetcher: fetcher('Kalita'),
+    );
+    expect(first.sources.single.counts, {SyncOutcome.added: 3});
+    final kalita = syncLocalId(defaultSourceId, 'methods', 'kalita');
+    final recipes = await db.select(db.recipes).get();
+    expect(recipes.map((r) => r.methodId).toSet(), {kalita, 'method:v60'});
+    final second = await syncInto(
+      db,
+      targets: {'methods', 'recipes'},
+      fetcher: fetcher('Kalita Wave'),
+    );
+    expect(second.sources.single.counts, {SyncOutcome.updated: 1});
+    final method = await (db.select(
+      db.brewMethods,
+    )..where((m) => m.id.equals(kalita))).getSingle();
+    expect(method.name, 'Kalita Wave');
+  });
+}

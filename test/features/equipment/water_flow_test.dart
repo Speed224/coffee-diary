@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/coffee_photo_ui.dart';
 import '../../helpers/data_ui.dart';
 import '../../helpers/equipment_ui.dart';
+import '../../helpers/fake_https_fetcher.dart';
 import '../../helpers/fake_photo_capture.dart';
 import '../../helpers/fake_text_recognizer.dart';
 import '../../helpers/photo_files.dart';
@@ -152,11 +153,13 @@ void main() {
     expect(await tester.runAsync(() => db.select(db.waters).get()), isEmpty);
   });
 
-  testWidgets('a preset water: hint, meter, verdict and the "?" sheet', (
+  testWidgets('a synced water: hint, meter, verdict and the "?" sheet', (
     tester,
   ) async {
     usePhoneView(tester);
-    await pumpCoffeeDiary(tester, db: createTestDb(presetWaters: true));
+    final db = createTestDb();
+    await syncInto(db);
+    await pumpCoffeeDiary(tester, db: db);
     await goTo(tester, AppRoutes.waters);
     expect(find.text('Excellent'), findsOneWidget);
     await _tap(tester, find.text('Levissima'));
