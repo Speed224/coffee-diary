@@ -28,6 +28,22 @@ void main() {
         [id, t, t, total, bloom, marks, t],
       );
     }
+    // A rated brew with a flavour tag: the brews rebuild keeps its children.
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO catalog_items (id, created_at, updated_at, kind, label) '
+        "VALUES ('f1', ?, ?, 'flavor', 'Jasmine')",
+        [t, t],
+      )
+      ..execute(
+        'INSERT INTO ratings (brew_id, overall, acidity, notes, created_at, '
+        "updated_at) VALUES ('b1', 4, 3, 'Floral', ?, ?)",
+        [t, t],
+      )
+      ..execute(
+        'INSERT INTO rating_flavor_tags (brew_id, item_id) '
+        "VALUES ('b1', 'f1')",
+      );
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
@@ -46,5 +62,13 @@ void main() {
     expect(b1.bloomPourEndMs, isNull);
     expect(checkBrewTiming(b1.timing), b1.timing);
     expect(brews['b2']!.timing.isEmpty, isTrue);
+
+    final rating = await db.select(db.ratings).getSingle();
+    expect(
+      (rating.brewId, rating.overall, rating.acidity, rating.notes),
+      ('b1', 4, 3, 'Floral'),
+    );
+    final tag = await db.select(db.ratingFlavorTags).getSingle();
+    expect((tag.brewId, tag.itemId), ('b1', 'f1'));
   });
 }
