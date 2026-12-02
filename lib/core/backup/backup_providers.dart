@@ -18,9 +18,7 @@ final backupStateStoreProvider = Provider<BackupStateStore>(
 );
 
 /// The automatic backup; starts watching the database when first read.
-final Provider<BackupService> backupServiceProvider = Provider<BackupService>((
-  ref,
-) {
+final backupServiceProvider = Provider<BackupService>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final transfer = ref.watch(dataTransferProvider);
   final tempDir = ref.watch(tempDirProvider);
@@ -39,6 +37,7 @@ final Provider<BackupService> backupServiceProvider = Provider<BackupService>((
       await db.doWhenOpened((_) async {});
       yield* db.tableUpdates().map((_) {});
     }(),
+    restored: transfer.replaced,
   );
   ref.onDispose(service.dispose);
   unawaited(service.start());

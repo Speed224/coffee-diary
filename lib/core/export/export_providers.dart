@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../backup/backup_providers.dart';
 import '../db/database_provider.dart';
 import '../photos/photo_providers.dart';
 import '../platform/file_transfer.dart';
@@ -24,10 +23,8 @@ final supportDirProvider = Provider<Future<Directory> Function()>(
 );
 
 /// Builds exports and applies imports. A replace import cancels the rating
-/// reminders first, then publishes the imported settings and resumes a paused
-/// automatic backup (ADR-0041; read lazily, the backup service builds on this
-/// provider).
-final Provider<DataTransfer> dataTransferProvider = Provider<DataTransfer>(
+/// reminders first and publishes the imported settings afterwards.
+final dataTransferProvider = Provider<DataTransfer>(
   (ref) => DataTransfer(
     db: ref.watch(appDatabaseProvider),
     janitor: ref.watch(photoJanitorProvider),
@@ -38,7 +35,6 @@ final Provider<DataTransfer> dataTransferProvider = Provider<DataTransfer>(
     cancelReminders: () => ref.read(ratingRemindersProvider).cancelAll(),
     publishSettings: (s) =>
         ref.read(settingsProvider.notifier).change((_) => s),
-    afterReplace: () => ref.read(backupServiceProvider).resume(),
   ),
 );
 

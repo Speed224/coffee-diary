@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -34,9 +35,7 @@ enum ExportDestination {
 /// the automatic backup use (ADR-0018, ADR-0020, ADR-0021).
 class DataTransfer {
   /// Creates the orchestrator. [tempDir] and [supportDir] come from
-  /// `path_provider` (overridden in tests); [now] is injectable;
-  /// [afterReplace] runs after a successful replace import (it resumes the
-  /// automatic backup, ADR-0041).
+  /// `path_provider` (overridden in tests); [now] is injectable.
   DataTransfer({
     required this._db,
     required this._janitor,
@@ -46,7 +45,6 @@ class DataTransfer {
     required this._settings,
     required this._cancelReminders,
     required this._publishSettings,
-    this._afterReplace,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -58,7 +56,13 @@ class DataTransfer {
   final AppSettings Function() _settings;
   final Future<void> Function() _cancelReminders;
   final Future<void> Function(AppSettings) _publishSettings;
-  final Future<void> Function()? _afterReplace;
+  final StreamController<void> _replaced = StreamController<void>.broadcast(
+    sync: true,
+  );
+
+  /// Emits after each successful replace import (and undo): the data is a
+  /// restored one, so a paused automatic backup resumes (ADR-0041).
+  Stream<void> get replaced => _replaced.stream;
   final DateTime Function() _now;
 
   /// File name of the safety copy kept for Undo.
@@ -189,7 +193,7 @@ class DataTransfer {
     }
     if (mode == ImportMode.replace) {
       await _publishSettings(plan.settings);
-      await _afterReplace?.call();
+      _replaced.add(null);
     }
   }
 

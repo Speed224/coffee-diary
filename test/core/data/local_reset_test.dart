@@ -42,12 +42,13 @@ void main() {
         ..writeAsStringSync('zip$builds');
     },
     changes: db.tableUpdates().map((_) {}),
+    restored: tt.transfer.replaced,
     startTimer: timers.startTimer,
   );
 
   setUp(() async {
     db = createTestDb(presetWaters: true);
-    tt = TestTransfer(db, afterReplace: () => backup.resume());
+    tt = TestTransfer(db);
     store = MemoryBackupStateStore(
       BackupState(location: _loc, auto: true, lastSuccessAt: _lastBackup),
     );

@@ -12,7 +12,7 @@ next trigger would overwrite the user's only backup with an empty database. That
 this feature can have, so it is prevented by design, not by timing.
 
 ## Decision
-1. **Entry point.** Settings → Backup & export → "Delete local data" section → a "Reset local data"
+1. **Entry point.** Settings → Backup & export → last section "Start over" → a "Reset local data"
    `ActionTile` with the error colour. Step 1 is a sheet that offers a backup first ("Back up now" through the
    existing back-up-now path when a location is configured, "Save a copy" through the existing export, or
    "Continue without backup"); it says when the last backup failed or misses recent changes
@@ -22,7 +22,8 @@ this feature can have, so it is prevented by design, not by timing.
 2. **Pause flag.** `BackupState.paused`, saved in `backup_state.json` (device-local like the location,
    ADR-0021; never in the DB or the export). While paused no automatic trigger writes: the debounce timer is
    not armed, the background and next-start triggers do nothing, and a run already queued stops before it
-   builds. Only explicit user actions write ("Back up now", which asks first while paused).
+   builds. Only explicit user actions write: "Back up now" asks first whenever the backup is paused (a superset
+   of "when the database is empty": paused means the phone and the backup differ on purpose).
    Choosing a location while paused stores it but does not write (picking a folder is not consent to
    overwrite a backup that may be in it).
 3. **`LocalReset.run()`** (`core/data/local_reset.dart`), in this order:
@@ -42,7 +43,7 @@ this feature can have, so it is prevented by design, not by timing.
       live outside the database and are kept.
    The UI then invalidates the in-memory choices (stats filters, period) and goes to the Diary tab.
 4. **Leaving the pause.** Settings shows "Automatic backup paused" with "Restore from backup" (the import
-   flow; a successful **replace** import resumes, through `DataTransfer`'s `afterReplace` callback) and
+   flow; a successful **replace** import resumes: `BackupService` listens to `DataTransfer.replaced`) and
    "Resume automatic backup", which warns that the next backup overwrites the backup file with what is on the
    phone now and needs a confirm. Merge imports do not resume.
 
