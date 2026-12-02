@@ -624,17 +624,9 @@
   "@methodNew": {
     "description": "Title of the new method screen."
   },
-  "methodsHidden": "Hidden",
-  "@methodsHidden": {
-    "description": "Section header: hidden brew methods."
-  },
-  "methodHide": "Hide",
-  "@methodHide": {
-    "description": "Menu item: hide a brew method from pickers."
-  },
-  "methodShow": "Show",
-  "@methodShow": {
-    "description": "Menu item: show a hidden brew method again."
+  "methodsArchived": "Archived",
+  "@methodsArchived": {
+    "description": "Section header: archived brew methods (kept, hidden from pickers)."
   },
   "methodRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
   "@methodRecipeCount": {

@@ -7,13 +7,14 @@ import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/ordered_sections.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 
 /// Lists the brew methods in the user's order (drag or Move up/down):
-/// shown first, hidden ones in their own section.
+/// active first, archived ones in their own section (built-in ones too).
 class MethodsScreen extends ConsumerWidget {
   const MethodsScreen({super.key});
 
@@ -41,12 +42,10 @@ class MethodsScreen extends ConsumerWidget {
         subtitle: l10n.methodRecipeCount(counts[m.id] ?? 0),
         onTap: () => context.push(AppRoutes.methodEdit(m.id)),
         actions: [
-          EntityAction(
-            icon: m.archived
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            label: m.archived ? l10n.methodShow : l10n.methodHide,
-            onSelected: (_) => repo.setArchived(m.id, !m.archived),
+          archiveAction(
+            archived: m.archived,
+            l10n: l10n,
+            onToggle: () => repo.setArchived(m.id, !m.archived),
           ),
           if (m.isBuiltIn)
             EntityAction(
@@ -74,7 +73,7 @@ class MethodsScreen extends ConsumerWidget {
       );
       final sorted = sortMethods(all, l10n);
       sections = [
-        // The user's order; hidden rows keep theirs, after the shown ones.
+        // The user's order; archived rows keep theirs, after the shown ones.
         EntitySection(
           onReorder: repo.reorder,
           rows: [
@@ -83,7 +82,7 @@ class MethodsScreen extends ConsumerWidget {
           ],
         ),
         EntitySection(
-          title: l10n.methodsHidden,
+          title: l10n.methodsArchived,
           rows: [
             for (final m in sorted)
               if (m.archived) row(m),

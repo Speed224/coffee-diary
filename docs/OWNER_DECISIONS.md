@@ -28,6 +28,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - Archive icons mean only Archive: export is `upload_file`, import `file_open` (coordinator, R8 consistency).
 - One name and one icon for the same action: the import flow is "Import a backup" / "Importa un backup" everywhere
   (coordinator, R8 consistency).
+- "Keep it but hide it from pickers" is always called Archive / Unarchive, with the archive icons: grinders, waters,
+  brew methods (built-in ones too) (coordinator, R8 consistency).
 
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).

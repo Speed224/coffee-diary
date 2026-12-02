@@ -69,7 +69,7 @@ stock of coffee bags that decreases as brews are logged.
   decisions until the first final version, 2026-11-30). Details: [specs/m3-equipment.md](specs/m3-equipment.md).
   - P1: Equipment lives in Settings: section "Equipment" (Brew methods, Grinders, Recipes) and section
     "Coffee lists" (one row per catalog kind). No new tab.
-  - P2: Built-in methods: icon, fields and ratio editable; hide/show; reset to defaults. Not renamed, not deleted.
+  - P2: Built-in methods: icon, fields and ratio editable; archive/unarchive (R8: "keep but hide" is always Archive); reset to defaults. Not renamed, not deleted.
   - P3: No manual reordering: built-ins in fixed order, then custom A–Z; the brew picker (M4) shows
     recently used methods first.
   - P4: Dose is always recorded for every method (stock depends on it).
