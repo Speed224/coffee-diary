@@ -147,10 +147,14 @@ class BrewRig {
   Future<void> type(String label, String text) => typeInto(tester, label, text);
 
   /// The filled button showing [label] (pill or secondary of the timer bar).
-  Finder button(String label) => find.ancestor(
-    of: find.text(label),
-    matching: find.bySubtype<FilledButton>(),
-  );
+  Finder button(String label) {
+    final labelled = find.ancestor(
+      of: find.text(label),
+      matching: find.bySubtype<FilledButton>(),
+    );
+    // Icon-only buttons (Save) are named by their tooltip.
+    return labelled.evaluate().isNotEmpty ? labelled : find.byTooltip(label);
+  }
 
   /// Waits [after] on the fake clock (and the ticker), then taps the timer
   /// button [label]. Waits past the 500 ms tap guard by default.

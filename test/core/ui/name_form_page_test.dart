@@ -3,6 +3,7 @@ import 'package:coffee_diary/core/ui/name_form_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/equipment_ui.dart';
 import '../../helpers/pump_app.dart';
 
 typedef _Saved = ({String name, String? notes});
@@ -48,7 +49,7 @@ Future<void> _open(
 }
 
 Future<void> _save(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  await tester.tap(saveButton());
   await tester.pumpAndSettle();
 }
 
@@ -65,12 +66,7 @@ void main() {
     expect(find.text('Required'), findsOneWidget);
     expect(saved, isEmpty);
     // Save is enabled again.
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
-          .onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<IconButton>(saveButton()).onPressed, isNotNull);
   });
 
   testWidgets('onSave gets the trimmed name and null for blank notes', (

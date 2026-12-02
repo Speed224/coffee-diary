@@ -75,11 +75,19 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   on iOS) but run 280 ms on push and 220 ms on pop (`PageMotion` in `core/ui/page_transitions.dart`, set in
   the theme; the 450-500 ms defaults felt slow to the owner).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
+- **Icon-only Save and add** (owner, round 6): every Save shows only the floppy disk (`saveIcon`,
+  `Icons.save_outlined`) and every add only "+" (`addIcon`), with no text; the localized name ("Save",
+  "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
+  `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
+  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp) and `AddFab(label, onPressed)` (a regular FAB).
+  Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
+  filters, Rate, Add another side, dialog buttons).
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
   the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
   tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
   enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
-  (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
+  (Save before start, Stop while running, Resume after stop). Save is the icon-only floppy disk (tooltip
+  "Save", round 6) in both slots; the other labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
 - **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
@@ -181,22 +189,29 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   cleared on the next keystroke; a SnackBar would hide behind the modal).
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
-  so every field is mounted and `validate()` covers all. Save (in `HandedActionArea`) validates, disables
+  so every field is mounted and `validate()` covers all. Save (`IconActionButton.save` in `HandedActionArea`) validates, disables
   itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
   The Save area **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
   "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
   keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
   snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
-  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside the text fields unfocuses when the finger lifts
-  (`EditableTextTapUpOutsideIntent` override, no global `GestureDetector`): the tapped picker, chip or switch
-  acts on that same tap, another field just takes the focus, and a closing sheet or dialog no longer refocuses
-  the last field (which reopened the keyboard); the actions bar is in the text field tap group (taps there keep
-  the keyboard). Scrolling dismisses the keyboard
+  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes.
+  **First tap ends editing** (owner, round 6; reverses round 5's "one tap acts"): while a text field has focus,
+  the first tap on the form body outside that field only unfocuses it (the keyboard closes); the tapped control
+  (another field, a picker, a chip, a switch, a slider, a row) does not act, and the next tap works normally.
+  `FirstTapEndsEditing` (`core/ui/first_tap_ends_editing.dart`) wraps the body: a recognizer that joins the
+  gesture arena only for pointers that go down outside the focused field's outer `TextFieldTapRegion` and claims
+  the pointer when it lifts, so the controls under it lose; a drag is claimed earlier by the scroll view, so
+  scrolling still works. Taps inside the focused field (caret, selection) are untouched. Exceptions act on the
+  first tap and end the editing too, because they live outside the body: Save, the custom `actions` (every
+  brew timer bar button) and the app bar Back; a tap there unfocuses when the finger lifts
+  (`EditableTextTapUpOutsideIntent` override) just before the button acts, so a closing sheet or dialog never
+  refocuses the last field (which reopened the keyboard). Save cannot double-submit (`_saving`). Scrolling dismisses the keyboard
   (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
   `TextInputAction.next` (moves to the next field); single-line text fields keep the default Done (unfocuses);
   multi-line notes keep Enter for new lines (Back closes). Covered by `form_page_keyboard_test.dart` (300 dp
-  keyboard at 360x640). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
+  keyboard at 360x640; the first-tap tests run on Android and iOS). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
   `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
@@ -249,7 +264,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =
-  `commonLoadError`, no rows = empty state, add = handed `FloatingActionButton.extended`. A row menu appears
+  `commonLoadError`, no rows = empty state, add = handed icon-only `AddFab` ("+", `addLabel` as tooltip). A row menu appears
   only with actions. Every action runs the same way: optional confirm, then `on InUseException` shows
   `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
   inside a sheet). Actions need no try/catch of their own.
@@ -311,6 +326,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
   (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a
   Resume then takes the outer slot) and keeps every timer control, so a running timer stays reachable.
+  A timer tap while a form field has focus acts at once and ends the editing (round 6; before, it kept the
+  keyboard open).
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
   stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).

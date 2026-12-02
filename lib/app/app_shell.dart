@@ -10,6 +10,7 @@ import '../core/photos/photo_flow.dart';
 import '../core/settings/app_settings.dart';
 import '../core/settings/settings_providers.dart';
 import '../core/ui/handed.dart';
+import '../core/ui/icon_action_button.dart';
 import '../core/ui/tokens.dart';
 import 'router.dart';
 
@@ -51,7 +52,7 @@ final List<_Destination> _destinations = [
     selectedIcon: Icons.menu_book,
     label: (l) => l.navDiary,
     action: _ShellAction(
-      icon: Icons.add,
+      icon: addIcon,
       label: (l) => l.brewNew,
       onPressed: (context) => context.push(AppRoutes.brewNew),
     ),
@@ -61,7 +62,7 @@ final List<_Destination> _destinations = [
     selectedIcon: Icons.inventory_2,
     label: (l) => l.navStock,
     action: _ShellAction(
-      icon: Icons.add,
+      icon: addIcon,
       label: (l) => l.stockAddCoffee,
       onPressed: (context) => context.push(AppRoutes.coffeeNew),
       secondary: _ShellAction(

@@ -21,7 +21,7 @@ void main() {
     tester,
   ) async {
     final db = await _open(tester, AppRoutes.grinders);
-    await tapText(tester, 'Add grinder');
+    await tapAndSettle(tester, find.byTooltip('Add grinder'));
     await typeInto(tester, 'Name', 'Ode');
     await typeInto(tester, 'Min clicks', '0');
     await typeInto(tester, 'Max clicks', '40');

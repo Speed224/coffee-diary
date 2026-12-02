@@ -140,7 +140,7 @@ void main() {
       await _open(tester, db: db, route: AppRoutes.recipes);
       expect(find.text('No recipes yet'), findsOneWidget);
 
-      await tapText(tester, 'Add recipe');
+      await tapAndSettle(tester, find.byTooltip('Add recipe'));
       expect(find.text('New recipe'), findsOneWidget);
       // First active method in order is V60: it has water and no yield.
       expect(fieldOf('Water'), findsOneWidget);

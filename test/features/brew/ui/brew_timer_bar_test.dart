@@ -69,10 +69,19 @@ class _Harness {
   }
 }
 
-Finder _button(String label) => find.ancestor(
-  of: find.text(label),
-  matching: find.bySubtype<FilledButton>(),
-);
+/// The timer button labelled [label]; icon-only ones (Save) by tooltip.
+Finder _button(String label) {
+  final labelled = find.ancestor(
+    of: find.text(label),
+    matching: find.bySubtype<FilledButton>(),
+  );
+  return labelled.evaluate().isNotEmpty
+      ? labelled
+      : find.ancestor(
+          of: find.byTooltip(label),
+          matching: find.byType(IconButton),
+        );
+}
 
 /// Fill and text colors of the pill labelled [label].
 (Color, Color) _pillColors(WidgetTester tester, String label) {
@@ -104,7 +113,7 @@ void main() {
       expect(find.text('Start'), findsNothing);
       await h.tap(tester, 'Stop');
       expect(find.text('Stop'), findsNothing);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.byTooltip('Save'), findsOneWidget);
       expect(h.events, [TimerEvent.started, TimerEvent.stopped]);
     });
 
@@ -116,7 +125,7 @@ void main() {
       await h.tap(tester, 'End bloom');
       expect(find.text('Stop'), findsOneWidget);
       await h.tap(tester, 'Stop');
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.byTooltip('Save'), findsOneWidget);
       expect(h.timer.bloomEnd, isNotNull);
     });
 
@@ -216,8 +225,17 @@ void main() {
                 expect(big.right, closeTo(360 - Spacing.m, 0.01));
                 expect(small.right, lessThan(big.left + 0.01));
             }
+            // The pill shows its label, or only its icon (Save).
             expect(
-              tester.getRect(find.text(primary)).size.height,
+              tester
+                  .getRect(
+                    find.descendant(
+                      of: _button(primary),
+                      matching: find.byType(Icon),
+                    ),
+                  )
+                  .size
+                  .height,
               greaterThan(0),
             );
           }

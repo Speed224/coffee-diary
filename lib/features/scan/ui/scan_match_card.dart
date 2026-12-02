@@ -6,6 +6,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_repository.dart';
 import '../data/coffee_match.dart';
@@ -66,14 +67,15 @@ class _ScanMatchCardState extends ConsumerState<ScanMatchCard> {
   Widget _actions(AppLocalizations l10n, KnownCoffee? chosen) => Padding(
     padding: const EdgeInsets.only(bottom: Spacing.s),
     child: HandedButtonBar(
-      primary: FilledButton(
+      primary: IconActionButton(
+        icon: addIcon,
+        label: l10n.scanAddBag,
         onPressed: chosen == null
             ? null
             : () => widget.onAddBag(
                 chosen,
                 usePhoto: _usePhoto && !chosen.hasPhoto,
               ),
-        child: Text(l10n.scanAddBag),
       ),
       secondary: TextButton(
         onPressed: () => setState(() => _hidden = true),

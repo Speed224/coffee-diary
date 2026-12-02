@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/equipment_ui.dart' show endEditing;
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_db.dart';
@@ -78,6 +79,7 @@ void main() {
       expect(find.text('New coffee'), findsOneWidget);
 
       await tester.enterText(_field('Name'), 'Yirgacheffe');
+      await endEditing(tester);
       await _tapPicker(tester, 'Origin');
       await _tap(
         tester,
@@ -85,7 +87,8 @@ void main() {
       );
       expect(find.text('Ethiopia'), findsOneWidget);
       await tester.enterText(_field('Weight'), '250');
-      await _tapText(tester, 'Save');
+      await endEditing(tester);
+      await _tap(tester, find.byTooltip('Save'));
 
       // Lands on the detail of the new coffee.
       expect(find.text('Yirgacheffe'), findsOneWidget);
@@ -103,7 +106,7 @@ void main() {
     ) async {
       await _openStock(tester);
       await _tap(tester, find.byTooltip('Add coffee'));
-      await _tapText(tester, 'Save');
+      await _tap(tester, find.byTooltip('Save'));
       expect(find.text('Required'), findsOneWidget);
       expect(find.text('New coffee'), findsOneWidget);
     });
@@ -414,7 +417,8 @@ void main() {
     testWidgets('auto-archive off: dialog proposes archiving', (tester) async {
       final (_, fx, lot) = await openLotEdit(tester);
       await tester.enterText(_field('Weight'), '100');
-      await _tapText(tester, 'Save');
+      await endEditing(tester);
+      await _tap(tester, find.byTooltip('Save'));
       expect(find.text('Bag finished'), findsOneWidget);
       expect(
         find.text('Nothing is left in this bag. Archive it?'),
@@ -437,7 +441,8 @@ void main() {
         settings: const AppSettings(autoArchiveFinishedLots: true),
       );
       await tester.enterText(_field('Weight'), '100');
-      await _tapText(tester, 'Save');
+      await endEditing(tester);
+      await _tap(tester, find.byTooltip('Save'));
 
       expect(find.text('Bag finished'), findsNothing); // no dialog
       expect(find.text('Bag finished and archived'), findsOneWidget);
@@ -456,6 +461,7 @@ void main() {
       await _openStock(tester);
       await _tap(tester, find.byTooltip('Add coffee'));
       await tester.enterText(_field('Name'), 'Typed');
+      await endEditing(tester);
       await tester.pump(); // rebuild with canPop false
       await _back(tester);
       expect(find.text('Discard changes?'), findsOneWidget);
@@ -490,7 +496,7 @@ void main() {
         tester.widget<TextFormField>(_field('Prezzo')).controller?.text,
         '12,50',
       );
-      await _tapText(tester, 'Salva');
+      await _tap(tester, find.byTooltip('Salva'));
       expect(tester.takeException(), isNull);
       expect(find.text('Modifica sacchetto'), findsNothing);
       expect((await db.select(db.lots).getSingle()).price, 12.5);

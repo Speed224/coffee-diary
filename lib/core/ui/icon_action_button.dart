@@ -1,0 +1,99 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import 'tokens.dart';
+
+/// The floppy disk every Save shows, without a label (owner, round 6).
+const IconData saveIcon = Icons.save_outlined;
+
+/// The "+" every add action shows, without a label (owner, round 6).
+const IconData addIcon = Icons.add;
+
+/// A filled, icon-only primary action named by its localized [label]: the
+/// label is the tooltip (long press) and the button's semantic name. At least
+/// 48 dp in both directions.
+///
+/// [IconActionButton.save] is the Save of forms and bars.
+class IconActionButton extends StatelessWidget {
+  /// Shows [icon]; [label] names the action.
+  const IconActionButton({
+    required this.icon,
+    required String this.label,
+    required this.onPressed,
+    this.tonal = false,
+    this.style,
+    super.key,
+  });
+
+  /// The floppy-disk Save, named by `commonSave`.
+  const IconActionButton.save({
+    required this.onPressed,
+    this.tonal = false,
+    this.style,
+    super.key,
+  }) : icon = saveIcon,
+       label = null;
+
+  /// The glyph.
+  final IconData icon;
+
+  /// Tooltip and semantic name; null for `commonSave`.
+  final String? label;
+
+  /// The action; null disables the button.
+  final VoidCallback? onPressed;
+
+  /// The lighter tonal variant (a secondary action).
+  final bool tonal;
+
+  /// Merged over the 48 dp minimum (e.g. the timer pill's size).
+  final ButtonStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    // IconButton puts the tooltip on the button's own semantics node, so it
+    // is the name screen readers announce.
+    final name = label ?? context.l10n.commonSave;
+    final child = Icon(icon);
+    // The given style wins over the minimum.
+    final style = this.style?.merge(_minimum) ?? _minimum;
+    return tonal
+        ? IconButton.filledTonal(
+            onPressed: onPressed,
+            tooltip: name,
+            style: style,
+            icon: child,
+          )
+        : IconButton.filled(
+            onPressed: onPressed,
+            tooltip: name,
+            style: style,
+            icon: child,
+          );
+  }
+
+  static final _minimum = IconButton.styleFrom(
+    minimumSize: const Size.square(Sizes.minTouch),
+  );
+}
+
+/// The add FAB of a page: the "+" alone, named by [label] (tooltip and
+/// screen reader).
+class AddFab extends StatelessWidget {
+  /// Runs [onPressed]; [label] names what it adds ("Add bag").
+  const AddFab({required this.label, required this.onPressed, super.key});
+
+  /// Tooltip and semantic name.
+  final String label;
+
+  /// Opens the new record.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+    heroTag: null,
+    tooltip: label,
+    onPressed: onPressed,
+    child: const Icon(addIcon),
+  );
+}

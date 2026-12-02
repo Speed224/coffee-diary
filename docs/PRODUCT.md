@@ -371,5 +371,15 @@ stock of coffee bags that decreases as brews are logged.
     and under each water in the brew form's picker.
   - WP14: Not in R5: verdict on the share card/brew detail/stats, per-method verdicts, 20/25 °C conversion.
 
+### Owner feedback round 6 (R6) — Icon-only Save and add, first tap ends editing
+- Owner request 2026-12-02 after testing rc.9.
+  - OB1: Every Save button shows only a floppy-disk icon and every add button only "+" (Add coffee, Add bag,
+    Add water, Add grinder, Add method, Add recipe, Add value, New brew, Add pour, the scan's Add bag), with the
+    full localized name as tooltip and screen-reader label. Other buttons keep their text.
+  - OB2: In add/edit forms, while typing in a field, the first tap outside it only ends the editing (the
+    keyboard closes); the tapped field, picker, chip or switch does not act until the next tap. This reverses
+    round 5's "one tap acts on the next field". Exceptions acting on the first tap (and ending the editing):
+    Save, every brew timer bar button, Back. Scrolling still scrolls.
+
 ## Out of scope (for now)
 - Accounts, multi-user, server sync. Imperial units.

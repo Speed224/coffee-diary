@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
 
-/// What a timer-bar button shows and does.
-typedef TimerActionSpec = ({IconData icon, String label, VoidCallback? onTap});
+/// What a timer-bar button shows and does. [iconOnly] (Save) shows just the
+/// icon, named by the label as tooltip and for screen readers.
+typedef TimerActionSpec = ({
+  IconData icon,
+  String label,
+  VoidCallback? onTap,
+  bool iconOnly,
+});
 
 /// A button of the timer bar: the big pill when [big], else the smaller
 /// tonal secondary. [compact] (keyboard open) shrinks the pill and makes the
-/// secondary icon-only. Labels scale down instead of overflowing; the bar
+/// secondary icon-only; an icon-only spec keeps the pill's size. Labels scale down instead of overflowing; the bar
 /// plays its own feedback, so the button's is off. [bloom] paints the pill
 /// in the bloom green (tertiary) while the next mark ends the bloom.
 Widget timerActionButton(
@@ -33,7 +40,15 @@ Widget timerActionButton(
     foregroundColor: green ? theme.colorScheme.onTertiary : null,
   );
   final icon = Icon(spec.icon);
-  if (compact && !big) {
+  if (spec.iconOnly && big) {
+    return IconActionButton(
+      icon: spec.icon,
+      label: spec.label,
+      onPressed: spec.onTap,
+      style: style,
+    );
+  }
+  if ((compact || spec.iconOnly) && !big) {
     return IconButton.filledTonal(
       onPressed: spec.onTap,
       style: style,
