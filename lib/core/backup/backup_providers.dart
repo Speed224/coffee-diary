@@ -37,7 +37,6 @@ final backupServiceProvider = Provider<BackupService>((ref) {
       await db.doWhenOpened((_) async {});
       yield* db.tableUpdates().map((_) {});
     }(),
-    restored: transfer.replaced,
   );
   ref.onDispose(service.dispose);
   unawaited(service.start());

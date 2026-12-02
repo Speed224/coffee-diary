@@ -43,7 +43,6 @@ void main() {
         ..writeAsStringSync('zip$builds');
     },
     changes: db.tableUpdates().map((_) {}),
-    restored: tt.transfer.replaced,
     startTimer: timers.startTimer,
   );
 
@@ -143,22 +142,44 @@ void main() {
     expect(store.state.paused, isFalse);
   });
 
-  test('a replace import resumes automatic backup; a merge does not', () async {
+  test('no import resumes automatic backup, merge or replace', () async {
     await fill();
     final file = await tt.transfer.buildBackup(dir: createTestDir());
     await reset().run();
-    await tt.transfer.applyImport(
-      await tt.transfer.readImport(file),
-      ImportMode.merge,
-    );
-    expect(backup.state.paused, isTrue);
-    await tt.transfer.applyImport(
-      await tt.transfer.readImport(file),
-      ImportMode.replace,
-    );
-    expect(backup.state.paused, isFalse);
+    timers.clear();
+    for (final mode in [ImportMode.merge, ImportMode.replace]) {
+      await tt.transfer.applyImport(await tt.transfer.readImport(file), mode);
+      expect(backup.state.paused, isTrue);
+    }
     expect(await db.select(db.coffees).get(), isNotEmpty);
+    // The demo-import scenario: the kept backup file is never overwritten.
+    timers.advance(BackupService.debounce * 2);
+    backup.appHidden();
+    await pumpEventQueue();
+    expect(files.writes, isEmpty);
+    expect(store.state.paused, isTrue);
   });
+
+  test(
+    'undoing an import made while paused leaves the backup paused',
+    () async {
+      await fill();
+      final file = await tt.transfer.buildBackup(dir: createTestDir());
+      await reset().run();
+      await tt.transfer.applyImport(
+        await tt.transfer.readImport(file),
+        ImportMode.replace,
+      );
+      timers.clear();
+      await tt.transfer.undoLastImport();
+      expect(await db.select(db.coffees).get(), isEmpty);
+      timers.advance(BackupService.debounce * 2);
+      backup.appHidden();
+      await pumpEventQueue();
+      expect(backup.state.paused, isTrue);
+      expect(files.writes, isEmpty);
+    },
+  );
 
   test('a failure half-way leaves the data untouched', () async {
     await fill();

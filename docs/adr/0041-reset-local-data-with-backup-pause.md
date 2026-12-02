@@ -1,6 +1,7 @@
 # ADR-0041: Reset local data, with automatic backup paused so the last backup survives
 
-- Status: Accepted · 2026-12-02 (owner request: "reset the local data, not the backups").
+- Status: Accepted · 2026-12-02 (owner request: "reset the local data, not the backups"). Amended 2026-12-03
+  (no auto-resume after an import, see "Amendment").
 - Builds on ADR-0021 (one rolling backup file, written after changes), ADR-0036/0037 (folder and Drive
   locations), ADR-0020 (replace import in one transaction), ADR-0022 (photo files).
 
@@ -43,14 +44,25 @@ this feature can have, so it is prevented by design, not by timing.
    e. Publishes the default settings. The backup location, Drive link, last-backup info and the pause flag
       live outside the database and are kept.
    The UI then invalidates the in-memory choices (stats filters, period) and goes to the Diary tab.
-4. **Leaving the pause.** Settings shows "Automatic backup paused" with "Restore from backup" (the import
-   flow; a successful **replace** import resumes: `BackupService` listens to `DataTransfer.replaced`) and
-   "Resume automatic backup", which warns that the next backup overwrites the backup file with what is on the
-   phone now and needs a confirm. Merge imports do not resume.
+4. **Leaving the pause.** Settings shows "Automatic backup paused" with "Import a backup" (the import flow)
+   and "Resume automatic backup", which warns that the next backup overwrites the backup file with what is on
+   the phone now and needs a confirm. Only that confirmed Resume lifts the pause (amended 2026-12-03: imports
+   no longer resume).
 
 ## Consequences
-- The last backup is safe until the user restores, resumes or backs up by hand; tests drive a change plus the
+- The last backup is safe until the user resumes or backs up by hand; tests drive a change plus the
   debounce, a background and a restart after a reset and expect no write.
 - One more device-local field; no exported field, no schema change.
 - Not covered: a fresh install (or cleared app data) whose user picks the folder that already holds an old
   backup still writes at once (existing behaviour of `chooseLocation`, ADR-0036).
+
+## Amendment 2026-12-03: no auto-resume after an import
+The first version resumed a paused backup after any successful **replace** import (`DataTransfer.replaced`).
+Rita's rc.11 review found the data-loss path: reset → replace-import the demo → the backup resumes → the next
+trigger overwrites the one kept backup file with demo data. Coordinator decision (option a):
+- No import resumes the backup, merge or replace. The pause stays and the "Resume automatic backup" row stays
+  visible; the user resumes explicitly, with its existing warning and confirm.
+- "Undo the last import" is a replace import too, so an undo whose safety copy was taken while paused leaves
+  the backup paused.
+- `DataTransfer.replaced` and `BackupService(restored:)` are removed. Tests: `local_reset_test.dart` (a replace
+  import and an undo after a reset keep the backup paused, nothing is written).

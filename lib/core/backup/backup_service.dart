@@ -17,15 +17,13 @@ const String backupFolderName = 'Coffee Diary';
 /// injected.
 class BackupService {
   /// Creates the service. [buildBackup] writes the ZIP to a local file;
-  /// [changes] emits whenever data changed; [restored] after a replace
-  /// import, which resumes a paused backup (ADR-0041); [drive] is the
-  /// optional Google Drive location (ADR-0037).
+  /// [changes] emits whenever data changed; [drive] is the optional Google
+  /// Drive location (ADR-0037).
   BackupService({
     required this._store,
     required this._files,
     required this._buildBackup,
     required this._changes,
-    this._restored,
     this._drive,
     DateTime Function()? now,
     Timer Function(Duration, void Function())? startTimer,
@@ -43,14 +41,12 @@ class BackupService {
   final DriveBackup? _drive;
   final Future<File> Function() _buildBackup;
   final Stream<void> _changes;
-  final Stream<void>? _restored;
   final DateTime Function() _now;
   final Timer Function(Duration, void Function()) _startTimer;
 
   final StreamController<BackupState> _controller =
       StreamController<BackupState>.broadcast();
   StreamSubscription<void>? _subscription;
-  StreamSubscription<void>? _restoredSubscription;
   Timer? _timer;
   BackupState _state = const BackupState();
   int _generation = 0;
@@ -100,7 +96,6 @@ class BackupService {
     if (_disposed) return;
     _emit();
     _subscription = _changes.listen((_) => _onChange());
-    _restoredSubscription = _restored?.listen((_) => unawaited(resume()));
     if (_state.pending && _canAuto) _arm();
   }
 
@@ -202,8 +197,6 @@ class BackupService {
     _disposed = true;
     _subscription?.cancel();
     _subscription = null;
-    _restoredSubscription?.cancel();
-    _restoredSubscription = null;
     _timer?.cancel();
     _timer = null;
     _controller.close();

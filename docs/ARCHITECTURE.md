@@ -231,7 +231,8 @@ no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee alt
   device-local `paused` flag, waits for a write in flight), cancels reminders, deletes every row and reseeds
   the fresh-install rows in one transaction (`deleteAllRows` + `AppDatabase.seedFreshInstall`), deletes the
   photo directory, backup build copy and import safety copy, and publishes default settings. While paused only
-  explicit "Back up now" writes; Resume (confirmed) or a replace import lifts it.
+  explicit "Back up now" writes; only Resume (confirmed) lifts it, never an import or its undo (amended
+  2026-12-03).
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
   removed photo is deleted only **after the commit** and only when no row references it and no open form has

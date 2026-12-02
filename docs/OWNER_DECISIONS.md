@@ -80,7 +80,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - Export headers (CSV) use the same words as the UI labels, units in brackets apart (coordinator, R8 consistency).
 - Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
 - Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
-  backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041).
+  backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041); only the confirmed
+  Resume lifts the pause, never an import (coordinator, 2026-12-03).
 - A coffee records its altitude as metres, one value or a range, also read from the label; feet are converted (R7,
   ADR-0042).
 

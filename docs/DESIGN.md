@@ -150,6 +150,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   backup is paused…". While paused, Settings shows "Automatic backup paused" as the Backup & export subtitle with
   **Import a backup** (the data page's `importBackupTile`, same name and icon) and **Resume automatic backup** (confirm: the next backup replaces the file) under it;
   the data page shows Resume first in its backup section, and Back up now asks before replacing the file.
+  An import (merge or replace) or its undo never resumes: the Resume row stays until the user confirms it
+  (ADR-0041 amendment 2026-12-03).
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at

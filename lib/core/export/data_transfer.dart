@@ -56,13 +56,6 @@ class DataTransfer {
   final AppSettings Function() _settings;
   final Future<void> Function() _cancelReminders;
   final Future<void> Function(AppSettings) _publishSettings;
-  final StreamController<void> _replaced = StreamController<void>.broadcast(
-    sync: true,
-  );
-
-  /// Emits after each successful replace import (and undo): the data is a
-  /// restored one, so a paused automatic backup resumes (ADR-0041).
-  Stream<void> get replaced => _replaced.stream;
   final DateTime Function() _now;
 
   /// File name of the safety copy kept for Undo.
@@ -191,10 +184,9 @@ class DataTransfer {
         await fresh.delete();
       }
     }
-    if (mode == ImportMode.replace) {
-      await _publishSettings(plan.settings);
-      _replaced.add(null);
-    }
+    // A paused automatic backup stays paused (ADR-0041, amended 2026-12-03):
+    // the import may be the demo, and only the user resumes it.
+    if (mode == ImportMode.replace) await _publishSettings(plan.settings);
   }
 
   /// Deletes the local data (ADR-0041): cancels the reminders; deletes every
