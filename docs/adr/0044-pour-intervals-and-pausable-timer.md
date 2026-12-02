@@ -41,6 +41,12 @@ the last tap and Reset. Pour durations, gaps, the bloom, the drawdown and the to
      nothing left (or at 48 h) the big button is Pause; when paused it is Save.
    - Auto-close: starting a pour closes an open pour, bloom water and bloom at that instant; Pause closes all
      of them and sets the total.
+   - **Skip-ahead** (amended 2026-12-02, owner): while the big button is End bloom (bloom water already ended) or
+     End pour of a pour after the bloom, a small "Start pour" (`canSkipToPour`, `startPour()`) closes the open
+     bloom or pour at that instant and starts the next pour. Not offered for the bloom water. One Undo takes back
+     the pour and its auto-close.
+   - **Reset is offered only while paused** (amended 2026-12-02): running, the bar shows the big button, the
+     skip-ahead (when it applies), Pause and Undo; paused, Save, Resume, Undo and Reset. At most four buttons.
    - **Undo** restores the snapshot taken before the last accepted tap (an auto-close goes with it). Undo of a
      Pause continues as if it never happened (the paused time then counts; that is the "accidental pause"
      case). **Reset** (after a confirm) clears time, marks and the undo history.
@@ -55,8 +61,8 @@ the last tap and Reset. Pour durations, gaps, the bloom, the drawdown and the to
 8. **Recipes** store no times, so nothing changes there. The share card shows only the total, unchanged.
 
 ## Consequences
-- The timer bar becomes a multi-action bar (allowed by OWNER_DECISIONS): big button, Pause/Resume (Save before
-  start), Undo, Reset. Kit: `CrossedIcon` (a slash over a glyph without an "off" variant: the flower),
+- The timer bar becomes a multi-action bar (allowed by OWNER_DECISIONS) of at most four buttons: big button,
+  skip-ahead Start pour, Pause, Undo while running; Save, Resume, Undo, Reset while paused; Save before start. Kit: `CrossedIcon` (a slash over a glyph without an "off" variant: the flower),
   `IconActionButton.crossed`, `HandedActionPair.more`, `Sizes.timerPillWidth`.
 - The edit-times page has two fields per pour (start, end) plus the bloom water and bloom end.
 - Tests drive the fake clock: no real timers.

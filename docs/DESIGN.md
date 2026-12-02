@@ -97,11 +97,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     is left (methods without pours: play → pause → Save); once paused it is Save (floppy). It is bloom green
     (`tertiary`) while its action concerns the bloom (Start of a bloom method, End pour of the bloom water, End
     bloom);
-  - a 48 dp tonal secondary: Save before start, **Pause** (two bars) while running, **Resume** (play) after a pause;
-  - **Undo last tap** (`Icons.undo`) while something can be undone, and **Reset timer** (`Icons.restart_alt`,
-    confirm dialog "Reset the timer?") once started or paused.
+  - then 48 dp tonal buttons, outer to inner, at most four buttons in all: Save before start; while **running**
+    a small **Start pour** (drop, skip-ahead: shown while the big button is End bloom or End pour of a pour after
+    the bloom, never for the bloom water; it closes the open bloom or pour at that instant and starts the next
+    pour), **Pause** (two bars) and **Undo last tap** (`Icons.undo`); while **paused** **Resume** (play), Undo and
+    **Reset timer** (`Icons.restart_alt`, confirm dialog "Reset the timer?"). Reset is offered only while paused
+    (owner, 2026-12-02): a running brew is paused first.
   Timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0034). At 360×640 the bar is ≤ 210 dp
-  tall and the four buttons fit in IT, left hand (tested).
+  tall and the four buttons fit in IT, left hand (tested, with the skip-ahead shown).
 - **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate (the star alone, tooltip "Rate",
   round 7); a rated brew has no FAB and edits
   its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
@@ -382,7 +385,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   timer runs and sets state only when the shown second changes. R8 (2026-12-02): every button is icon-only
   (`timerActionButton` over `IconActionButton`, `crossed` for the End bloom flower); see the Timer bar entry above
   for the sequence. While the keyboard is open (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed
-  time (tap to edit when not running), the 84 × 54 dp big button, the secondary and Undo, ordered by handedness
+  time (tap to edit when not running), the 84 × 54 dp big button and up to two small buttons (skip-ahead and
+  Pause, or Pause and Undo when there is no skip-ahead), ordered by handedness
   (`HandedActionArea(dense: true)`). It drops Save (before start and when paused; Resume then takes the outer
   slot) and Reset there, and keeps every timer control, so a running timer stays reachable.
   A timer tap while a form field has focus acts at once and ends the editing (round 6; before, it kept the
