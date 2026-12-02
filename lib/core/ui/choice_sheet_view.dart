@@ -218,7 +218,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         if (widget.searchable) ...[
           if (_canCreate)
             ListTile(
-              leading: const Icon(Icons.add),
+              leading: const Icon(addIcon),
               title: Text(l10n.catalogAddCustom(_trimmed)),
               enabled: !_creating,
               onTap: _create,

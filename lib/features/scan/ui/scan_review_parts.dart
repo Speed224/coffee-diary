@@ -42,7 +42,6 @@ class ScanSidesRow extends StatelessWidget {
         for (final path in images)
           PhotoThumb(
             file: File(path),
-            size: 64,
             semanticLabel: l10n.photoSemantic,
             onTap: () => onView(path),
           ),
