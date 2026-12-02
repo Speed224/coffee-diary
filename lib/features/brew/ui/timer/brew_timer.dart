@@ -209,8 +209,20 @@ class BrewTimer extends ChangeNotifier {
   /// Whether Undo has a tap to take back.
   bool get canUndo => _status != TimerStatus.idle && _history.isNotEmpty;
 
-  /// Whether Reset is offered (started or paused, loaded times included).
-  bool get canReset => _status != TimerStatus.idle;
+  /// Whether Reset is offered: only while paused (loaded times included); a
+  /// running brew is paused first.
+  bool get canReset => _status == TimerStatus.paused;
+
+  /// Whether the small "Start pour" skip-ahead is offered: running with
+  /// pours left, and the big button is End bloom (the bloom water already
+  /// ended) or End pour of a pour after the bloom. Not for the bloom water.
+  bool get canSkipToPour {
+    if (_status != TimerStatus.running || _bloomPourOpen) return false;
+    if (!_phases.pours || _pours.length >= maxPours) return false;
+    final next = nextAction;
+    return (next == TimerAction.endBloom && _bloomOpen) ||
+        (next == TimerAction.endPour && _openPour);
+  }
 
   /// Time shown: 0 when idle, the total when paused; while running, the
   /// banked time plus the ADR-0013 rule for the current span, clamped to
@@ -334,9 +346,10 @@ class BrewTimer extends ChangeNotifier {
   }
 
   /// Starts the next pour now, closing an open pour or bloom at the same
-  /// instant. Null when guarded, not running, the method has no pours or
-  /// [maxPours] is reached. (The big button offers it once nothing is open;
-  /// the auto-close keeps the model whole for any caller.)
+  /// instant (the big button once nothing is open, the small skip-ahead
+  /// while the bloom or a pour is open; see [canSkipToPour]). One undo
+  /// takes back the pour and its auto-close. Null when guarded, not
+  /// running, the method has no pours or [maxPours] is reached.
   TimerEvent? startPour() {
     if (_status != TimerStatus.running || !acceptsTap()) return null;
     if (!_phases.pours || _pours.length >= maxPours) return null;

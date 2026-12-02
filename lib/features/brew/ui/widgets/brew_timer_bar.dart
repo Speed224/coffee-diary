@@ -21,8 +21,10 @@ import 'timer_action_button.dart';
 ///   (flower with a bloom, else play), End pour (crossed drop), End bloom
 ///   (crossed flower), Start pour (drop), Pause when nothing else is left,
 ///   and Save (floppy disk) once paused. Green while it concerns the bloom;
-/// - Save before start, Pause while running, Resume after a pause;
-/// - Undo last tap and Reset timer (with a confirm) once started.
+/// - then the small buttons of `_smalls`: Save before start; while running
+///   Start pour (skip-ahead: closes the open bloom or pour), Pause and Undo;
+///   while paused Resume, Undo and Reset timer (with a confirm). At most four
+///   buttons in all.
 ///
 /// It knows no repository: [save] is the form's save (null while saving)
 /// and [onEvent] receives every accepted tap.
@@ -30,7 +32,8 @@ import 'timer_action_button.dart';
 /// While the keyboard is open (`viewInsets.bottom > 0`) it shrinks to one
 /// compact row (time, smaller buttons; 72 dp) so the form keeps room. It
 /// drops Save (like every FormPage, Save hides while typing) and Reset, and
-/// keeps the timer controls and Undo; same handedness, same 500 ms guard.
+/// keeps the timer controls (Undo only without a skip-ahead); same
+/// handedness, same 500 ms guard.
 class BrewTimerBar extends StatefulWidget {
   /// Creates the bar over [timer].
   const BrewTimerBar({
@@ -145,47 +148,46 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     };
   }
 
-  TimerActionSpec? _secondary(AppLocalizations l10n) {
+  /// The small buttons beside the big one, outer to inner (R8):
+  /// - idle: Save;
+  /// - running: Start pour (skip-ahead, when it applies), Pause (unless the
+  ///   big button is Pause), Undo;
+  /// - paused: Resume (after a live run), Undo, Reset.
+  /// [compact] (keyboard open) drops Save and Reset and keeps at most two:
+  /// Undo only when there is no skip-ahead.
+  List<TimerActionSpec> _smalls(
+    AppLocalizations l10n, {
+    required bool compact,
+  }) {
     final t = widget.timer;
-    if (t.status == TimerStatus.idle) return _saveSpec(l10n);
-    if (t.showsPause) {
-      return (
-        icon: Icons.pause,
-        label: l10n.timerPause,
-        onTap: () => _emit(t.pause()),
-        crossed: false,
-      );
+    TimerActionSpec spec(IconData icon, String label, VoidCallback onTap) =>
+        (icon: icon, label: label, onTap: onTap, crossed: false);
+    final undo = spec(Icons.undo, l10n.timerUndo, () => _emit(t.undo()));
+    switch (t.status) {
+      case TimerStatus.idle:
+        return [if (!compact) _saveSpec(l10n)];
+      case TimerStatus.running:
+        final skip = t.canSkipToPour;
+        return [
+          if (skip)
+            spec(
+              Icons.water_drop,
+              l10n.timerStartPour,
+              () => _emit(t.startPour()),
+            ),
+          if (t.showsPause)
+            spec(Icons.pause, l10n.timerPause, () => _emit(t.pause())),
+          if (t.canUndo && !(compact && skip)) undo,
+        ];
+      case TimerStatus.paused:
+        return [
+          if (t.canResume)
+            spec(Icons.play_arrow, l10n.timerResume, () => _emit(t.resume())),
+          if (t.canUndo) undo,
+          if (t.canReset && !compact)
+            spec(Icons.restart_alt, l10n.timerReset, _reset),
+        ];
     }
-    if (t.canResume) {
-      return (
-        icon: Icons.play_arrow,
-        label: l10n.timerResume,
-        onTap: () => _emit(t.resume()),
-        crossed: false,
-      );
-    }
-    return null;
-  }
-
-  /// Undo and (unless [compact]) Reset, outer to inner.
-  List<TimerActionSpec> _more(AppLocalizations l10n, {required bool compact}) {
-    final t = widget.timer;
-    return [
-      if (t.canUndo)
-        (
-          icon: Icons.undo,
-          label: l10n.timerUndo,
-          onTap: () => _emit(t.undo()),
-          crossed: false,
-        ),
-      if (t.canReset && !compact)
-        (
-          icon: Icons.restart_alt,
-          label: l10n.timerReset,
-          onTap: _reset,
-          crossed: false,
-        ),
-    ];
   }
 
   Future<void> _reset() async {
@@ -230,11 +232,12 @@ class _BrewTimerBarState extends State<BrewTimerBar>
             compact: true,
             bloom: t.nextIsBloom,
           );
-    final secondary = _secondary(l10n);
-    final second = secondary == null || t.status == TimerStatus.idle
-        ? null
-        : timerActionButton(context, secondary, big: false, compact: true);
-    final outer = big ?? second;
+    final smalls = [
+      for (final spec in _smalls(l10n, compact: true))
+        timerActionButton(context, spec, big: false, compact: true),
+    ];
+    final outer = big ?? smalls.firstOrNull;
+    final rest = big == null ? smalls.skip(1).toList() : smalls;
     return ActionBarFrame(
       child: Stack(
         children: [
@@ -242,12 +245,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
             dense: true,
             child: HandedActionPair(
               primary: outer ?? timeCell,
-              secondary: big == null ? null : second,
-              more: [
-                if (outer != null)
-                  for (final spec in _more(l10n, compact: true))
-                    timerActionButton(context, spec, big: false, compact: true),
-              ],
+              secondary: rest.firstOrNull,
+              more: rest.skip(1).toList(),
               inner: outer == null ? null : timeCell,
             ),
           ),
@@ -281,7 +280,10 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     }
     final bloom = running && timer.bloomOpen;
     final caption = timerCaption(l10n, timer, segments);
-    final secondary = _secondary(l10n);
+    final smalls = [
+      for (final spec in _smalls(l10n, compact: false))
+        timerActionButton(context, spec, big: false),
+    ];
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -322,13 +324,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
                 big: true,
                 bloom: timer.nextIsBloom,
               ),
-              secondary: secondary == null
-                  ? null
-                  : timerActionButton(context, secondary, big: false),
-              more: [
-                for (final spec in _more(l10n, compact: false))
-                  timerActionButton(context, spec, big: false),
-              ],
+              secondary: smalls.firstOrNull,
+              more: smalls.skip(1).toList(),
             ),
           ),
         ],

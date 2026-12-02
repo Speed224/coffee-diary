@@ -128,29 +128,45 @@ void main() {
         green ? scheme.tertiary : null,
         reason: label,
       );
+      // The small skip-ahead shows for End bloom and End pour of a pour,
+      // never for the bloom water.
+      if (label == 'End bloom' || (label == 'End pour' && !green)) {
+        expect(_row(tester), contains('Start pour'), reason: label);
+      } else if (label != 'Start pour') {
+        expect(find.byTooltip('Start pour'), findsNothing, reason: label);
+      }
       await h.tap(tester, label);
     }
-    expect(_row(tester), ['Reset timer', 'Undo last tap', 'Pause', 'End pour']);
+    // Running: big button, skip-ahead, Pause, Undo; no Reset.
+    expect(_row(tester), ['Undo last tap', 'Pause', 'Start pour', 'End pour']);
     expect(find.byType(BrewTimeline), findsOneWidget);
+
+    // The skip-ahead closes pour 2 at the same instant and starts pour 3.
+    await h.tap(tester, 'Start pour');
+    expect(h.timer.marks.pours.skip(1), const [
+      PourInterval(25000, 30000),
+      PourInterval(30000),
+    ]);
 
     // Pause closes the open pour; the bar offers Save, Resume, Undo, Reset.
     await h.tap(tester, 'Pause');
     expect(_row(tester), ['Reset timer', 'Undo last tap', 'Resume', 'Save']);
     expect(_glyph(tester, 'Save'), (saveIcon, false));
-    expect(h.timer.toTiming().pours.last.endMs, 30000);
-    expect(find.text('0:30'), findsOneWidget);
+    expect(h.timer.toTiming().pours.last.endMs, 35000);
+    expect(find.text('0:35'), findsOneWidget);
 
-    // Undo of Pause runs again as if it never happened.
+    // Undo of Pause runs again as if it never happened: no Reset there.
     await h.tap(tester, 'Undo last tap');
     expect(h.timer.status, TimerStatus.running);
-    expect(find.byTooltip('End pour'), findsOneWidget);
+    expect(find.byTooltip('Reset timer'), findsNothing);
+    await h.tap(tester, 'Pause');
 
     // Reset asks first; Cancel keeps everything.
     await h.tap(tester, 'Reset timer');
     expect(find.text('Reset the timer?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(h.timer.status, TimerStatus.running);
+    expect(h.timer.status, TimerStatus.paused);
     await h.tap(tester, 'Reset timer', 1);
     await tester.tap(find.widgetWithText(FilledButton, 'Reset timer'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -163,8 +179,10 @@ void main() {
       TimerEvent.pourStarted,
       TimerEvent.pourEnded,
       TimerEvent.pourStarted,
+      TimerEvent.pourStarted, // skip-ahead
       TimerEvent.paused,
       TimerEvent.undone,
+      TimerEvent.paused,
       TimerEvent.reset,
     ]);
   });
@@ -176,8 +194,8 @@ void main() {
     await h.pump(tester);
     expect(_glyph(tester, 'Start timer'), (Icons.play_arrow, false));
     await h.tap(tester, 'Start timer');
-    // Pause is the big button, so there is no second Pause.
-    expect(_row(tester), ['Reset timer', 'Undo last tap', 'Pause']);
+    // Pause is the big button, so there is no second Pause; no skip-ahead.
+    expect(_row(tester), ['Undo last tap', 'Pause']);
     await h.tap(tester, 'Pause');
     await h.tap(tester, 'Save', 1);
     expect(h.saves, 1);
@@ -213,7 +231,8 @@ void main() {
     await h.tap(tester, 'Fine versata');
     await h.tap(tester, 'Fine blooming');
     await h.tap(tester, 'Inizia versata', 3600);
-    check(['Fine versata', 'Pausa', 'Annulla ultimo tocco', 'Azzera timer']);
+    // Running with the skip-ahead: four buttons.
+    check(['Fine versata', 'Inizia versata', 'Pausa', 'Annulla ultimo tocco']);
     await h.tap(tester, 'Pausa');
     check(['Salva', 'Riprendi', 'Annulla ultimo tocco', 'Azzera timer']);
   });

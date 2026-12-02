@@ -50,8 +50,11 @@ void main() {
     await tap(f, timer.resume());
     expect(awake.isOn, isTrue);
     clock.advance(const Duration(seconds: 5));
+    expect(timer.reset(), isNull, reason: 'Reset only while paused');
+    await tap(f, timer.pause());
+    clock.advance(const Duration(seconds: 5));
     await tap(f, timer.reset());
-    expect(awake.calls, [true, false, true, false, true, false]);
+    expect(awake.calls, [true, false, true, false, true, false, false]);
   });
 
   test(

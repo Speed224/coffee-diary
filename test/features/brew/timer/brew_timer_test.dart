@@ -87,20 +87,40 @@ void main() {
   });
 
   group('auto-close', () {
-    test('starting a pour closes the open pour at the same instant', () {
+    test('skip-ahead while the bloom is open closes it and starts a pour; '
+        'one undo takes both back', () {
+      final t = timer(_bloomPours)..next();
+      // Not during the bloom water.
+      expect(t.canSkipToPour, isFalse);
+      wait(10);
+      t.next(); // end of the bloom water
+      expect((t.nextAction, t.canSkipToPour), (TimerAction.endBloom, true));
+      wait(20);
+      expect(t.startPour(), TimerEvent.pourStarted);
+      expect(t.marks.bloomEndMs, 30000);
+      expect(t.marks.pours, [_p(30000)]);
+      wait(1);
+      t.undo();
+      expect(t.marks.bloomEndMs, isNull);
+      expect(t.marks.pours, isEmpty);
+      expect(t.nextAction, TimerAction.endBloom);
+    });
+
+    test('skip-ahead while a pour is open closes it at the same instant; '
+        'one undo takes both back', () {
       final t = timer(_pours)..next();
+      expect((t.nextAction, t.canSkipToPour), (TimerAction.endPour, true));
       wait(15);
       expect(t.startPour(), TimerEvent.pourStarted);
       expect(t.marks.pours, [_p(0, 15000), _p(15000)]);
-    });
-
-    test('starting a pour closes the bloom water and the bloom', () {
-      final t = timer(_bloomPours)..next();
-      wait(12);
-      t.startPour();
-      final m = t.marks;
-      expect((m.bloomPourEndMs, m.bloomEndMs), (12000, 12000));
-      expect(t.bloomOpen, isFalse);
+      wait(1);
+      t.undo();
+      expect(t.marks.pours, [_p(0)]);
+      // No skip without pours, nor once paused.
+      expect(timer().canSkipToPour, isFalse);
+      wait(1);
+      t.pause();
+      expect(t.canSkipToPour, isFalse);
     });
 
     test('pause closes an open bloom or pour at the pause instant', () {
@@ -153,16 +173,6 @@ void main() {
       );
     });
 
-    test('a start pour and the auto-close it caused go together', () {
-      final t = timer(_pours)..next();
-      wait(15);
-      t.startPour();
-      wait(1);
-      t.undo();
-      expect(t.marks.pours, [_p(0)]);
-      expect(t.nextAction, TimerAction.endPour);
-    });
-
     test('undo of Pause continues as if it never happened', () {
       final t = timer(_pours)..next();
       wait(20);
@@ -183,11 +193,12 @@ void main() {
     });
   });
 
-  test('reset clears time, marks and the undo history', () {
+  test('reset (only while paused) clears time, marks and the undo history', () {
     final t = timer(_bloomPours)..next();
     wait(10);
     t.next();
     wait(10);
+    expect((t.canReset, t.reset()), (false, null));
     t.pause();
     wait(1);
     expect(t.reset(), TimerEvent.reset);
