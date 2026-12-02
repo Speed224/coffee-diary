@@ -6,11 +6,12 @@ import '../../../core/brew/brew_labels.dart';
 import '../../../core/l10n/l10n.dart';
 
 /// The one-line status of the automatic backup, for the Settings row and the
-/// data page: running, error, off, last backup or "no backup yet".
+/// data page: running, paused (after a local reset, ADR-0041), error, off,
+/// last backup or "no backup yet".
 ///
 /// [locale] is a language tag; [now] defaults to the current time. With
 /// [showOff] false an off backup still reports its last result (the "Back up
-/// now" row, which works whether or not it is automatic).
+/// now" row, which works whether or not it is automatic or paused).
 String backupStatusText(
   AppLocalizations l10n,
   BackupState state,
@@ -19,6 +20,7 @@ String backupStatusText(
   bool showOff = true,
 }) {
   if (state.running) return l10n.backupRunning;
+  if (showOff && state.paused) return l10n.backupPaused;
   switch (state.lastError) {
     case BackupError.unavailable:
       return DriveBackup.owns(state.location)

@@ -2829,5 +2829,105 @@
   "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
   "@settingsNotificationsHint": {
     "description": "Subtitle of the notifications switch."
+  },
+  "dataSectionReset": "Start over",
+  "@dataSectionReset": {
+    "description": "Data page section header: the reset of the local data."
+  },
+  "resetLocalData": "Reset local data",
+  "@resetLocalData": {
+    "description": "Data page row (destructive) and title of the reset sheet."
+  },
+  "resetLocalDataHint": "Deletes everything on this phone. Backups are kept.",
+  "@resetLocalDataHint": {
+    "description": "Subtitle of the Reset local data row."
+  },
+  "resetSheetMessage": "This deletes everything stored on this phone. Your backups (folder or Google Drive) are not touched.",
+  "@resetSheetMessage": {
+    "description": "Reset sheet: what the reset does."
+  },
+  "resetSheetBackupFirst": "Back up first, so you can restore your data later.",
+  "@resetSheetBackupFirst": {
+    "description": "Reset sheet: invitation to back up first (a backup location is set)."
+  },
+  "resetSheetNoBackup": "Automatic backup isn’t set up. Save a copy to keep your data.",
+  "@resetSheetNoBackup": {
+    "description": "Reset sheet: no backup location is set."
+  },
+  "resetSheetBackupFailed": "The last backup failed: it may not hold your latest data.",
+  "@resetSheetBackupFailed": {
+    "description": "Reset sheet warning: the last backup failed."
+  },
+  "resetSheetBackupStale": "Your latest changes are not in the backup yet.",
+  "@resetSheetBackupStale": {
+    "description": "Reset sheet warning: there are changes since the last backup."
+  },
+  "resetSaveCopy": "Save a copy",
+  "@resetSaveCopy": {
+    "description": "Reset sheet button: export a full backup ZIP (share or save)."
+  },
+  "resetContinue": "Continue without backup",
+  "@resetContinue": {
+    "description": "Reset sheet button: go on to the confirmation without backing up."
+  },
+  "resetConfirmTitle": "Delete all local data?",
+  "@resetConfirmTitle": {
+    "description": "Reset confirmation dialog title."
+  },
+  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings.\n\nKept: backup files and the backup location or Google Drive link.",
+  "@resetConfirmMessage": {
+    "description": "Reset confirmation dialog: what is deleted and what is kept."
+  },
+  "resetConfirmAcknowledge": "I understand this can’t be undone",
+  "@resetConfirmAcknowledge": {
+    "description": "Reset confirmation checkbox; it enables the delete button."
+  },
+  "resetConfirmAction": "Delete everything",
+  "@resetConfirmAction": {
+    "description": "Reset confirmation button (destructive)."
+  },
+  "resetWorking": "Deleting local data…",
+  "@resetWorking": {
+    "description": "Progress dialog while the local data is deleted."
+  },
+  "resetDone": "Local data deleted. Automatic backup is paused so your last backup is kept.",
+  "@resetDone": {
+    "description": "Message after the reset."
+  },
+  "resetFailed": "The local data could not be deleted.",
+  "@resetFailed": {
+    "description": "Message when the reset failed."
+  },
+  "backupPaused": "Automatic backup paused",
+  "@backupPaused": {
+    "description": "Backup status after a local reset: no automatic backup until resumed."
+  },
+  "backupRestore": "Restore from backup",
+  "@backupRestore": {
+    "description": "Settings row while the backup is paused: opens the import."
+  },
+  "backupResume": "Resume automatic backup",
+  "@backupResume": {
+    "description": "Row while the backup is paused: lets automatic backup run again."
+  },
+  "backupResumeHint": "Your last backup is kept until you resume.",
+  "@backupResumeHint": {
+    "description": "Subtitle of the Resume automatic backup row."
+  },
+  "backupResumeConfirmTitle": "Resume automatic backup?",
+  "@backupResumeConfirmTitle": {
+    "description": "Confirmation title of Resume automatic backup."
+  },
+  "backupOverwriteMessage": "The next backup replaces the backup file with what is on this phone now.",
+  "@backupOverwriteMessage": {
+    "description": "Warning before resuming, or backing up by hand, while the backup is paused."
+  },
+  "backupResumeConfirm": "Resume",
+  "@backupResumeConfirm": {
+    "description": "Confirm button of Resume automatic backup."
+  },
+  "backupNowPausedTitle": "Replace the backup file?",
+  "@backupNowPausedTitle": {
+    "description": "Confirmation title of Back up now while the backup is paused."
   }
 }

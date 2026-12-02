@@ -19,6 +19,7 @@ import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/snack.dart';
 import 'backup_status.dart';
 import 'notifications_section.dart';
+import 'reset_flow.dart';
 import 'web_links.dart';
 
 typedef _NavRow = ({
@@ -177,6 +178,7 @@ class SettingsScreen extends ConsumerWidget {
             navigates: true,
             onTap: () => context.push(AppRoutes.data),
           ),
+          if (backup.paused) ...pausedBackupRows(context, ref),
           SectionHeader(l10n.settingsSectionAbout),
           // Plain tile: an ActionTile without onTap would look disabled.
           ListTile(
