@@ -41,6 +41,7 @@ this file is the checklist. When the owner decides something new, add a line her
 - Filter and choice sheets have no OK/Done: changes apply live and the sheet closes on dismiss; "Clear filters"
   stays, at the hand side (`HandedAlign`) (coordinator, R8 consistency).
 - Explanations go behind a small "?" that opens a sheet (R5).
+- The "?" sits at the end of the text it explains (same row), never at the hand side (coordinator, R8 consistency).
 - Long explanations too: one short line stays visible (when useful) plus the "?" that opens the full text in a sheet
   (R7: preset water, taste details, label review, automatic backup). Warnings about data loss (import merge /
   replace) stay fully visible. Kit: `HelpHint` / `HelpButton`.

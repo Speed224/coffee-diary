@@ -204,7 +204,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
   hex values live only there; `AppColors` extension holds `tertiaryOutline`).
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
-  Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link, Clear filters) sit on the hand's side of their row
+  Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link, Clear
+  filters) sit on the hand's side of their row
   (coordinator, round 7): `HandedAlign(child)` puts them at the side's edge (`Handedness.sideAlignment`: left or
   right, the centered modes keep their side), never a per-screen `Align`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
