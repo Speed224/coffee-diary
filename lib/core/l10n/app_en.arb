@@ -2809,5 +2809,9 @@
   "waterJudgeSources": "SCA (SCAA), Water Standard for brewing coffee.\nC. H. Hendon, L. Colonna-Dashwood, M. Colonna-Dashwood, “The role of dissolved cations in coffee extraction”, J. Agric. Food Chem. 62 (2014).\nM. Colonna-Dashwood, C. H. Hendon, “Water for Coffee” (2015).\nL. Navarini, D. Rivetti, “Water quality for Espresso coffee”, Food Chemistry 122 (2010).",
   "@waterJudgeSources": {
     "description": "Judgement sheet: the sources, one per line."
+  },
+  "unitMgPerLCaCO3": "mg/L CaCO₃",
+  "@unitMgPerLCaCO3": {
+    "description": "Unit: milligrams per litre as calcium carbonate (judgement sheet range headings)."
   }
 }

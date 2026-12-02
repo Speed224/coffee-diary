@@ -5,6 +5,7 @@ import '../db/app_database.dart';
 import '../l10n/l10n.dart';
 import 'equipment_providers.dart';
 import 'ordered_item_field.dart';
+import 'water_labels.dart';
 import 'waters_repository.dart';
 
 /// An optional "Brew water" picker with search and create-on-the-spot.
@@ -23,12 +24,17 @@ class WaterField extends ConsumerWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => OrderedItemField<Water>(
-    label: context.l10n.fieldBrewWater,
-    items: ref.watch(watersProvider).value ?? const [],
-    selectedId: selectedId,
-    onChanged: onChanged,
-    onCreate: (n) =>
-        ref.read(watersRepositoryProvider).create(WaterDraft(name: n)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    return OrderedItemField<Water>(
+      label: l10n.fieldBrewWater,
+      items: ref.watch(watersProvider).value ?? const [],
+      selectedId: selectedId,
+      onChanged: onChanged,
+      onCreate: (n) =>
+          ref.read(watersRepositoryProvider).create(WaterDraft(name: n)),
+      subtitleOf: (w) => waterPickerSubtitle(l10n, locale, w),
+    );
+  }
 }

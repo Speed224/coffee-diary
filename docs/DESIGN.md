@@ -481,9 +481,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Form readout:** the derived lines (`bodySmall`, `onSurfaceVariant`, now with "TDS meter ≈ … ppm"), then one
   row: "For coffee" (`bodyMedium`), the chip, a `help_outline` `IconButton` (48 dp, tooltip "How is this judged?").
   The row is always shown. A preset water shows a `bodySmall` / `onSurfaceVariant` hint under the Analysis header.
-- **Judgement sheet** (`showSafeSheet`, drag handle, scrollable, `Spacing.l` sides): `titleLarge` title; the verdict
-  chip and one `bodyMedium` line per measure ("Hardness 65 mg/L CaCO₃ · Excellent"), or the "not enough data"
-  meaning; intro; `SectionHeader`s Ranges, Levels, Why, Sources. Ranges: per measure a `titleSmall` name + unit and
+- **Judgement sheet** (`showSafeSheet`, drag handle, scrollable, `Spacing.m` sides, `Spacing.s` between blocks):
+  `titleLarge` title; the verdict chip and one `bodyMedium` line per measure ("Hardness 65 mg/L CaCO₃ · Excellent"),
+  plus the "not enough data" meaning when unjudged; intro; `titleMedium` headings (semantic headers) Ranges, Levels,
+  Why, Sources. Ranges: per measure a `titleSmall` name + unit and
   one row per band (range left, level right, `bodyMedium`), built from `WaterMetric.bands` only, so no threshold is
   in an ARB string. Levels: label (`titleSmall`) + meaning (`bodyMedium`). Why and Sources: `bodyMedium` paragraphs,
   sources one per line in `onSurfaceVariant`.

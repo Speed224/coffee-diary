@@ -19,6 +19,7 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
     required this.selectedId,
     required this.onChanged,
     required this.onCreate,
+    this.subtitleOf,
     super.key,
   });
 
@@ -37,6 +38,9 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
   /// Creates an item named by the search text and returns it.
   final Future<T> Function(String name) onCreate;
 
+  /// A second line under an item in the sheet (null = none).
+  final String? Function(T item)? subtitleOf;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -53,6 +57,10 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
         options: [null, ...active],
         selected: current,
         labelOf: (g) => g?.name ?? l10n.commonNotSet,
+        subtitleOf: switch (subtitleOf) {
+          final of? => (g) => g == null ? null : of(g),
+          null => null,
+        },
         searchable: true,
         onCreate: onCreate,
       );

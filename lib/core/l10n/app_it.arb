@@ -530,5 +530,6 @@
   "waterJudgeTdsMeter": "Tester TDS: i tester a penna misurano la conducibilità e la moltiplicano per un fattore, di solito circa {factor}. La stima è conducibilità × {factor}. Non è il residuo fisso dell’etichetta e non entra nel giudizio.",
   "waterJudgeBottles": "Le acque predefinite usano i valori stampati in etichetta. Le analisi cambiano nel tempo: controlla la tua bottiglia.",
   "waterJudgeSourcesTitle": "Fonti",
-  "waterJudgeSources": "SCA (SCAA), standard dell’acqua per il caffè.\nC. H. Hendon, L. Colonna-Dashwood, M. Colonna-Dashwood, “The role of dissolved cations in coffee extraction”, J. Agric. Food Chem. 62 (2014).\nM. Colonna-Dashwood, C. H. Hendon, “Water for Coffee” (2015).\nL. Navarini, D. Rivetti, “Water quality for Espresso coffee”, Food Chemistry 122 (2010)."
+  "waterJudgeSources": "SCA (SCAA), standard dell’acqua per il caffè.\nC. H. Hendon, L. Colonna-Dashwood, M. Colonna-Dashwood, “The role of dissolved cations in coffee extraction”, J. Agric. Food Chem. 62 (2014).\nM. Colonna-Dashwood, C. H. Hendon, “Water for Coffee” (2015).\nL. Navarini, D. Rivetti, “Water quality for Espresso coffee”, Food Chemistry 122 (2010).",
+  "unitMgPerLCaCO3": "mg/L CaCO₃"
 }
