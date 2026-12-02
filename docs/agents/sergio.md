@@ -390,3 +390,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Union of import lines can break `directives_ordering` (`core/ui` before `core/stock`): re-sort after taking both sides.
 - Branches that each touched different screens merged with only docs/ARB/memory conflicts; still read the auto-merged diffs of the hot files (form, scan review, share mapper, backup section) to confirm both sides survived (FormPage Save + AltitudeFields, HelpHint + pause rows).
 - Round-7 merges leave 759 tests: above the owner's ~500 target, flag it for pruning instead of pruning during an integration.
+
+## 2026-12-02 (R8 timer, ADR-0044, schema v13)
+- A table rebuild can compute a new column from an old one in SQL: `TableMigration(columnTransformer: {new: CustomExpression(...)}, newColumns: [...])` (the transformer wins over `newColumns`; the old column is dropped). Comma list to JSON objects is one `REPLACE`; then a hand-written `migration_vN_vN+1_test` with raw old-schema rows.
+- A type used by a column converter must be imported by `app_database.dart` itself or the generated part fails at test compile time while `flutter analyze` stays clean: run one DB test right after the schema change.
+- Snapshot-based undo: the snapshot is taken before the change, so a helper that clears state (`_clear()` in Start) must not clear the history; only Reset and load do. Undo of Pause restores the old span origin, so elapsed jumps forward (the paused time counts again, as if never paused); a property test must skip the "never decreases" check for that step.
+- Export tests based on an old fixture (v5) run every export step: a new-column mutation on such a base is overwritten by the step. For v13 rules build the JSON from the newest fixture with `schemaVersion` bumped and a valid control case first.
+- `find.byTooltip` matches the Tooltip, which is not an ancestor of the IconButton's Material in M3; use `find.ancestor(of: byTooltip, matching: IconButton)` and read the button `style` (resolved colours) instead of a descendant `Material`.
