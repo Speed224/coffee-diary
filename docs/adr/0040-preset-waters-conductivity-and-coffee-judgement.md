@@ -2,7 +2,7 @@
 
 - Status: Accepted · 2026-12-02 (to be implemented in R5, schema **v11**, spec `docs/specs/r5-water-presets.md`)
   The **preset waters** (seeding, the `seedPresetWaters` flag, the merge reconciliation amendment) and the
-  rejection of "a downloadable list" are **superseded by ADR-0043** (R8, schema v13: the app ships no preset data;
+  rejection of "a downloadable list" are **superseded by ADR-0043** (R8, schema v14: the app ships no preset data;
   the same 12 waters are the first online dataset). Conductivity and the coffee judgement stand.
 - Supersedes the "**No built-in waters**" point of ADR-0039 (owner decision 2026-12-02). The rest of ADR-0039
   stands.

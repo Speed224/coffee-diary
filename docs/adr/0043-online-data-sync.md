@@ -1,6 +1,6 @@
 # ADR-0043: Optional online sync of reference datasets (sources, provenance table, no preset data)
 
-- Status: Accepted · 2026-12-02 (to be implemented in R8, schema **v13**, spec `docs/specs/r8-online-sync.md`)
+- Status: Accepted · 2026-12-02 (to be implemented in R8, schema **v14**, spec `docs/specs/r8-online-sync.md`)
 - Supersedes:
   - ADR-0040, **preset waters** (seeded once, the `seedPresetWaters` flag, the "merge reconciles untouched
     presets" amendment). Conductivity and the coffee judgement stay.
@@ -23,8 +23,8 @@ Owner decisions 2026-12-02 (binding):
 3. Sources are configurable (name + HTTPS base URL; add, edit, disable, remove). The default source is this
    repository's `data/` folder on GitHub. Format: a manifest per source, a file per dataset, stable record ids,
    a schema version. CI validates `data/` with the app's own parser.
-4. Sync never overwrites the user's data: a record the user **edited** or **used** becomes the user's and is
-   no longer touched. Records the user deleted are not added again (a dismissed list, exported).
+4. Sync never overwrites the user's data: a record the user **edited** becomes the user's and is no longer
+   touched; a record the user **used** is never changed under them (answer to Q1 below). Records the user deleted are not added again (a dismissed list, exported).
 5. Pickers and lists tag every record with its source name or "Yours".
 6. Offline first: sync is optional and manual, with progress and errors. No background sync.
 
@@ -48,7 +48,8 @@ exported (4), localized (5), no secrets (9).
      Two phones that sync the same source hold the same rows, so merging their backups is a tie, as with the
      ADR-0040 presets. Colons are route-safe (`water:levissima` already worked in paths); `/` is not.
    - A provenance row is `linked` (sync manages the row) or `released` (sync never touches it again and never
-     adds it again). **The released rows are the dismissed list**: deleted, edited or used records. They are
+     adds it again). **The released rows are the dismissed list**: deleted, edited, or used records
+     that upstream changed. They are
      exported like any row.
    - A deleted row is detected lazily: a `linked` record without its row is released at the next sync and
      ignored by the tags meanwhile. So deleting needs no hook either.
@@ -58,11 +59,16 @@ exported (4), localized (5), no secrets (9).
 ## Options — "used"
 - **Frozen only while used** (update again once no brew uses it): truer to "keep datasets fresh", but the owner
   wrote "it becomes internal". Listed as an owner question (spec §10 Q1).
-- **Released for good. (chosen, owner wording)** Usage is data per target: the referencing (table, column)
+- **Released for good on first use.** Simple, but a used record stops getting fixes even when upstream never
+  changes it. Rejected by the owner (Q1, 2026-12-02).
+- **Released when a sync would change it. (chosen, owner answer to Q1, 2026-12-02)** A used record stays
+  linked (and tagged with its source) while upstream leaves it alone; the sync that would change it releases
+  it instead (row untouched, reported `keptUsed`), so history never changes and the record becomes "Yours"
+  at that moment. Usage is data per target: the referencing (table, column)
   pairs, the same FKs the export registry lists (`SyncUse`), with "references from rows of the same source that
   are still linked do not count" for methods used by synced recipes. A guard test compares the list with
-  `exportReferences`, so a new FK cannot be forgotten. The tag already shows "Yours" for an edited or used
-  record before any sync, so nothing changes label when sync runs.
+  `exportReferences`, so a new FK cannot be forgotten. The tag shows "Yours" for an edited record before any
+  sync; a used record flips to "Yours" when the sync that would change it releases it.
 
 ## Options — records removed at the source
 Delete them (data loss if the user relied on them), release them (tag flips to "Yours" without a user action)
@@ -110,19 +116,19 @@ the record comes back it is updated and the flag clears.
 - **No background sync, no global switch.** Sync uses the network only while a sync the user started from a
   Sync button runs; adding or editing a source does not connect. Disabling every source is the off switch.
 
-## Decision — data and migration (schema v13)
+## Decision — data and migration (schema v14)
 - Tables `sync_sources` (id, name, baseUrl, enabled, lastSyncedAt) and `sync_records` (id, sourceId → sources
   ON DELETE CASCADE, target, recordId, state `linked | released`, baseline, goneUpstream). Exported as
   `syncSources` and `syncRecords` (rule 4). `SyncState` is a persisted enum (a new value bumps the schema).
 - The **default source** (`coffee-diary`, "Coffee Diary",
   `https://raw.githubusercontent.com/Speed224/coffee-diary/main/data/`, `builtInTimestamp`) is seeded **once**:
-  `onCreate`, the v12 → v13 step, `seedFreshInstall` (local reset) and after a **replace** import of a file
-  older than v13 (that file cannot say the user removed it). Never in `beforeOpen` (it would come back after
+  `onCreate`, the v13 → v14 step, `seedFreshInstall` (local reset) and after a **replace** import of a file
+  older than v14 (that file cannot say the user removed it). Never in `beforeOpen` (it would come back after
   a removal), never on merge.
-- **Preset waters removed**: no seeding anywhere. The v12 → v13 step deletes each `water:<key>` row that is
+- **Preset waters removed**: no seeding anywhere. The v13 → v14 step deletes each `water:<key>` row that is
   untouched (content equal to the compiled ADR-0040 data, not archived) and unused (no brew). Kept presets
   become ordinary user rows with no provenance. The compiled data moves to a frozen, migration-only file.
-- **Old files**: `exportSteps[12]` drops the same untouched, unused presets from a v11/v12 file (mirrors the DB
+- **Old files**: `exportSteps[13]` drops the same untouched, unused presets from a v11–v13 file (mirrors the DB
   step, so a merge cannot bring them back). The ADR-0040 merge reconciliation (`_dropUntouchedPresets`) is
   deleted: no device holds untouched presets any more.
 - A synced record whose name is already taken by any row of the target (folded name; for recipes per method;
@@ -140,3 +146,11 @@ the record comes back it is updated and the flag clears.
   records; the name rule prevents most duplicates. The default source has a fixed id.
 - A device that edits a synced record and another that syncs an update to it resolve by the usual merge rule
   (newer `updatedAt` per row); the provenance row travels with its record because both are written together.
+
+## Notes
+- 2026-12-02, S0 spike (Sergio): `IoHttpsFetcher` (`dart:io` `HttpClient`, manual redirects) on the macOS Dart VM
+  read a public `raw.githubusercontent.com` file (6.9 KB, ~300 ms), followed `github.com/.../raw/...` → raw (one
+  https 302 hop), refused `http://example.com/` before connecting (`insecure`) and stopped at the byte limit
+  (`tooLarge`); the default source answered 404 while the repository is private. The on-device half (release
+  APK with the new NSC) was not run: the team rule for this round is no phones or emulators, so it moves to the
+  release smoke test. Dart's client ignores the NSC either way (F2), so the NSC change cannot block it.

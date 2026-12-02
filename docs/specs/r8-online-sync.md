@@ -2,7 +2,7 @@
 
 Owner: **Arturo** · Branch `feat/r8-online-sync`, cut from `main` **after** `feat/search-accents`
 (`foldForSearch`), `feat/reset-local-data` (ADR-0041, `seedFreshInstall`, `deleteAllRows`) and
-`feat/coffee-altitude` (ADR-0042, schema **v12**) are merged · **ADR-0043** (schema **v13**) · supersedes the
+`feat/coffee-altitude` (ADR-0042, schema **v12**) and the brew timer (schema **v13**, `feat/r8-timer`) are merged · **ADR-0043** (schema **v14**) · supersedes the
 preset waters of ADR-0040 · builds on ADR-0008, 0010, 0011, 0020, 0037, 0038, 0039, 0041.
 
 Source: owner decisions 2026-12-02 (OWNER_DECISIONS.md "Data", R8). Details filled in by the architect are
@@ -16,16 +16,16 @@ marked *(architect)* and go on the owner verification list (§10). Decision pref
 | # | Decision |
 |---|---|
 | SY1 | **The app ships clean** (owner). Built-in data = catalog built-ins (origins, processes, roast levels, varieties, SCA flavours) and the built-in brew methods, unchanged. No preset waters: not on create, not on local reset, not on import. |
-| SY2 | **Existing installs** (owner): the v12 → v13 update deletes each preset water that is untouched (content equal to the ADR-0040 data and not archived) **and** used by no brew. Edited, archived or used presets stay as ordinary user waters ("Yours"). Old backups get the same treatment on import. |
+| SY2 | **Existing installs** (owner): the v13 → v14 update deletes each preset water that is untouched (content equal to the ADR-0040 data and not archived) **and** used by no brew. Edited, archived or used presets stay as ordinary user waters ("Yours"). Old backups get the same treatment on import. |
 | SY3 | **"Sync online"** (owner; IT "Sincronizza online") in Waters, Grinders, Methods, Recipes and each catalog list (Origins, Processes, Roast levels, Varieties, Flavour notes). An icon-only app-bar button with a tooltip. Methods and Recipes sync both together. Built-in methods and built-in catalog values are never synced or changed. |
 | SY4 | **One generic engine; datasets and targets are data** (owner, rule 2). A new dataset = a JSON file + a manifest line. A new kind of synced record = one `SyncTarget` entry. |
 | SY5 | **Sources** (owner): name + HTTPS base URL; add, edit, enable/disable, remove. Default "Coffee Diary" = `https://raw.githubusercontent.com/Speed224/coffee-diary/main/data/`. *(architect)* The default is seeded once; if removed, a one-tap action adds it back. Removing a source keeps its records as "Yours". |
 | SY6 | **Format** *(architect)*: JSON. `manifest.json` per source lists datasets (id, target, schemaVersion, version, path); each dataset file has `target`, `schemaVersion` and `records` with stable ids. Record fields use the backup's field names. |
-| SY7 | **Never overwrite** (owner): a synced record the user **edited** or **used** (water in a brew; grinder in a brew or recipe; catalog value on a coffee or rating; method in a brew or in one of the user's recipes; recipe in a brew) becomes the user's for good: sync never updates it again. Untouched, unused records are updated; new ones are added. |
+| SY7 | **Never overwrite** (owner, Q1 answered 2026-12-02): a synced record the user **edited** becomes the user's for good. A record the user only **used** (water in a brew; grinder in a brew or recipe; catalog value on a coffee or rating; method in a brew or in one of the user's recipes; recipe in a brew) stays the source's while upstream does not change it; when a sync would **change** it, it is released at that moment (it becomes "Yours", unchanged) so history never changes. Untouched, unused records are updated; new ones are added. |
 | SY8 | **Deleted records stay deleted** (owner): sync does not add them again. The "released" provenance rows are the dismissed list; they are exported. |
 | SY9 | **Removed at the source** *(architect)*: kept, still tagged with the source, marked "removed"; updated again if they come back. |
 | SY10 | **Same name** *(architect)*: a new synced record is not added when the user already has one with the same name (accent- and case-insensitive; recipes per method; catalog values also against built-in labels). Reported as "skipped". |
-| SY11 | **Source tag** (owner): pickers and lists show a small chip on every record that is not a built-in: the source name, or **"Yours"** (IT **"Personale"**, *(architect)*: gender-neutral for every list; "Tuo"/"Interno" need the noun's gender). Edited or used synced records show "Yours" at once. |
+| SY11 | **Source tag** (owner): pickers and lists show a small chip on every record that is not a built-in: the source name, or **"Yours"** (IT **"Personale"**, *(architect)*: gender-neutral for every list; "Tuo"/"Interno" need the noun's gender). Edited synced records show "Yours" at once; a used one keeps the source name until a sync releases it. Shown always, in pickers and lists, also for users who never sync (Q4). |
 | SY12 | **Offline first** (owner): sync runs only when the user taps a Sync button; progress dialog with Cancel; a result sheet ("3 added · 2 updated · 1 kept: you edited it"); "Up to date" and "No internet connection" as self-dismissing snackbars. No background sync, no global switch. |
 | SY13 | **First data** (owner): `data/manifest.json` + `data/waters.json` (the 12 waters of ADR-0040, same values). CI validates every file in `data/` with the app's parser. |
 | SY14 | **Not in R8**: roasters (the coffee's roaster is free text, not a list; §10 Q3), per-locale labels for synced catalog values, background or scheduled sync, conditional requests (ETag), a "what changed" diff view, pushing data to a source. |
@@ -72,9 +72,9 @@ class SyncRecords extends Table with EntityColumns {
   (pure); the only place the shape lives.
 - `SyncState` is a persisted enum: a new value bumps `schemaVersion` (ARCHITECTURE rule).
 
-### 2.2 Schema v13 — `app_database.dart`
-- `latestSchemaVersion = 13`; `make-migrations` snapshot `drift_schema_v13.json`, generated `schema_v13.dart`.
-- `from12To13`: `create(syncSources)`, `create(syncRecords)`, `create(syncRecordsSource)`, then
+### 2.2 Schema v14 — `app_database.dart`
+- `latestSchemaVersion = 14`; `make-migrations` snapshot `drift_schema_v14.json`, generated `schema_v14.dart`.
+- `from13To14`: `create(syncSources)`, `create(syncRecords)`, `create(syncRecordsSource)`, then
   `_seedDefaultSource()` and `_dropUntouchedPresets()`. Both raw SQL with fixed column lists (a step must not
   use a later generated table; ADR-0040 precedent).
 - `_seedDefaultSource()`: `INSERT ... ON CONFLICT(id) DO NOTHING` of
@@ -90,7 +90,7 @@ class SyncRecords extends Table with EntityColumns {
 - `beforeOpen` unchanged (built-in catalog + methods only). The default source is **never** seeded there.
 - `lib/core/equipment/preset_waters.dart` → `lib/core/db/legacy_preset_waters.dart`: enum
   `LegacyPresetWater` (same 12 entries, values, ids `water:<enum name>`), doc "frozen: used only by the
-  v12 → v13 step and `exportSteps[12]`; never edit". `isPresetWaterId`, `presetWatersSchemaVersion` go.
+  v13 → v14 step and `exportSteps[13]`; never edit". `isPresetWaterId`, `presetWatersSchemaVersion` go.
   `waterNameKey` is replaced by `syncNameKey` (§4.3). The water form's "check your bottle" hint now shows for
   a water whose tag is a source (§6.5).
 - Callers to update: `importer.dart` (delete `_dropUntouchedPresets`, `_isUntouched` and the v11 branch),
@@ -108,12 +108,12 @@ class SyncRecords extends Table with EntityColumns {
     `id == syncLocalId(sourceId, target, recordId)`; `linked` ⇒ `baseline` is a JSON object string;
     `released` ⇒ `baseline == null`.
   - The local row of a linked record is **not** checked (polymorphic; a missing row means "deleted", ADR-0043).
-- `exportSteps[12] = _v12To13` *(mirrors the DB step)*: removes from the file's `waters` each legacy preset row
+- `exportSteps[13] = _v13To14` *(mirrors the DB step)*: removes from the file's `waters` each legacy preset row
   that is untouched (same test as §2.2, on the JSON row) and not referenced by any `brews[].waterId` of the
-  file. No source and no records are added to the file. Fixture **`test/fixtures/export/v12.json`**: one
+  file. No source and no records are added to the file. Fixture **`test/fixtures/export/v13.json`**: one
   untouched unused preset (dropped), one edited preset, one used preset (both kept), one user water.
-- **Replace import of a file older than v13** (`plan.sourceSchemaVersion < 13`): after the rows,
-  `_seedDefaultSource()` (a file that predates sources cannot say the user removed it). A v13 file is the truth:
+- **Replace import of a file older than v14** (`plan.sourceSchemaVersion < 14`): after the rows,
+  `_seedDefaultSource()` (a file that predates sources cannot say the user removed it). A v14 file is the truth:
   no source added. **Merge** never adds or removes sources beyond the file's rows.
 - `deleteAllRows` (ADR-0041) covers the new tables through the registry (records before sources).
 - CSV: unchanged.
@@ -310,12 +310,13 @@ For each upstream record `r` with `k = syncLocalId(sourceId, target.key, r.id)` 
 | 4 | `rec.state == released` | nothing | — |
 | 5 | linked, row `k` missing (user deleted it) | record → `released` | — |
 | 6 | linked, `content(row) != rec.baseline` (edited) | record → `released` | `keptEdited` if `r.content != rec.baseline`, else — |
-| 7 | linked, `k ∈ used` | record → `released` | `keptUsed` if `r.content != rec.baseline`, else — |
-| 8 | linked, `r.content == rec.baseline` | clear `goneUpstream` if set | — |
+| 7 | linked, `r.content == rec.baseline` | clear `goneUpstream` if set | — |
+| 8 | linked, `k ∈ used` (and upstream changed it) | record → `released`, row untouched | `keptUsed` |
 | 9 | linked, otherwise | update row `k`: every content column from `r` (absent → null); keep `sortOrder`, `archived`, `createdAt`; `updatedAt` = now. Baseline = new content, `goneUpstream` false | `updated` |
 
-For each **linked** `rec` whose `recordId` is not upstream, only when `complete`: lines 5–7 apply as above
-(silently); otherwise, if not yet `goneUpstream`, set it → `goneUpstream`.
+For each **linked** `rec` whose `recordId` is not upstream, only when `complete`: lines 5–6 apply as above
+(silently); otherwise, if not yet `goneUpstream`, set it → `goneUpstream` (a used record stays linked: removal does
+not change its content).
 Every write to a `sync_records` row sets its `updatedAt` = now, in the same transaction as its local row
 (they travel together in a merge). Released records are never deleted.
 
@@ -367,12 +368,12 @@ class SyncRepository {
   Future<void> addDefaultSource();                                                // when missing
   Stream<Map<String, SourceTag>> watchTags(String targetKey);
 }
-/// The tag of a synced row that is still the source's (not edited, not used).
+/// The tag of a synced row that is still the source's (not edited).
 class SourceTag { final String sourceName; final bool goneUpstream; }
 ```
-- `watchTags(target)` returns entries only for rows that are **linked, present, unedited and unused** (one
-  query over `sync_records` ⨝ `sync_sources` + the target table + the usage query, re-run on changes to those
-  tables). Every other non-built-in row is "Yours". Callers skip built-ins (`builtInKey != null`).
+- `watchTags(target)` returns entries only for rows that are **linked, present and unedited** (one query over
+  `sync_records` ⨝ `sync_sources` + the target table, re-run on changes to those tables). A used row keeps its
+  source tag until a sync releases it (Q1). Every other non-built-in row is "Yours". Callers skip built-ins (`builtInKey != null`).
 - `sourceTagsProvider` = `StreamProvider.family<Map<String, SourceTag>, String>`.
 - `sourceTagChip(BuildContext, Map<String, SourceTag>? tags, String id) → Widget` (§6.1): the source name
   (with the "removed" mark when `goneUpstream`) or "Yours". One helper used by every picker and list.
@@ -483,9 +484,9 @@ Gendered IT plurals: Dario uses neutral wording ("elementi") where the noun is u
 ## 8. Tasks (order: S0 → S1 → S2 → S3 ∥ D1 → S4 → S5 → T1 → Rita, one round → C1)
 Each line is one commit. Run `flutter test test/<area>` while working; full suite once before review.
 - **S0** Spike (§5 last bullet). ADR-0043 note.
-- **S1** Data: tables, v13 step + snapshot, default-source seeding (onCreate, step, `seedFreshInstall`),
+- **S1** Data: tables, v14 step + snapshot, default-source seeding (onCreate, step, `seedFreshInstall`),
   remove preset seeding and the flag, `legacy_preset_waters.dart`, registry entries + checks + references,
-  `exportSteps[12]`, fixture `v12.json`, replace-of-old-file seeds the default source; delete
+  `exportSteps[13]`, fixture `v13.json`, replace-of-old-file seeds the default source; delete
   `_dropUntouchedPresets`; fix demo-data tests. `flutter test test/drift test/core/export test/core/db`.
 - **S2** `sync_ids.dart`, `sync_format.dart`, `sync_targets.dart`, `sync_content.dart`, `sync_plan.dart`
   (pure), `data/manifest.json`, `data/waters.json`, `data/README.md`, `test/data/data_files_test.dart`.
@@ -515,11 +516,11 @@ Each line is one commit. Run `flutter test test/<area>` while working; full suit
   another source applies; `lastSyncedAt` set; methods + recipes with a same-source method ref.
 - `test/core/sync/https_fetcher_test.dart`: `http://` refused without connecting; redirect policy as a pure
   function (`https` → `http` refused, 4 hops refused).
-- `test/drift/app_database/migration_v12_v13_test.dart`: untouched unused presets removed; edited, archived,
+- `test/drift/app_database/migration_v13_v14_test.dart`: untouched unused presets removed; edited, archived,
   used kept; default source seeded; new tables exist.
-- Export: fixture `v12.json` through `migrateExport` (drop/keep as §2.3); round trip with sources and records
-  (extend `test/helpers/everything.dart`); replace of a v12 file seeds the default source, merge does not;
-  removed default source stays removed after a replace of a v13 file.
+- Export: fixture `v13.json` through `migrateExport` (drop/keep as §2.3); round trip with sources and records
+  (extend `test/helpers/everything.dart`); replace of a v13 file seeds the default source, merge does not;
+  removed default source stays removed after a replace of a v14 file.
 - `test/data/data_files_test.dart`: every `data/**/*.json` is listed by the manifest and every listed file
   exists; each parses and every record builds a valid row with the app's path (§3.3) on an in-memory DB.
 - `test/core/data/local_reset_test.dart` (extend): after a reset there are no waters, one default source and no
@@ -533,20 +534,24 @@ Verification (short list): SY2 (which old presets stay), SY3 placement (icon in 
 the source = kept with a mark), SY10 (same name = skipped), SY11 ("Personale"; tags on every non-built-in row,
 also for users who never sync), SY12 (result sheet wording).
 
-Questions:
+Questions (owner answers 2026-12-02 in **bold**):
 - **Q1 — "Used" for good?** Now a synced record used once is the user's forever and never updated again (your
   wording). Alternative: frozen only while something uses it, updated again when nothing does. Keep as is?
+  **Edited = yours forever. Used = stays linked while upstream does not change it; released (frozen, "Yours") at
+  the sync that would change it. Untouched, unused records are updated; deleted ones are never re-added.**
 - **Q2 — Public data.** The default source needs the `data/` files to be public. Make the whole app repository
   public as planned, or keep the app private and publish `data/` in a small public repository
   (e.g. `Speed224/coffee-diary-data`)? The URL is one constant plus the migration's seed.
+  **This repository; it is going public.**
 - **Q3 — Roasters.** The roaster of a coffee is free text today. Syncing roasters needs a roaster list (a new
-  catalog kind and a migration of the free text). Later round, or not wanted?
+  catalog kind and a migration of the free text). Later round, or not wanted? **Roasters are not synced.**
 - **Q4 — Tags for non-syncers.** Every non-built-in row shows "Personale" even if you never sync. Alternative:
-  show tags only in lists that contain at least one synced record.
+  show tags only in lists that contain at least one synced record. **Always shown (source name or "Personale"),
+  in pickers and lists.**
 
 ## 11. Doc updates
 Done in this change: ADR-0043; ADR-0040 and ADR-0037 status lines; OWNER_DECISIONS (Data); ARCHITECTURE
-(stack, layout, ids, data model v13, rules, export format, offline policy); PRODUCT (R8 section, R5 WP4–WP10
+(stack, layout, ids, data model v14, rules, export format, offline policy); PRODUCT (R8 section, R5 WP4–WP10
 superseded, N2, out-of-scope line).
 After merge of the other branches: ADR-0041 3c status note (`seedFreshInstall` seeds the default source, no
 presets). DESIGN (Dario, D1), TESTING (Tommaso, T1), CHANGELOG/ROADMAP (Carlo, C1).
