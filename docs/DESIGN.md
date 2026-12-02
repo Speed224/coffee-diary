@@ -84,7 +84,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Fill, Continue, Merge, Clear filters, Add another side, dialog buttons). The
   share card's save-to-gallery button is icon-only (`save_alt`, tooltip "Save the card"). The brew detail's Rate FAB is icon-only too (owner, round 7):
-  `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows.
+  `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows. The star means only Rate (the
+  first rating); editing a rating is the pencil (`Icons.edit_outlined`), in the detail header and the diary menu
+  alike (R8 consistency).
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3; **R8 2026-12-02**, ADR-0044):
   pinned at the bottom of the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to
   bottom: elapsed time (`displayMedium`, tabular figures), the timeline or a caption ("Blooming"/"Brewing" while
@@ -202,7 +204,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
   hex values live only there; `AppColors` extension holds `tertiaryOutline`).
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
-  Inline secondary buttons (Clear times, Read the label, Show all, Open map) sit on the hand's side of their row
+  Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link, Clear filters) sit on the hand's side of their row
   (coordinator, round 7): `HandedAlign(child)` puts them at the side's edge (`Handedness.sideAlignment`: left or
   right, the centered modes keep their side), never a per-screen `Align`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
