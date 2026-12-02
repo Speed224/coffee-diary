@@ -28,7 +28,7 @@ Future<void> seedBulkBrews(AppDatabase db, int count, {DateTime? start}) async {
       final at = first.add(Duration(hours: i));
       b.customStatement(
         'INSERT INTO brews (id, lot_id, method_id, dose_grams, '
-        'total_time_ms, pour_marks_ms, brewed_at, created_at, updated_at) '
+        'total_time_ms, pours, brewed_at, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           id,
@@ -36,7 +36,7 @@ Future<void> seedBulkBrews(AppDatabase db, int count, {DateTime? start}) async {
           methods[i % 3],
           15.0 + i % 4,
           i.isEven ? 90000 + i % 60000 : null,
-          '',
+          '[]',
           at.toIso8601String(), // dates are ISO-8601 text (ADR-0007)
           stamp,
           stamp,
