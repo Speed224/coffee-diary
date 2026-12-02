@@ -190,21 +190,23 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
             subtitle: subtitle(o),
             onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
-        : (o) => RadioListTile<T>(
-            value: o,
-            title: title(o),
-            subtitle: subtitle(o),
-            secondary: leading(o),
-            controlAffinity: affinity,
-          );
-    final rows = Column(children: _withHeaders(shown, tile));
-    final Widget list = widget.multi || widget.initial.isEmpty
-        ? rows
-        : RadioGroup<T>(
+        // One group per tile, so the callback knows its option: a radio
+        // never reports the current value again, and `toggleable` makes a
+        // tap on the current choice report (null) too, so it closes the
+        // sheet with that choice instead of doing nothing.
+        : (o) => RadioGroup<T>(
             groupValue: widget.initial.first,
-            onChanged: (v) => Navigator.of(context).pop(_Single<T>(v as T)),
-            child: rows,
+            onChanged: (_) => Navigator.of(context).pop(_Single<T>(o)),
+            child: RadioListTile<T>(
+              value: o,
+              toggleable: true,
+              title: title(o),
+              subtitle: subtitle(o),
+              secondary: leading(o),
+              controlAffinity: affinity,
+            ),
           );
+    final list = Column(children: _withHeaders(shown, tile));
 
     // showSafeSheet keeps the sheet clear of the keyboard, the system inset
     // and rounded screen corners.

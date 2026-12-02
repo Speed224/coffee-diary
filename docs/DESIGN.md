@@ -221,7 +221,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet; `help` puts a long explanation
   behind a "?" next to the subtitle),
   `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
-- `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
+- `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`;
+  any tap closes it with that row, the current choice too) and
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
   clears the bottom safe area).

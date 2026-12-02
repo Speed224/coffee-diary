@@ -90,6 +90,19 @@ void main() {
       expect(out.value?.value, 'Gamma');
       expect(find.text('Pick one'), findsNothing);
     });
+
+    // A radio never reports its own value again: the sheet stayed open and
+    // the tap did nothing (found walking the brew form, round 8).
+    testWidgets('tapping the current choice closes the sheet with it', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      await tester.tap(find.text('Alpha'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pick one'), findsNothing);
+      expect(out.value?.value, 'Alpha');
+    });
   });
 
   group('showMultiChoiceSheet', () {
