@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+
+import 'package:flutter/foundation.dart';
 
 import '../brew/brews_repository.dart';
 import '../catalog/catalog_repository.dart';
@@ -12,6 +15,7 @@ import '../stock/depletion.dart';
 import '../stock/lots_repository.dart';
 import 'brews_csv.dart';
 import 'export_names.dart';
+import 'export_tables.dart';
 import 'export_writer.dart';
 import 'import_exception.dart';
 import 'import_reader.dart';
@@ -52,10 +56,20 @@ class DataTransfer {
   final AppSettings Function() _settings;
   final Future<void> Function() _cancelReminders;
   final Future<void> Function(AppSettings) _publishSettings;
+  final StreamController<void> _replaced = StreamController<void>.broadcast(
+    sync: true,
+  );
+
+  /// Emits after each successful replace import (and undo): the data is a
+  /// restored one, so a paused automatic backup resumes (ADR-0041).
+  Stream<void> get replaced => _replaced.stream;
   final DateTime Function() _now;
 
   /// File name of the safety copy kept for Undo.
   static const String snapshotName = 'before-import.zip';
+
+  /// Folder of the temporary directory the automatic backup is built in.
+  static const String backupBuildDir = 'backup';
 
   /// Writes `data.json` and zips it, with the photo files it references
   /// (stored, not compressed: they are JPEGs already), into [dir]/[fileName] (default: the E3
@@ -177,7 +191,44 @@ class DataTransfer {
         await fresh.delete();
       }
     }
-    if (mode == ImportMode.replace) await _publishSettings(plan.settings);
+    if (mode == ImportMode.replace) {
+      await _publishSettings(plan.settings);
+      _replaced.add(null);
+    }
+  }
+
+  /// Deletes the local data (ADR-0041): cancels the reminders; deletes every
+  /// row and seeds what a new install has, in one transaction (a failure
+  /// leaves the data untouched); deletes the photos, the backup build copy
+  /// and the import safety copy; publishes the default settings. The backup
+  /// state outside the database is kept. Call it through `LocalReset`, which
+  /// pauses the automatic backup first.
+  Future<void> wipeLocalData() async {
+    await _cancelReminders();
+    await _db.transaction(() async {
+      await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+      await deleteAllRows(_db);
+      await _db.seedFreshInstall();
+    });
+    // The rows are gone: from here on, best effort.
+    await _quietly(_janitor.store.deleteAll);
+    await _janitor.sweep();
+    final build = Directory('${(await _tempDir()).path}/$backupBuildDir');
+    final safety = (await _snapshotFile()).parent;
+    for (final dir in [build, safety]) {
+      await _quietly(() async {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+    }
+    await _publishSettings(const AppSettings());
+  }
+
+  Future<void> _quietly(Future<void> Function() action) async {
+    try {
+      await action();
+    } on FileSystemException catch (e) {
+      debugPrint('Local reset: $e');
+    }
   }
 
   /// When the safety copy was made, or null when there is nothing to undo.

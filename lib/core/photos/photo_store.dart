@@ -57,6 +57,13 @@ class PhotoStore {
       pathPattern.hasMatch(relPath) &&
       await fileOf(relPath).exists();
 
+  /// Deletes the whole `photos/` directory and forgets the pins (local reset,
+  /// ADR-0041); a missing directory is fine.
+  Future<void> deleteAll() async {
+    _pinned.clear();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+
   /// Deletes the file of [relPath] (a missing file is fine) and unpins it.
   Future<void> delete(String relPath) async {
     final file = fileOf(relPath);

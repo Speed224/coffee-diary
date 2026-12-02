@@ -17,13 +17,15 @@ const String backupFolderName = 'Coffee Diary';
 /// injected.
 class BackupService {
   /// Creates the service. [buildBackup] writes the ZIP to a local file;
-  /// [changes] emits whenever data changed; [drive] is the optional Google
-  /// Drive location (ADR-0037).
+  /// [changes] emits whenever data changed; [restored] after a replace
+  /// import, which resumes a paused backup (ADR-0041); [drive] is the
+  /// optional Google Drive location (ADR-0037).
   BackupService({
     required this._store,
     required this._files,
     required this._buildBackup,
     required this._changes,
+    this._restored,
     this._drive,
     DateTime Function()? now,
     Timer Function(Duration, void Function())? startTimer,
@@ -41,12 +43,14 @@ class BackupService {
   final DriveBackup? _drive;
   final Future<File> Function() _buildBackup;
   final Stream<void> _changes;
+  final Stream<void>? _restored;
   final DateTime Function() _now;
   final Timer Function(Duration, void Function()) _startTimer;
 
   final StreamController<BackupState> _controller =
       StreamController<BackupState>.broadcast();
   StreamSubscription<void>? _subscription;
+  StreamSubscription<void>? _restoredSubscription;
   Timer? _timer;
   BackupState _state = const BackupState();
   int _generation = 0;
@@ -76,6 +80,7 @@ class BackupService {
 
   bool get _canAuto =>
       _state.auto &&
+      !_state.paused &&
       _state.location != null &&
       _state.lastError != BackupError.unavailable;
 
@@ -95,6 +100,7 @@ class BackupService {
     if (_disposed) return;
     _emit();
     _subscription = _changes.listen((_) => _onChange());
+    _restoredSubscription = _restored?.listen((_) => unawaited(resume()));
     if (_state.pending && _canAuto) _arm();
   }
 
@@ -127,7 +133,9 @@ class BackupService {
     await _commit(
       _state.copyWith(location: picked, auto: true, lastError: null),
     );
-    await _run();
+    // Paused (ADR-0041): picking a place is no consent to overwrite a backup
+    // that may already be there.
+    if (!_state.paused) await _run();
     return _state;
   }
 
@@ -142,14 +150,40 @@ class BackupService {
     }
   }
 
-  /// Backs up now, whatever "automatic" and a previous `unavailable` say.
-  /// Needs a location.
+  /// Backs up now, whatever "automatic", "paused" and a previous
+  /// `unavailable` say. Needs a location.
   Future<BackupState> backUpNow() async {
     if (_state.location == null) throw StateError('No backup location');
     _timer?.cancel();
     _timer = null;
-    await _run();
+    await _run(manual: true);
     return _state;
+  }
+
+  /// Stops every automatic write until [resume] (local reset, ADR-0041):
+  /// cancels the debounce, waits for a write in flight (it holds the data
+  /// from before), then saves the flag. Throws when the flag cannot be saved,
+  /// so the caller deletes nothing.
+  Future<void> pause() async {
+    _timer?.cancel();
+    _timer = null;
+    await _commit(_state.copyWith(paused: true));
+    try {
+      await _current;
+    } on Object catch (e) {
+      debugPrint('Backup before pause failed: $e');
+    }
+    final strict = _saves.then((_) => _store.save(_state));
+    _saves = strict.then((_) {}, onError: (Object _) {});
+    await strict;
+  }
+
+  /// Lets automatic backup run again: pending changes are written after the
+  /// debounce and replace the backup file.
+  Future<void> resume() async {
+    if (!_state.paused) return;
+    await _commit(_state.copyWith(paused: false));
+    if (_state.pending && _canAuto) _arm();
   }
 
   /// Gives the location up: no more automatic backups, no error to show.
@@ -168,6 +202,8 @@ class BackupService {
     _disposed = true;
     _subscription?.cancel();
     _subscription = null;
+    _restoredSubscription?.cancel();
+    _restoredSubscription = null;
     _timer?.cancel();
     _timer = null;
     _controller.close();
@@ -199,19 +235,22 @@ class BackupService {
   }
 
   /// Runs a backup; never two at once (a trigger during a run makes it run
-  /// again once it ends).
-  Future<void> _run() {
+  /// again once it ends). Only a [manual] run writes while paused.
+  Future<void> _run({bool manual = false}) {
     final current = _current;
     if (current != null) {
       _runAgain = true;
       return current;
     }
-    return _current = _loop().whenComplete(() => _current = null);
+    return _current = _loop(manual).whenComplete(() => _current = null);
   }
 
-  Future<void> _loop() async {
+  Future<void> _loop(bool manual) async {
     int generation;
     do {
+      // Checked before every build: a timer that already fired or a queued
+      // run never writes once paused.
+      if (_state.paused && !manual) return;
       _runAgain = false;
       generation = _generation;
       await _runOnce(generation);

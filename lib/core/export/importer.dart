@@ -3,9 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
-import '../equipment/methods_repository.dart';
 import '../equipment/preset_waters.dart';
 import '../equipment/water_params.dart';
 import '../equipment/water_values.dart';
@@ -161,10 +159,7 @@ class Importer {
   }
 
   Future<void> _replace(ImportPlan plan) async {
-    for (final table in exportTables.reversed) {
-      await table.deleteAll(_db);
-    }
-    await _db.delete(_db.settingsTable).go();
+    await deleteAllRows(_db);
     for (final table in exportTables) {
       final rows = plan.rows[table.key] ?? const <DataClass>[];
       for (var i = 0; i < rows.length; i += _insertChunk) {
@@ -172,8 +167,7 @@ class Importer {
       }
     }
     await SettingsRepository(_db).save(plan.settings);
-    await CatalogRepository(_db).seedBuiltIns();
-    await MethodsRepository(_db).seedBuiltIns();
+    await _db.seedBuiltIns();
   }
 
   /// Entity tables: insert what is new, upsert what the file edited more

@@ -15,6 +15,7 @@ void main() {
     lastAttemptAt: DateTime.utc(2026, 3, 1, 11),
     lastError: BackupError.failed,
     running: true,
+    paused: true,
   );
 
   test('JSON round trip keeps everything but running', () {
@@ -27,6 +28,8 @@ void main() {
     expect(back.lastAttemptAt!.toUtc(), DateTime.utc(2026, 3, 1, 11));
     expect(back.lastError, BackupError.failed);
     expect(back.running, isFalse);
+    expect(back.paused, isTrue);
+    expect(BackupState.fromJson(const {}).paused, isFalse);
     expect(full.toJson().containsKey('running'), isFalse);
   });
 

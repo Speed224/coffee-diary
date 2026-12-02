@@ -273,6 +273,16 @@ final List<ExportTable> exportTables = [
   ),
 ];
 
+/// Deletes every exported row (children first) and the settings rows: where
+/// a replace import and the local reset (ADR-0041) start. Run it in a
+/// transaction with `PRAGMA defer_foreign_keys = ON`.
+Future<void> deleteAllRows(AppDatabase db) async {
+  for (final table in exportTables.reversed) {
+    await table.deleteAll(db);
+  }
+  await db.delete(db.settingsTable).go();
+}
+
 /// The registry entry with [key].
 ExportTable exportTableOf(String key) =>
     exportTables.firstWhere((t) => t.key == key);

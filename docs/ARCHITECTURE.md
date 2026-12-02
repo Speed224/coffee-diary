@@ -38,6 +38,7 @@ lib/
   main.dart
   app/                  # App widget, router, theme wiring
   core/
+    data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041)
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
                         # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
@@ -197,9 +198,15 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   `columnNormalizers` hooks, never in a `switch`). Every `schemaVersion` bump adds an `exportSteps` entry
   (identity allowed) and a fixture `test/fixtures/export/vN.json`.
 - **Device-local state** (backup location/grant — Android folder tree URI or Drive ref
-  `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag) lives in
+  `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag, the `paused` flag a local
+  reset sets (ADR-0041)) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
   golden rule 4.
+- **Local reset** (ADR-0041): `LocalReset.run()` pauses the automatic backup first (strict save of the
+  device-local `paused` flag, waits for a write in flight), cancels reminders, deletes every row and reseeds
+  the fresh-install rows in one transaction (`deleteAllRows` + `AppDatabase.seedFreshInstall`), deletes the
+  photo directory, backup build copy and import safety copy, and publishes default settings. While paused only
+  explicit "Back up now" writes; Resume (confirmed) or a replace import lifts it.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
   removed photo is deleted only **after the commit** and only when no row references it and no open form has
@@ -274,7 +281,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   includes the Stock tab's sort and filters and the sort of the bags inside a coffee (`stock*` keys,
   `StockView`; `stockBagSort` / `stockBagDescending` default to roast date ascending, the use order, for
   older backups), so they travel with a backup.
-  Device-local backup state is not exported (ADR-0021).
+  Device-local backup state is not exported (ADR-0021), including the `paused` flag of a local reset
+  (ADR-0041).
 - `photoPath` is relative (`photos/<uuid>.jpg`) in the DB and in the export. A ZIP carries `photos/<name>`
   entries (after `data.json`) for every photo column value whose file exists; a missing file is exported as
   `photoPath: null`. A bare `data.json` carries no photos: on replace its photo paths import as `null`; on merge

@@ -306,4 +306,109 @@ void main() {
     changes.add(null);
     expect(timers.pending, hasLength(1));
   });
+
+  group('pause (ADR-0041)', () {
+    test(
+      'no automatic trigger writes while paused, also after a restart',
+      () async {
+        await setUpAuto();
+        await service.pause();
+        expect(store.state.paused, isTrue);
+        changes.add(null);
+        expect(service.state.pending, isTrue);
+        expect(timers.pending, isEmpty);
+        timers.advance(BackupService.debounce * 3);
+        service.appHidden();
+        service.appResumed();
+        await settle();
+        expect(fake().writes, isEmpty);
+        // Next start: the saved pending change is not backed up either.
+        service.dispose();
+        service = make();
+        await service.start();
+        expect(service.state.paused, isTrue);
+        service.appHidden();
+        await settle();
+        expect(timers.pending, isEmpty);
+        expect(fake().writes, isEmpty);
+      },
+    );
+
+    test(
+      'pause cancels the debounce and waits for a write in flight',
+      () async {
+        await setUpAuto();
+        changes.add(null);
+        final armed = timers.active!;
+        await service.pause();
+        expect(armed.isActive, isFalse);
+        // A write already running finishes (it holds the data from before).
+        changes.add(null);
+        await service.resume();
+        final gate = Completer<void>();
+        buildGate = gate.future;
+        timers.advance(BackupService.debounce);
+        await settle();
+        expect(service.state.running, isTrue);
+        var paused = false;
+        unawaited(service.pause().then((_) => paused = true));
+        await settle();
+        expect(paused, isFalse);
+        changes.add(null);
+        gate.complete();
+        await settle();
+        await settle();
+        expect(paused, isTrue);
+        expect(builds, 1);
+        // The change during the write is not written afterwards.
+        timers.advance(BackupService.debounce);
+        await settle();
+        expect(builds, 1);
+      },
+    );
+
+    test('a flag that cannot be saved makes pause throw', () async {
+      await setUpAuto();
+      store = _FailingStore(store.state);
+      service.dispose();
+      service = make();
+      await service.start();
+      await expectLater(service.pause(), throwsA(isA<FileSystemException>()));
+    });
+
+    test('backUpNow still writes; resume re-arms the pending change', () async {
+      await setUpAuto();
+      await service.pause();
+      changes.add(null);
+      await service.backUpNow();
+      expect(fake().writes, [_loc]);
+      expect(service.state.paused, isTrue);
+      changes.add(null);
+      expect(timers.pending, isEmpty);
+      await service.resume();
+      expect(store.state.paused, isFalse);
+      expect(timers.active!.duration, BackupService.debounce);
+      timers.advance(BackupService.debounce);
+      await settle();
+      expect(fake().writes, [_loc, _loc]);
+    });
+
+    test('choosing a location while paused does not write', () async {
+      await setUpAuto();
+      await service.pause();
+      fake().chosen = const BackupLocation(ref: 'ref-2', label: 'Other');
+      final after = await service.chooseLocation(BackupTarget.folder);
+      expect(after.location!.ref, 'ref-2');
+      expect(after.paused, isTrue);
+      expect(fake().writes, isEmpty);
+    });
+  });
+}
+
+class _FailingStore extends MemoryBackupStateStore {
+  _FailingStore(super.state);
+
+  @override
+  Future<void> save(BackupState state) async =>
+      throw const FileSystemException('read-only');
 }

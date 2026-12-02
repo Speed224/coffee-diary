@@ -122,6 +122,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
   results carry Undo). Error text uses `colorScheme.error`; no other status colors.
+- **Reset local data** (owner request 2026-12-02, ADR-0041, `reset_flow.dart`): the data page ends with a
+  "Start over" section and one destructive `ActionTile` (icon and title in `colorScheme.error`). Step 1 is a
+  sheet laid out like the import sheet: title, what is deleted and that backups are not touched, the backup
+  status line and, in error colour, "last backup failed" or "latest changes not in the backup"; then handed
+  actions: primary **Back up now** (or **Save a copy** without a location), **Save a copy**, **Continue without
+  backup**. A successful backup or copy goes straight to step 2, a failed or cancelled one shows the sheet again.
+  Step 2 is `showConfirmDialog(acknowledge:)`: deleted / kept lists, a checkbox that enables the red **Delete
+  everything**, Cancel focused. After the reset the app opens the Diary with "Local data deleted. Automatic
+  backup is paused…". While paused, Settings shows "Automatic backup paused" as the Backup & export subtitle with
+  **Restore from backup** and **Resume automatic backup** (confirm: the next backup replaces the file) under it;
+  the data page shows Resume first in its backup section, and Back up now asks before replacing the file.
 - **Import sheet** (M6, `import_sheet.dart`): title, "Made on {date} · app {version}", counts joined by
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
@@ -277,7 +288,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
-- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel).
+- `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
   neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger.
 - Catalog (`lib/core/catalog/`): `catalog_labels.dart` holds the single `switch` kind to ARB getter
@@ -409,7 +420,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   with a "Rate" action; the Android notification small icon is `ic_stat_reminder` (monochrome coffee cup).
 - `action_tile.dart` (M6): `ActionTile(icon, title, subtitle?, error, navigates, onTap)` is the one settings-style
   row for navigation and actions (replaced the private `_navTile`). `navigates` adds a chevron, `error` paints the
-  subtitle in `colorScheme.error` (status line of a failed backup), null `onTap` = disabled look. Subtitles wrap
+  subtitle in `colorScheme.error` (status line of a failed backup), `destructive` paints icon and title in it (Reset local data), null `onTap` = disabled look. Subtitles wrap
   (no truncation), rows are at least 48 dp. `SettingTile` has `subtitle` for `bool` rows (choice rows keep the value
   label as subtitle).
 - `progress_dialog.dart` (M6): `runWithProgress<T>(context, message, task)` shows a modal, non-dismissible dialog
