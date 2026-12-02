@@ -64,7 +64,7 @@ Future<Uint8List> captureShareCard(
 
 /// Whether raw RGBA pixels ([width] px per row) are not a real card: less than
 /// 5 % of them are the card [background] (black or transparent raster; a
-/// photo and the backdrop may outnumber it, so it need not be the most common
+/// photo may outnumber it, so it need not be the most common
 /// color), or less than 1 % differ from it (nothing drawn on it).
 ///
 /// Samples every third pixel in both directions; a channel may differ by 2.
