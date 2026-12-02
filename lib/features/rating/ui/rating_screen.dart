@@ -13,6 +13,7 @@ import '../../../core/rating/rating.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/rating/ratings_repository.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/score_bar.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/snack.dart';
@@ -148,11 +149,10 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
         ),
         // Always open, so the optional attribute scores are found.
         SectionHeader(l10n.ratingDetails),
-        Text(
-          l10n.ratingDetailsHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        HelpHint(
+          short: l10n.ratingDetailsHintShort,
+          title: l10n.ratingDetails,
+          body: l10n.ratingDetailsHint,
         ),
         for (final a in RatingAttribute.values)
           ScoreField(

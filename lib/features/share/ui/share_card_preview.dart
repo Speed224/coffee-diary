@@ -300,15 +300,16 @@ class _PreviewState extends ConsumerState<_Preview> {
               final on = !_busy && ready(settled);
               return HandedActionArea(
                 child: HandedActionPair(
-                  primary: IconButton.filled(
+                  primary: IconActionButton(
+                    icon: Icons.share_outlined,
+                    label: l10n.exportShare,
                     onPressed: on ? _share : null,
-                    icon: const Icon(Icons.share_outlined),
-                    tooltip: l10n.exportShare,
                   ),
-                  secondary: IconButton.filledTonal(
+                  secondary: IconActionButton(
+                    tonal: true,
+                    icon: Icons.save_alt,
+                    label: l10n.shareCardSave,
                     onPressed: on ? _save : null,
-                    icon: const Icon(Icons.save_alt),
-                    tooltip: l10n.shareCardSave,
                   ),
                 ),
               );

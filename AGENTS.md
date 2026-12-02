@@ -31,6 +31,7 @@ Full product spec: [docs/PRODUCT.md](docs/PRODUCT.md).
 
 | File | Content | Owner |
 |---|---|---|
+| [docs/OWNER_DECISIONS.md](docs/OWNER_DECISIONS.md) | **Owner's binding UI/UX choices — read before every UI task** | Coordinator |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Requirements and feature decisions | Coordinator |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, layers, data model, export format | Arturo |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Code style, reuse rules, git workflow | Rita |

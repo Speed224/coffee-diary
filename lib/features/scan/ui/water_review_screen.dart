@@ -9,7 +9,9 @@ import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
-import '../../../core/ui/handed.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/help_hint.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/label_water.dart';
 import '../data/ocr_pages.dart';
@@ -116,11 +118,20 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
     ];
     final replaces = options.any(widget.request.filled.contains);
     return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.fromLTRB(
+        Spacing.m,
+        Spacing.m,
+        Spacing.m,
+        FloatingActionScaffold.clearance(context),
+      ),
       children: [
         _sidesRow(),
         const SizedBox(height: Spacing.m),
-        Text(l10n.scanHint),
+        HelpHint(
+          short: l10n.scanHintShort,
+          title: l10n.scanHintTitle,
+          body: l10n.scanHint,
+        ),
         const SizedBox(height: Spacing.m),
         ChipsField<WaterParam>(
           label: l10n.waterScanValues,
@@ -146,7 +157,7 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final found = _reading.result != null && _readings.isNotEmpty;
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -156,11 +167,9 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
         title: Text(l10n.scanTitle),
       ),
       body: _body(l10n),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _reading.loading ? null : _fill,
-          child: Text(found ? l10n.scanFill : l10n.scanContinue),
-        ),
+      action: LabelFab(
+        label: found ? l10n.scanFill : l10n.scanContinue,
+        onPressed: _reading.loading ? null : _fill,
       ),
     );
   }

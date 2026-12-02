@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +46,7 @@ void main() {
         await rig.untilRead();
 
         expect(tester.takeException(), isNull);
-        _expectOnScreen(tester, find.widgetWithText(FilledButton, words.fill));
+        _expectOnScreen(tester, find.widgetWithText(LabelFab, words.fill));
         expect(find.text(words.addSide), findsNothing); // three sides
         // The list scrolls to its last row, nothing overflows on the way.
         await tester.dragUntilVisible(
@@ -55,7 +56,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        _expectOnScreen(tester, find.widgetWithText(FilledButton, words.fill));
+        _expectOnScreen(tester, find.widgetWithText(LabelFab, words.fill));
       });
     }
   }

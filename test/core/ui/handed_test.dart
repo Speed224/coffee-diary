@@ -39,6 +39,35 @@ void main() {
     expect(inset(Handedness.right, 72), 0);
   });
 
+  testWidgets('HandedAlign: the hand side\'s edge, centered modes too', (
+    tester,
+  ) async {
+    for (final h in Handedness.values) {
+      await pumpApp(
+        tester,
+        const Scaffold(
+          body: Column(
+            children: [
+              HandedAlign(child: SizedBox(key: _key, width: 100, height: 40)),
+            ],
+          ),
+        ),
+        handedness: h,
+        // A hand does not mirror in RTL.
+        textDirection: TextDirection.rtl,
+      );
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      final rect = tester.getRect(find.byKey(_key));
+      expect(rect.height, 40, reason: '$h: only as tall as the child');
+      expect(
+        h.leftSide ? rect.left : rect.right,
+        h.leftSide ? 0 : width,
+        reason: '$h',
+      );
+    }
+  });
+
   for (final dir in const [TextDirection.ltr]) {
     group('$dir', () {
       for (final h in Handedness.values) {

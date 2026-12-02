@@ -2829,5 +2829,33 @@
   "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
   "@settingsNotificationsHint": {
     "description": "Subtitle of the notifications switch."
+  },
+  "helpMoreInfo": "More info",
+  "@helpMoreInfo": {
+    "description": "Tooltip and screen-reader name of the small \"?\" that opens an explanation sheet."
+  },
+  "waterPresetHintShort": "Values from the bottle label.",
+  "@waterPresetHintShort": {
+    "description": "Visible short line on a preset water; the \"?\" opens waterPresetHint."
+  },
+  "waterPresetHintTitle": "Preset values",
+  "@waterPresetHintTitle": {
+    "description": "Title of the sheet explaining a preset water's values."
+  },
+  "ratingDetailsHintShort": "Optional.",
+  "@ratingDetailsHintShort": {
+    "description": "Visible short line under Taste details; the \"?\" opens ratingDetailsHint."
+  },
+  "scanHintShort": "Selected values go into the form.",
+  "@scanHintShort": {
+    "description": "Visible short line on the label review; the \"?\" opens scanHint."
+  },
+  "scanHintTitle": "Filling the form",
+  "@scanHintTitle": {
+    "description": "Title of the sheet explaining what the label review fills."
+  },
+  "backupAutoHintShort": "One file, replaced after each change.",
+  "@backupAutoHintShort": {
+    "description": "Subtitle of the automatic backup switch; the \"?\" opens backupAutoHint."
   }
 }

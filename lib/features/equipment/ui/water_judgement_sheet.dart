@@ -5,6 +5,7 @@ import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/tokens.dart';
@@ -34,36 +35,31 @@ class WaterJudgementSheet extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final factor = NumberFormat('0.##', locale).format(tdsMeterFactor);
     Widget p(String s) => Text(s, style: text.bodyMedium);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(Spacing.m, 0, Spacing.m, Spacing.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Spacing.s,
-        children: [
-          Text(l10n.waterJudgeTitle, style: text.titleLarge),
-          _ThisWater(judgement),
-          p(l10n.waterJudgeIntro),
-          _Heading(l10n.waterJudgeRangesTitle),
-          for (final m in WaterMetric.values) _Ranges(m),
-          _Heading(l10n.waterJudgeLevelsTitle),
-          for (final v in [...WaterVerdict.values, null]) _Level(v),
-          _Heading(l10n.waterJudgeWhyTitle),
-          p(l10n.waterJudgeWhyHardness),
-          p(l10n.waterJudgeWhyAlkalinity),
-          p(l10n.waterJudgeWhyTds),
-          p(l10n.waterJudgeNotUsed),
-          p(l10n.waterJudgeAnchors),
-          p(l10n.waterJudgeTdsMeter(factor)),
-          p(l10n.waterJudgeBottles),
-          _Heading(l10n.waterJudgeSourcesTitle),
-          Text(
-            l10n.waterJudgeSources,
-            style: text.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+    return HelpSheet(
+      title: l10n.waterJudgeTitle,
+      children: [
+        _ThisWater(judgement),
+        p(l10n.waterJudgeIntro),
+        _Heading(l10n.waterJudgeRangesTitle),
+        for (final m in WaterMetric.values) _Ranges(m),
+        _Heading(l10n.waterJudgeLevelsTitle),
+        for (final v in [...WaterVerdict.values, null]) _Level(v),
+        _Heading(l10n.waterJudgeWhyTitle),
+        p(l10n.waterJudgeWhyHardness),
+        p(l10n.waterJudgeWhyAlkalinity),
+        p(l10n.waterJudgeWhyTds),
+        p(l10n.waterJudgeNotUsed),
+        p(l10n.waterJudgeAnchors),
+        p(l10n.waterJudgeTdsMeter(factor)),
+        p(l10n.waterJudgeBottles),
+        _Heading(l10n.waterJudgeSourcesTitle),
+        Text(
+          l10n.waterJudgeSources,
+          style: text.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

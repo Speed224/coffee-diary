@@ -105,9 +105,12 @@ List<PopupMenuEntry<EntityAction>> _entries(
           children: [
             if (a.icon != null)
               Icon(a.icon, color: a.destructive ? error : null),
-            Text(
-              a.label,
-              style: a.destructive ? TextStyle(color: error) : null,
+            // Long labels (Italian, large text) wrap instead of overflowing.
+            Flexible(
+              child: Text(
+                a.label,
+                style: a.destructive ? TextStyle(color: error) : null,
+              ),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/stock/lots_repository.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:coffee_diary/features/share/ui/share_card_screen.dart';
@@ -155,6 +156,34 @@ void main() {
   });
 
   group('detail', () {
+    testWidgets('the app bar menu is the shared record menu; Delete leaves', (
+      tester,
+    ) async {
+      final rig = await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await fx.brew(lot, 18, brewedAt: _day(0));
+        },
+      );
+      await tapText(tester, 'Kenya');
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      // Same items, icons and red Delete as the diary row menu.
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(find.text('Share card'), findsNothing, reason: 'in the app bar');
+      await tapText(tester, 'Delete');
+      await tapAndSettle(tester, _confirm('Delete'));
+      expect(await rig.brews(), isEmpty);
+      expect(find.byType(BrewDetailScreen), findsNothing);
+    });
+
     testWidgets('shows every stored value', (tester) async {
       await BrewRig.pump(
         tester,
@@ -197,7 +226,21 @@ void main() {
         );
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.text('Rate'), findsOneWidget);
+      // Rate is an icon-only FAB named by its tooltip (owner, round 7).
+      final rate = find.byTooltip('Rate');
+      expect(rate, findsOneWidget);
+      expect(
+        find.ancestor(of: rate, matching: find.byType(FloatingActionButton)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(FloatingActionButton),
+          matching: find.byIcon(rateIcon),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rate'), findsNothing);
       double top(String t) => tester.getTopLeft(find.text(t)).dy;
       expect(top('Blooming'), lessThan(top('Pours')));
       expect(top('Pours'), lessThan(top('1')));

@@ -1,4 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/scan/data/scan_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/equipment_ui.dart';
 import '../../../helpers/scan_ui.dart';
 
-Finder get _fill => find.widgetWithText(FilledButton, 'Fill the form');
+Finder get _fill => find.widgetWithText(LabelFab, 'Fill the form');
 
 Future<ReviewRig> _open(
   WidgetTester tester,
@@ -32,7 +34,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+            .widget<LabelFab>(find.widgetWithText(LabelFab, 'Continue'))
             .onPressed,
         isNull,
       );
@@ -42,7 +44,17 @@ void main() {
       await rig.untilRead();
       expect(find.text('Reading the label…'), findsNothing);
       expect(find.text('Kenya'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_fill).onPressed, isNotNull);
+      expect(tester.widget<LabelFab>(_fill).onPressed, isNotNull);
+    });
+
+    testWidgets('Fill floats with its label, with no bar', (tester) async {
+      await _open(tester, 'en_specialty');
+      expect(
+        find.descendant(of: _fill, matching: find.byType(FloatingActionButton)),
+        findsOneWidget,
+      );
+      expect(find.byType(ActionBarFrame), findsNothing);
+      expect(find.byType(HandedActionArea), findsNothing);
     });
   });
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'icon_action_button.dart';
 import 'tokens.dart';
 
 /// Full-screen photo with pinch zoom (1x to 5x) and double-tap to reset.
@@ -74,9 +75,10 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
             top: Spacing.s,
             start: Spacing.s,
             child: SafeArea(
-              child: IconButton.filledTonal(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close),
+              child: IconActionButton(
+                tonal: true,
+                icon: Icons.close,
+                label: MaterialLocalizations.of(context).closeButtonTooltip,
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),

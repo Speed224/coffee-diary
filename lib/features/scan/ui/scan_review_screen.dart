@@ -11,7 +11,9 @@ import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
-import '../../../core/ui/handed.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
+import '../../../core/ui/help_hint.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_providers.dart';
@@ -201,13 +203,22 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     };
     final matches = _matches(scan);
     return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.fromLTRB(
+        Spacing.m,
+        Spacing.m,
+        Spacing.m,
+        FloatingActionScaffold.clearance(context),
+      ),
       children: [
         if (matches.isNotEmpty)
           ScanMatchCard(matches: matches, onAddBag: _addBag),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
-        Text(l10n.scanHint),
+        HelpHint(
+          short: l10n.scanHintShort,
+          title: l10n.scanHintTitle,
+          body: l10n.scanHint,
+        ),
         for (final field in ScanField.values)
           if (scan.of(field).isNotEmpty) ...[
             const SizedBox(height: Spacing.m),
@@ -244,7 +255,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final l10n = context.l10n;
     final scan = _scan;
     final hasSuggestions = scan != null && _hasContent(scan);
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -254,15 +265,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         title: Text(l10n.scanTitle),
       ),
       body: _body(l10n),
-      bottomNavigationBar: HandedActionArea(
-        child: FilledButton(
-          onPressed: _loading || _filling
-              ? null
-              : hasSuggestions
-              ? _fill
-              : () => context.pop(),
-          child: Text(hasSuggestions ? l10n.scanFill : l10n.scanContinue),
-        ),
+      action: LabelFab(
+        label: hasSuggestions ? l10n.scanFill : l10n.scanContinue,
+        onPressed: _loading || _filling
+            ? null
+            : hasSuggestions
+            ? _fill
+            : () => context.pop(),
       ),
     );
   }

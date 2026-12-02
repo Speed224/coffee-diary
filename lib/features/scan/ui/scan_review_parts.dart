@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/photo_thumb.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/scan_models.dart';
@@ -41,7 +42,6 @@ class ScanSidesRow extends StatelessWidget {
         for (final path in images)
           PhotoThumb(
             file: File(path),
-            size: 64,
             semanticLabel: l10n.photoSemantic,
             onTap: () => onView(path),
           ),
@@ -170,17 +170,23 @@ class ScanStatus extends StatelessWidget {
       children: [
         Padding(padding: const EdgeInsets.all(Spacing.m), child: top),
         Expanded(
-          child: failed
-              ? EmptyState(
-                  icon: Icons.error_outline,
-                  title: l10n.scanFailedTitle,
-                  message: l10n.scanFailedMessage,
-                )
-              : EmptyState(
-                  icon: Icons.search_off,
-                  title: l10n.scanNothingTitle,
-                  message: l10n.scanNothingMessage,
-                ),
+          // Centred above the floating Continue.
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: FloatingActionScaffold.clearance(context),
+            ),
+            child: failed
+                ? EmptyState(
+                    icon: Icons.error_outline,
+                    title: l10n.scanFailedTitle,
+                    message: l10n.scanFailedMessage,
+                  )
+                : EmptyState(
+                    icon: Icons.search_off,
+                    title: l10n.scanNothingTitle,
+                    message: l10n.scanNothingMessage,
+                  ),
+          ),
         ),
       ],
     );
