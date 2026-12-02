@@ -114,19 +114,57 @@ class IconFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final enabled = onPressed != null;
+    final colors = _fabColors(context, enabled: onPressed != null);
     final fab = small ? FloatingActionButton.small : FloatingActionButton.new;
     return fab(
       heroTag: null,
       tooltip: label ?? context.l10n.commonSave,
       onPressed: onPressed,
-      // A FAB has no disabled look of its own.
-      backgroundColor: enabled
-          ? null
-          : theme.colorScheme.surfaceContainerHighest,
-      foregroundColor: enabled ? null : theme.disabledColor,
+      backgroundColor: colors.background,
+      foregroundColor: colors.foreground,
       child: Icon(icon),
+    );
+  }
+}
+
+/// A FAB has no disabled look of its own: without an action it turns grey
+/// (`surfaceContainerHighest` / `disabledColor`); nulls keep the theme's.
+({Color? background, Color? foreground}) _fabColors(
+  BuildContext context, {
+  required bool enabled,
+}) {
+  if (enabled) return (background: null, foreground: null);
+  final theme = Theme.of(context);
+  return (
+    background: theme.colorScheme.surfaceContainerHighest,
+    foreground: theme.disabledColor,
+  );
+}
+
+/// The lone labelled action floating on a page that is neither Save nor add
+/// ("Fill the form", "Continue" on the label review): an extended FAB that
+/// keeps its text (owner, round 6), placed like Save by handedness (round 7).
+/// Without [onPressed] (e.g. while it runs) it looks disabled, like
+/// [IconFab].
+class LabelFab extends StatelessWidget {
+  /// Shows [label].
+  const LabelFab({required this.label, required this.onPressed, super.key});
+
+  /// The visible text, also the semantic name.
+  final String label;
+
+  /// The action; null disables the button.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _fabColors(context, enabled: onPressed != null);
+    return FloatingActionButton.extended(
+      heroTag: null,
+      onPressed: onPressed,
+      backgroundColor: colors.background,
+      foregroundColor: colors.foreground,
+      label: Text(label),
     );
   }
 }

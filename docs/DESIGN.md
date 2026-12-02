@@ -80,7 +80,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
   `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
   `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera FAB is the small one) /
-  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
+  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
   filters, Rate, Add another side, dialog buttons).
@@ -137,7 +137,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     a sides row (thumbnails + "Add another side" while fewer than 3), a hint line, then one `ChipsField` per
     field in form order (chips selectable/deselectable with `allowNone`; new values carry a + icon, never
     preselected; a helper line on fields the form already has), then a collapsed "All text read" with the
-    "Add this text to the notes" switch (off). The primary **Fill the form** sits in `HandedActionArea`;
+    "Add this text to the notes" switch (off). The primary **Fill the form** floats with its label (`LabelFab`
+    in a `FloatingActionScaffold`, owner, round 7: no bar for a single action; the water review too);
     empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
     Scrollable at 360×640 with 12 flavor chips.
   - **Coffee detail:** the photo on top only when the coffee has one (tap → full-screen viewer, black in both
@@ -177,7 +178,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
   `outlineVariant` top border (both themes, no added height), so its actions read as separate from the page
   (owner, round 4). **A bar only holds several actions** (owner, round 7): Save alone is never a bar but the
-  floating `IconFab.save` (see `FormPage`). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
+  floating `IconFab.save` (see `FormPage`), and any other lone action a labelled `LabelFab` (the label review's
+  Fill / Continue). `floating_action_scaffold.dart` (`FloatingActionScaffold(appBar, body, action,
+  bottomNavigationBar)`) is the one scaffold for a lone floating action: handed location, no animation, hidden
+  while the keyboard is open; scrolling bodies end with `FloatingActionScaffold.clearance(context)`. Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
   bare.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
   `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.

@@ -1,11 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
-import '../settings/settings_providers.dart';
 import 'confirm_dialog.dart';
 import 'first_tap_ends_editing.dart';
-import 'handed.dart';
+import 'floating_action_scaffold.dart';
 import 'icon_action_button.dart';
 import 'snack.dart';
 import 'tokens.dart';
@@ -39,7 +37,7 @@ class FormPageController {
 /// validates the whole form, then awaits [onSave] with the button disabled;
 /// the saving flag is always reset, and an `Exception` shows a localized
 /// snackbar. [onSave] navigates itself on success.
-class FormPage extends ConsumerStatefulWidget {
+class FormPage extends StatefulWidget {
   /// Creates the form scaffold.
   const FormPage({
     required this.title,
@@ -80,10 +78,10 @@ class FormPage extends ConsumerStatefulWidget {
   final VoidCallback? onInvalid;
 
   @override
-  ConsumerState<FormPage> createState() => _FormPageState();
+  State<FormPage> createState() => _FormPageState();
 }
 
-class _FormPageState extends ConsumerState<FormPage> {
+class _FormPageState extends State<FormPage> {
   final _formKey = GlobalKey<FormState>();
 
   /// Unfocuses a text field when a tap outside every text field ends.
@@ -179,7 +177,7 @@ class _FormPageState extends ConsumerState<FormPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmDiscard();
       },
-      child: Scaffold(
+      child: FloatingActionScaffold(
         appBar: AppBar(title: Text(widget.title)),
         // While a field has focus and the soft keyboard shows, the first tap
         // on the body only ends the editing (FirstTapEndsEditing): the tapped
@@ -203,8 +201,7 @@ class _FormPageState extends ConsumerState<FormPage> {
                         Spacing.m,
                         Spacing.m,
                         Spacing.m,
-                        Sizes.fabClearance +
-                            MediaQuery.paddingOf(context).bottom,
+                        FloatingActionScaffold.clearance(context),
                       )
                     : const EdgeInsets.all(Spacing.m),
                 child: Column(
@@ -216,18 +213,11 @@ class _FormPageState extends ConsumerState<FormPage> {
             ),
           ),
         ),
-        // While the keyboard is open Save hides: a Save floating on the
-        // keyboard reads as "confirm this field" and leaves the form. Done,
-        // Back or a tap outside the fields closes the keyboard and brings it
-        // back. Like the shell's FABs it appears and goes with no animation;
-        // the slot is never null, so no exiting copy lingers.
-        // Save is outside the body: it acts on the first tap and ends the
-        // editing (owner, round 6).
-        floatingActionButton: !floatingSave || keyboard > 0
-            ? const SizedBox.shrink()
-            : IconFab.save(onPressed: _saving ? null : _save),
-        floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
-        floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
+        // Save hides while the keyboard is open; Done, Back or a tap outside
+        // the fields closes the keyboard and brings it back.
+        action: floatingSave
+            ? IconFab.save(onPressed: _saving ? null : _save)
+            : null,
         // Custom [actions] (the brew timer) stay, padded by the inset because
         // Scaffold never lifts the bottom bar; they hide their own Save. The
         // body is sized by max(bar height, inset): no double resize.

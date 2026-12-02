@@ -10,6 +10,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - **A screen whose bottom area would hold only Save has no bar**: Save is a floating button placed by handedness,
   like the other FABs (R7, replaces the R4 "framed save bar" for the single-Save case). A bar is used only when it
   holds several actions (e.g. the brew timer). Kit: `FormPage` / `IconFab.save`; never per screen.
+- The label review's single **Fill / Continue** (coffee and water) floats too, as a labelled extended FAB at the
+  handedness position, no bar (R7). Kit: `FloatingActionScaffold` + `LabelFab`.
 - FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
   column (R3, R5).
 - Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.

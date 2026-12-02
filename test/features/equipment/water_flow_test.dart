@@ -6,6 +6,8 @@ import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';
 import 'package:coffee_diary/core/platform/photo_capture.dart';
 import 'package:coffee_diary/core/platform/text_recognizer.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,6 +99,9 @@ void main() {
     expect(chips.every((c) => c.selected), isTrue);
     expect(find.text('Calcium 39.8 mg/L'), findsOneWidget);
     expect(find.text('pH 7.62'), findsOneWidget);
+    // Fill floats with its label; no bar.
+    expect(find.widgetWithText(LabelFab, 'Fill the form'), findsOneWidget);
+    expect(find.byType(ActionBarFrame), findsNothing);
     await _tap(tester, find.text('Fill the form'));
 
     expect(find.text('New water'), findsOneWidget);
