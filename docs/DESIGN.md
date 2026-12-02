@@ -470,3 +470,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **`MapLegend(metric)`**: the metric name plus five swatches with the metric's ranges (`MapMetric.steps`),
   wrapping at large text; one label (`mapLegendScale`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
 - **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) first on the map page, above the legend.
+
+## Water judgement (R5, ADR-0040)
+- **Verdict chip:** a `StatusChip` with `waterVerdictTone` (`water_labels.dart`): Excellent and Good positive, Light
+  neutral, Only for blending warning, Not recommended danger, Not enough data neutral. Full label
+  (`waterVerdict`) in the water form and the "?" sheet; short label (`waterVerdictShort`: "Blend only", "Avoid") as a
+  `dense` chip in `EntityRow.trailing` of the waters list (no chip for "Not enough data"; the subtitle is one line so
+  it never pushes the chip). The water picker shows the full label plus the first fact as the tile's second line
+  (`showChoiceSheet(subtitleOf:)`, the same wrapping subtitle as `showPickSheet`).
+- **Form readout:** the derived lines (`bodySmall`, `onSurfaceVariant`, now with "TDS meter ≈ … ppm"), then one
+  row: "For coffee" (`bodyMedium`), the chip, a `help_outline` `IconButton` (48 dp, tooltip "How is this judged?").
+  The row is always shown. A preset water shows a `bodySmall` / `onSurfaceVariant` hint under the Analysis header.
+- **Judgement sheet** (`showSafeSheet`, drag handle, scrollable, `Spacing.l` sides): `titleLarge` title; the verdict
+  chip and one `bodyMedium` line per measure ("Hardness 65 mg/L CaCO₃ · Excellent"), or the "not enough data"
+  meaning; intro; `SectionHeader`s Ranges, Levels, Why, Sources. Ranges: per measure a `titleSmall` name + unit and
+  one row per band (range left, level right, `bodyMedium`), built from `WaterMetric.bands` only, so no threshold is
+  in an ARB string. Levels: label (`titleSmall`) + meaning (`bodyMedium`). Why and Sources: `bodyMedium` paragraphs,
+  sources one per line in `onSurfaceVariant`.
