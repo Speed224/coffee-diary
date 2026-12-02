@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/catalog/catalog_kind.dart';
@@ -11,6 +10,7 @@ import '../../../core/platform/text_recognizer.dart';
 import 'label_lexicon.dart';
 import 'label_lexicon_builder.dart';
 import 'label_parser.dart';
+import 'ocr_pages.dart';
 import 'scan_models.dart';
 
 /// Reads bag labels: on-device OCR, then the catalog-driven parser in an
@@ -21,15 +21,14 @@ class ScanService {
   ScanService({
     required this._db,
     required this._catalog,
-    required this._ocr,
+    required TextRecognizer ocr,
     required this._l10ns,
-  });
+  }) : _pages = OcrPages(ocr);
 
   final AppDatabase _db;
   final CatalogRepository _catalog;
-  final TextRecognizer _ocr;
   final List<AppLocalizations> _l10ns;
-  final Map<String, OcrPage> _pages = {};
+  final OcrPages _pages;
   LabelLexicon? _lexicon;
 
   Future<LabelLexicon> _lexiconOf() async {
@@ -62,19 +61,7 @@ class ScanService {
     List<String> images, {
     Set<ScanField> filled = const {},
   }) async {
-    final pages = <OcrPage>[];
-    for (final path in images) {
-      var page = _pages[path];
-      if (page == null) {
-        page = await _ocr.recognize(path);
-        _pages[path] = page;
-        assert(() {
-          debugPrint('OCR page $path: ${page!.toJson()}');
-          return true;
-        }());
-      }
-      pages.add(page);
-    }
+    final pages = await _pages.read(images);
     return parseLabelInIsolate(await _lexiconOf(), pages, filled: filled);
   }
 
@@ -106,7 +93,7 @@ class ScanService {
   }
 
   /// Frees the recognizer.
-  Future<void> dispose() => _ocr.release();
+  Future<void> dispose() => _pages.release();
 }
 
 /// A service per review screen; the recognizer is released with it.

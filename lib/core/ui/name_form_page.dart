@@ -21,6 +21,8 @@ class NameFormPage extends StatefulWidget {
     this.nameError,
     this.children = const [],
     this.controller,
+    this.notesController,
+    this.onInvalid,
     super.key,
   });
 
@@ -48,6 +50,13 @@ class NameFormPage extends StatefulWidget {
   /// Lets [children] (chip fields, pickers) mark the form dirty.
   final FormPageController? controller;
 
+  /// The notes text, when the caller writes into it (e.g. a label reading);
+  /// owned by the caller. Null makes the page keep its own.
+  final TextEditingController? notesController;
+
+  /// Called when Save finds an invalid field (see `FormPage.onInvalid`).
+  final VoidCallback? onInvalid;
+
   /// Persists the values.
   final Future<void> Function(String name, String? notes) onSave;
 
@@ -57,12 +66,15 @@ class NameFormPage extends StatefulWidget {
 
 class _NameFormPageState extends State<NameFormPage> {
   late final _name = TextEditingController(text: widget.initialName);
-  late final _notes = TextEditingController(text: widget.initialNotes);
+  late final _ownNotes = widget.notesController == null
+      ? TextEditingController(text: widget.initialNotes)
+      : null;
+  TextEditingController get _notes => widget.notesController ?? _ownNotes!;
 
   @override
   void dispose() {
     _name.dispose();
-    _notes.dispose();
+    _ownNotes?.dispose();
     super.dispose();
   }
 
@@ -79,6 +91,7 @@ class _NameFormPageState extends State<NameFormPage> {
       title: widget.title,
       guardDiscard: true,
       controller: widget.controller,
+      onInvalid: widget.onInvalid,
       onSave: () => widget.onSave(_name.text.trim(), blankToNull(_notes.text)),
       children: [
         TextFormField(

@@ -342,6 +342,53 @@ void main() {
     });
   });
 
+  group('waters (ADR-0039)', () {
+    Json v9() =>
+        jsonDecode(File('test/fixtures/export/v9.json').readAsStringSync())
+            as Json;
+    Json water() => {
+      'id': 'w',
+      'name': 'Aurora',
+      'brand': null,
+      'kind': 'bottled',
+      'tdsMgL': 158.0,
+      'calciumMgL': null,
+      'magnesiumMgL': null,
+      'bicarbonateMgL': null,
+      'ph': 7.6,
+      'sodiumMgL': null,
+      'potassiumMgL': null,
+      'chlorideMgL': null,
+      'sulfateMgL': null,
+      'nitrateMgL': null,
+      'notes': null,
+      'sortOrder': 0,
+      'archived': false,
+      'createdAt': '2026-03-01T08:00:00.000Z',
+      'updatedAt': '2026-03-01T08:00:00.000Z',
+    };
+
+    test('a pH out of range is invalid data', () async {
+      final ok = v9()..['waters'] = [water()];
+      rowsOf(ok, 'brews').first['waterId'] = 'w';
+      final plan = await read(ok);
+      expect((plan.rows['brews']!.single as Brew).waterId, 'w');
+      final bad = v9()..['waters'] = [water()..['ph'] = 15.0];
+      await expectRefused(bad, ImportProblem.invalidData, table: 'waters');
+    });
+
+    test('a brew whose water is not in the file', () async {
+      final json = v9();
+      rowsOf(json, 'brews').first['waterId'] = 'ghost';
+      await expectRefused(
+        json,
+        ImportProblem.brokenReference,
+        table: 'brews',
+        row: 'brew-1',
+      );
+    });
+  });
+
   group('refuses broken references', () {
     test('a brew to a missing lot', () async {
       await expectRefusedRef(

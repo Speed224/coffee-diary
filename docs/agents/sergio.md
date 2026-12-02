@@ -301,3 +301,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `CupertinoPageTransitionsBuilder` is not exported by material_ui: in tests compare `inner.runtimeType` with the default theme's builder instead of importing cupertino.
 - The git stash stack is shared by all worktrees: never bare `git stash`/`pop` to test "without the fix"; use `git diff > patch` + `git checkout <file>` + `git apply patch`.
 - The safety hook blocks `rm` of `$VAR/*`: use literal absolute paths (or `"${S:?}"`).
+## 2026-12-02 (R4 waters: schema v10, generic ordered equipment, water labels)
+- drift `@DataClassName('X', extending: Base)` works when Base is `abstract class Base extends DataClass` with a `const` constructor and getters; the generated part needs Base's import in `app_database.dart`. `addColumn` of a nullable `REFERENCES ... RESTRICT` column validated equal in `migrateAndValidate` (no `TableMigration` needed).
+- Generic row writes over `TableInfo<Table, T>`: `update(table)..where((_) => idColumn.equals(id))` + `write(RawValuesInsertable<T>({...}))` type-checks and refreshes streams (columns found by SQL name in `$columns`).
+- A new name in a shared scan file can collide with an older one (`Phrase` already existed in `label_lexicon.dart`): grep the folder before naming an extracted type.
+- Widget tests: close the keyboard (`primaryFocus?.unfocus()` + settle) before `ensureVisible` + tap in long forms, or the focused field scrolls itself back and the tap lands off-screen. A failing widget test hangs the runner: run single tests with `timeout` to a scratch log, kill only my own PIDs (the sandbox refuses `pgrep | xargs kill`).
+- `find.textContaining(x).last` inside a search sheet can hit the search field's own text; tap the create tile by its exact label (`Add “x”`).

@@ -64,7 +64,7 @@ void main() {
     expect([z.sortOrder, a.sortOrder, c.sortOrder], [0, 1, 2]);
 
     await repo.reorder([c.id, 'gone', c.id, z.id]);
-    final ids = sortGrinders(await db.select(db.grinders).get())
+    final ids = sortByUserOrder(await db.select(db.grinders).get())
         .map((g) => g.id);
     expect(ids, [c.id, z.id, a.id]);
   });

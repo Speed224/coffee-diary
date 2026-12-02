@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/catalog/catalog_providers.dart';
+import '../../../../core/db/app_database.dart';
+import '../../../../core/equipment/equipment_order.dart';
 import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
@@ -88,6 +90,13 @@ class StatsFiltersSheet extends ConsumerWidget {
                   .value ??
               const [];
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
+    final waters = ref.watch(watersProvider).value ?? const <Water>[];
+    // The user's order, archived waters last.
+    final sortedWaters = [
+      ...sortByUserOrder(waters.where((w) => !w.archived)),
+      ...sortByUserOrder(waters.where((w) => w.archived)),
+    ];
+    final waterById = {for (final w in waters) w.id: w};
     final processes =
         ref.watch(catalogItemsProvider(CatalogKind.process)).value ?? const [];
     String nameOf(StatsGroup g, String key) {
@@ -110,7 +119,12 @@ class StatsFiltersSheet extends ConsumerWidget {
     String all(String? label) => label ?? l10n.mapFilterAll;
     void set({String? method, String? roaster, String? process}) =>
         filters.select(
-          StatsFilter(methodId: method, roaster: roaster, processId: process),
+          StatsFilter(
+            methodId: method,
+            roaster: roaster,
+            processId: process,
+            waterId: f.waterId,
+          ),
         );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(Spacing.m, 0, Spacing.m, Spacing.m),
@@ -147,6 +161,15 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: (k) =>
                 set(method: k, roaster: f.roaster, process: f.processId),
           ),
+          if (waters.isNotEmpty || f.waterId != null)
+            ChoicePickerField<String?>(
+              label: l10n.fieldBrewWater,
+              options: [null, for (final w in sortedWaters) w.id],
+              selected: f.waterId,
+              labelOf: (k) => all(waterById[k]?.name),
+              onChanged: (k) => filters.select(f.withWater(k)),
+              searchable: true,
+            ),
           ChoicePickerField<String?>(
             label: l10n.fieldRoaster,
             options: keys(StatsGroup.roaster),

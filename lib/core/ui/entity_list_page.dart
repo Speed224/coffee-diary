@@ -21,6 +21,7 @@ class EntityRow {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.subtitleOneLine = false,
     this.icon,
     this.trailing,
     this.actions = const [],
@@ -34,6 +35,9 @@ class EntityRow {
 
   /// Secondary text.
   final String? subtitle;
+
+  /// Keeps [subtitle] on one line with an ellipsis (rows of one height).
+  final bool subtitleOneLine;
 
   /// Leading icon.
   final IconData? icon;
@@ -131,7 +135,16 @@ class EntityListPage extends ConsumerWidget {
       child: ListTile(
         leading: row.icon == null ? null : Icon(row.icon),
         title: Text(row.title),
-        subtitle: row.subtitle == null ? null : Text(row.subtitle!),
+        subtitle: row.subtitle == null
+            ? null
+            : row.subtitleOneLine
+            ? Text(
+                row.subtitle!,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              )
+            : Text(row.subtitle!),
         onTap: row.onTap,
         trailing: _trailing(row, actions, handle),
       ),

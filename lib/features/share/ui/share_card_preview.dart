@@ -233,6 +233,13 @@ class _PreviewState extends ConsumerState<_Preview> {
                     onChanged: (v) =>
                         setState(() => _options = options.copyWith(notes: v)),
                   ),
+                if (data.hasWater)
+                  SwitchListTile(
+                    title: Text(l10n.shareCardWater),
+                    value: options.water,
+                    onChanged: (v) =>
+                        setState(() => _options = options.copyWith(water: v)),
+                  ),
               ],
             ),
           ),

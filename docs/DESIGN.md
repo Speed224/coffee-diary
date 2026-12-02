@@ -236,6 +236,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `nameError(trimmed)` check, optional notes, `children` between name and notes and an optional
   `FormPageController` (chip fields call `markDirty`); `onSave(name, notes)` gets the trimmed name and null for
   blank notes.
+  Optional `notesController` (the caller owns the notes text, e.g. to append a label reading) and `onInvalid`
+  (passed to `FormPage.onInvalid`: called when Save finds an invalid field, so a form can open the collapsed
+  section that holds it; the water form's "Other minerals", R4).
+- `field_pair.dart` (`FieldPair(a, b)`): two fields side by side, equal widths, `Spacing.m` apart, top-aligned (an
+  error under one does not shift the other). Grinder ranges and water values use it; a long label (IT "Residuo
+  fisso a 180 °C") goes full width instead.
 - `chips_field.dart` (`ChipsField<T>`): label above a `Wrap` of `FilterChip`s (`multiple`) or `ChoiceChip`s
   (`scroll`: one sideways row that opens on the selected chip, e.g. the stats periods);
   `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
@@ -413,6 +419,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
   "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
   Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.
+- **Water line (R4, ADR-0039):** under the recipe chips, when the brew has a water and the "Water" switch is on
+  (default on, shown only then): `Icons.water_drop_outlined` at `Sizes.shareCardGlyph` in `tertiary` and
+  "name · TDS · hardness" in `bodySmall`, one line with ellipsis. The body's fit check covers it (no new size rule).
 - Tokens: `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
   `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}", "Salvata in Galleria").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.

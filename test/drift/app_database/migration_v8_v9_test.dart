@@ -42,7 +42,7 @@ void main() {
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final methods = {
       for (final m in await db.select(db.brewMethods).get()) m.id: m.sortOrder,

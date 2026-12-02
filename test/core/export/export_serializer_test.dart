@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
+import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_serializer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,6 +80,7 @@ void main() {
       grindSetting: '14',
       grindClicks: 24.5,
       grindRpm: 1200,
+      waterId: 'w1',
       totalTimeMs: 180000,
       bloomEndMs: 40000,
       pourMarksMs: const [70000, 110000],
@@ -95,7 +97,7 @@ void main() {
       'grinderId',
       'grindSetting',
       'grindClicks',
-      'grindRpm', //
+      'grindRpm', 'waterId', //
       'totalTimeMs', 'bloomEndMs', 'pourMarksMs', 'notes', 'brewedAt', //
       'createdAt', 'updatedAt', //
     });
@@ -124,6 +126,34 @@ void main() {
     );
     expect(bareBack.pourMarksMs, isEmpty);
     expect(bareBack.lotId, isNull);
+  });
+
+  test('Water: every column, kind by name, unknown kind fails', () {
+    final row = Water(
+      id: 'w1',
+      name: 'Aurora',
+      brand: 'Fonte',
+      kind: WaterKind.recipe,
+      tdsMgL: 158,
+      ph: 7.62,
+      nitrateMgL: 0.1,
+      notes: 'n',
+      sortOrder: 2,
+      archived: true,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json['kind'], 'recipe');
+    expect(json.keys, containsAll(['tdsMgL', 'calciumMgL', 'ph', 'sortOrder']));
+    expect(Water.fromJson(wire(json), serializer: exportSerializer), row);
+    expect(
+      () => Water.fromJson(
+        wire({...json, 'kind': 'sparkling'}),
+        serializer: exportSerializer,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('BrewMethod custom with every field and unknown names on import', () {

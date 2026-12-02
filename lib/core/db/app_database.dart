@@ -7,6 +7,8 @@ import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
 import '../equipment/equipment_order.dart';
 import '../equipment/methods_repository.dart';
+import '../equipment/ordered_item.dart';
+import '../equipment/water_params.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
 import 'pour_marks_converter.dart';
@@ -21,6 +23,7 @@ import 'tables/rating_flavor_tags_table.dart';
 import 'tables/ratings_table.dart';
 import 'tables/recipes_table.dart';
 import 'tables/settings_table.dart';
+import 'tables/waters_table.dart';
 
 part 'app_database.g.dart';
 
@@ -38,6 +41,7 @@ part 'app_database.g.dart';
     Recipes,
     Ratings,
     RatingFlavorTags,
+    Waters,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -57,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 9;
+  static const int latestSchemaVersion = 10;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -138,6 +142,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.brewMethods, schema.brewMethods.sortOrder);
         await m.addColumn(schema.grinders, schema.grinders.sortOrder);
         await _seedSortOrders();
+      },
+      from9To10: (m, schema) async {
+        await m.create(schema.waters);
+        await m.addColumn(schema.brews, schema.brews.waterId);
+        await m.create(schema.brewsWater);
       },
     ),
     beforeOpen: (details) async {

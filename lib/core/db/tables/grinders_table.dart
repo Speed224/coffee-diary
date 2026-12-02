@@ -1,9 +1,10 @@
 import 'package:drift/drift.dart';
 
+import '../../equipment/ordered_item.dart';
 import 'entity_columns.dart';
 
 /// A grinder the user owns. Names may repeat (P12).
-@DataClassName('Grinder')
+@DataClassName('Grinder', extending: OrderedItem)
 class Grinders extends Table with EntityColumns {
   /// Display name.
   TextColumn get name => text()();

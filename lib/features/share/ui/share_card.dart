@@ -74,6 +74,7 @@ class ShareCard extends StatelessWidget {
       data: data,
       showIcon: !showPhoto,
       showNotes: options.notes,
+      showWater: options.water,
       compact: showPhoto,
       notesLines: showPhoto ? 1 : 3,
     );

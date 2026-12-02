@@ -104,6 +104,7 @@ final List<CsvColumn> brewCsvColumns = [
     final rpm = r.entry.brew.grindRpm;
     return rpm == null ? null : csvNumber(rpm, decimals: 0);
   }, numeric: true),
+  CsvColumn('brewWater', (r, l) => r.entry.water?.name),
   CsvColumn('dose', (r, l) => _grams(r.entry.brew.doseGrams), numeric: true),
   CsvColumn('water', (r, l) => _grams(r.entry.brew.waterGrams), numeric: true),
   CsvColumn(

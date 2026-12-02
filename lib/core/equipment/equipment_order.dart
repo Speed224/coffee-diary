@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
 import 'built_in_method.dart';
+import 'ordered_item.dart';
 
 /// The fields of a method that decide its default place.
 typedef MethodOrderKey = ({String? builtInKey, String name});
@@ -40,10 +41,10 @@ int compareMethods(
   );
 }
 
-/// Sorts [grinders] by the user's order (`sortOrder`), ties by lower-cased
-/// name.
-List<Grinder> sortGrinders(List<Grinder> grinders) =>
-    [...grinders]..sort((a, b) {
+/// Sorts [items] (grinders, waters) by the user's order (`sortOrder`), ties
+/// by lower-cased name.
+List<T> sortByUserOrder<T extends OrderedItem>(Iterable<T> items) =>
+    [...items]..sort((a, b) {
       final o = a.sortOrder.compareTo(b.sortOrder);
       return o != 0 ? o : compareNames(a.name, b.name);
     });
