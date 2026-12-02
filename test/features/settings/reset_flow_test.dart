@@ -115,8 +115,9 @@ void main() {
     await t.pumpAndSettle();
     // The Backup & export row says it, with the two ways out under it.
     await seeText(t, 'Automatic backup paused');
-    await seeText(t, 'Resume automatic backup');
+    await seeText(t, 'Restore from backup');
     expect(find.text('Restore from backup'), findsOneWidget);
+    await seeText(t, 'Resume automatic backup');
     await t.tap(find.text('Resume automatic backup'));
     await t.pumpAndSettle();
     expect(

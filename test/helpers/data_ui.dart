@@ -135,7 +135,10 @@ Future<DataRig> pumpData(
   if (openPage) {
     final row = find.text(it ? 'Backup ed esportazione' : 'Backup & export');
     await tester.scrollUntilVisible(row, 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -150));
+    // To the top of the list: clear of the bottom navigation, whatever the
+    // rows below it (a fixed drag pushed it under the app bar once Settings
+    // grew a row).
+    await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();

@@ -191,8 +191,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   Future<void> _pickRecipe(List<Recipe> recipes) async {
-    final tags = await ref.read(sourceTagsProvider('recipes').future);
-    if (!mounted) return;
+    final tags = ref.read(sourceTagsProvider('recipes')).value;
     final picked = await showPickSheet<Recipe>(
       context: context,
       title: context.l10n.fieldRecipe,
@@ -301,6 +300,8 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
     final method = methods.where((m) => m.id == _methodId).firstOrNull;
     final recipes = ref.watch(recipesProvider).value ?? const [];
+    // Loaded here so the recipe sheet has the source tags at once.
+    ref.watch(sourceTagsProvider('recipes'));
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
     return FormPage(
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
