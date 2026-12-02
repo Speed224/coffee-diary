@@ -57,4 +57,20 @@ void main() {
       expect(AppSettings.fromJson(json).handedness, h);
     }
   });
+
+  test('normalize: delay above 60 clamps, old 0 means notifications off', () {
+    expect(
+      normalizeSettings(const AppSettings(ratingReminderMinutes: 120))
+          .ratingReminderMinutes,
+      60,
+    );
+    final old = normalizeSettings(
+      AppSettings.fromJson({'ratingReminderMinutes': 0}),
+    );
+    expect(old.notifications, isFalse);
+    expect(old.ratingReminderMinutes, 15);
+    final kept = normalizeSettings(const AppSettings(ratingReminderMinutes: 1));
+    expect(kept.notifications, isTrue);
+    expect(kept.ratingReminderMinutes, 1);
+  });
 }

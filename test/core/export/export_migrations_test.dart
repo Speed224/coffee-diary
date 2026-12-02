@@ -8,6 +8,7 @@ import 'package:coffee_diary/core/equipment/grinders_repository.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
+import 'package:coffee_diary/core/export/import_normalizer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
@@ -121,6 +122,17 @@ void main() {
     expect(plan.count('ratings'), 0);
     expect(plan.count('ratingFlavorTags'), 0);
     expect(plan.settings.ratingReminderMinutes, 10);
+  });
+
+  test('old backups: reminder delay 0 imports as notifications off (R8)', () {
+    final off = normalizeImportedSettings({'ratingReminderMinutes': 0});
+    expect(off.notifications, isFalse);
+    expect(off.ratingReminderMinutes, 15);
+    expect(
+      normalizeImportedSettings({'ratingReminderMinutes': 240})
+          .ratingReminderMinutes,
+      60,
+    );
   });
 
   test('v5: ratings and tags', () async {

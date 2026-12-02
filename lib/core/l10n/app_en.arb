@@ -100,7 +100,7 @@
   "@settingsLowStockDefault": {
     "description": "Setting title: grams left that count as low stock."
   },
-  "settingsRatingReminder": "Rating reminder",
+  "settingsRatingReminder": "Remind me after",
   "@settingsRatingReminder": {
     "description": "Setting title: delay before asking to rate a brew."
   },
@@ -125,15 +125,6 @@
     "description": "A weight in grams.",
     "placeholders": {
       "grams": {
-        "type": "int"
-      }
-    }
-  },
-  "durationMinutesOrOff": "{minutes, plural, =0{Off} =1{1 minute} other{{minutes} minutes}}",
-  "@durationMinutesOrOff": {
-    "description": "A duration in minutes, or Off when zero.",
-    "placeholders": {
-      "minutes": {
         "type": "int"
       }
     }
@@ -2998,5 +2989,14 @@
   "validationAltitudeOrder": "Can’t be below the first altitude",
   "@validationAltitudeOrder": {
     "description": "Error under the upper altitude when it is lower than the first one."
+  },
+  "unitMinutes": "{minutes} min",
+  "@unitMinutes": {
+    "description": "A delay in whole minutes, e.g. 15 min.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -26,6 +26,8 @@ class StepSliderField extends StatelessWidget {
     required this.format,
     required this.onChanged,
     this.semanticsLabel,
+    this.clearable = true,
+    this.enabled = true,
     super.key,
   });
 
@@ -46,6 +48,13 @@ class StepSliderField extends StatelessWidget {
 
   /// Screen-reader name of the slider (defaults to [label]).
   final String? semanticsLabel;
+
+  /// Whether the clear button shows (false for a setting that always has a
+  /// value).
+  final bool clearable;
+
+  /// False greys the field out and ignores input.
+  final bool enabled;
 
   /// Above this many steps the drag is continuous and snapped on change.
   static const int _maxDivisions = 500;
@@ -100,7 +109,7 @@ class StepSliderField extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!unset)
+                if (!unset && clearable)
                   IconButton(
                     tooltip: l10n.commonClear,
                     constraints: _touch,
@@ -118,7 +127,7 @@ class StepSliderField extends StatelessWidget {
                 tooltip: l10n.commonDecrease,
                 constraints: _touch,
                 icon: const Icon(Icons.remove),
-                onPressed: !unset && current <= scale.min
+                onPressed: !enabled || (!unset && current <= scale.min)
                     ? null
                     : () => _nudge(-1),
               ),
@@ -145,10 +154,14 @@ class StepSliderField extends StatelessWidget {
                         unset ? '–' : format(scale.snap(v)),
                     // Slider moves on tap-down, before the arena is decided:
                     // a press that only ends the editing must not move it.
-                    onChanged: (next) {
-                      if (FirstTapEndsEditing.endingEditing(context)) return;
-                      _set(next);
-                    },
+                    onChanged: !enabled
+                        ? null
+                        : (next) {
+                            if (FirstTapEndsEditing.endingEditing(context)) {
+                              return;
+                            }
+                            _set(next);
+                          },
                   ),
                 ),
               ),
@@ -156,7 +169,7 @@ class StepSliderField extends StatelessWidget {
                 tooltip: l10n.commonIncrease,
                 constraints: _touch,
                 icon: const Icon(Icons.add),
-                onPressed: !unset && current >= scale.max
+                onPressed: !enabled || (!unset && current >= scale.max)
                     ? null
                     : () => _nudge(1),
               ),

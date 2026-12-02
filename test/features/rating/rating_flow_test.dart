@@ -314,16 +314,13 @@ void main() {
         await tester.ensureVisible(master);
         await tester.pumpAndSettle();
         expect(tester.widget<SwitchListTile>(master).value, isTrue);
-        expect(tile<ListTile>('Rating reminder'), findsOneWidget);
+        expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNotNull);
         expect(find.text('Notifications are off'), findsOneWidget);
 
         await tapAndSettle(tester, master);
         expect(tester.widget<SwitchListTile>(master).value, isFalse);
         expect(rig.scheduler.cancelled, contains(id));
-        expect(
-          tester.widget<ListTile>(tile<ListTile>('Rating reminder')).enabled,
-          isFalse,
-        );
+        expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
         expect(find.text('Notifications are off'), findsNothing);
         final stored = await SettingsRepository(rig.db).load();
         expect(stored.notifications, isFalse);
@@ -333,6 +330,31 @@ void main() {
         await tapAndSettle(tester, master);
         expect(rig.scheduler.requests, 1);
         expect(rig.scheduler.scheduled.last.id, id);
+      });
+
+      testWidgets('Settings: changing the delay reschedules at the new time', (
+        tester,
+      ) async {
+        late String id;
+        final rig = await BrewRig.pump(
+          tester,
+          seed: (fx) async {
+            id = await _kenya(fx, createdAt: DateTime.now());
+          },
+        );
+        await tapNavDestination(tester, 'Settings');
+        expect(find.text('Remind me after'), findsOneWidget);
+        await tester.ensureVisible(find.byType(Slider));
+        await tester.pumpAndSettle();
+        final before = rig.scheduler.scheduled.last.at;
+        expect(find.text('15 min'), findsOneWidget);
+        await tapAndSettle(tester, find.byTooltip('Increase'));
+        expect(find.text('16 min'), findsOneWidget);
+        final last = rig.scheduler.scheduled.last;
+        expect(last.id, id);
+        expect(last.at.difference(before), const Duration(minutes: 1));
+        final stored = await SettingsRepository(rig.db).load();
+        expect(stored.ratingReminderMinutes, 16);
       });
 
       testWidgets('off: a new brew schedules nothing and asks nothing', (

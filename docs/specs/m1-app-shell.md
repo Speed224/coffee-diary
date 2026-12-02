@@ -76,7 +76,7 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
   | `locale` | `Locale?` (language code, `null` = system) | `null` | M1 |
   | `handedness` | `Handedness` | `right` | M1 |
   | `lowStockDefaultGrams` | `int` 0–5000 | `50` | M2 |
-  | `ratingReminderMinutes` | `int` 0–240, `0` = off | `15` | M5 |
+  | `ratingReminderMinutes` | `int` 1–60 (R8; old 0 = off becomes `notifications` false + 15, above 60 clamps) | `15` | M5 |
 | `notifications` | `bool` (master switch; off = `activeReminderMinutes` 0) | `true` | owner feedback 5 |
   | `timerHaptics`, `timerSound`, `timerKeepAwake` | `bool` | `true` | M4 |
   | `stockView` → flat keys `stockStatus` (`inStock`/`all`/`archived`), `stockOriginId`, `stockRoaster`, `stockProcessId`, `stockRoastLevelId` (`String?`), `stockLowStockOnly`, `stockDescending` (`bool`), `stockSort` (`name`/`roaster`/`purchaseDate`/`roastDate`/`gramsLeft`), `stockBagSort` (`roastDate`/`purchaseDate`/`gramsLeft`/`pricePerKg`), `stockBagDescending` (`bool`) | `StockView` | in stock, by roaster, ascending | owner feedback 3 |
@@ -86,7 +86,7 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
   **`fromJson` never throws**: a missing, unknown, wrong-type or out-of-range value falls back to the
   default, so old exports and corrupt rows still load. The presets are data:
   `lowStockGramsPresets = [25, 50, 100, 150, 200, 250]`,
-  `reminderMinutesPresets = [0, 5, 10, 15, 20, 30, 45, 60]`.
+  a `StepSliderField` (slider and ± buttons, "{n} min") over 1–60 whole minutes (R8).
 - `settings_repository.dart`: `SettingsRepository(AppDatabase)`. `Future<AppSettings> load()`
   decodes every row (bad JSON skips that key) and then calls `fromJson`. `Future<void> save(AppSettings)`
   upserts one row per `toJson()` key in one batch.
@@ -156,7 +156,7 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
     `settingsThemeSystem|Light|Dark`, `settingsLanguage`, `settingsLanguageSystem`,
     `settingsHandedness`, `settingsHandednessLeft|Center|Right`, `settingsLowStockDefault`,
     `settingsRatingReminder`, `settingsTimerHaptics|Sound|KeepAwake`.
-  - Units: `unitGrams` (`{grams} g`, int), `durationMinutesOrOff` (ICU plural, `=0{Off}`).
+  - Units: `unitGrams` (`{grams} g`, int), `unitMinutes` (`{minutes} min`).
 - `l10n.dart` re-exports the generated file and adds
   `extension L10nContext on BuildContext { AppLocalizations get l10n; }`. Code imports only this file.
 - **Flutter 3.50 gotcha:** never use `AppLocalizations.localizationsDelegates`. It holds the

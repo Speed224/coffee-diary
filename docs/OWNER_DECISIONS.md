@@ -53,6 +53,9 @@ this file is the checklist. When the owner decides something new, add a line her
 - Map: borders on every country, any country tappable, green ramp, collapses while the list scrolls and grows on
   touch keeping zoom (R3, R4).
 
+## Notifications
+- Rating reminder delay is chosen freely from 1 to 60 minutes (R8); the master switch is the only "off".
+
 ## Visual style
 - "Carta" style: C1 colours + C3 pill shapes (2026-11-29). Light/dark/system themes.
 - Show the owner visual options as rendered mockups, not descriptions.
