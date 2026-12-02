@@ -12,6 +12,7 @@ import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/picker_field.dart';
 import '../../../../core/ui/safe_bottom.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/utils/fold.dart';
 import '../../data/coffees_providers.dart';
 import '../../data/stock_view_providers.dart';
 
@@ -142,7 +143,7 @@ class StockFiltersSheet extends ConsumerWidget {
     final roasters = {
       for (final c in coffees)
         if (c.coffee.roaster != null) c.coffee.roaster!,
-    }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    }.toList()..sort(compareFolded);
     return _SheetBody(
       title: l10n.stockFiltersTitle,
       children: [

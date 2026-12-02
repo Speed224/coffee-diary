@@ -53,3 +53,11 @@ String foldForSearch(String text) {
 /// [foldForSearch]) once [text] is folded too.
 bool foldedContains(String text, String foldedQuery) =>
     foldForSearch(text).contains(foldedQuery);
+
+/// Alphabetical order of user-visible names: [foldForSearch] first (so "Èlite"
+/// sorts between "Éclair" and "Zeta", not after them), then the original
+/// strings as the tie-break (a stable order for "e" and "É").
+int compareFolded(String a, String b) {
+  final folded = foldForSearch(a).compareTo(foldForSearch(b));
+  return folded != 0 ? folded : a.compareTo(b);
+}

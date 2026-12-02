@@ -213,6 +213,18 @@ void main() {
   });
 
   group('sort', () {
+    testWidgets('accented names sort with their plain letter', (tester) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      await _seed(fx, name: 'Zeta', roaster: 'Roaster');
+      await _seed(fx, name: 'Èlite', roaster: 'Roaster');
+      await _seed(fx, name: 'Alfa', roaster: 'Roaster');
+      await _openStock(tester, db: db);
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(top('Alfa'), lessThan(top('Èlite')));
+      expect(top('Èlite'), lessThan(top('Zeta')));
+    });
+
     testWidgets('the sort is remembered when the app restarts', (tester) async {
       final db = createTestDb();
       final fx = Fixtures(db);

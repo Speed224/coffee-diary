@@ -32,4 +32,13 @@ void main() {
     expect(foldedContains('Tè verde', foldForSearch('TE')), isTrue);
     expect(foldedContains('Gamma', 'e'), isFalse);
   });
+
+  test('compareFolded sorts accented names with their plain letter', () {
+    final names = ['Zeta', 'Èlite', 'alfa', 'Éclair'];
+    expect(names..sort(compareFolded), ['alfa', 'Éclair', 'Èlite', 'Zeta']);
+    // Same fold: the original strings break the tie, deterministically.
+    expect(compareFolded('e', 'é'), isNot(0));
+    expect(compareFolded('é', 'e'), -compareFolded('e', 'é'));
+    expect(compareFolded('abc', 'abc'), 0);
+  });
 }

@@ -117,8 +117,12 @@ Comparator<CoffeeStock> _comparator(StockView view) {
     return sign * a.compareTo(b);
   }
 
-  String? roaster(CoffeeStock s) => s.view.coffee.roaster?.toLowerCase();
-  String name(CoffeeStock s) => s.view.coffee.name.toLowerCase();
+  String? roaster(CoffeeStock s) {
+    final r = s.view.coffee.roaster;
+    return r == null ? null : foldForSearch(r);
+  }
+
+  String name(CoffeeStock s) => foldForSearch(s.view.coffee.name);
 
   return (a, b) {
     final first = switch (view.sort) {
@@ -158,14 +162,15 @@ bool _matches(
 }
 
 int _byRoasterThenName(Coffee a, Coffee b) {
-  final ra = a.roaster?.toLowerCase();
-  final rb = b.roaster?.toLowerCase();
-  if (ra != rb) {
-    if (ra == null) return 1;
-    if (rb == null) return -1;
-    return ra.compareTo(rb);
+  final ra = a.roaster;
+  final rb = b.roaster;
+  if (ra == null || rb == null) {
+    if (ra != rb) return ra == null ? 1 : -1;
+  } else {
+    final byRoaster = compareFolded(ra, rb);
+    if (byRoaster != 0) return byRoaster;
   }
-  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  return compareFolded(a.name, b.name);
 }
 
 /// [bags] sorted as [view]'s bag sort says. Bags without the value (no

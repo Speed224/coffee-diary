@@ -1,3 +1,5 @@
+import '../../../core/utils/fold.dart';
+
 /// One aggregate row: the whole period (key null, one row) or one group.
 class GroupStat {
   /// Creates a row.
@@ -135,7 +137,7 @@ List<GroupStat> rankByAverage(
     if (byAverage != 0) return byAverage;
     final byRated = b.rated.compareTo(a.rated);
     if (byRated != 0) return byRated;
-    return labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
+    return compareFolded(labelOf(a), labelOf(b));
   });
   return rated;
 }

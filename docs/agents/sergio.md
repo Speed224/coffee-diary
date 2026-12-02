@@ -355,3 +355,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A hint that depends on capability is derived in the shared sheet (`onCreate == null` → search-only key), never passed per screen; add a new ARB key instead of changing what an existing one means.
 - A folded search test must pick a query that no other fixture contains after folding ("è" → "e" matches "Other").
 - To split one working change into two local commits without `git add -p`: copy the files to the scratchpad, strip step 2, commit, copy back.
+## 2026-12-02 (transparent share card, accent-aware sorting)
+- A capture is transparent when nothing paints behind the card: no `ColoredBox` backdrop, no margin, no shadow in the `RepaintBoundary` (the preview frame lives outside it). `toImage` and PNG keep alpha; test by decoding the PNG with `ui.instantiateImageCodec` inside `tester.runAsync` and reading alpha at (0,0) and the centre.
+- Giving the card the whole box (no margin) lets worst-case text fit above the photo minimum: a test pinned to "band == third" must become "band >= third".
+- One alphabetical comparator, `compareFolded` in `core/utils/fold.dart` (fold, then raw string as tie-break); `compareNames` delegates to it. Grep `toLowerCase().compareTo` before adding any name sort; stock sort keys use `foldForSearch` directly.
+- `part` files like `stats_models.dart` have no imports: my import helper must handle "no import lines" (prepend) instead of crashing mid-script and leaving a half-applied change.

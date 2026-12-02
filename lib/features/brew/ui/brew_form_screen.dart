@@ -28,6 +28,7 @@ import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/picker_field.dart';
+import '../../../core/utils/fold.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
@@ -271,7 +272,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     final recipes = [
       for (final r in all)
         if (r.methodId == _methodId) r,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ]..sort((a, b) => compareFolded(a.name, b.name));
     final linked = all.where((r) => r.id == _recipeId).firstOrNull;
     return PickerField(
       label: l10n.fieldRecipe,

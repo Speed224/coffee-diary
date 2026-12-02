@@ -10,6 +10,7 @@ import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/utils/fold.dart';
 
 /// Lists the recipes, one section per method that has some.
 class RecipesScreen extends ConsumerWidget {
@@ -58,11 +59,9 @@ class RecipesScreen extends ConsumerWidget {
           EntitySection(
             title: methodLabel(l10n, m),
             rows: [
-              for (final r
-                  in [...stored.where((r) => r.methodId == m.id)]..sort(
-                    (a, b) =>
-                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-                  ))
+              for (final r in [
+                ...stored.where((r) => r.methodId == m.id),
+              ]..sort((a, b) => compareFolded(a.name, b.name)))
                 row(r, m),
             ],
           ),
