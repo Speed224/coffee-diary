@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/ordered_sections.dart';
+import '../../../core/equipment/water_judgement.dart';
 import '../../../core/equipment/water_labels.dart';
+import '../../../core/equipment/water_values.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/status_chip.dart';
 
 /// Lists the waters in the user's order (drag or Move up/down), archived
 /// ones in their own section (ADR-0039).
@@ -31,7 +34,16 @@ class WatersScreen extends ConsumerWidget {
                 id: w.id,
                 title: w.name,
                 subtitle: waterSubtitle(l10n, locale, w),
+                subtitleOneLine: true,
                 icon: waterIcon,
+                trailing: switch (judgeWater(w.values).verdict) {
+                  final v? => StatusChip(
+                    dense: true,
+                    label: waterVerdictShortLabel(l10n, v),
+                    tone: waterVerdictTone(v),
+                  ),
+                  null => null,
+                },
                 onTap: () => context.push(AppRoutes.waterEdit(w.id)),
                 actions: actions,
               ),

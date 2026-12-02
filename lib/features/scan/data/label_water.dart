@@ -69,10 +69,10 @@ WaterLabelScan readWaterLabel(List<OcrPage> pages) {
         if (readings.containsKey(hit.tag)) continue;
         final last = h == hits[i].length - 1;
         final end = last ? line.length : hits[i][h + 1].start;
-        var found = _valueIn(line.substring(hit.end, end));
+        var found = _valueIn(line.substring(hit.end, end), hit.tag);
         if (found == null && last) {
           final row = _rowValue(lines, hits, i);
-          if (row != null) found = _valueIn(row);
+          if (row != null) found = _valueIn(row, hit.tag);
         }
         if (found case _Value(:final value, :final below)) {
           final reading = _plausible(hit.tag, value, below);
@@ -192,16 +192,29 @@ final List<TaggedPhrase<bool>> _absent = longestFirst([
   for (final w in words.absentWords) TaggedPhrase.of(w, true),
 ]);
 
-/// The value in [text]: the first number not followed by a non-mass unit,
-/// optionally after a below word; an absent word before it means none.
-_Found? _valueIn(String text) {
+/// Unit words of every unit except [own].
+List<String> _foreignUnits(WaterUnit own) => [
+  for (final MapEntry(key: u, value: ws) in words.unitWords.entries)
+    if (u != own) ...ws,
+];
+
+final Map<WaterUnit, List<String>> _foreign = {
+  for (final u in WaterUnit.values) u: _foreignUnits(u),
+};
+
+/// The value of [param] in [text]: the first number followed by nothing or by
+/// one of the param's unit words (a number followed by another unit, a
+/// temperature or another non-value unit is skipped), optionally after a
+/// below word; an absent word before it means none.
+_Found? _valueIn(String text, WaterParam param) {
   var from = 0;
+  final own = words.unitWords[param.unit] ?? const <String>[];
   for (final m in _number.allMatches(text)) {
     final after = text.substring(m.end).trimLeft().toLowerCase();
-    final mass = words.massUnits.any(after.startsWith);
-    if (!mass &&
+    if (!own.any(after.startsWith) &&
         (words.otherUnits.any(after.startsWith) ||
-            _bareCelsius.hasMatch(after))) {
+            _bareCelsius.hasMatch(after) ||
+            _foreign[param.unit]!.any(after.startsWith))) {
       from = m.end;
       continue;
     }

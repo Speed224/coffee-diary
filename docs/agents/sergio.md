@@ -319,3 +319,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dart `switch` cases with `||` patterns (`case Handedness.left || Handedness.centerLeft:`) keep exhaustive test switches short after an enum grows.
 - Placement tests across all values: pump once per value in a loop inside one test and assert the x order (left < centerLeft < centerRight < right), cheaper than one test per value.
 - Coordinator: before replacing an earlier owner decision (round-3 centred FAB row) as a side effect of a new rule, check the CHANGELOG/memory for it and keep it unless the new request withdraws it; express it as data (`fabAxis`) in the kit (`HandedFabGroup`).
+## 2026-12-02 (R5 waters: conductivity, presets, judgement, schema v11)
+- An enum cannot declare a field named `values` (clashes with the static `values`); the analyzer reports a misleading "Map can't be assigned to List<PresetWater>". Name data fields `analysis` etc.
+- Seeding rows once = `onCreate` + the migration step only (never `beforeOpen`), with raw SQL and a fixed column list; a constructor flag (`seedPresetWaters`, private named param `this._x`) keeps `createTestDb()` empty so other tests stay untouched. Migrating to latest now seeds: older step tests that expected an empty table need updating.
+- Schema bump checklist held: perl `\bv10\b`→v11 in migration_test, writer header `"schemaVersion":11`, export fixture + loop entry, serializer key set, `everything()` value for the new column.
+- `NumberFormat('0')` rounds halves away from zero (67.5 → 68), the same as `double.round()`, so readout and judgement agree.
+- A probe test that taps after `scrollUntilVisible` must scroll the target itself into view (and set a test `timeout`), or it hangs minutes; kill only my own `flutter_tester` PID.

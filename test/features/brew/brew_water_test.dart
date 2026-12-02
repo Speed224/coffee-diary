@@ -31,6 +31,12 @@ void main() {
     await rig.openNewBrew();
     expect(rig.inPicker('Brew water', 'Aurora'), findsOneWidget);
 
+    // The sheet's second line: the coffee verdict, then the first fact.
+    await tapPicker(tester, 'Brew water');
+    expect(find.text('Excellent · TDS 82 mg/L'), findsOneWidget);
+    expect(find.text('TDS 158 mg/L'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await rig.pick('Brew water', 'Lete');
     expect(rig.inPicker('Brew water', 'Lete'), findsOneWidget);
     await rig.type('Dose', '16');
