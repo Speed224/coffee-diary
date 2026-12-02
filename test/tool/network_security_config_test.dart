@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// ADR-0037: `INTERNET` ships only with the pin that blocks ML Kit telemetry.
+/// ADR-0037, ADR-0043: `INTERNET` ships only with the pin that blocks ML Kit
+/// telemetry and an HTTPS-only, system-CA base config.
 void main() {
   test('the release manifest wires the zero pin on googleapis.com', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
@@ -26,5 +27,9 @@ void main() {
     // An expiration or overridePins would silently lift the block.
     expect(nsc, isNot(contains('expiration')));
     expect(nsc, isNot(contains('overridePins')));
+    // ADR-0043: the Java stack never sends cleartext nor trusts user CAs.
+    expect(nsc, contains('<base-config cleartextTrafficPermitted="false">'));
+    expect(nsc, contains('<certificates src="system" />'));
+    expect(nsc, isNot(contains('src="user"')));
   });
 }
