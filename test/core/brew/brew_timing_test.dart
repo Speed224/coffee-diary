@@ -171,10 +171,7 @@ void main() {
         (SegmentKind.pour, 2, 70, 80),
       ]);
       expect(
-        of(
-          const BrewTiming(pours: [PourInterval(0, 20000)]),
-          nowMs: 30000,
-        ),
+        of(const BrewTiming(pours: [PourInterval(0, 20000)]), nowMs: 30000),
         [(SegmentKind.pour, 1, 0, 20), (SegmentKind.now, 0, 20, 30)],
       );
     });

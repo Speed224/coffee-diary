@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
@@ -100,6 +101,40 @@ void main() {
       row: row,
     );
   }
+
+  test('v13 pours: a valid timing imports, broken ones are refused', () async {
+    Json v13(void Function(Json brew) change) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v12.json').readAsStringSync(),
+      ) as Json..['schemaVersion'] = 13;
+      final brew = rowsOf(json, 'brews').first
+        ..remove('pourMarksMs')
+        ..['bloomPourEndMs'] = 10000
+        ..['pours'] = [
+          {'startMs': 45000, 'endMs': 65000},
+          {'startMs': 75000, 'endMs': null},
+        ];
+      change(brew);
+      return json;
+    }
+
+    final plan = await read(v13((_) {}));
+    expect((plan.rows['brews']!.single as Brew).timing.pourDurationsMs, [
+      20000,
+      null,
+    ]);
+    for (final change in <void Function(Json)>[
+      (b) => b['pours'] = [
+        {'startMs': 45000, 'endMs': 80000},
+        {'startMs': 75000, 'endMs': null},
+      ],
+      (b) => b['bloomPourEndMs'] = 50000,
+      (b) => b['pours'] = 'x',
+    ]) {
+      final e = await refused(v13(change));
+      expect((e.problem, e.table), (ImportProblem.invalidData, 'brews'));
+    }
+  });
 
   group('container and header', () {
     test('not a ZIP and not JSON', () async {
