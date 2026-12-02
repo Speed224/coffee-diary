@@ -82,8 +82,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera FAB is the small one) /
   `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
-  Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
-  filters, Add another side, dialog buttons). The brew detail's Rate FAB is icon-only too (owner, round 7):
+  Other actions keep their labels (Fill, Continue, Merge, Clear filters, Add another side, dialog buttons). The
+  share card's save-to-gallery button is icon-only (`save_alt`, tooltip "Save the card"). The brew detail's Rate FAB is icon-only too (owner, round 7):
   `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3; **R8 2026-12-02**, ADR-0044):
   pinned at the bottom of the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to
