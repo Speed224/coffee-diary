@@ -286,7 +286,7 @@ State: `_scheduled: Map<String, ({DateTime due, String title, String body})>` an
   - `isForeground` = `WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed`.
 - `lib/core/rating/rating_providers.dart`: `notificationsEnabledProvider = FutureProvider<bool>` (`areEnabled`).
 - **Permission (R12):** `BrewFormScreen` save, after `create` (new brews only) and when
-  `ratingReminderMinutes > 0`: `unawaited(scheduler.request())` — not awaited, so pop is not delayed. The
+  `activeReminderMinutes > 0` (0 when the Notifications master switch is off, owner feedback 5): `unawaited(scheduler.request())` — not awaited, so pop is not delayed. The
   form schedules nothing: the reactive service does (M4 §9).
   Settings: changing the delay from 0 to > 0 also calls `request()`.
 
@@ -354,7 +354,7 @@ button, discard dialog or try/catch.
   else `IconButton(Icons.star_outline, tooltip: ratingRate)` → `brewRate(id)`.
 
 ### 4.4 Settings (Sergio)
-`settings_screen.dart`, under the reminder tile: when `ratingReminderMinutes > 0` and
+`notifications_section.dart` (the Notifications section, owner feedback 5), under the reminder tile: when `activeReminderMinutes > 0` and
 `notificationsEnabledProvider` is `false`, a `ListTile` (warning icon `AppColors.warning`,
 `settingsNotificationsOff`, subtitle `settingsNotificationsOffHint`); tap → `request()`; still false →
 `openSettings()`; then invalidate the provider. Changing the delay 0 → > 0 calls `request()` (R12).

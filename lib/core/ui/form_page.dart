@@ -173,11 +173,11 @@ class _FormPageState extends ConsumerState<FormPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        // A tap outside the text fields ends editing when the finger lifts,
-        // after the tapped control has its tap (one tap opens a picker,
-        // toggles a chip; a tap on another field just moves the focus).
-        // Unfocusing first also stops a closing sheet or dialog from
-        // refocusing the last field and reopening the keyboard.
+        // A tap outside the text fields ends editing on PointerUp, just
+        // before the tapped control's onTap runs in the same tap (one tap
+        // opens a picker, toggles a chip; a tap on another field just moves
+        // the focus). Unfocusing first also stops a closing sheet or dialog
+        // from refocusing the last field and reopening the keyboard.
         body: Actions(
           actions: {EditableTextTapUpOutsideIntent: _unfocusOnTapUpOutside},
           child: Form(
