@@ -2817,5 +2817,17 @@
   "unitMgPerLCaCO3": "mg/L CaCO₃",
   "@unitMgPerLCaCO3": {
     "description": "Unit: milligrams per litre as calcium carbonate (judgement sheet range headings)."
+  },
+  "settingsSectionNotifications": "Notifications",
+  "@settingsSectionNotifications": {
+    "description": "Settings section header: the notifications switch and the settings of each notification."
+  },
+  "settingsNotifications": "Notifications",
+  "@settingsNotifications": {
+    "description": "Settings switch: turns every notification of the app on or off."
+  },
+  "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
+  "@settingsNotificationsHint": {
+    "description": "Subtitle of the notifications switch."
   }
 }

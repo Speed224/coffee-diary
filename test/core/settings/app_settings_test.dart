@@ -13,6 +13,7 @@ void main() {
       handedness: Handedness.left,
       lowStockDefaultGrams: 200,
       ratingReminderMinutes: 0,
+      notifications: false,
       timerHaptics: false,
       timerSound: false,
       timerKeepAwake: false,
@@ -33,6 +34,16 @@ void main() {
       ..remove('stockBagDescending');
     expect(AppSettings.fromJson(old).stockView.bagSort, BagSort.roastDate);
     expect(AppSettings.fromJson(old).stockView.bagDescending, isFalse);
+  });
+
+  test('notifications: on by default and for backups without the key', () {
+    expect(defaults.notifications, isTrue);
+    final old = defaults.toJson()..remove('notifications');
+    expect(AppSettings.fromJson(old).notifications, isTrue);
+    expect(AppSettings.fromJson({'notifications': 'no'}).notifications, isTrue);
+    const off = AppSettings(notifications: false, ratingReminderMinutes: 30);
+    expect(off.activeReminderMinutes, 0);
+    expect(off.copyWith(notifications: true).activeReminderMinutes, 30);
   });
 
   test('handedness: old "center" reads as centerLeft, new names written', () {

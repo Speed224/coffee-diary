@@ -37,6 +37,7 @@ class AppSettings {
     this.handedness = Handedness.right,
     this.lowStockDefaultGrams = 50,
     this.ratingReminderMinutes = 15,
+    this.notifications = true,
     this.timerHaptics = true,
     this.timerSound = true,
     this.timerKeepAwake = true,
@@ -69,6 +70,7 @@ class AppSettings {
         maxRatingReminderMinutes,
         d.ratingReminderMinutes,
       ),
+      notifications: _boolOf(json['notifications'], d.notifications),
       timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),
       timerSound: _boolOf(json['timerSound'], d.timerSound),
       timerKeepAwake: _boolOf(json['timerKeepAwake'], d.timerKeepAwake),
@@ -95,6 +97,13 @@ class AppSettings {
   /// Minutes after a brew before the rating reminder (0-240, 0 = off).
   final int ratingReminderMinutes;
 
+  /// Master switch: false silences every notification the app sends.
+  final bool notifications;
+
+  /// The rating reminder delay in effect: 0 (off) while [notifications] is
+  /// off, whatever [ratingReminderMinutes] says.
+  int get activeReminderMinutes => notifications ? ratingReminderMinutes : 0;
+
   /// Vibrate on timer events.
   final bool timerHaptics;
 
@@ -118,6 +127,7 @@ class AppSettings {
     Handedness? handedness,
     int? lowStockDefaultGrams,
     int? ratingReminderMinutes,
+    bool? notifications,
     bool? timerHaptics,
     bool? timerSound,
     bool? timerKeepAwake,
@@ -131,6 +141,7 @@ class AppSettings {
       lowStockDefaultGrams: lowStockDefaultGrams ?? this.lowStockDefaultGrams,
       ratingReminderMinutes:
           ratingReminderMinutes ?? this.ratingReminderMinutes,
+      notifications: notifications ?? this.notifications,
       timerHaptics: timerHaptics ?? this.timerHaptics,
       timerSound: timerSound ?? this.timerSound,
       timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
@@ -147,6 +158,7 @@ class AppSettings {
     'handedness': handedness.name,
     'lowStockDefaultGrams': lowStockDefaultGrams,
     'ratingReminderMinutes': ratingReminderMinutes,
+    'notifications': notifications,
     'timerHaptics': timerHaptics,
     'timerSound': timerSound,
     'timerKeepAwake': timerKeepAwake,
@@ -162,6 +174,7 @@ class AppSettings {
       other.handedness == handedness &&
       other.lowStockDefaultGrams == lowStockDefaultGrams &&
       other.ratingReminderMinutes == ratingReminderMinutes &&
+      other.notifications == notifications &&
       other.timerHaptics == timerHaptics &&
       other.timerSound == timerSound &&
       other.timerKeepAwake == timerKeepAwake &&
@@ -175,6 +188,7 @@ class AppSettings {
     handedness,
     lowStockDefaultGrams,
     ratingReminderMinutes,
+    notifications,
     timerHaptics,
     timerSound,
     timerKeepAwake,

@@ -93,8 +93,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
-  Apache-2.0) on Android. Settings shows a warning row "Notifications are off" (amber icon) when reminders
-  are on but notifications are disabled.
+  Apache-2.0) on Android. Settings has a **Notifications** section (`notifications_section.dart`, after
+  Brewing): the master switch `AppSettings.notifications` (default on, exported; off = no notification and no
+  in-app prompt, scheduled ones cancelled, via `activeReminderMinutes`), the rating reminder delay (disabled
+  while the switch is off) and the warning row "Notifications are off" (amber icon) when reminders are on but
+  the OS blocks notifications. Turning reminders on (switch or delay) asks for the permission.
 - **Backup & export** (M6, `features/settings/ui/data_screen.dart`, spec m6 §5.2): Settings ends with a
   "Data" section holding one navigating row "Backup & export" whose subtitle is the backup status
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an
@@ -185,7 +188,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
   keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
   snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
-  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside a field unfocuses and scrolling dismisses the keyboard
+  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes. Tapping outside the text fields unfocuses when the finger lifts
+  (`EditableTextTapUpOutsideIntent` override, no global `GestureDetector`): the tapped picker, chip or switch
+  acts on that same tap, another field just takes the focus, and a closing sheet or dialog no longer refocuses
+  the last field (which reopened the keyboard); the actions bar is in the text field tap group (taps there keep
+  the keyboard). Scrolling dismisses the keyboard
   (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
   `TextInputAction.next` (moves to the next field); single-line text fields keep the default Done (unfocuses);
   multi-line notes keep Enter for new lines (Back closes). Covered by `form_page_keyboard_test.dart` (300 dp
