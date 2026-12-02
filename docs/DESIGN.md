@@ -103,6 +103,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's
   `StockSortSheet.coffees()`): roast date (default, ascending = use order), purchase date, grams left, price
   per kg; bags without the value go last. Remembered in `StockView` like the Stock list's sort.
+- **Reminder delay** (R8): Settings > Notifications "Remind me after" is a `StepSliderField` (1-60 min, no clear button), greyed while the master switch is off.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",

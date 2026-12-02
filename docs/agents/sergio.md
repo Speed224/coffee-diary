@@ -390,3 +390,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Union of import lines can break `directives_ordering` (`core/ui` before `core/stock`): re-sort after taking both sides.
 - Branches that each touched different screens merged with only docs/ARB/memory conflicts; still read the auto-merged diffs of the hot files (form, scan review, share mapper, backup section) to confirm both sides survived (FormPage Save + AltitudeFields, HelpHint + pause rows).
 - Round-7 merges leave 759 tests: above the owner's ~500 target, flag it for pruning instead of pruning during an integration.
+## 2026-12-02 (R8 reminder minutes 1-60)
+- A setting that changes meaning (0 = off -> master switch) is migrated in `normalizeSettings`, which both the settings controller and `normalizeImportedSettings` call: one place covers load and import; `fromJson` keeps reading the old wide range.
+- Reusing a kit widget for a setting needed two optional flags (`clearable`, `enabled`) on `StepSliderField` instead of a copy; `Slider.onChanged == null` is the testable "disabled".
+- `flutter test` on five dirs exceeds the 120 s tool timeout: it moves to background; wait for the notification, and `pgrep -fl '[f]lutter_tester'` afterwards.

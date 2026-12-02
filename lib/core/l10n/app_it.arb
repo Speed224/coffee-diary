@@ -25,13 +25,12 @@
   "settingsHandednessCenterRight": "Centro-destra",
   "settingsHandednessRight": "Destra",
   "settingsLowStockDefault": "Avviso scorta bassa",
-  "settingsRatingReminder": "Promemoria valutazione",
+  "settingsRatingReminder": "Ricordamelo dopo",
   "settingsTimerHaptics": "Vibrazione del timer",
   "settingsTimerSound": "Suono del timer",
   "settingsTimerKeepAwake": "Schermo sempre acceso durante l'estrazione",
   "settingsSaveError": "Impossibile salvare l'impostazione. Riprova.",
   "unitGrams": "{grams} g",
-  "durationMinutesOrOff": "{minutes, plural, =0{Disattivato} =1{1 minuto} other{{minutes} minuti}}",
   "catalogOrigin": "{key, select, AO{Angola} AU{Australia} BI{Burundi} BO{Bolivia} BR{Brasile} CD{RD del Congo} CI{Costa d’Avorio} CM{Camerun} CN{Cina} CO{Colombia} CR{Costa Rica} CU{Cuba} DO{Repubblica Dominicana} EC{Ecuador} ET{Etiopia} GT{Guatemala} HN{Honduras} HT{Haiti} ID{Indonesia} IN{India} JM{Giamaica} KE{Kenya} LA{Laos} MG{Madagascar} MM{Myanmar} MW{Malawi} MX{Messico} NI{Nicaragua} NP{Nepal} PA{Panama} PE{Perù} PG{Papua Nuova Guinea} PH{Filippine} PR{Porto Rico} RW{Ruanda} SV{El Salvador} TH{Thailandia} TL{Timor Est} TW{Taiwan} TZ{Tanzania} UG{Uganda} US{Stati Uniti} VE{Venezuela} VN{Vietnam} YE{Yemen} ZM{Zambia} ZW{Zimbabwe} other{}}",
   "catalogProcess": "{key, select, washed{Lavato} natural{Naturale} honey{Honey} pulpedNatural{Pulped natural} wetHulled{Wet-hulled (giling basah)} anaerobic{Anaerobico} carbonicMaceration{Macerazione carbonica} other{}}",
   "catalogRoastLevel": "{key, select, light{Chiara} mediumLight{Medio-chiara} medium{Media} mediumDark{Medio-scura} dark{Scura} other{}}",
@@ -574,5 +573,6 @@
   "unitMetresSuffix": "m",
   "altitudeRange": "{min}–{max} m",
   "altitudeSingle": "{value} m",
-  "validationAltitudeOrder": "Non può essere sotto la prima altitudine"
+  "validationAltitudeOrder": "Non può essere sotto la prima altitudine",
+  "unitMinutes": "{minutes} min"
 }
