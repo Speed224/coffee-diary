@@ -308,7 +308,7 @@ class _PreviewState extends ConsumerState<_Preview> {
                   secondary: IconActionButton(
                     tonal: true,
                     icon: Icons.save_alt,
-                    label: l10n.shareCardSave,
+                    label: l10n.shareCardSaveTitle,
                     onPressed: on ? _save : null,
                   ),
                 ),

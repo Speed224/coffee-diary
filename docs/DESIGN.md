@@ -533,8 +533,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Fit with Roboto: the realistic full brew card (3 lines, 6 recipe + 6 flavor chips, notes) fits at text scale 0.8 with
   photo (band at its minimum) and 0.7 without; a short coffee card keeps scale 1.0 with a larger band.
 - **Preview:** the exact image (what you see is what is exported) on a lifted frame (outline + elevation shadow), so a
-  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle in the app bar
-  (`IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save (tonal) in a `HandedActionPair`; Save opens
+  card in the app's own theme stays visible. Controls are icon-only with tooltips: sun/moon toggle at the bottom with the
+  switches (R3; `IconButton(isSelected)`, "Dark card"), Share (filled, primary) and Save the card (tonal, `save_alt`; its tooltip
+  is "Save the card", never the forms' plain "Save" of the floppy disk) in a `HandedActionPair`; it opens
   `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
   "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
   Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.

@@ -129,15 +129,6 @@
       }
     }
   },
-  "durationMinutesOrOff": "{minutes, plural, =0{Off} =1{1 minute} other{{minutes} minutes}}",
-  "@durationMinutesOrOff": {
-    "description": "A duration in minutes, or Off when zero.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "catalogOrigin": "{key, select, AO{Angola} AU{Australia} BI{Burundi} BO{Bolivia} BR{Brazil} CD{DR Congo} CI{Ivory Coast} CM{Cameroon} CN{China} CO{Colombia} CR{Costa Rica} CU{Cuba} DO{Dominican Republic} EC{Ecuador} ET{Ethiopia} GT{Guatemala} HN{Honduras} HT{Haiti} ID{Indonesia} IN{India} JM{Jamaica} KE{Kenya} LA{Laos} MG{Madagascar} MM{Myanmar} MW{Malawi} MX{Mexico} NI{Nicaragua} NP{Nepal} PA{Panama} PE{Peru} PG{Papua New Guinea} PH{Philippines} PR{Puerto Rico} RW{Rwanda} SV{El Salvador} TH{Thailand} TL{Timor-Leste} TW{Taiwan} TZ{Tanzania} UG{Uganda} US{United States} VE{Venezuela} VN{Vietnam} YE{Yemen} ZM{Zambia} ZW{Zimbabwe} other{}}",
   "@catalogOrigin": {
     "description": "Country of origin of a coffee, by ISO alpha-2 key.",
@@ -864,19 +855,6 @@
   "timerEndBloom": "End bloom",
   "@timerEndBloom": {
     "description": "Timer pill: mark the end of the bloom."
-  },
-  "timerPour": "Pour {n}",
-  "@timerPour": {
-    "description": "Timer pill: mark pour number n.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "timerStop": "Stop",
-  "@timerStop": {
-    "description": "Timer button: stop the timer."
   },
   "timerResume": "Resume",
   "@timerResume": {
@@ -1945,15 +1923,6 @@
       }
     }
   },
-  "brewSplitAfterLast": "+{time} after the last pour",
-  "@brewSplitAfterLast": {
-    "description": "Helper under Total: time since the last mark.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "brewSplitEnd": "Total {total} (+{time})",
   "@brewSplitEnd": {
     "description": "Timeline: total time and the time since the last mark, when finished.",
@@ -2281,10 +2250,6 @@
   "shareCardDark": "Dark card",
   "@shareCardDark": {
     "description": "Tooltip and label of the sun/moon toggle on the share card preview (selected = dark card)."
-  },
-  "shareCardSave": "Save",
-  "@shareCardSave": {
-    "description": "Tooltip of the Save icon on the share card preview; opens the destination menu."
   },
   "shareCardSaveTitle": "Save the card",
   "@shareCardSaveTitle": {
@@ -3169,7 +3134,7 @@
   "@syncHelp": {
     "description": "Tooltip of the '?' button and title of the sync rules sheet."
   },
-  "syncHelpBody": "Sync online downloads public lists (waters, grinders, methods, recipes, coffee values) from the sources you choose. It runs only when you tap Sync; the app works fully without it.\n\nA record you edit becomes yours and is never changed again. A record you only use stays the source’s until the source changes it: then it is kept as it is and becomes yours, so your history never changes. Records you delete are not added again. A new record is skipped when you already have one with the same name.\n\nNothing about you or your data is sent; like any download, the server sees your IP address.",
+  "syncHelpBody": "Sync online downloads public lists (waters, grinders, methods, recipes, coffee values) from the sources you choose. It runs only when you tap Sync online (the two arrows); the app works fully without it.\n\nA record you edit becomes yours and is never changed again. A record you only use stays the source’s until the source changes it: then it is kept as it is and becomes yours, so your history never changes. Records you delete are not added again. A new record is skipped when you already have one with the same name.\n\nNothing about you or your data is sent; like any download, the server sees your IP address.",
   "@syncHelpBody": {
     "description": "Body of the sync rules sheet."
   },
