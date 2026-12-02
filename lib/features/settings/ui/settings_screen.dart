@@ -12,6 +12,7 @@ import '../../../core/export/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/section_header.dart';
@@ -20,6 +21,7 @@ import '../../../core/ui/snack.dart';
 import 'backup_status.dart';
 import 'notifications_section.dart';
 import 'reset_flow.dart';
+import 'sources_screen.dart';
 import 'web_links.dart';
 
 typedef _NavRow = ({
@@ -179,6 +181,17 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.data),
           ),
           if (backup.paused) ...pausedBackupRows(context, ref),
+          ActionTile(
+            icon: Icons.cloud_download_outlined,
+            title: l10n.sourcesTitle,
+            subtitle: sourcesSummary(
+              l10n,
+              Localizations.localeOf(context).toString(),
+              ref.watch(syncSourcesProvider).value,
+            ),
+            navigates: true,
+            onTap: () => context.push(AppRoutes.sources),
+          ),
           SectionHeader(l10n.settingsSectionAbout),
           // Plain tile: an ActionTile without onTap would look disabled.
           ListTile(

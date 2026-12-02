@@ -26,6 +26,11 @@ final syncSourceProvider = StreamProvider.family<SyncSource?, String>(
   (ref, id) => ref.watch(syncRepositoryProvider).watchSource(id),
 );
 
+/// Per source id, how many records are still linked.
+final syncLinkedCountsProvider = StreamProvider<Map<String, int>>(
+  (ref) => ref.watch(syncRepositoryProvider).watchLinkedCounts(),
+);
+
 /// The source tags of a target's rows, by row id (ADR-0043).
 final sourceTagsProvider =
     StreamProvider.family<Map<String, SourceTag>, String>(

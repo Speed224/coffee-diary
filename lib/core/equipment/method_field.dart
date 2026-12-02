@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../sync/source_tag.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import 'brew_method_config.dart';
@@ -42,6 +43,8 @@ class MethodField extends ConsumerWidget {
     ], l10n);
     String label(BrewMethod m) => methodLabel(l10n, m);
     IconData icon(BrewMethod m) => methodIconData(m.methodIcon);
+    final sourceTag = watchSourceTags(context, ref, 'methods');
+    Widget? tag(BrewMethod m) => m.builtInKey == null ? sourceTag(m.id) : null;
 
     Future<void> open() async {
       final title = l10n.fieldMethod;
@@ -52,6 +55,7 @@ class MethodField extends ConsumerWidget {
               options: options,
               labelOf: label,
               iconOf: icon,
+              tagOf: tag,
             )
           : await showChoiceSheet<BrewMethod>(
               context: context,
@@ -60,6 +64,7 @@ class MethodField extends ConsumerWidget {
               selected: current,
               labelOf: label,
               iconOf: icon,
+              tagOf: tag,
             );
       if (picked != null) onChanged(picked.value.id);
     }

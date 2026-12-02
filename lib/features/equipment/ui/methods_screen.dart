@@ -8,6 +8,8 @@ import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 
 /// Lists the brew methods in the user's order (drag or Move up/down):
@@ -24,6 +26,7 @@ class MethodsScreen extends ConsumerWidget {
     final all = methods.value;
     final stored = recipes.value;
 
+    final tag = watchSourceTags(context, ref, 'methods');
     List<EntitySection>? sections;
     if (all != null && stored != null) {
       final counts = <String, int>{};
@@ -34,6 +37,7 @@ class MethodsScreen extends ConsumerWidget {
         id: m.id,
         icon: methodIconData(m.methodIcon),
         title: methodLabel(l10n, m),
+        tag: m.isBuiltIn ? null : tag(m.id),
         subtitle: l10n.methodRecipeCount(counts[m.id] ?? 0),
         onTap: () => context.push(AppRoutes.methodEdit(m.id)),
         actions: [
@@ -90,6 +94,9 @@ class MethodsScreen extends ConsumerWidget {
 
     return EntityListPage(
       title: l10n.equipmentMethods,
+      actions: const [
+        SyncButton(targets: {'methods', 'recipes'}),
+      ],
       sections: sections,
       failed: methods.hasError || recipes.hasError,
       emptyIcon: Icons.local_cafe_outlined,

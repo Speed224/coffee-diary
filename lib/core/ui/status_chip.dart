@@ -61,7 +61,12 @@ class StatusChip extends StatelessWidget {
       avatar: icon == null
           ? null
           : Icon(icon, color: text, size: textStyle?.fontSize),
-      label: Text(label),
+      label: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
       labelStyle: textStyle?.copyWith(color: text),
       side: BorderSide(color: border),
       backgroundColor: Colors.transparent,
@@ -84,8 +89,9 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-/// A one-line [label] followed by an optional [tag] (a dense [StatusChip]);
-/// the label ellipsizes first. Used by list rows and picker tiles.
+/// A one-line [label] followed by an optional [tag] (a dense [StatusChip]).
+/// Both ellipsize when space is short; below [Sizes.taggedLabelRow] the tag
+/// moves under the label. Used by list rows and picker tiles (ADR-0043).
 class TaggedLabel extends StatelessWidget {
   /// Creates the label.
   const TaggedLabel({required this.label, this.tag, super.key});
@@ -100,14 +106,21 @@ class TaggedLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tag = this.tag;
     if (tag == null) return Text(label);
-    return Row(
-      children: [
-        Flexible(
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-        const SizedBox(width: Spacing.s),
-        tag,
-      ],
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth >= Sizes.taggedLabelRow
+          ? Row(
+              children: [
+                Flexible(flex: 2, child: text),
+                const SizedBox(width: Spacing.s),
+                Flexible(child: tag),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [text, tag],
+            ),
     );
   }
 }

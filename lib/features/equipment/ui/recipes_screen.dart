@@ -9,6 +9,8 @@ import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/utils/fold.dart';
 
@@ -26,6 +28,7 @@ class RecipesScreen extends ConsumerWidget {
     final allMethods = methods.value;
     final stored = recipes.value;
 
+    final tag = watchSourceTags(context, ref, 'recipes');
     List<EntitySection>? sections;
     if (allMethods != null && stored != null) {
       final grinderNames = {
@@ -34,6 +37,7 @@ class RecipesScreen extends ConsumerWidget {
       EntityRow row(Recipe r, BrewMethod m) => EntityRow(
         id: r.id,
         title: r.name,
+        tag: tag(r.id),
         subtitle: brewValuesSummary(
           l10n,
           r.values,
@@ -70,6 +74,9 @@ class RecipesScreen extends ConsumerWidget {
 
     return EntityListPage(
       title: l10n.equipmentRecipes,
+      actions: const [
+        SyncButton(targets: {'methods', 'recipes'}),
+      ],
       sections: sections,
       failed: methods.hasError || recipes.hasError,
       emptyIcon: Icons.menu_book_outlined,

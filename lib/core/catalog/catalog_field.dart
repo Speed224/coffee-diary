@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../sync/source_tag.dart';
+import '../sync/sync_targets.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import 'catalog_kind.dart';
@@ -43,6 +45,9 @@ class CatalogField extends ConsumerWidget {
         ? null
         : selected.map((i) => catalogLabel(l10n, i)).join(', ');
     final title = catalogKindTitle(l10n, kind);
+    final sourceTag = watchSourceTags(context, ref, catalogTargetKey(kind));
+    Widget? tag(CatalogItem? i) =>
+        i == null || i.builtInKey != null ? null : sourceTag(i.id);
 
     Future<void> open() async {
       final repo = ref.read(catalogRepositoryProvider);
@@ -57,6 +62,7 @@ class CatalogField extends ConsumerWidget {
           labelOf: (i) => catalogLabel(l10n, i),
           searchable: true,
           onCreate: create,
+          tagOf: tag,
           groupOf: grouped ? (i) => catalogGroupLabel(l10n, i) : null,
         );
         final ids = [for (final i in picked) i.id];
@@ -71,6 +77,7 @@ class CatalogField extends ConsumerWidget {
           labelOf: (i) => i == null ? l10n.commonNotSet : catalogLabel(l10n, i),
           searchable: true,
           onCreate: create,
+          tagOf: tag,
           groupOf: grouped
               ? (i) => i == null ? null : catalogGroupLabel(l10n, i)
               : null,

@@ -108,14 +108,10 @@ class SyncReport {
       sources.isNotEmpty &&
       sources.every((s) => s.failure == SourceFailure.offline);
 
-  /// Whether anything deserves the result sheet: a change, a skip, a problem
-  /// or a failure.
-  bool get worthShowing => sources.any(
-    (s) =>
-        s.failure != null ||
-        s.problems.isNotEmpty ||
-        s.counts.values.any((n) => n > 0),
-  );
+  /// Whether the result sheet is worth showing: a change, a failure or a
+  /// problem. Skips alone are "Up to date" (they repeat every run).
+  bool get worthShowing =>
+      changed || sources.any((s) => s.failure != null || s.problems.isNotEmpty);
 }
 
 /// What a run is doing now (progress dialog).

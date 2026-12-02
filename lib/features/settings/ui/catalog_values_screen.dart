@@ -8,6 +8,9 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_button.dart';
+import '../../../core/sync/sync_targets.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/entity_list_page.dart';
@@ -62,6 +65,8 @@ class CatalogValuesScreen extends ConsumerWidget {
     final all = items.value;
     final used = usage.value;
 
+    final target = catalogTargetKey(kind);
+    final tag = watchSourceTags(context, ref, target);
     List<EntitySection>? sections;
     if (all != null && used != null) {
       final sorted = sortCatalog(all, l10n);
@@ -73,6 +78,7 @@ class CatalogValuesScreen extends ConsumerWidget {
                 EntityRow(
                   id: item.id,
                   title: catalogLabel(l10n, item),
+                  tag: tag(item.id),
                   subtitle: l10n.catalogUsage(used[item.id] ?? 0),
                   onTap: () =>
                       context.push(AppRoutes.catalogValueEdit(kind, item.id)),
@@ -92,6 +98,9 @@ class CatalogValuesScreen extends ConsumerWidget {
 
     return EntityListPage(
       title: l10n.catalogKindPlural(kind.name),
+      actions: [
+        SyncButton(targets: {target}),
+      ],
       sections: sections,
       failed: items.hasError || usage.hasError,
       emptyIcon: Icons.list_alt_outlined,

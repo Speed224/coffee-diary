@@ -7,6 +7,8 @@ import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/equipment/ordered_sections.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 
 /// Lists the grinders in the user's order (drag or Move up/down), archived
@@ -19,8 +21,12 @@ class GrindersScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final grinders = ref.watch(grindersProvider);
     final all = grinders.value;
+    final tag = watchSourceTags(context, ref, 'grinders');
     return EntityListPage(
       title: l10n.equipmentGrinders,
+      actions: const [
+        SyncButton(targets: {'grinders'}),
+      ],
       sections: all == null
           ? null
           : orderedSections(
@@ -32,6 +38,7 @@ class GrindersScreen extends ConsumerWidget {
                 subtitle:
                     grinderScaleSummary(l10n, g) ?? g.notes?.split('\n').first,
                 icon: grinderIcon,
+                tag: tag(g.id),
                 onTap: () => context.push(AppRoutes.grinderEdit(g.id)),
                 actions: actions,
               ),
@@ -42,7 +49,7 @@ class GrindersScreen extends ConsumerWidget {
       failed: grinders.hasError,
       emptyIcon: grinderIcon,
       emptyTitle: l10n.grindersEmptyTitle,
-      emptyMessage: l10n.grindersEmptyMessage,
+      emptyMessage: '${l10n.grindersEmptyMessage}\n${l10n.emptySyncHint}',
       addLabel: l10n.grinderAdd,
       onAdd: () => context.push(AppRoutes.grinderNew),
       inUseMessage: l10n.grinderInUse,

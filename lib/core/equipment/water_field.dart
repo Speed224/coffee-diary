@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../sync/source_tag.dart';
 import 'equipment_providers.dart';
 import 'ordered_item_field.dart';
 import 'water_labels.dart';
@@ -27,6 +28,7 @@ class WaterField extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
+    final tag = watchSourceTags(context, ref, 'waters');
     return OrderedItemField<Water>(
       label: l10n.fieldBrewWater,
       items: ref.watch(watersProvider).value ?? const [],
@@ -35,6 +37,7 @@ class WaterField extends ConsumerWidget {
       onCreate: (n) =>
           ref.read(watersRepositoryProvider).create(WaterDraft(name: n)),
       subtitleOf: (w) => waterPickerSubtitle(l10n, locale, w),
+      tagOf: (w) => tag(w.id),
     );
   }
 }

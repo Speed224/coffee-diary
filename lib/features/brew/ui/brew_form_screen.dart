@@ -25,6 +25,8 @@ import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
 import '../../../core/stock/stock_providers.dart';
+import '../../../core/sync/source_tag.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/picker_field.dart';
@@ -189,11 +191,14 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   Future<void> _pickRecipe(List<Recipe> recipes) async {
+    final tags = await ref.read(sourceTagsProvider('recipes').future);
+    if (!mounted) return;
     final picked = await showPickSheet<Recipe>(
       context: context,
       title: context.l10n.fieldRecipe,
       options: recipes,
       labelOf: (r) => r.name,
+      tagOf: (r) => sourceTagChip(context, tags, r.id),
       searchable: true,
     );
     if (picked == null || !mounted) return;

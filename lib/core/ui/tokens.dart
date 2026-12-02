@@ -64,6 +64,10 @@ abstract final class Sizes {
   /// button (40 + 16 + 16).
   static const double smallFabClearance = 72;
 
+  /// Narrowest title that keeps a tag on the same line (TaggedLabel); a
+  /// narrower one puts the tag under the label.
+  static const double taggedLabelRow = 160;
+
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;
 

@@ -120,19 +120,17 @@ class SyncRepository {
         ),
       );
 
-  /// How many records of the source are still linked (for the remove
-  /// dialog: they stay as the user's).
-  Future<int> linkedCount(String sourceId) async {
+  /// Streams, per source id, how many of its records are still linked (the
+  /// remove dialog: they stay as the user's).
+  Stream<Map<String, int>> watchLinkedCounts() {
     final count = _db.syncRecords.id.count();
-    final row =
-        await (_db.selectOnly(_db.syncRecords)
-              ..addColumns([count])
-              ..where(
-                _db.syncRecords.sourceId.equals(sourceId) &
-                    _db.syncRecords.state.equalsValue(SyncState.linked),
-              ))
-            .getSingle();
-    return row.read(count) ?? 0;
+    final source = _db.syncRecords.sourceId;
+    return (_db.selectOnly(_db.syncRecords)
+          ..addColumns([source, count])
+          ..where(_db.syncRecords.state.equalsValue(SyncState.linked))
+          ..groupBy([source]))
+        .watch()
+        .map((rows) => {for (final r in rows) r.read(source)!: r.read(count)!});
   }
 
   /// Removes a source and its provenance; its rows stay as the user's.

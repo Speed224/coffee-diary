@@ -20,6 +20,7 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
     required this.onChanged,
     required this.onCreate,
     this.subtitleOf,
+    this.tagOf,
     super.key,
   });
 
@@ -41,6 +42,9 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
   /// A second line under an item in the sheet (null = none).
   final String? Function(T item)? subtitleOf;
 
+  /// The source tag of an option (ADR-0043); none when null.
+  final Widget? Function(T item)? tagOf;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -58,6 +62,10 @@ class OrderedItemField<T extends OrderedItem> extends StatelessWidget {
         selected: current,
         labelOf: (g) => g?.name ?? l10n.commonNotSet,
         subtitleOf: switch (subtitleOf) {
+          final of? => (g) => g == null ? null : of(g),
+          null => null,
+        },
+        tagOf: switch (tagOf) {
           final of? => (g) => g == null ? null : of(g),
           null => null,
         },
