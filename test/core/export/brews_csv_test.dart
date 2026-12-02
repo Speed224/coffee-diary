@@ -100,7 +100,14 @@ void main() {
       [for (final c in brewCsvColumns) c.key],
       [
         'brewedAt', 'coffee', 'roaster', 'origin', 'process', 'roastLevel', //
-        'variety', 'roastDate', 'method', 'recipe', 'grinder', 'grindSetting',
+        'variety',
+        'altitudeMin',
+        'altitudeMax',
+        'roastDate',
+        'method',
+        'recipe',
+        'grinder',
+        'grindSetting',
         'grindClicks',
         'grindRpm',
         'brewWater',
@@ -119,7 +126,12 @@ void main() {
   test('a full brew: coffee, bag, rating, flavors, pours, ratio', () async {
     final db = createTestDb();
     final f = Fixtures(db);
-    final coffee = await f.coffee(name: 'Kivu', roaster: 'Roasty');
+    final coffee = await f.coffee(
+      name: 'Kivu',
+      roaster: 'Roasty',
+      altitudeMinM: 1800,
+      altitudeMaxM: 2100,
+    );
     await f.linkBuiltIn(coffee, CatalogKind.origin, 'ET');
     await f.linkBuiltIn(coffee, CatalogKind.variety, 'typica');
     await f.linkBuiltIn(coffee, CatalogKind.variety, 'bourbon');
@@ -153,6 +165,8 @@ void main() {
     expect(row['Roaster'], 'Roasty');
     expect(row['Origin'], 'Ethiopia');
     expect(row['Varieties'], 'Bourbon; Typica');
+    expect(row['Altitude min (m)'], '1800');
+    expect(row['Altitude max (m)'], '2100');
     expect(row['Roast date'], '2026-02-05');
     expect(row['Recipe'], 'Basic');
     expect(row['Grinder'], 'Niche');

@@ -221,7 +221,7 @@
   "settingsNotificationsOff": "Le notifiche sono disattivate",
   "settingsNotificationsOffHint": "I promemoria compaiono solo con l’app aperta. Tocca per attivare le notifiche.",
   "catalogCustomGroup": "Aggiunti da te",
-  "csvColumn": "{key, select, brewedAt{Preparato il} coffee{Caffè} roaster{Torrefattore} origin{Origine} process{Processo} roastLevel{Livello di tostatura} variety{Varietà} roastDate{Data di tostatura} method{Metodo} recipe{Ricetta} grinder{Macinino} grindSetting{Macinatura} dose{Dose (g)} water{Acqua (g)} yield{Resa (g)} ratio{Rapporto} temperature{Temperatura (°C)} totalTime{Tempo totale (s)} bloomEnd{Fine bloom (s)} pours{Versamenti (s)} brewNotes{Note della preparazione} overall{Voto complessivo} aroma{Aroma} acidity{Acidità} body{Corpo} sweetness{Dolcezza} aftertaste{Retrogusto} flavors{Note di sapore} ratingNotes{Note della valutazione} brewId{ID preparazione} grindClicks{Scatti} grindRpm{Giri/min} brewWater{Acqua usata} other{}}",
+  "csvColumn": "{key, select, brewedAt{Preparato il} coffee{Caffè} roaster{Torrefattore} origin{Origine} process{Processo} roastLevel{Livello di tostatura} variety{Varietà} roastDate{Data di tostatura} method{Metodo} recipe{Ricetta} grinder{Macinino} grindSetting{Macinatura} dose{Dose (g)} water{Acqua (g)} yield{Resa (g)} ratio{Rapporto} temperature{Temperatura (°C)} totalTime{Tempo totale (s)} bloomEnd{Fine bloom (s)} pours{Versamenti (s)} brewNotes{Note della preparazione} overall{Voto complessivo} aroma{Aroma} acidity{Acidità} body{Corpo} sweetness{Dolcezza} aftertaste{Retrogusto} flavors{Note di sapore} ratingNotes{Note della valutazione} brewId{ID preparazione} grindClicks{Scatti} grindRpm{Giri/min} brewWater{Acqua usata} altitudeMin{Altitudine min (m)} altitudeMax{Altitudine max (m)} other{}}",
   "settingsSectionData": "Dati",
   "dataTitle": "Backup ed esportazione",
   "dataSectionExport": "Esporta",
@@ -535,5 +535,11 @@
   "unitMgPerLCaCO3": "mg/L CaCO₃",
   "settingsSectionNotifications": "Notifiche",
   "settingsNotifications": "Notifiche",
-  "settingsNotificationsHint": "Se disattivate, l’app non invia notifiche, nemmeno i promemoria di valutazione."
+  "settingsNotificationsHint": "Se disattivate, l’app non invia notifiche, nemmeno i promemoria di valutazione.",
+  "fieldAltitude": "Altitudine",
+  "fieldAltitudeTo": "Fino a",
+  "unitMetresSuffix": "m",
+  "altitudeRange": "{min}–{max} m",
+  "altitudeSingle": "{value} m",
+  "validationAltitudeOrder": "Non può essere sotto la prima altitudine"
 }

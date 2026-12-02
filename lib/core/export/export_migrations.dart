@@ -22,6 +22,7 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // v11 added waters.conductivityUsCm (null in v10); presets are not added
   // to old files (ADR-0040).
   10: _same,
+  11: _same, // v12 added coffees.altitudeMinM/MaxM (null in v11, ADR-0042)
 };
 
 JsonMap _same(JsonMap json) => json;

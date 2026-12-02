@@ -1095,7 +1095,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -2829,5 +2829,42 @@
   "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
   "@settingsNotificationsHint": {
     "description": "Subtitle of the notifications switch."
+  },
+  "fieldAltitude": "Altitude",
+  "@fieldAltitude": {
+    "description": "Label of the coffee's altitude (the lower value, or the only one); also its detail row and the label review row."
+  },
+  "fieldAltitudeTo": "Up to",
+  "@fieldAltitudeTo": {
+    "description": "Label of the optional upper altitude next to the altitude field (empty = a single value)."
+  },
+  "unitMetresSuffix": "m",
+  "@unitMetresSuffix": {
+    "description": "Suffix of an altitude field (metres above sea level)."
+  },
+  "altitudeRange": "{min}–{max} m",
+  "@altitudeRange": {
+    "description": "An altitude range in metres, e.g. 1800–2100 m.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "altitudeSingle": "{value} m",
+  "@altitudeSingle": {
+    "description": "A single altitude in metres, e.g. 1900 m.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "validationAltitudeOrder": "Can’t be below the first altitude",
+  "@validationAltitudeOrder": {
+    "description": "Error under the upper altitude when it is lower than the first one."
   }
 }

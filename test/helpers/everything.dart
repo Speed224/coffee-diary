@@ -125,6 +125,8 @@ extension FixturesEverything on Fixtures {
             region: const Value('South Kivu'),
             farm: const Value('Co-op'),
             notes: const Value('Sweet\nand clean'),
+            altitudeMinM: const Value(1800),
+            altitudeMaxM: const Value(2100),
             createdAt: t1,
             updatedAt: t2,
           ),

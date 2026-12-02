@@ -21,6 +21,8 @@ class Fixtures {
     String name = 'Coffee',
     String? roaster,
     DateTime? createdAt,
+    int? altitudeMinM,
+    int? altitudeMaxM,
   }) async {
     final id = newId();
     await db
@@ -30,6 +32,8 @@ class Fixtures {
             id: id,
             name: name,
             roaster: Value(roaster),
+            altitudeMinM: Value(altitudeMinM),
+            altitudeMaxM: Value(altitudeMaxM),
             createdAt: createdAt ?? fixtureTime,
             updatedAt: createdAt ?? fixtureTime,
           ),

@@ -342,6 +342,37 @@ void main() {
     });
   });
 
+  test('coffee altitude: a range is read, out of range or min > max refused '
+      '(ADR-0042)', () async {
+    Json v12(Object? min, Object? max) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v11.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 12;
+      rowsOf(json, 'coffees').first
+        ..['altitudeMinM'] = min
+        ..['altitudeMaxM'] = max;
+      return json;
+    }
+
+    final plan = await read(v12(1800, 2100));
+    final coffee = plan.rows['coffees']!.single as Coffee;
+    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    for (final (min, max) in [
+      (2100, 1800),
+      (1800, 6001),
+      (-10, 100),
+      (1800, null),
+    ]) {
+      await expectRefused(
+        v12(min, max),
+        ImportProblem.invalidData,
+        table: 'coffees',
+        row: 'coffee-1',
+      );
+    }
+  });
+
   group('waters (ADR-0039)', () {
     Json v9() =>
         jsonDecode(File('test/fixtures/export/v9.json').readAsStringSync())

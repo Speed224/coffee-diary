@@ -71,6 +71,8 @@ String? _kind(BrewCsvRow r, AppLocalizations l10n, CatalogKind kind) =>
 
 String? _grams(double? v) => v == null ? null : csvNumber(v);
 
+String? _metres(int? v) => v == null ? null : csvNumber(v, decimals: 0);
+
 String? _seconds(int? ms) =>
     ms == null ? null : csvNumber(ms ~/ 1000, decimals: 0);
 
@@ -88,6 +90,16 @@ final List<CsvColumn> brewCsvColumns = [
   CsvColumn('process', (r, l) => _kind(r, l, CatalogKind.process)),
   CsvColumn('roastLevel', (r, l) => _kind(r, l, CatalogKind.roastLevel)),
   CsvColumn('variety', (r, l) => _kind(r, l, CatalogKind.variety)),
+  CsvColumn(
+    'altitudeMin',
+    (r, l) => _metres(r.entry.coffee?.altitudeMinM),
+    numeric: true,
+  ),
+  CsvColumn(
+    'altitudeMax',
+    (r, l) => _metres(r.entry.coffee?.altitudeMaxM),
+    numeric: true,
+  ),
   CsvColumn('roastDate', (r, l) {
     final d = r.entry.lot?.roastDate;
     return d == null ? null : csvDate(d);
