@@ -117,7 +117,7 @@ void main() {
     for (final (label, icon, crossed, green) in [
       ('Start timer', Icons.local_florist, false, true),
       ('End pour', Icons.format_color_reset, false, true),
-      ('End bloom', Icons.local_florist, true, true),
+      ('End blooming', Icons.local_florist, true, true),
       ('Start pour', Icons.water_drop, false, false),
       ('End pour', Icons.format_color_reset, false, false),
       ('Start pour', Icons.water_drop, false, false),
@@ -130,7 +130,7 @@ void main() {
       );
       // The small skip-ahead shows for End bloom and End pour of a pour,
       // never for the bloom water.
-      if (label == 'End bloom' || (label == 'End pour' && !green)) {
+      if (label == 'End blooming' || (label == 'End pour' && !green)) {
         expect(_row(tester), contains('Start pour'), reason: label);
       } else if (label != 'Start pour') {
         expect(find.byTooltip('Start pour'), findsNothing, reason: label);

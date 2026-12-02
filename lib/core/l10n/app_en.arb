@@ -607,7 +607,7 @@
       }
     }
   },
-  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Bloom} pours{Pours} other{}}",
+  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Blooming} pours{Pours} other{}}",
   "@brewField": {
     "description": "Name of a value or timer phase of a brew method, by BrewField name.",
     "placeholders": {
@@ -844,7 +844,7 @@
   "@timerStart": {
     "description": "Timer button (icon only, tooltip): start the clock; with a bloom it also starts the bloom water, else the first pour."
   },
-  "timerEndBloom": "End bloom",
+  "timerEndBloom": "End blooming",
   "@timerEndBloom": {
     "description": "Timer pill: mark the end of the bloom."
   },
@@ -921,7 +921,7 @@
   "@validationTimeBeforeTotal": {
     "description": "Validation: a mark is not before the total."
   },
-  "validationTimeAfterBloom": "Must be after the bloom ends",
+  "validationTimeAfterBloom": "Must be after the blooming ends",
   "@validationTimeAfterBloom": {
     "description": "Validation: a pour is not after the bloom end."
   },
@@ -1065,7 +1065,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Bloom water end (s)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -3245,7 +3245,7 @@
   "@timerResetMessage": {
     "description": "Body of the confirm dialog before resetting the timer."
   },
-  "brewBloomPour": "Bloom water",
+  "brewBloomPour": "Blooming water",
   "@brewBloomPour": {
     "description": "Edit times: field for when the bloom water stopped."
   },

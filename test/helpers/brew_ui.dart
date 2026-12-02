@@ -223,7 +223,7 @@ class BrewRig {
   }) async {
     await tapTimer('Start timer');
     await tapTimer('End pour', after: bloomWater);
-    await tapTimer('End bloom', after: bloomRest);
+    await tapTimer('End blooming', after: bloomRest);
     for (final (wait, run) in pours) {
       await tapTimer('Start pour', after: wait);
       await tapTimer('End pour', after: run);

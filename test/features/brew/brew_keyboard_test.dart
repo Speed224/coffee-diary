@@ -10,7 +10,7 @@ const _screen = Size(360, 640);
 
 /// Start, end pour, end bloom and pause per language.
 const _labels = {
-  'en': ('Start timer', 'End pour', 'End bloom', 'Pause'),
+  'en': ('Start timer', 'End pour', 'End blooming', 'Pause'),
   'it': ('Avvia timer', 'Fine versata', 'Fine blooming', 'Pausa'),
 };
 

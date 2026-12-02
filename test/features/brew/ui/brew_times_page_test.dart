@@ -43,14 +43,14 @@ void main() {
     expect(find.text('Drawdown 0:40'), findsOneWidget);
     // One block: Times, bloom water, Blooming, Pours, the pours, Total.
     double top(String t) => tester.getTopLeft(find.text(t)).dy;
-    expect(top('Times'), lessThan(top('Bloom water')));
-    expect(top('Bloom water'), lessThan(top('Blooming')));
+    expect(top('Times'), lessThan(top('Blooming water')));
+    expect(top('Blooming water'), lessThan(top('Blooming')));
     expect(top('Blooming'), lessThan(top('Pours')));
     expect(top('Pours'), lessThan(top('1 start')));
     expect(tester.getTopLeft(find.text('End').first).dy, top('1 start'));
     expect(top('2 start'), lessThan(top('Total')));
 
-    await typeInto(tester, 'Bloom water', '0:50');
+    await typeInto(tester, 'Blooming water', '0:50');
     await typeInto(tester, '2 start', '1:00');
     await tester.tap(saveButton());
     await tester.pumpAndSettle();

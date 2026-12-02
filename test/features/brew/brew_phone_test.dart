@@ -35,7 +35,7 @@ const _en = _L(
   settings: AppSettings(),
   start: 'Start timer',
   endPour: 'End pour',
-  endBloom: 'End bloom',
+  endBloom: 'End blooming',
   startPour: 'Start pour',
   pause: 'Pause',
   resume: 'Resume',
@@ -178,7 +178,7 @@ void main() {
       await rig.openNewBrew();
       await rig.tapTimer('Start timer');
       await rig.tapTimer('End pour', after: _s(10));
-      await rig.tapTimer('End bloom', after: _s(10));
+      await rig.tapTimer('End blooming', after: _s(10));
       expect(tester.takeException(), isNull);
       await rig.tapTimer('Pause', after: _s(20));
       await tester.pumpAndSettle();

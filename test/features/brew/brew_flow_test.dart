@@ -76,7 +76,7 @@ void main() {
       await rig.tapTimer('Start timer');
       expect(rig.awake.isOn, isTrue);
       await rig.tapTimer('End pour', after: _s(10));
-      await rig.tapTimer('End bloom', after: _s(20));
+      await rig.tapTimer('End blooming', after: _s(20));
       await rig.tapTimer('Start pour', after: _s(5));
       await rig.tapTimer('End pour', after: _s(25));
       await rig.tapTimer('Start pour', after: _s(10));
@@ -231,7 +231,7 @@ void main() {
       expect(rig.cues.prepares, 1);
       await rig.tapTimer('Start timer');
       await rig.tapTimer('End pour', after: _s(10));
-      await rig.tapTimer('End bloom', after: _s(20));
+      await rig.tapTimer('End blooming', after: _s(20));
       await rig.tapTimer('Pause', after: _s(20));
       await rig.tapTimer('Resume', after: _s(5));
       await rig.tapTimer('Undo last tap', after: _s(5));
