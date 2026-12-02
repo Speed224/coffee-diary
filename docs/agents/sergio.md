@@ -318,3 +318,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `OverflowBar` sizes to its children when they fit and to maxWidth when stacked: wrap it in `Align(alignment, heightFactor: 1)` to place a fitting row at a fraction; `MainAxisAlignment` alone only offers start/center/end.
 - Dart `switch` cases with `||` patterns (`case Handedness.left || Handedness.centerLeft:`) keep exhaustive test switches short after an enum grows.
 - Placement tests across all values: pump once per value in a loop inside one test and assert the x order (left < centerLeft < centerRight < right), cheaper than one test per value.
+- Coordinator: before replacing an earlier owner decision (round-3 centred FAB row) as a side effect of a new rule, check the CHANGELOG/memory for it and keep it unless the new request withdraws it; express it as data (`fabAxis`) in the kit (`HandedFabGroup`).

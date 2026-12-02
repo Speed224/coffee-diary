@@ -34,6 +34,11 @@ extension HandedLayout on Handedness {
   CrossAxisAlignment get crossAxis =>
       leftSide ? CrossAxisAlignment.start : CrossAxisAlignment.end;
 
+  /// Direction of a group of floating buttons: a column at the screen edge,
+  /// one row in the centered modes (owner, round 3), where a column would
+  /// cover the middle of the list.
+  Axis get fabAxis => centered ? Axis.horizontal : Axis.vertical;
+
   /// Branch indexes in physical left-to-right order: a right-hand layout puts
   /// the first branch at the right edge; a left-hand one keeps the order.
   List<int> navOrder(int count) => [
@@ -80,6 +85,45 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
 
   @override
   int get hashCode => x.hashCode;
+}
+
+/// A main FAB with a smaller [secondary] FAB, placed as one group at
+/// `handedness.fabLocation`.
+///
+/// Along [HandedLayout.fabAxis]: at the edges a column (secondary above,
+/// both on the side's edge); centered, one row with the secondary on the
+/// primary's inner side (right of it for center-left, left of it for
+/// center-right), like [HandedActionPair]. Physical order, no RTL mirroring.
+class HandedFabGroup extends ConsumerWidget {
+  /// Creates the group; without [secondary] only the primary shows.
+  const HandedFabGroup({required this.primary, this.secondary, super.key});
+
+  /// The main FAB.
+  final Widget primary;
+
+  /// The smaller companion FAB; null for none.
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final secondary = this.secondary;
+    if (secondary == null) return primary;
+    final hand = ref.watch(handednessProvider);
+    final axis = hand.fabAxis;
+    final row = axis == Axis.horizontal;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Flex(
+        direction: axis,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: row ? CrossAxisAlignment.center : hand.crossAxis,
+        spacing: Spacing.m,
+        children: row && hand.leftSide
+            ? [primary, secondary]
+            : [secondary, primary],
+      ),
+    );
+  }
 }
 
 /// The look of a bottom action bar: a `surfaceContainer` surface with a 1 dp

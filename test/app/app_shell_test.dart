@@ -177,7 +177,7 @@ void main() {
     });
 
     testWidgets('Stock FABs at 360 dp: left < center-left < center-right < '
-        'right, the side layout kept', (tester) async {
+        'right; a column at the edges, one row centered', (tester) async {
       tester.view
         ..physicalSize = const Size(360, 780)
         ..devicePixelRatio = 1;
@@ -188,12 +188,22 @@ void main() {
         await _tapNav(tester, 'Stock');
         final add = tester.getRect(find.byTooltip('Add coffee'));
         final photo = tester.getRect(find.byTooltip('Add coffee from photo'));
-        expect(photo.bottom, lessThan(add.top), reason: '$h: column');
-        expect(
-          h.leftSide ? photo.left : photo.right,
-          closeTo(h.leftSide ? add.left : add.right, 0.5),
-          reason: '$h: on the side edge',
-        );
+        if (h.centered) {
+          expect(photo.center.dy, closeTo(add.center.dy, 0.5), reason: '$h');
+          // The secondary on the primary's inner side.
+          expect(
+            h.leftSide ? photo.left > add.right : photo.right < add.left,
+            isTrue,
+            reason: '$h: row order',
+          );
+        } else {
+          expect(photo.bottom, lessThan(add.top), reason: '$h: column');
+          expect(
+            h.leftSide ? photo.left : photo.right,
+            closeTo(h.leftSide ? add.left : add.right, 0.5),
+            reason: '$h: on the side edge',
+          );
+        }
         xs.add(add.center.dx);
         expect(tester.takeException(), isNull);
       }

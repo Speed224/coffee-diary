@@ -171,36 +171,27 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   /// Icon-only FABs (the long-press menu must not be covered by a label),
-  /// named by their tooltips. A secondary sits above the main one, on the
-  /// side's edge of the column (the column moves with the FAB location).
+  /// named by their tooltips, grouped by [HandedFabGroup].
   Widget _fabs(
     BuildContext context,
     _ShellAction action,
     AppLocalizations l10n,
-    Handedness handedness,
   ) {
-    final main = FloatingActionButton(
-      tooltip: action.label(l10n),
-      onPressed: () => action.onPressed(context),
-      child: Icon(action.icon),
-    );
     final secondary = action.secondary;
-    if (secondary == null) return main;
-    final small = FloatingActionButton.small(
-      heroTag: null,
-      tooltip: secondary.label(l10n),
-      onPressed: () => secondary.onPressed(context),
-      child: Icon(secondary.icon),
-    );
-    // Physical alignment: a hand does not mirror in RTL.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: handedness.crossAxis,
-        spacing: Spacing.m,
-        children: [small, main],
+    return HandedFabGroup(
+      primary: FloatingActionButton(
+        tooltip: action.label(l10n),
+        onPressed: () => action.onPressed(context),
+        child: Icon(action.icon),
       ),
+      secondary: secondary == null
+          ? null
+          : FloatingActionButton.small(
+              heroTag: null,
+              tooltip: secondary.label(l10n),
+              onPressed: () => secondary.onPressed(context),
+              child: Icon(secondary.icon),
+            ),
     );
   }
 
@@ -219,7 +210,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       // empty FAB reserves no room.
       floatingActionButton: action == null
           ? const SizedBox.shrink()
-          : _fabs(context, action, l10n, handedness),
+          : _fabs(context, action, l10n),
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
       // Physical order, not mirrored by RTL (like HandedActionPair). Centered

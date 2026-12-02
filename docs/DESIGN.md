@@ -52,8 +52,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   decides everything that is "layout" (secondary on the primary's inner side, column edge `crossAxis`,
   nav order, `OverflowBar` direction); the anchor decides only where the group sits, as a fraction of the
   free space beside it (Align / FAB location: 0 %, 40 %, 60 %, 100 %). So center-left is exactly the left
-  layout shifted toward the middle (a 56 dp FAB centres at ~42 % of a 360 dp screen, the Stock FAB column
-  keeps its left edge), center-right the right layout. A stacked `HandedButtonBar` centres its buttons in
+  layout shifted toward the middle (a 56 dp FAB centres at ~42 % of a 360 dp screen), center-right the
+  right layout. One exception kept from round 3 (owner): a FAB with a companion (Stock + and camera,
+  `HandedFabGroup`, `fabAxis`) is a column on the side's edge at left/right but ONE row in the centered
+  modes, the secondary on the primary's inner side, the row placed by the same anchor. A stacked `HandedButtonBar` centres its buttons in
   the centered modes. Old `center` (rc.8 and earlier) reads as center-left (`AppSettings.fromJson`, used
   by the settings table and by import); export writes the new names. Settings labels: Left, Center-left,
   Center-right, Right / Sinistra, Centro-sinistra, Centro-destra, Destra (a choice sheet row each).
