@@ -184,7 +184,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5
   coffee **and** rating links (one link-table list in `CatalogRepository`).
 - **Reminder** (ADR-0017): derived, never stored — `dueAt = brew.createdAt + ratingReminderMinutes`
   (≤ `maxRatingReminderMinutes` = 240), scheduled by `RatingReminders` from the unrated-brews stream and
-  settings; restarts re-sync from the DB.
+  settings (`activeReminderMinutes`: 0 while the `notifications` master switch is off); restarts re-sync from the DB.
 - **Import** (ADR-0020) = read (isolate) → migrate (`exportSteps`) → normalize → check → apply in **one**
   transaction (`PRAGMA defer_foreign_keys = ON`); refused whole on any problem, references must resolve
   inside the file. Merge = upsert (`ON CONFLICT DO UPDATE`), strictly newer `updatedAt` wins (compared at

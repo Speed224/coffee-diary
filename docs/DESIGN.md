@@ -91,8 +91,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
-  Apache-2.0) on Android. Settings shows a warning row "Notifications are off" (amber icon) when reminders
-  are on but notifications are disabled.
+  Apache-2.0) on Android. Settings has a **Notifications** section (`notifications_section.dart`, after
+  Brewing): the master switch `AppSettings.notifications` (default on, exported; off = no notification and no
+  in-app prompt, scheduled ones cancelled, via `activeReminderMinutes`), the rating reminder delay (disabled
+  while the switch is off) and the warning row "Notifications are off" (amber icon) when reminders are on but
+  the OS blocks notifications. Turning reminders on (switch or delay) asks for the permission.
 - **Backup & export** (M6, `features/settings/ui/data_screen.dart`, spec m6 §5.2): Settings ends with a
   "Data" section holding one navigating row "Backup & export" whose subtitle is the backup status
   (`backupStatusText`, one function for row and page), in `colorScheme.error` when the last backup failed (`BackupState.failing`; "Waiting for internet" for an

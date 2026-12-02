@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
@@ -289,6 +290,68 @@ void main() {
         expect(rig.scheduler.requests, 1);
         expect(rig.scheduler.settingsOpened, 1);
         expect(find.text('Notifications are off'), findsOneWidget);
+      });
+    });
+
+    group('notifications switch', () {
+      Finder tile<T extends Widget>(String title) =>
+          find.widgetWithText(T, title);
+
+      testWidgets('Settings section: off cancels the scheduled reminder, '
+          'disables the delay and hides the OS warning', (tester) async {
+        late String id;
+        final rig = await BrewRig.pump(
+          tester,
+          scheduler: FakeReminderScheduler(enabled: false),
+          seed: (fx) async {
+            id = await _kenya(fx, createdAt: DateTime.now());
+          },
+        );
+        expect(rig.scheduler.scheduled.map((s) => s.id), [id]);
+        await tapNavDestination(tester, 'Settings');
+        final master = tile<SwitchListTile>('Notifications');
+        await tester.ensureVisible(master);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(master).value, isTrue);
+        expect(tile<ListTile>('Rating reminder'), findsOneWidget);
+        expect(find.text('Notifications are off'), findsOneWidget);
+
+        await tapAndSettle(tester, master);
+        expect(tester.widget<SwitchListTile>(master).value, isFalse);
+        expect(rig.scheduler.cancelled, contains(id));
+        expect(
+          tester.widget<ListTile>(tile<ListTile>('Rating reminder')).enabled,
+          isFalse,
+        );
+        expect(find.text('Notifications are off'), findsNothing);
+        final stored = await SettingsRepository(rig.db).load();
+        expect(stored.notifications, isFalse);
+        expect(stored.ratingReminderMinutes, 15, reason: 'delay kept');
+
+        // Back on: the reminder comes back and the permission is asked.
+        await tapAndSettle(tester, master);
+        expect(rig.scheduler.requests, 1);
+        expect(rig.scheduler.scheduled.last.id, id);
+      });
+
+      testWidgets('off: a new brew schedules nothing and asks nothing', (
+        tester,
+      ) async {
+        final rig = await BrewRig.pump(
+          tester,
+          settings: const AppSettings(notifications: false),
+          seed: (fx) async {
+            await _kenya(fx, createdAt: DateTime.now());
+            await fx.lot(await fx.coffee(name: 'Brazil'));
+          },
+        );
+        await rig.openNewBrew();
+        await rig.pick('Coffee', 'Brazil');
+        await rig.type('Dose', '18');
+        await rig.save();
+        expect(await rig.brews(), hasLength(2));
+        expect(rig.scheduler.scheduled, isEmpty);
+        expect(rig.scheduler.requests, 0);
       });
     });
   });

@@ -532,5 +532,8 @@
   "waterJudgeBottles": "Le acque predefinite usano i valori stampati in etichetta. Le analisi cambiano nel tempo: controlla la tua bottiglia.",
   "waterJudgeSourcesTitle": "Fonti",
   "waterJudgeSources": "SCA (SCAA), standard dell’acqua per il caffè.\nC. H. Hendon, L. Colonna-Dashwood, M. Colonna-Dashwood, “The role of dissolved cations in coffee extraction”, J. Agric. Food Chem. 62 (2014).\nM. Colonna-Dashwood, C. H. Hendon, “Water for Coffee” (2015).\nL. Navarini, D. Rivetti, “Water quality for Espresso coffee”, Food Chemistry 122 (2010).",
-  "unitMgPerLCaCO3": "mg/L CaCO₃"
+  "unitMgPerLCaCO3": "mg/L CaCO₃",
+  "settingsSectionNotifications": "Notifiche",
+  "settingsNotifications": "Notifiche",
+  "settingsNotificationsHint": "Se disattivate, l’app non invia notifiche, nemmeno i promemoria di valutazione."
 }
