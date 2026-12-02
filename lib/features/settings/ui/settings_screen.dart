@@ -120,7 +120,8 @@ class SettingsScreen extends ConsumerWidget {
             options: Handedness.values,
             labelOf: (h) => switch (h) {
               Handedness.left => l10n.settingsHandednessLeft,
-              Handedness.center => l10n.settingsHandednessCenter,
+              Handedness.centerLeft => l10n.settingsHandednessCenterLeft,
+              Handedness.centerRight => l10n.settingsHandednessCenterRight,
               Handedness.right => l10n.settingsHandednessRight,
             },
             onChanged: (v) => change((x) => x.copyWith(handedness: v)),

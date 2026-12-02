@@ -44,14 +44,26 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 ## One-hand layout
 
 - Primary actions sit in the **bottom third** (thumb zone).
-- Setting `handedness: left | center | right` controls horizontal placement of **all**
-  primary actions (FAB, timer button, save, add). Implemented once in `core/ui`
-  (a `HandedAlignment` helper + a custom `FloatingActionButtonLocation`) and reused everywhere.
+- Setting `handedness: left | centerLeft | centerRight | right` controls horizontal placement of **all**
+  primary actions (FAB, timer button, save, add). Implemented once in `core/ui/handed.dart`
+  (`HandedLayout` extension + `HandedFabLocation`) and reused everywhere.
+  **Rule (owner, round 5):** a handedness is a **side** (`leftSide`: left, center-left) plus an **anchor**
+  (`alignment.x`): left -1, center-left -0.2, center-right +0.2, right +1 (`handedCenterShift`). The side
+  decides everything that is "layout" (secondary on the primary's inner side, column edge `crossAxis`,
+  nav order, `OverflowBar` direction); the anchor decides only where the group sits, as a fraction of the
+  free space beside it (Align / FAB location: 0 %, 40 %, 60 %, 100 %). So center-left is exactly the left
+  layout shifted toward the middle (a 56 dp FAB centres at ~42 % of a 360 dp screen), center-right the
+  right layout. One exception kept from round 3 (owner): a FAB with a companion (Stock + and camera,
+  `HandedFabGroup`, `fabAxis`) is a column on the side's edge at left/right but ONE row in the centered
+  modes, the secondary on the primary's inner side, the row placed by the same anchor. A stacked `HandedButtonBar` centres its buttons in
+  the centered modes. Old `center` (rc.8 and earlier) reads as center-left (`AppSettings.fromJson`, used
+  by the settings table and by import); export writes the new names. Settings labels: Left, Center-left,
+  Center-right, Right / Sinistra, Centro-sinistra, Centro-destra, Destra (a choice sheet row each).
 - Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
   Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
   (no tab bar) and bring their own handed FAB or `HandedActionArea`.
-  The bar follows handedness: right reverses the order; center keeps the left order but packs the
-  destinations in a middle band with equal empty space at both outer edges (`Handedness.navSideInset`, fed
+  The bar follows handedness: a right-hand layout reverses the order; the centered modes keep their
+  side's order and pack the destinations in a middle band with equal empty space at both outer edges (`Handedness.navSideInset`, fed
   through the bar's own SafeArea so its background stays full width). Each centered destination is
   `Sizes.navCenterItem` (72 dp) or the widest label (selected style, label scale clamped to 1.3, labels may
   shrink to 85 %) plus `Spacing.s`; on 360 dp in Italian with large text it falls back to the full width.
@@ -191,11 +203,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   formatted value (`–` when unset) with increase and decrease. No keyboard. It takes a `GrindScale` because that is
   its only use; extract a generic numeric slider on a second use.
 - `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
-  the primary (left of it for right/center, right of it for left), `Spacing.m` apart, physical order (no RTL
+  the primary (left of it for a right-hand layout, right of it for a left-hand one), `Spacing.m` apart, physical order (no RTL
   mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
-  primary on the hand's edge and the secondary inside it, stacking (primary at the bottom, same edge) instead of
+  pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
   squeezing when the row does not fit, e.g. the scan match card and the map filters sheet at 360 dp in Italian.
 - `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
@@ -285,7 +297,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
   timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
   Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
-  wide in EN and IT, all three handedness modes (probed, not committed). While the keyboard is open
+  wide in EN and IT, the then three handedness modes (probed, not committed). While the keyboard is open
   (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
   icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
   (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a

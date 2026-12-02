@@ -5,8 +5,15 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import '../l10n/l10n.dart';
 import 'stock_view.dart';
 
-/// Which hand the user holds the phone with; drives primary action placement.
-enum Handedness { left, center, right }
+/// Where primary actions sit: a left- or right-hand layout at the screen edge
+/// or shifted toward the middle (`core/ui/handed.dart`).
+enum Handedness { left, centerLeft, centerRight, right }
+
+/// Handedness names written by older versions (settings rows and backups):
+/// `center` (until 1.0.0-rc.8) laid actions out like today's center-left.
+const Map<String, Handedness> _legacyHandedness = {
+  'center': Handedness.centerLeft,
+};
 
 /// Allowed low-stock thresholds offered in the UI (grams).
 const List<int> lowStockGramsPresets = [25, 50, 100, 150, 200, 250];
@@ -47,7 +54,9 @@ class AppSettings {
       locale: language is String && _languageCode.hasMatch(language)
           ? Locale(language)
           : d.locale,
-      handedness: _enumOf(Handedness.values, json['handedness'], d.handedness),
+      handedness:
+          _legacyHandedness[json['handedness']] ??
+          _enumOf(Handedness.values, json['handedness'], d.handedness),
       lowStockDefaultGrams: _intOf(
         json['lowStockDefaultGrams'],
         0,

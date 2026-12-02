@@ -16,7 +16,7 @@ void main() {
     const s = AppSettings(
       themeMode: ThemeMode.light,
       locale: Locale('it'),
-      handedness: Handedness.center,
+      handedness: Handedness.centerRight,
       lowStockDefaultGrams: 25,
       timerSound: false,
     );
@@ -28,6 +28,19 @@ void main() {
     expect(
       await db.select(db.settingsTable).get(),
       hasLength(s.toJson().length),
+    );
+  });
+
+  test('an old "center" row loads as center-left', () async {
+    final db = createTestDb();
+    await db
+        .into(db.settingsTable)
+        .insert(
+          SettingsTableCompanion.insert(key: 'handedness', value: '"center"'),
+        );
+    expect(
+      (await SettingsRepository(db).load()).handedness,
+      Handedness.centerLeft,
     );
   });
 
@@ -45,12 +58,12 @@ void main() {
       final c = container(db);
       await c
           .read(settingsProvider.notifier)
-          .change((s) => s.copyWith(handedness: Handedness.center));
-      expect(c.read(settingsProvider).handedness, Handedness.center);
-      expect(c.read(handednessProvider), Handedness.center);
+          .change((s) => s.copyWith(handedness: Handedness.centerRight));
+      expect(c.read(settingsProvider).handedness, Handedness.centerRight);
+      expect(c.read(handednessProvider), Handedness.centerRight);
       expect(
         (await SettingsRepository(db).load()).handedness,
-        Handedness.center,
+        Handedness.centerRight,
       );
     });
   });

@@ -12,22 +12,29 @@ const _key = Key('action');
 void main() {
   test('alignment and fabLocation per handedness', () {
     expect(Handedness.left.alignment, Alignment.centerLeft);
-    expect(Handedness.center.alignment, Alignment.center);
+    expect(Handedness.centerLeft.alignment, const Alignment(-0.2, 0));
+    expect(Handedness.centerRight.alignment, const Alignment(0.2, 0));
     expect(Handedness.right.alignment, Alignment.centerRight);
     expect(Handedness.left.fabLocation, const HandedFabLocation(-1));
-    expect(Handedness.center.fabLocation, const HandedFabLocation(0));
+    expect(Handedness.centerLeft.fabLocation, const HandedFabLocation(-0.2));
+    expect(Handedness.centerRight.fabLocation, const HandedFabLocation(0.2));
     expect(Handedness.right.fabLocation, const HandedFabLocation(1));
+    expect(Handedness.centerLeft.crossAxis, CrossAxisAlignment.start);
+    expect(Handedness.centerRight.crossAxis, CrossAxisAlignment.end);
+    expect(Handedness.centerLeft.navOrder(3), [0, 1, 2]);
+    expect(Handedness.centerRight.navOrder(3), [2, 1, 0]);
     expect(
       const HandedFabLocation(0).hashCode,
       const HandedFabLocation(0).hashCode,
     );
   });
 
-  test('navSideInset: only center packs the bar, never below full width', () {
+  test('navSideInset: centered modes pack the bar, never below full width', () {
     double inset(Handedness h, double item) =>
         h.navSideInset(width: 360, count: 4, item: item);
-    expect(inset(Handedness.center, 72), 36);
-    expect(inset(Handedness.center, 100), 0);
+    expect(inset(Handedness.centerLeft, 72), 36);
+    expect(inset(Handedness.centerRight, 72), 36);
+    expect(inset(Handedness.centerLeft, 100), 0);
     expect(inset(Handedness.left, 72), 0);
     expect(inset(Handedness.right, 72), 0);
   });
@@ -52,8 +59,11 @@ void main() {
           switch (h) {
             case Handedness.left:
               expect(rect.left, closeTo(Spacing.m, 0.01));
-            case Handedness.center:
-              expect(rect.center.dx, closeTo(width / 2, 0.01));
+            case Handedness.centerLeft || Handedness.centerRight:
+              // The free space beside the action splits 40 / 60.
+              final free = width - 2 * Spacing.m - 100;
+              final share = h == Handedness.centerLeft ? 0.4 : 0.6;
+              expect(rect.left, closeTo(Spacing.m + free * share, 0.01));
             case Handedness.right:
               expect(rect.right, closeTo(width - Spacing.m, 0.01));
           }
