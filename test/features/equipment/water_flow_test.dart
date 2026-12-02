@@ -76,7 +76,7 @@ bool _visible(String label) => find
     .isNotEmpty;
 
 void main() {
-  testWidgets('read the label: ten chips, fill, readout, save, list row', (
+  testWidgets('read the label: eleven chips, fill, readout, save, list row', (
     tester,
   ) async {
     final (db, capture, ocr) = await _openNewWater(tester);
