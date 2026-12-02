@@ -6,9 +6,10 @@ set -euo pipefail
 name="${1:?usage: release_notes.sh <version name>}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-echo "## ⬇️ On your phone: download **\`phone-coffee-diary-$name-arm64-v8a.apk\`** from *Assets* below"
+apk="phone-coffee-diary-$name-arm64-v8a.apk"
+echo "## ⬇️ On your phone: download [**\`$apk\`**](https://github.com/Speed224/coffee-diary/releases/download/v$name/$apk)"
 echo
-echo "Stay signed in to GitHub on the phone (the repository is private). The other files are for old 32-bit phones, emulators and Google Play."
+echo "The other files under *Assets* are for old 32-bit phones, emulators and Google Play."
 echo
 
 # The section body, without its heading, up to the next "## [".
