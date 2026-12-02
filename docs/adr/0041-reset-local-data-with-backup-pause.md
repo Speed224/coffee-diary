@@ -33,7 +33,8 @@ this feature can have, so it is prevented by design, not by timing.
    b. Cancels the rating reminders (the same callback a replace import uses).
    c. One transaction: deletes every exported table (children first) and the settings rows
       (`deleteAllRows`, shared with the replace import), then `AppDatabase.seedFreshInstall()`, the seeders a
-      new install runs (built-in catalog values and methods with their sort orders, preset waters). A failure
+      new install runs (built-in catalog values and methods with their sort orders; since ADR-0043 the default sync
+      source instead of the preset waters). A failure
       rolls everything back: the database is untouched.
    d. Deletes the app's photo directory (`PhotoStore.deleteAll`), the camera captures, the backup build copy
       (`<temp>/backup`) and the import safety copy (`<support>/safety`, so "Undo the last import" cannot bring

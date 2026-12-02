@@ -303,7 +303,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   default-value hints so they stay visible when the field is labelled.
 - `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
-  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger.
+  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger. Optional `icon`
+  (leading, text colour) and `semanticsLabel`. `TaggedLabel(label, tag)`: a one-line label with a tag after it
+  (both ellipsize; under `Sizes.taggedLabelRow` the tag moves below), used by `EntityRow.tag` and the sheets'
+  `tagOf`.
+- Source tags (R8, ADR-0043, owner Q4): every non-built-in row in pickers and lists shows a dense neutral
+  `StatusChip`: the source name (with `Icons.link_off` when no longer at the source) or "Yours"/"Personale";
+  built through `sourceTagChip` / `watchSourceTags` (`core/sync/source_tag.dart`), never by hand. The Sync
+  button is a plain app-bar `IconButton(Icons.sync, tooltip)` (`SyncButton`); `runWithProgress` shows the live
+  step (`status`) and a Cancel button (`onCancel`).
 - Catalog (`lib/core/catalog/`): `catalog_labels.dart` holds the single `switch` kind to ARB getter
   (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
   search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,

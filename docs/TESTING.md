@@ -16,9 +16,12 @@ Mandatory tests:
   `migrateAndValidate`, and intermediate targets lack the tables it seeds, so they cannot be
   validated. Chain coverage comes from every start version -> latest, plus a data-integrity
   test per step.
-- Preset waters (R5, ADR-0040): `createTestDb()` opens the DB **without** the 12 preset waters, so tests of
-  other features keep an empty waters table; pass `createTestDb(presetWaters: true)` to test them. Migration tests
-  and `AppDatabase(NativeDatabase(file))` use the app default (seeded once, on create or in the v10 -> v11 step).
+- No preset data (R8, ADR-0043): `createTestDb()` is a fresh install: built-ins and the default sync source, no
+  waters. Sync never touches the network in tests: `testOverrides` serves the repository's `data/` through
+  `FakeHttpsFetcher`; `syncInto(db)` (same helper file) fills a DB the way the Sync button does.
+- Sync (ADR-0043): the rules live in the pure planner (`sync_plan_test.dart`, table-driven); engine tests use an
+  in-memory DB and the fake fetcher; `test/data/data_files_test.dart` validates every file in `data/` with the
+  app's own parser (CI gate for the default source).
 - Timer state machine: start → bloom → pours → stop, and editing marks afterwards.
 - Both locales build every screen without missing keys.
 
