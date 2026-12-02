@@ -57,7 +57,14 @@ this file is the checklist. When the owner decides something new, add a line her
 - "Carta" style: C1 colours + C3 pill shapes (2026-11-29). Light/dark/system themes.
 - Show the owner visual options as rendered mockups, not descriptions.
 - Share card appears whole after a loader, no text shift; theme toggle at the bottom (R3).
+- Share card PNG has a transparent background, minimal margin (R7): the card fills the image, nothing painted
+  behind it.
 
 ## Data
 - Everything persisted is exported/imported; device-local backup config is the only exception.
 - Metric units only. All UI text localized (EN default, IT).
+- Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
+- Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
+  backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041).
+- A coffee records its altitude as metres, one value or a range, also read from the label; feet are converted (R7,
+  ADR-0042).

@@ -384,3 +384,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A coffee-level fact read from a label rides next to `BagFacts` (`LabelScan.altitude`, `CoffeePrefill.altitude`, `ScanRequest.altitudeFilled`) instead of becoming a `BagFact` or a `ScanField`; units are data written as printed, the regex allows optional dots/spaces between their letters, and the data test checks the letters stay distinct (it caught "masl" next to "m.a.s.l.").
 - A failing widget test leaves the `flutter_tester` hanging: find it with `pgrep -fl '[f]lutter_tester'`, check the worktree path in its args, kill only that PID.
 - A new test file for a feature flow (`coffee_altitude_flow_test.dart`) avoids merge conflicts with agents editing the big shared flow tests.
+## 2026-12-02 (round-7 integration: search-accents, reset-local-data, coffee-altitude)
+- A fresh worktree has no drift `.g.dart` (gitignored): `flutter analyze` shows ~1700 errors until `dart run build_runner build -d`; run it before reading any analyzer output after a merge.
+- ARB conflicts from keys appended at the end: resolve from the index stages (`git show :1:/:2:/:3:<arb>`), union in Python with `OrderedDict` (ours order, then theirs-only keys, theirs wins where ours kept base). `json.dumps(indent=2, ensure_ascii=False)` round-trips our ARBs byte-for-byte, so the diff stays minimal; then assert identical EN/IT key sets.
+- Union of import lines can break `directives_ordering` (`core/ui` before `core/stock`): re-sort after taking both sides.
+- Branches that each touched different screens merged with only docs/ARB/memory conflicts; still read the auto-merged diffs of the hot files (form, scan review, share mapper, backup section) to confirm both sides survived (FormPage Save + AltitudeFields, HelpHint + pause rows).
+- Round-7 merges leave 759 tests: above the owner's ~500 target, flag it for pruning instead of pruning during an integration.
