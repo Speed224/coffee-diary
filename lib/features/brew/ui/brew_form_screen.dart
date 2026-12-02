@@ -203,7 +203,10 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   void _onEvent(TimerEvent event) {
+    // The brew time is the start of the run; an undo of Start or a reset
+    // forgets it (an undo of a later tap keeps it).
     if (event == TimerEvent.started) _startedAt = _timer.startedAt;
+    if (_timer.status == TimerStatus.idle) _startedAt = null;
     _page.markDirty();
     unawaited(_giveFeedback(event));
   }
@@ -211,7 +214,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   /// Feedback is best effort: a failing haptic must not break the timer.
   Future<void> _giveFeedback(TimerEvent event) async {
     try {
-      await _feedback.on(event);
+      await _feedback.on(event, running: _timer.status == TimerStatus.running);
     } on Exception catch (e) {
       debugPrint('Timer feedback failed: $e');
     }

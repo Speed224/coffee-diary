@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Which timer cue to play: edge = start/stop/resume, mark = end of bloom/pour.
 enum TimerCue {
-  /// Start, stop and resume.
+  /// Start, pause and resume.
   edge,
 
-  /// End of bloom and of a pour.
+  /// Start or end of a pour, end of the bloom, undo.
   mark,
 }
 
