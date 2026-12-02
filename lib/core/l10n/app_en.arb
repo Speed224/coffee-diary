@@ -2997,6 +2997,10 @@
   "@syncOffline": {
     "description": "Snackbar when no source could be reached."
   },
+  "syncFailed": "Sync failed. Nothing changed.",
+  "@syncFailed": {
+    "description": "Snackbar when a sync stops on an unexpected error; nothing was written."
+  },
   "syncNoSource": "No online source is on",
   "@syncNoSource": {
     "description": "Snackbar when Sync is tapped with every source off."

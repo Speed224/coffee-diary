@@ -575,6 +575,7 @@
   "syncProgressSaving": "Salvataggio…",
   "syncUpToDate": "Tutto aggiornato",
   "syncOffline": "Nessuna connessione a internet. Nessuna modifica.",
+  "syncFailed": "Sincronizzazione non riuscita. Nessuna modifica.",
   "syncNoSource": "Nessuna fonte online attiva",
   "syncSourcesAction": "Fonti",
   "syncAdded": "{n, plural, =1{1 elemento aggiunto} other{{n} elementi aggiunti}}",

@@ -28,7 +28,7 @@ enum FetchFailure {
   /// The body is larger than allowed.
   tooLarge,
 
-  /// The TLS handshake failed (certificate).
+  /// TLS failed (handshake, certificate).
   tls,
 }
 
@@ -135,13 +135,10 @@ class IoHttpsFetcher implements HttpsFetcher {
         rethrow;
       } on TimeoutException {
         throw const FetchException(FetchFailure.timeout);
-      } on HandshakeException {
+      } on TlsException {
         throw const FetchException(FetchFailure.tls);
-      } on SocketException {
-        throw FetchException(
-          _closed ? FetchFailure.timeout : FetchFailure.offline,
-        );
-      } on HttpException {
+      } on IOException {
+        // Socket, HTTP and any other I/O failure: no usable connection.
         throw FetchException(
           _closed ? FetchFailure.timeout : FetchFailure.offline,
         );

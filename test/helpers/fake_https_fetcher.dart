@@ -25,6 +25,9 @@ class FakeHttpsFetcher implements HttpsFetcher {
   /// Every request fails with `offline`.
   bool offline = false;
 
+  /// Thrown as is by every request (an error the engine does not expect).
+  Object? error;
+
   /// The URLs requested, in order (query included).
   final List<Uri> requests = [];
 
@@ -33,6 +36,7 @@ class FakeHttpsFetcher implements HttpsFetcher {
     requests.add(uri);
     checkFetchUri(uri);
     if (offline) throw const FetchException(FetchFailure.offline);
+    if (error case final e?) throw e;
     final bytes = files['${uri.origin}${uri.path}'];
     if (bytes == null) {
       throw const FetchException(FetchFailure.notFound, status: 404);

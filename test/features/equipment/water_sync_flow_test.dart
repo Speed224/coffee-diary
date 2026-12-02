@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/equipment_ui.dart';
+import '../../helpers/fake_https_fetcher.dart';
 import '../../helpers/pump_app.dart';
 
 // Sync online from the Waters list (ADR-0043): the fake fetcher serves the
@@ -48,5 +51,27 @@ void main() {
     await tapAndSettle(tester, picker);
     expect(_tagOn('Panna', 'Coffee Diary'), findsOneWidget);
     expect(_tagOn('Levissima', 'Yours'), findsOneWidget);
+  });
+
+  testWidgets('an unexpected error (TLS) ends in a snackbar, nothing written', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    final db = await pumpCoffeeDiary(
+      tester,
+      fetcher: () =>
+          FakeHttpsFetcher.dataDir()
+            ..error = const TlsException('bad certificate'),
+    );
+    await goTo(tester, AppRoutes.waters);
+    await tapAndSettle(tester, find.byTooltip('Sync online'));
+    expect(find.text('Sync failed. Nothing changed.'), findsOneWidget);
+    expect(await db.select(db.waters).get(), isEmpty);
+    // The button works again.
+    final button = find.ancestor(
+      of: find.byTooltip('Sync online'),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(button).onPressed, isNotNull);
   });
 }

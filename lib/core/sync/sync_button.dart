@@ -43,8 +43,9 @@ class SyncButton extends ConsumerWidget {
 }
 
 /// Runs a sync of [targets] behind the progress dialog, then tells the
-/// result: a snackbar when offline or nothing changed, else the sheet. With
-/// no source on ([anySourceOn] false) a snackbar offers the Sources page.
+/// result: a snackbar when offline, nothing changed or the run failed
+/// unexpectedly (nothing is written then), else the sheet. With no source on
+/// ([anySourceOn] false) a snackbar offers the Sources page.
 Future<void> runSync(
   BuildContext context,
   WidgetRef ref,
@@ -86,6 +87,11 @@ Future<void> runSync(
               },
       ),
     );
+  } on Object catch (e) {
+    // The engine reports every known failure; anything else ends here.
+    debugPrint('Sync failed: $e');
+    if (context.mounted) snack(context, l10n.syncFailed);
+    return;
   } finally {
     status.dispose();
   }
