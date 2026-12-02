@@ -77,6 +77,7 @@ class Fixtures {
     String methodId = 'method:v60',
     String? recipeId,
     String? grinderId,
+    String? waterId,
     double? water,
     double? beverage,
     int? tempC,
@@ -100,6 +101,7 @@ class Fixtures {
             methodId: methodId,
             recipeId: Value(recipeId),
             grinderId: Value(grinderId),
+            waterId: Value(waterId),
             doseGrams: dose,
             waterGrams: Value(water),
             beverageGrams: Value(beverage),
@@ -128,6 +130,34 @@ class Fixtures {
           itemId: CatalogRepository.builtInId(kind, key),
         ),
       );
+
+  /// Inserts a water; returns its id.
+  Future<String> water({
+    String name = 'Water',
+    bool archived = false,
+    int sortOrder = 0,
+    double? tds,
+    double? calcium,
+    double? magnesium,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.waters)
+        .insert(
+          WatersCompanion.insert(
+            id: id,
+            name: name,
+            archived: Value(archived),
+            sortOrder: Value(sortOrder),
+            tdsMgL: Value(tds),
+            calciumMgL: Value(calcium),
+            magnesiumMgL: Value(magnesium),
+            createdAt: fixtureTime,
+            updatedAt: fixtureTime,
+          ),
+        );
+    return id;
+  }
 
   /// Inserts a grinder; returns its id.
   Future<String> grinder({

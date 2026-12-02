@@ -6,6 +6,7 @@ import 'entity_columns.dart';
 import 'grinders_table.dart';
 import 'lots_table.dart';
 import 'recipes_table.dart';
+import 'waters_table.dart';
 
 /// A brew: method, bag, values and timing (ADR-0009, ADR-0013).
 @DataClassName('Brew')
@@ -14,6 +15,7 @@ import 'recipes_table.dart';
 @TableIndex(name: 'brews_recipe', columns: {#recipeId})
 @TableIndex(name: 'brews_grinder', columns: {#grinderId})
 @TableIndex(name: 'brews_brewed_at', columns: {#brewedAt})
+@TableIndex(name: 'brews_water', columns: {#waterId})
 class Brews extends Table with EntityColumns {
   /// The bag used; a lot with brews cannot be deleted.
   TextColumn get lotId =>
@@ -54,6 +56,10 @@ class Brews extends Table with EntityColumns {
 
   /// Grinder speed in revolutions per minute (10-5000; ADR-0035).
   IntColumn get grindRpm => integer().nullable()();
+
+  /// The water used; a water used by a brew cannot be deleted (ADR-0039).
+  TextColumn get waterId =>
+      text().nullable().references(Waters, #id, onDelete: KeyAction.restrict)();
 
   /// Total brew time in milliseconds.
   IntColumn get totalTimeMs => integer().nullable()();

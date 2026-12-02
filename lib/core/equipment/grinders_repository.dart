@@ -4,8 +4,9 @@ import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
-import 'equipment_order.dart';
 import 'grind_scale.dart';
+import 'ordered_item.dart';
+import 'ordered_rows.dart';
 
 /// Form values of a grinder (immutable).
 class GrinderDraft {
@@ -52,13 +53,16 @@ class GrinderDraft {
 }
 
 /// Reads and writes grinders.
-class GrindersRepository {
+class GrindersRepository implements OrderedItemsRepository<Grinder> {
   /// Creates a repository; [now] is injectable for tests.
   GrindersRepository(this._db, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+    : _now = now ?? DateTime.now {
+    _order = OrderedRows(_db, _db.grinders, _now);
+  }
 
   final AppDatabase _db;
   final DateTime Function() _now;
+  late final OrderedRows<Grinder> _order;
 
   /// Streams every grinder, archived included (unsorted).
   Stream<List<Grinder>> watchAll() => _db.select(_db.grinders).watch();
@@ -88,7 +92,7 @@ class GrindersRepository {
               clickStep: Value(draft.clickStep),
               rpmMin: Value(draft.rpmMin),
               rpmMax: Value(draft.rpmMax),
-              sortOrder: Value(await nextSortOrder(_db, t, t.sortOrder)),
+              sortOrder: Value(await _order.next()),
               createdAt: now,
               updatedAt: now,
             ),
@@ -98,17 +102,8 @@ class GrindersRepository {
 
   /// Puts [ids] first, in this order; the other grinders follow in their
   /// current order. Only moved rows change (and bump `updatedAt`).
-  Future<void> reorder(List<String> ids) => _db.transaction(() async {
-    final all = sortGrinders(await _db.select(_db.grinders).get());
-    final now = _now().toUtc();
-    for (final MapEntry(key: id, value: order) in reorderedPositions(ids, [
-      for (final g in all) (id: g.id, sortOrder: g.sortOrder),
-    ]).entries) {
-      await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
-        GrindersCompanion(sortOrder: Value(order), updatedAt: Value(now)),
-      );
-    }
-  });
+  @override
+  Future<void> reorder(List<String> ids) => _order.reorder(ids);
 
   /// Updates a grinder's name, notes and scales (a draft without scales clears
   /// them).
@@ -130,15 +125,12 @@ class GrindersRepository {
   }
 
   /// Archives or restores a grinder.
+  @override
   Future<void> setArchived(String id, bool archived) =>
-      (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
-        GrindersCompanion(
-          archived: Value(archived),
-          updatedAt: Value(_now().toUtc()),
-        ),
-      );
+      _order.setArchived(id, archived);
 
   /// Deletes a grinder; throws [InUseException] when it is referenced.
+  @override
   Future<void> delete(String id) => _db.transaction(() async {
     if (await _inUse(id)) throw const InUseException();
     await (_db.delete(_db.grinders)..where((t) => t.id.equals(id))).go();

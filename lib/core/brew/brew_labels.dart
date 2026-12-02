@@ -39,8 +39,8 @@ double? brewEntryRatio(BrewEntry e) => brewRatio(
 String brewTitle(AppLocalizations l10n, BrewEntry e) =>
     e.coffee?.name ?? methodLabel(l10n, e.method);
 
-/// Subtitle of a brew row: method (when the title is the coffee), dose, ratio
-/// and total time, joined with ` · `.
+/// Subtitle of a brew row: method (when the title is the coffee), dose, ratio,
+/// total time and the water name, joined with ` · `.
 String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
   final ratio = brewEntryRatio(e);
   final total = e.brew.totalTimeMs;
@@ -49,5 +49,6 @@ String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
     l10n.unitGramsDecimal(e.brew.doseGrams),
     if (ratio != null) brewRatioText(l10n, ratio),
     if (total != null) formatBrewDuration(Duration(milliseconds: total)),
+    ?e.water?.name,
   ].join(' · ');
 }

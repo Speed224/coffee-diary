@@ -50,7 +50,7 @@ class GrindersScreen extends ConsumerWidget {
           ),
         ],
       );
-      final sorted = sortGrinders(all);
+      final sorted = sortByUserOrder(all);
       sections = [
         // The user's order; hidden rows keep theirs, after the shown ones.
         EntitySection(

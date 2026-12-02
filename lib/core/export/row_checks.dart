@@ -4,6 +4,8 @@ import '../db/app_database.dart';
 import '../db/built_ins.dart';
 import '../equipment/brew_values.dart';
 import '../equipment/grind_scale.dart';
+import '../equipment/water_params.dart';
+import '../equipment/water_values.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/lot_rules.dart';
@@ -45,6 +47,12 @@ void checkGrinder(Grinder row) {
     rpmMin: row.rpmMin,
     rpmMax: row.rpmMax,
   );
+}
+
+/// A water needs a name and values inside the [WaterParam] limits.
+void checkWater(Water row) {
+  requireName(row.name);
+  checkWaterValues(row.values);
 }
 
 /// A built-in method has the deterministic id and no name; a custom one has a
