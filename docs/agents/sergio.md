@@ -307,3 +307,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A new name in a shared scan file can collide with an older one (`Phrase` already existed in `label_lexicon.dart`): grep the folder before naming an extracted type.
 - Widget tests: close the keyboard (`primaryFocus?.unfocus()` + settle) before `ensureVisible` + tap in long forms, or the focused field scrolls itself back and the tap lands off-screen. A failing widget test hangs the runner: run single tests with `timeout` to a scratch log, kill only my own PIDs (the sandbox refuses `pgrep | xargs kill`).
 - `find.textContaining(x).last` inside a search sheet can hit the search field's own text; tap the create tile by its exact label (`Add “x”`).
+## 2026-12-02 (round-4 review follow-ups)
+- `double.tryParse` of a 309+ digit run is Infinity and `.round()` throws `UnsupportedError` (an Error, not an Exception): parsers return null on non-finite, and async "read" wrappers catch everything so a spinner can never hang.
+- OCR drops/misreads the degree sign: treat a lone `c`/`oc`/`0c` token after a number as a temperature unit (token regex, not `startsWith`, so "calcio" is safe).
+- Thousands dot plus decimal comma ("1.250,5") needs its own alternative in the number regex, else the comma part is cut off.
+- Reuse shared constants (`waterIcon`) instead of re-typing an icon; update doc comments when a filter set grows.

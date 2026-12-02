@@ -22,8 +22,8 @@ import '../stats_format.dart';
 import '../stats_providers.dart';
 
 /// How many stats choices differ from the defaults: a period other than
-/// [StatsPeriod.initial] counts as one, plus the method, roaster and process
-/// filters.
+/// [StatsPeriod.initial] counts as one, plus the method, roaster, process
+/// and water filters.
 int statsActiveFilters(StatsPeriod period, StatsFilter filter) =>
     (period == StatsPeriod.initial ? 0 : 1) + filter.count;
 
@@ -58,8 +58,8 @@ class StatsFiltersButton extends ConsumerWidget {
 }
 
 /// The stats filters, applied as they change: period (a row of chips),
-/// method, roaster and
-/// process (all shared by the Stats tab and the map), plus the map's colour
+/// method, roaster, process and water
+/// (all shared by the Stats tab and the map), plus the map's colour
 /// metric with [withMetric]. Methods and roasters are those brewed in the
 /// period.
 class StatsFiltersSheet extends ConsumerWidget {

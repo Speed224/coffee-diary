@@ -178,10 +178,15 @@ class _Absent extends _Found {
 }
 
 final _number = RegExp(
-  r'(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)(?![\d])',
+  r'(?<![\p{L}\d.,])(\d+(?:\.\d{3})+,\d+|\d+(?:[.,]\d+)?)(?![\d])',
   unicode: true,
 );
 final _thousands = RegExp(r'^[1-9]\d{0,2}\.\d{3}$');
+final _thousandsDecimal = RegExp(r'^\d+(?:\.\d{3})+,\d+$');
+
+/// A lone `c` / `oc` / `0c` after a number: a temperature whose degree sign
+/// the OCR dropped or misread.
+final _bareCelsius = RegExp(r'^[o0]?c(?![\p{L}\d])', unicode: true);
 
 final List<TaggedPhrase<bool>> _absent = longestFirst([
   for (final w in words.absentWords) TaggedPhrase.of(w, true),
@@ -194,7 +199,9 @@ _Found? _valueIn(String text) {
   for (final m in _number.allMatches(text)) {
     final after = text.substring(m.end).trimLeft().toLowerCase();
     final mass = words.massUnits.any(after.startsWith);
-    if (!mass && words.otherUnits.any(after.startsWith)) {
+    if (!mass &&
+        (words.otherUnits.any(after.startsWith) ||
+            _bareCelsius.hasMatch(after))) {
       from = m.end;
       continue;
     }
@@ -209,10 +216,16 @@ _Found? _valueIn(String text) {
   return findPhrases(text, _absent).isNotEmpty ? const _Absent() : null;
 }
 
-/// `,` is a decimal separator; `.` too, except as thousands (`1.250`).
-double? _parse(String s) => _thousands.hasMatch(s)
-    ? double.tryParse(s.replaceAll('.', ''))
-    : double.tryParse(s.replaceAll(',', '.'));
+/// `,` is a decimal separator; `.` too, except as thousands (`1.250`,
+/// `1.250,5`). Null when the number is not finite (a 400-digit OCR run).
+double? _parse(String s) {
+  final v = _thousandsDecimal.hasMatch(s)
+      ? double.tryParse(s.replaceAll('.', '').replaceAll(',', '.'))
+      : _thousands.hasMatch(s)
+      ? double.tryParse(s.replaceAll('.', ''))
+      : double.tryParse(s.replaceAll(',', '.'));
+  return v != null && v.isFinite ? v : null;
+}
 
 // ---- Rule 5: same row --------------------------------------------------------
 
@@ -237,6 +250,7 @@ String? _rowValue(
 
 /// [value] rounded to [p]'s decimals (half up), or null outside its range.
 WaterReading? _plausible(WaterParam p, double value, bool below) {
+  if (!value.isFinite) return null;
   final scale = pow(10, p.decimals);
   final rounded = (value * scale).round() / scale;
   try {

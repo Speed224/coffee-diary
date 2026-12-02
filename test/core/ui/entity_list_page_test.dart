@@ -100,6 +100,54 @@ void main() {
     });
   });
 
+  testWidgets('a row keeps its state when rows above it come and go', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    EntityRow counter(String id) => EntityRow(
+      id: id,
+      title: 'Row $id',
+      onTap: () {},
+      trailing: _Counter(key: ValueKey('c$id')),
+    );
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('b')]),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('cb')));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('a'), counter('b')]),
+        ],
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cb')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    await pumpApp(
+      tester,
+      _page(
+        sections: [
+          EntitySection(rows: [counter('b')]),
+        ],
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+  });
+
   group('add button follows handedness', () {
     for (final h in Handedness.values) {
       testWidgets(h.name, (tester) async {
@@ -164,4 +212,19 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
   });
+}
+
+class _Counter extends StatefulWidget {
+  const _Counter({super.key});
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int n = 0;
+
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: () => setState(() => n++), child: Text('$n'));
 }

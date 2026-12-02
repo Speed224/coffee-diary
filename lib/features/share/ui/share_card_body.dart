@@ -130,7 +130,7 @@ class _Body extends StatelessWidget {
             spacing: Spacing.xs,
             children: [
               Icon(
-                Icons.water_drop_outlined,
+                waterIcon,
                 size: Sizes.shareCardGlyph,
                 color: scheme.tertiary,
               ),

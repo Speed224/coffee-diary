@@ -189,6 +189,10 @@ void main() {
   group('F: edge cases', () {
     for (final (line, expected) in <(String, _R)>[
       ('Residuo fisso a 180 °C: 1.250 mg/L', {_tds: _v(1250)}),
+      ('Residuo fisso a 180 C 158 mg/l', {_tds: _v(158)}),
+      ('Residuo fisso a 180oC 158 mg/l', {_tds: _v(158)}),
+      ('Residuo fisso 1.250,5 mg/l', {_tds: _v(1250.5)}),
+      ('Residuo fisso ${'9' * 400} mg/l', {}),
       ('Magnesio: n.r.', {}),
       ('Nitriti NO2- 0,02', {}),
       ('Nitrati: inferiore a 0,5', {_no3: _lt(0.5)}),

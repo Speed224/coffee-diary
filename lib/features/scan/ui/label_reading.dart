@@ -37,7 +37,7 @@ class LabelReading<T> extends ChangeNotifier {
   bool get canAddSide => _images.length < maxSides && !_loading;
 
   /// Reads every side again. A stale read never overwrites a newer one; any
-  /// `Exception` (OCR, parser) leaves [result] null (the failed state).
+  /// error (OCR, parser) leaves [result] null (the failed state).
   Future<void> read() async {
     final generation = ++_generation;
     if (!_loading) {
@@ -47,7 +47,7 @@ class LabelReading<T> extends ChangeNotifier {
     T? result;
     try {
       result = await _parse(List.of(_images));
-    } on Exception {
+    } catch (_) {
       result = null;
     }
     if (_disposed || generation != _generation) return;
