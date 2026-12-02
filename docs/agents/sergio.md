@@ -244,3 +244,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Rita: `core/platform` must not import `core/settings`; channel calls live in `ScreenChannel`, settings syncs (`splashThemeSyncProvider`) live under `lib/app/`.
 - Rita: no side effects on every `build` (precache): guard by a `(path, width)` record in state. Remove ARB keys as soon as their last use goes.
 - Empty lists caused by user filters say so and offer "Clear filters" (reuse `mapFiltersClear`), not the generic period-empty text.
+## 2026-12-02 (owner feedback 3: share toggle and loading, bloom pill, rating details)
+- Another agent's staged files sit in the shared index: commit through a temporary index (`GIT_INDEX_FILE` + `read-tree HEAD` + `update-index --cacheinfo` + `commit-tree` + `update-ref HEAD new old`), then `git reset -q -- <my paths>`. Never `git commit` the shared index.
+- Two items in one file: build the intermediate version (HEAD + item 1 only) in the scratch worktree, analyze and test it, then commit it before the final one.
+- A spinner in a screen makes `pumpAndSettle` never settle while real IO (photo decode) runs: pump a few frames, then `untilTrue`/`untilIdle`.
+- "Show it whole once loaded": keep the widget laid out under `Opacity(0)` (its fit needs layout) with a spinner on top, reveal once; start decodes from the route wrapper via a `FutureProvider.autoDispose.family` kept alive with `ref.listen` (no rebuild).
+- Optional sections hidden in an `ExpansionTile` go unnoticed: forms use `SectionHeader` + a muted `bodySmall` hint (grinder form pattern).
