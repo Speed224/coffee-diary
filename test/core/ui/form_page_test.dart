@@ -1,6 +1,10 @@
 import 'dart:async';
 
+import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/form_page.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
+import 'package:coffee_diary/core/ui/icon_action_button.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,9 +57,6 @@ Widget _field({String label = 'Name', String? Function(String?)? validator}) =>
       validator: validator,
     );
 
-bool _saveEnabled(WidgetTester tester) =>
-    tester.widget<IconButton>(saveButton()).onPressed != null;
-
 void main() {
   group('FormPage validation', () {
     testWidgets('validates every field, even those scrolled out of view', (
@@ -85,7 +86,7 @@ void main() {
       expect(visited.toSet(), {for (var i = 0; i < 25; i++) i});
       expect(saved, 0);
       expect(tester.takeException(), isNull);
-      expect(_saveEnabled(tester), isTrue);
+      expect(saveEnabled(tester), isTrue);
     });
   });
 
@@ -144,13 +145,113 @@ void main() {
       await tester.enterText(find.byType(TextFormField), 'x');
       await tester.pump();
       expect(await _tapSaveCatching(tester), [isA<RangeError>()]);
-      expect(_saveEnabled(tester), isTrue);
+      expect(saveEnabled(tester), isTrue);
       await _back(tester);
       expect(find.text('Discard changes?'), findsOneWidget);
       await tester.tap(find.text('Keep editing'));
       await tester.pumpAndSettle();
       expect(await _tapSaveCatching(tester), [isA<RangeError>()]); // retry
       expect(calls, 2);
+    });
+  });
+
+  group('FormPage floating Save (owner, round 7)', () {
+    testWidgets(
+      'Save floats at the hand side with no bar; follows handedness',
+      (tester) async {
+        usePhoneView(tester);
+        final centres = <Handedness, double>{};
+        for (final h in Handedness.values) {
+          await pumpApp(
+            tester,
+            FormPage(
+              key: ValueKey(h),
+              title: 'Form',
+              onSave: () async {},
+              children: [for (var i = 0; i < 12; i++) _field(label: 'F$i')],
+            ),
+            handedness: h,
+          );
+          await tester.pumpAndSettle();
+          final save = saveButton();
+          expect(save, findsOneWidget);
+          expect(tester.widget(save), isA<FloatingActionButton>());
+          expect(find.byIcon(saveIcon), findsOneWidget);
+          // No bar: nothing in the bottom slot, no frame.
+          expect(find.byType(ActionBarFrame), findsNothing);
+          expect(find.byType(HandedActionArea), findsNothing);
+          expect(
+            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
+            isNull,
+          );
+          final rect = tester.getRect(save);
+          final width = tester.getSize(find.byType(Scaffold)).width;
+          centres[h] = rect.center.dx;
+          switch (h) {
+            case Handedness.left:
+              expect(rect.left, closeTo(Spacing.m, 0.01));
+            case Handedness.right:
+              expect(rect.right, closeTo(width - Spacing.m, 0.01));
+            case Handedness.centerLeft || Handedness.centerRight:
+              break;
+          }
+          // Scrolled to the end, the last field stays clear of the FAB.
+          await tester.drag(
+            find.byType(SingleChildScrollView),
+            const Offset(0, -3000),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.widgetWithText(TextFormField, 'F11')).bottom,
+            lessThanOrEqualTo(rect.top),
+          );
+        }
+        expect(
+          centres[Handedness.left]!,
+          lessThan(centres[Handedness.centerLeft]!),
+        );
+        expect(
+          centres[Handedness.centerLeft]!,
+          lessThan(centres[Handedness.centerRight]!),
+        );
+        expect(
+          centres[Handedness.centerRight]!,
+          lessThan(centres[Handedness.right]!),
+        );
+      },
+    );
+
+    testWidgets('saving greys the FAB out and ignores more taps', (
+      tester,
+    ) async {
+      final pending = Completer<void>();
+      var calls = 0;
+      await _open(
+        tester,
+        (_) => FormPage(
+          title: 'Form',
+          onSave: () {
+            calls++;
+            return pending.future;
+          },
+          children: [_field()],
+        ),
+      );
+      await tester.tap(saveButton());
+      await tester.pump();
+      final fab = tester.widget<FloatingActionButton>(saveButton());
+      expect(saveEnabled(tester), isFalse);
+      expect(fab.backgroundColor, isNotNull, reason: 'a disabled look');
+      await tester.tap(saveButton(), warnIfMissed: false);
+      await tester.pump();
+      expect(calls, 1);
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(saveEnabled(tester), isTrue);
+      expect(
+        tester.widget<FloatingActionButton>(saveButton()).backgroundColor,
+        isNull,
+      );
     });
   });
 }

@@ -79,8 +79,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `Icons.save_outlined`) and every add only "+" (`addIcon`), with no text; the localized name ("Save",
   "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
   `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
-  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp) and `AddFab(label, onPressed)` (a regular FAB;
-  the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
+  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed)` /
+  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
   filters, Rate, Add another side, dialog buttons).
@@ -174,8 +174,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
   `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
-  `outlineVariant` top border (both themes, no added height), so Save and the like read as separate from
-  the page (owner, round 4). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
+  `outlineVariant` top border (both themes, no added height), so its actions read as separate from the page
+  (owner, round 4). **A bar only holds several actions** (owner, round 7): Save alone is never a bar but the
+  floating `IconFab.save` (see `FormPage`). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
   bare.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
   `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
@@ -191,10 +192,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   cleared on the next keystroke; a SnackBar would hide behind the modal).
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
-  so every field is mounted and `validate()` covers all. Save (`IconActionButton.save` in `HandedActionArea`) validates, disables
-  itself while `onSave` runs, always resets the flag, and shows `commonSaveError` on `Exception`.
+  so every field is mounted and `validate()` covers all. **Save floats** (owner, round 7, replaces round 4's framed
+  save bar): `IconFab.save` at `handedness.fabLocation` (FAB margin above the system inset, no animation, like the
+  shell FABs), no bottom bar; the scroll content ends with `Sizes.fabClearance` + the bottom inset so the FAB never
+  covers the last field. Save validates, is disabled (grey) while `onSave` runs, always resets
+  the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
-  The Save area **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
+  Save **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
   "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
   keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
   snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above

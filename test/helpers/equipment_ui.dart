@@ -46,10 +46,14 @@ Future<void> endEditing(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// The icon-only Save button, found by its tooltip (English or Italian
-/// [label]).
-Finder saveButton({String label = 'Save'}) =>
-    find.ancestor(of: find.byTooltip(label), matching: find.byType(IconButton));
+/// The icon-only Save button (a form's floating Save or the timer bar's),
+/// found by its tooltip (English or Italian [label]).
+Finder saveButton({String label = 'Save'}) => find.ancestor(
+  of: find.byTooltip(label),
+  matching: find.byWidgetPredicate(
+    (w) => w is IconButton || w is FloatingActionButton,
+  ),
+);
 
 /// Taps the Save button (English or Italian [label]).
 Future<void> tapSave(WidgetTester tester, {String label = 'Save'}) =>
@@ -57,7 +61,11 @@ Future<void> tapSave(WidgetTester tester, {String label = 'Save'}) =>
 
 /// Whether the Save button is enabled.
 bool saveEnabled(WidgetTester tester, {String label = 'Save'}) =>
-    tester.widget<IconButton>(saveButton(label: label)).onPressed != null;
+    switch (tester.widget(saveButton(label: label))) {
+      final IconButton b => b.onPressed != null,
+      final FloatingActionButton b => b.onPressed != null,
+      _ => false,
+    };
 
 /// Opens the row menu of the list row titled [title] and taps [action].
 Future<void> rowAction(WidgetTester tester, String title, String action) async {

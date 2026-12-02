@@ -161,9 +161,11 @@ class _Framed extends InheritedWidget {
   bool updateShouldNotify(_Framed oldWidget) => false;
 }
 
-/// Places an in-page primary action (save, add, timer) in the thumb zone.
+/// Places in-page actions (the timer, Fill, Merge) in the thumb zone.
 ///
-/// At the bottom of a page it is an [ActionBarFrame] bar; inside another
+/// At the bottom of a page it is an [ActionBarFrame] bar, which is only for
+/// several actions: Save alone is a floating button (`IconFab.save`, as in
+/// `FormPage`), never a bar (owner, round 7). Inside another
 /// frame or a sheet (whose [SafeBottom] already cleared the bottom) it adds
 /// no surface of its own.
 class HandedActionArea extends ConsumerWidget {

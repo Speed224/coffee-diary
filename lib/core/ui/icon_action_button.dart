@@ -13,7 +13,8 @@ const IconData addIcon = Icons.add;
 /// label is the tooltip (long press) and the button's semantic name. At least
 /// 48 dp in both directions.
 ///
-/// [IconActionButton.save] is the Save of forms and bars.
+/// [IconActionButton.save] is the Save inside bars (the brew timer); a form's
+/// Save alone floats ([IconFab.save]).
 class IconActionButton extends StatelessWidget {
   /// Shows [icon]; [label] names the action.
   const IconActionButton({
@@ -77,23 +78,57 @@ class IconActionButton extends StatelessWidget {
   );
 }
 
-/// The add FAB of a page: the "+" alone, named by [label] (tooltip and
+/// An icon-only regular FAB named by its localized [label] (tooltip and
 /// screen reader).
-class AddFab extends StatelessWidget {
-  /// Runs [onPressed]; [label] names what it adds ("Add bag").
-  const AddFab({required this.label, required this.onPressed, super.key});
+///
+/// [IconFab.save] is the floating Save of forms (owner, round 7: no bar for
+/// Save alone). Without [onPressed] (e.g. while a save runs) it looks
+/// disabled, grey, so the state stays visible and a second tap does nothing.
+class IconFab extends StatelessWidget {
+  /// Shows [icon]; [label] names the action.
+  const IconFab({
+    required this.icon,
+    required String this.label,
+    required this.onPressed,
+    super.key,
+  });
 
-  /// Tooltip and semantic name.
-  final String label;
+  /// The floppy-disk Save, named by `commonSave`.
+  const IconFab.save({required this.onPressed, super.key})
+    : icon = saveIcon,
+      label = null;
 
-  /// Opens the new record.
+  /// The glyph.
+  final IconData icon;
+
+  /// Tooltip and semantic name; null for `commonSave`.
+  final String? label;
+
+  /// The action; null disables the button.
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => FloatingActionButton(
-    heroTag: null,
-    tooltip: label,
-    onPressed: onPressed,
-    child: const Icon(addIcon),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = onPressed != null;
+    return FloatingActionButton(
+      heroTag: null,
+      tooltip: label ?? context.l10n.commonSave,
+      onPressed: onPressed,
+      // A FAB has no disabled look of its own.
+      backgroundColor: enabled
+          ? null
+          : theme.colorScheme.surfaceContainerHighest,
+      foregroundColor: enabled ? null : theme.disabledColor,
+      child: Icon(icon),
+    );
+  }
+}
+
+/// The add FAB of a page: the "+" alone, named by [label] (tooltip and
+/// screen reader).
+class AddFab extends IconFab {
+  /// Runs [onPressed]; [label] names what it adds ("Add bag").
+  const AddFab({required super.label, required super.onPressed, super.key})
+    : super(icon: addIcon);
 }
