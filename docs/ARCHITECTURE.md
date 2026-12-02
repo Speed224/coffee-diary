@@ -43,8 +43,11 @@ lib/
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
                         # country_flag.dart (emoji flag of a built-in origin, share card)
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
-    equipment/          # brew fields, built-in methods, methods/grinders/recipes repos, pickers,
-                        # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035)
+    equipment/          # brew fields, built-in methods, methods/grinders/waters/recipes repos, pickers,
+                        # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035);
+                        # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
+                        # orderedSections, OrderedItemField); water_params.dart (pure: limits, derived
+                        # hardness/alkalinity) + water_values.dart (column mapping) (ADR-0039)
                         # — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013)
@@ -69,11 +72,12 @@ lib/
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
     stock/              # coffees, lots          (F2)
-    equipment/          # methods, grinders, recipes (F3)
+    equipment/          # methods, grinders, waters, recipes (F3, R4)
     brew/               # diary, brew form, timer (ui/timer/) (F4)
     rating/             # rating screen, reminder host (F5)
-    scan/               # label reading: word lists, lexicon (+ buildLabelLexicon), parser, service
-                        # (data/); review screen (ui/) (F7, ADR-0024)
+    scan/               # label reading: word lists, lexicon (+ buildLabelLexicon), parser, service,
+                        # OcrPages cache, water label parser + words (data/); review screens and the shared
+                        # LabelReading life cycle (ui/) (F7, ADR-0024; waters ADR-0039)
     stats/              # statistics: period/range + SQL aggregates (data/), tab, cards, charts (ui/charts/)
                         # (F8, ADR-0025, ADR-0026); origins map (F10): asset decoder + hit test
                         # (data/world_map.dart), origin rows (data/origin_stats.dart), painter (ui/map/),
@@ -97,7 +101,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (owner feedback 3: equipment order).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **10** (R4: waters, ADR-0039).
 
 | Table | Key fields |
 |---|---|
@@ -105,10 +109,11 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (own
 | `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
-| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). ADR-0035, ADR-0038 |
+| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
+| `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No built-ins. ADR-0039 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomEndMs, pourMarksMs (list of ms, text via converter), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -139,10 +144,18 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (own
   multiples of 10. **Grind clicks/RPM belong to the `grindSetting` field** (`BrewValues.only`/`present`);
   checked with fixed limits by `checkBrewValues`, never against the grinder's current scale (editing a grinder
   never invalidates old brews, recipes or imports; the UI widens the slider for off-range stored values).
+- **Waters** (ADR-0039): `checkWaterValues` (`core/equipment/water_params.dart`, pure Dart) is the one rule for
+  the analysis values (repository, import, form, label parser plausibility); limits live on the `WaterParam`
+  enum; too many decimals are rejected, never rounded. **Hardness and alkalinity are derived, never stored**:
+  hardness as CaCO₃ = 2.497·Ca + 4.118·Mg (needs both), French degrees = ÷ 10; alkalinity as CaCO₃ = 0.8202·HCO₃.
+  The param ↔ column mapping lives only in `water_values.dart`. A brew's water is brew-level (not in
+  `BrewValues`, not on recipes, not a `BrewField`); a new brew starts with the water of the most recent brew while
+  it is active. Grinders and waters share the ordered-item code (`OrderedItem`, `OrderedRows`, `orderedSections`,
+  `OrderedItemField`); never a per-entity copy.
 - **Price per kg is derived, never stored** (`pricePerKg` / `priceFromPerKg` in `core/stock/stock_math.dart`);
   only the bag `price` is persisted and exported.
 - **References:** a referenced row cannot be deleted (`InUseException`, base of `StockInUseException`);
-  the UI suggests archive/hide. Recipes cascade with their method. Methods and grinders used by brews
+  the UI suggests archive/hide. Recipes cascade with their method. Methods, grinders and waters used by brews
   throw `InUseException`. Deleting a recipe unlinks its brews (`recipeId = null`) and bumps their
   `updatedAt` in the same transaction (the FK `SET NULL` is only the backstop). Pickers show active items
   plus the current selection, even if archived or hidden.
@@ -190,6 +203,10 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (own
   roasters) + word lists as data (`features/scan/data/label_keywords.dart`, `label_aliases*.dart`, tested) +
   a scored review of chips. The parser is pure Dart (no Flutter/l10n/drift import) and runs in an isolate;
   it has no `switch` over catalog keys or languages. Nothing is saved without the coffee form's Save.
+  Water labels (ADR-0039): `readWaterLabel` (pure, `features/scan/data/label_water.dart`) with names, formulas,
+  "below"/"absent" words and units as data (`label_water_words.dart`); exact name matching (no edit distance);
+  reviewed as chips, nothing saved without the water form's Save. Coffee and water reviews share `OcrPages`
+  (page cache) and `LabelReading` (sides, generation guard).
 - **Statistics are derived, never stored** (ADR-0025): SQL aggregates only in `StatsRepository`
   (`features/stats/data/`) over bucket edges computed in Dart on the local calendar (`statsRange`, local
   `DateTime(y, m, d)` constructors, never `add(Duration)`) and bound as UTC `Variable<DateTime>`; no
@@ -200,7 +217,7 @@ DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **9** (own
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
   is persisted (ADR-0030).
-- **Persisted enums:** adding a value to `BrewField`, `RatioBasis` or `CatalogKind` bumps `schemaVersion`
+- **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind` or `WaterKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 
 ## Export format
@@ -219,7 +236,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":9,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":10,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -231,7 +248,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 }
 ```
 
-- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, grinders, brewMethods,
+- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, grinders, waters, brewMethods,
   recipes, brews, ratings, ratingFlavorTags` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
@@ -264,6 +281,10 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   Import runs `checkGrinderScales` and `checkBrewValues` on them (`invalidData`). Price per kg is not exported.
 - v9 adds `sortOrder` to `grinders` and `brewMethods` (`exportSteps[8]` gives v8 rows their default order;
   fixture `v8.json`; ADR-0038).
+- v10 (R4) adds the `waters` array (after `grinders`; `kind` by name, the ten value columns as numbers or null) and
+  `brews.waterId` (`exportSteps[9]` identity: a v9 file has neither; fixture `v9.json`; ADR-0039). Import runs
+  `checkWater` (name + `checkWaterValues`, `invalidData`); `brews.waterId` must resolve inside the file. Hardness
+  and alkalinity are not exported (derived).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -275,7 +296,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   succeeds). Undo swaps: it snapshots the current data first, so an undo can be undone.
 - CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
   [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018), plus (F1) `grindClicks`
-  (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`.
+  (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`, plus (R4) `brewWater` (the
+  water's name) right after `grindRpm`.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
