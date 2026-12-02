@@ -186,9 +186,9 @@ void main() {
     expect(row['Dose (g)'], '15');
     expect(row['Water (g)'], '250');
     expect(row['Ratio'], '16.7');
-    expect(row['Temperature (°C)'], '93');
+    expect(row['Water temperature (°C)'], '93');
     expect(row['Total time (s)'], '185');
-    expect(row['Bloom end (s)'], '40');
+    expect(row['Blooming end (s)'], '40');
     expect(row['Bloom water end (s)'], '12');
     expect(row['Pours'], '0:45–1:05; 1:15');
     // The last pour's end is unknown: no drawdown.

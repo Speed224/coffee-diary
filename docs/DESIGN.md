@@ -475,7 +475,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   handed primary Merge (`HandedActionArea`), then the replace hint and a secondary Replace in the error color. Errors
   show in a dialog (never behind a sheet). Strings: `data*`, `export*`, `import*`, `backup*` in the ARB files
   (`importErrorUnreadable/NotBackup/Newer/TooLarge/Invalid/BrokenLink/Failed` map 1:1 to `ImportProblem`;
-  `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key.
+  `importErrorDetails` adds table and row). `csvColumn` (S1) has both locales, tested non-empty per key; its
+  headers use the UI's words, units apart (R8 consistency: "Water temperature (°C)", "Blooming end (s)"; IT
+  "Torrefazione", "Grado di macinatura", "Fine acqua del blooming (s)", "Versate", "estrazione" not "preparazione").
 
 
 - F1 strings (D1): grinder form and list (`grinderClick*`, `grinderRpm*`, `grinderRange*`, `grinderClickRange` and
