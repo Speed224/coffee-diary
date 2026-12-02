@@ -68,3 +68,27 @@ this file is the checklist. When the owner decides something new, add a line her
   backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041).
 - A coffee records its altitude as metres, one value or a range, also read from the label; feet are converted (R7,
   ADR-0042).
+
+## Brew timer (R8, 2026-12-03)
+- Timer buttons are icon-only with tooltips. The big button always shows the next action.
+- Methods with bloom start with a green flower ("Start timer"); others with play.
+- Bloom sequence: flower (start, bloom pour) → crossed drop (end pour) → crossed flower (end bloom) → drop (start
+  pour) → crossed drop (end pour) → … Pause is two vertical bars, Resume is play; Save after pause.
+- Starting the next pour (or pausing) closes a still-open pour or bloom automatically at that instant.
+- Reset timer (confirm) and Undo last tap are both available.
+- Pours are start–end intervals; pour durations, gaps, bloom, drawdown and total are derived.
+- Methods without pours: play → pause → Save.
+
+## Online sync (R8, 2026-12-03)
+- The app ships clean: only fundamentals are built in (flavours, roast levels, countries, varieties, processes,
+  brew methods). Everything else comes from "Sync online" (waters, grinders, catalog values, methods and recipes,
+  future datasets as data). Roasters are not synced.
+- Sources are configurable; the default is this repository's `data/` folder.
+- A record you EDIT is yours forever. A record you only USE stays the source's until sync would change it: then it
+  is frozen and becomes yours, so history never changes. Untouched, unused records get updates. Records you delete
+  are never re-added.
+- Every record shows a small source tag (source name or "Yours") when you select it — always.
+
+## Tests
+- Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
+  or removed.
