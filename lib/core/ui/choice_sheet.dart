@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'safe_bottom.dart';
 import 'section_header.dart';
 import 'tokens.dart';
 
@@ -118,10 +119,8 @@ Future<Object?> _show<T>(
   BuildContext context,
   _ChoiceSheet<T> sheet, {
   bool dragHandle = false,
-}) => showModalBottomSheet<Object>(
+}) => showSafeSheet<Object>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
   showDragHandle: dragHandle,
   // The multi sheet closes on dismiss: keep a barrier strip to tap (OF7), also
   // on a 640 dp phone where a full-height sheet would leave none.

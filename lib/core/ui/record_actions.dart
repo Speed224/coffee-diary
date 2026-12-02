@@ -132,6 +132,8 @@ class RecordActionsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<EntityAction>(
+    // On the root navigator, above the shell's FABs (the menu has precedence).
+    useRootNavigator: true,
     onSelected: (a) => runEntityAction(context, a, inUseMessage: inUseMessage),
     itemBuilder: (context) => _entries(context, actions),
   );
@@ -162,11 +164,14 @@ class RecordActions extends StatelessWidget {
 
   Future<void> _open(BuildContext context, Offset global) async {
     unawaited(Feedback.forLongPress(context));
+    // The root overlay: the menu opens above the shell's FABs.
     final overlay =
-        Overlay.of(context).context.findRenderObject()! as RenderBox;
+        Overlay.of(context, rootOverlay: true).context.findRenderObject()!
+            as RenderBox;
     final at = overlay.globalToLocal(global);
     final picked = await showMenu<EntityAction>(
       context: context,
+      useRootNavigator: true,
       position: RelativeRect.fromRect(
         at & Size.zero,
         Offset.zero & overlay.size,

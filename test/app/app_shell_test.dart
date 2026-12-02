@@ -1,12 +1,15 @@
 import 'package:coffee_diary/app/app.dart';
+import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fixtures.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_db.dart';
 
@@ -111,20 +114,19 @@ void main() {
   });
 
   group('primary action FAB', () {
-    testWidgets(
-      'is New brew on Diary, Add coffee on Stock, hidden on Settings',
-      (tester) async {
-        await pumpCoffeeDiary(tester);
-        expect(find.text('New brew'), findsOneWidget);
-        await _tapNav(tester, 'Stock');
-        expect(find.text('Add coffee'), findsOneWidget);
-        expect(find.text('New brew'), findsNothing);
-        await _tapNav(tester, 'Settings');
-        expect(find.byType(FloatingActionButton), findsNothing);
-        await _tapNav(tester, 'Diary');
-        expect(find.text('New brew'), findsOneWidget);
-      },
-    );
+    testWidgets('icon only: New brew on Diary, Add coffee on Stock, none on '
+        'Settings', (tester) async {
+      await pumpCoffeeDiary(tester);
+      expect(find.byTooltip('New brew'), findsOneWidget);
+      expect(find.text('New brew'), findsNothing, reason: 'no label');
+      await _tapNav(tester, 'Stock');
+      expect(find.byTooltip('Add coffee'), findsOneWidget);
+      expect(find.byTooltip('New brew'), findsNothing);
+      await _tapNav(tester, 'Settings');
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await _tapNav(tester, 'Diary');
+      expect(find.byTooltip('New brew'), findsOneWidget);
+    });
 
     testWidgets('appears and disappears instantly between tabs', (
       tester,
@@ -140,11 +142,11 @@ void main() {
         await tester.pump(); // a single frame: no scale, fade or exit copy
       }
 
-      void fullyShown(String text) {
-        expect(find.text(text), findsOneWidget);
+      void fullyShown(String tooltip) {
+        expect(find.byTooltip(tooltip), findsOneWidget);
         for (final t in tester.widgetList<ScaleTransition>(
           find.ancestor(
-            of: find.text(text),
+            of: find.byTooltip(tooltip),
             matching: find.byType(ScaleTransition),
           ),
         )) {
@@ -157,12 +159,106 @@ void main() {
       fullyShown('Add coffee');
       expect(find.byTooltip('Add coffee from photo'), findsOneWidget);
       await tapOneFrame('Stats');
-      expect(find.text('Add coffee'), findsNothing);
+      expect(find.byTooltip('Add coffee'), findsNothing);
       await tapOneFrame('Diary');
       fullyShown('New brew');
       await tapOneFrame('Stock');
       fullyShown('Add coffee');
-      expect(find.text('New brew'), findsNothing);
+      expect(find.byTooltip('New brew'), findsNothing);
+    });
+
+    testWidgets('center at 360 dp: the Stock FABs share one centered row', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpCoffeeDiary(
+        tester,
+        settings: const AppSettings(handedness: Handedness.center),
+      );
+      await _tapNav(tester, 'Stock');
+      final add = tester.getRect(find.byTooltip('Add coffee'));
+      final photo = tester.getRect(find.byTooltip('Add coffee from photo'));
+      expect(photo.center.dy, closeTo(add.center.dy, 0.5), reason: 'one row');
+      expect(photo.right, lessThan(add.left));
+      expect((photo.left + add.right) / 2, closeTo(180, 0.5));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('bottom bar insets', () {
+    // A gesture-nav phone with a status bar: rc.6 handed the bar the shell's
+    // MediaQuery, whose top inset the bar's SafeArea added (an empty band).
+    for (final h in Handedness.values) {
+      testWidgets('${h.name}: as tall as a plain NavigationBar', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = const Size(360, 780)
+          ..devicePixelRatio = 1
+          ..padding = const FakeViewPadding(top: 40, bottom: 24)
+          ..viewPadding = const FakeViewPadding(top: 40, bottom: 24);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: NavigationBar(
+                destinations: [
+                  for (final l in ['a', 'b'])
+                    NavigationDestination(
+                      icon: const Icon(Icons.add),
+                      label: l,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        final plain = tester.getRect(find.byType(NavigationBar));
+        await pumpCoffeeDiary(tester, settings: AppSettings(handedness: h));
+        for (final tab in ['Stats', 'Stock', 'Diary']) {
+          await _tapNav(tester, tab);
+          expect(tester.getRect(find.byType(NavigationBar)), plain);
+        }
+      });
+    }
+  });
+
+  group('record menus', () {
+    testWidgets('open above the FABs and close when the tab changes', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
+      await pumpCoffeeDiary(tester, db: db);
+      await _tapNav(tester, 'Stock');
+      Future<void> openMenu() async {
+        await tester.longPress(find.text('Yirgacheffe'));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete'), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.text('Delete'),
+            matching: find.byType(Scaffold),
+          ),
+          findsNothing,
+          reason: 'on the root navigator, above the shell',
+        );
+      }
+
+      await openMenu();
+      await _tapNav(tester, 'Stats'); // the menu has precedence
+      expect(find.text('Delete'), findsNothing);
+
+      await openMenu();
+      GoRouter.of(tester.element(find.byType(NavigationBar)))
+          .go(AppRoutes.stats);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsNothing);
+      expect(find.byTooltip('Add coffee'), findsNothing, reason: 'on Stats');
     });
   });
 
@@ -206,7 +302,7 @@ void main() {
       expect(find.text('Settings'), findsNothing);
       await _tapNav(tester, 'Diario');
       expect(find.text('Ancora nessuna estrazione'), findsOneWidget);
-      expect(find.text('Nuova estrazione'), findsOneWidget);
+      expect(find.byTooltip('Nuova estrazione'), findsOneWidget);
 
       expect((await SettingsRepository(db).load()).locale, const Locale('it'));
     });

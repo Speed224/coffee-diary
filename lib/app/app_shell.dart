@@ -22,7 +22,7 @@ class _ShellAction {
     this.secondary,
   });
 
-  /// A small button stacked above this one, on the same handed side.
+  /// A small button above this one on the handed side (beside it in center).
   final _ShellAction? secondary;
 
   final IconData icon;
@@ -144,57 +144,84 @@ const double _navLabelMinShrink = 0.85;
 }
 
 /// Bottom-navigation scaffold around the tab branches.
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell(this.shell, {super.key});
 
   final StatefulNavigationShell shell;
 
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A menu, sheet or dialog belongs to the tab it was opened on: leaving
+    // the tab closes it (they live on the root navigator, above the shell).
+    if (oldWidget.shell.currentIndex != widget.shell.currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).popUntil((route) => route is! PopupRoute);
+      });
+    }
+  }
+
+  /// Icon-only FABs (the long-press menu must not be covered by a label),
+  /// named by their tooltips. A secondary sits above the main one, or beside
+  /// it in center handedness.
   Widget _fabs(
     BuildContext context,
     _ShellAction action,
     AppLocalizations l10n,
     Handedness handedness,
   ) {
-    final main = FloatingActionButton.extended(
+    final main = FloatingActionButton(
+      tooltip: action.label(l10n),
       onPressed: () => action.onPressed(context),
-      icon: Icon(action.icon),
-      label: Text(action.label(l10n)),
+      child: Icon(action.icon),
     );
     final secondary = action.secondary;
     if (secondary == null) return main;
+    final small = FloatingActionButton.small(
+      heroTag: null,
+      tooltip: secondary.label(l10n),
+      onPressed: () => secondary.onPressed(context),
+      child: Icon(secondary.icon),
+    );
     // Physical alignment: a hand does not mirror in RTL.
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Column(
+      child: Flex(
+        direction: handedness == Handedness.center
+            ? Axis.horizontal
+            : Axis.vertical,
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: handedness.crossAxis,
+        crossAxisAlignment: handedness == Handedness.center
+            ? CrossAxisAlignment.center
+            : handedness.crossAxis,
         spacing: Spacing.m,
-        children: [
-          FloatingActionButton.small(
-            heroTag: null,
-            tooltip: secondary.label(l10n),
-            onPressed: () => secondary.onPressed(context),
-            child: Icon(secondary.icon),
-          ),
-          main,
-        ],
+        children: [small, main],
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
     final l10n = context.l10n;
     final action = _destinations[shell.currentIndex].action;
     final handedness = ref.watch(handednessProvider);
     final order = handedness.navOrder(_destinations.length);
-    final media = MediaQuery.of(context);
-    final nav = _navLayout(context, l10n, handedness, media.size.width);
     return Scaffold(
       body: shell,
       // No frills between tabs (owner): the FABs appear, disappear and move
       // instantly. The slot is never null (an empty box on tabs without an
-      // action), so Scaffold keeps no exiting copy of the previous FAB.
+      // action), so Scaffold keeps no exiting copy of the previous FAB; an
+      // empty FAB reserves no room.
       floatingActionButton: action == null
           ? const SizedBox.shrink()
           : _fabs(context, action, l10n, handedness),
@@ -203,35 +230,44 @@ class AppShell extends ConsumerWidget {
       // Physical order, not mirrored by RTL (like HandedActionPair). Center
       // packs the destinations in the middle through the bar's own SafeArea
       // (side padding), so its background still spans the whole width.
-      bottomNavigationBar: MediaQuery(
-        data: media.copyWith(
-          padding: media.padding.copyWith(
-            left: math.max(media.padding.left, nav.side),
-            right: math.max(media.padding.right, nav.side),
-          ),
-          textScaler: nav.labels,
-        ),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: NavigationBar(
-            selectedIndex: order.indexOf(shell.currentIndex),
-            onDestinationSelected: (v) => shell.goBranch(
-              order[v],
-              initialLocation: order[v] == shell.currentIndex,
+      // The Builder reads the slot's MediaQuery, which Scaffold has stripped
+      // of the top inset: the shell's own one would let the bar's SafeArea
+      // add the status bar height to the bar (rc.6 empty band).
+      bottomNavigationBar: Builder(
+        builder: (context) {
+          final media = MediaQuery.of(context);
+          final nav = _navLayout(context, l10n, handedness, media.size.width);
+          return MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(
+                left: math.max(media.padding.left, nav.side),
+                right: math.max(media.padding.right, nav.side),
+              ),
+              textScaler: nav.labels,
             ),
-            destinations: [
-              for (final i in order)
-                Directionality(
-                  textDirection: Directionality.of(context),
-                  child: NavigationDestination(
-                    icon: Icon(_destinations[i].icon),
-                    selectedIcon: Icon(_destinations[i].selectedIcon),
-                    label: _destinations[i].label(l10n),
-                  ),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: NavigationBar(
+                selectedIndex: order.indexOf(shell.currentIndex),
+                onDestinationSelected: (v) => shell.goBranch(
+                  order[v],
+                  initialLocation: order[v] == shell.currentIndex,
                 ),
-            ],
-          ),
-        ),
+                destinations: [
+                  for (final i in order)
+                    Directionality(
+                      textDirection: Directionality.of(context),
+                      child: NavigationDestination(
+                        icon: Icon(_destinations[i].icon),
+                        selectedIcon: Icon(_destinations[i].selectedIcon),
+                        label: _destinations[i].label(l10n),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -250,6 +250,11 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A spinner in a screen makes `pumpAndSettle` never settle while real IO (photo decode) runs: pump a few frames, then `untilTrue`/`untilIdle`.
 - "Show it whole once loaded": keep the widget laid out under `Opacity(0)` (its fit needs layout) with a spinner on top, reveal once; start decodes from the route wrapper via a `FutureProvider.autoDispose.family` kept alive with `ref.listen` (no rebuild).
 - Optional sections hidden in an `ExpansionTile` go unnoticed: forms use `SectionHeader` + a muted `bodySmall` hint (grinder form pattern).
+## 2026-12-02 (owner feedback 3: safe bottoms, icon FABs, root menus)
+- A widget in a Scaffold slot must read the slot's MediaQuery (`Builder`), never the outer one: rc.6 wrapped the NavigationBar in the shell's MediaQuery, restoring the top inset that Scaffold strips, so the bar's SafeArea added the status bar height (an empty band on every tab). Tests need a non-zero top AND bottom `FakeViewPadding` to catch it.
+- Bottom clearance is one kit helper: `SafeBottom` / `showSafeSheet` in `core/ui/safe_bottom.dart` (system inset + `Spacing.s` corner margin, keyboard aware, no-op when nested). No raw `showModalBottomSheet` in features.
+- Record menus go on the root navigator (`useRootNavigator` + `Overlay.of(rootOverlay: true)`) so they sit above shell FABs; the shell pops root `PopupRoute`s when the branch index changes.
+- FAB labels in tests: icon-only FABs are found with `find.byTooltip`, never `find.text`.
 ## 2026-12-02 (owner feedback 3: reorder methods and grinders, schema v9)
 - A new non-null column with a default still makes the drift data class constructor require it: grep `BrewMethod(` / `Grinder(` in tests (other agents' files too) and stage only that hunk.
 - An order seeded from a derived sort must be one pure function used by both the DB step and the export step (`defaultMethodPositions`); seeds of built-ins append after existing rows (`nextSortOrder`), or a file without built-ins collides on ties.
@@ -262,3 +267,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A delete refusal that needs data (name, brew count) throws a subclass carrying it (`CoffeeInUseException(brewCount)`) and the feature action catches it with `snackOn(messenger captured before await)`; the generic `inUseMessage` stays for the other menus.
 - `ChoicePickerField<T>` (core/ui/picker_field.dart) = PickerField + showChoiceSheet: use it for filter sheets instead of private `_field` helpers.
 - `ChangeNotifier` controllers whose helper text depends on typed text: notify only when the derived state flips (`waitingForWeight`), not on every keystroke.
+## 2026-12-02 (owner feedback 3: stats filters, tap any country)
+- Stats filters are one shared `statsFilterProvider` (Stats tab + map) and every stats provider is a `StatsQuery` family `(range, filter)`; brew filters go through `_brewWhere` (`+b.method_id`, `+b.lot_id IN (...)`) so the plan test keeps `brews_brewed_at` with every filter on. Bags have no method: only coffee-level filters apply.
+- Country names outside the coffee catalog: `mapCountry` select key, `mapCountryName` falls back catalogOrigin -> mapCountry -> ISO.
+- A test helper that taps `find.text(field)` breaks once the same label exists under the sheet (Average chip "Method"): scope finders to the sheet widget type.
+- When another agent left staged hunks in the shared index (ARBs, docs), commit from a temp index (`GIT_INDEX_FILE=... git read-tree HEAD`, add my paths, ARB blob = HEAD + my edits), then reset my paths in the real index and set its ARB entries to (index blob + my edits), or the next agent's commit reverts mine.
+- Untracked `test/app/sergio_probe_test.dart` (another agent's probe) imports removed widgets: probes belong in the scratch worktree, never in the shared tree.

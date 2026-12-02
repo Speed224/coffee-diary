@@ -202,64 +202,50 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
             child: rows,
           );
 
-    // The multi sheet has no Done bar: its last row clears the home indicator
-    // (the modal's SafeArea only covers the top).
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
-    final safeBottom = widget.multi && inset == 0
-        ? MediaQuery.viewPaddingOf(context).bottom
-        : 0.0;
-    return Padding(
-      padding: EdgeInsets.only(bottom: inset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListTile(
-            title: Text(
-              widget.title,
-              style: Theme.of(context).textTheme.titleMedium,
+    // showSafeSheet keeps the sheet clear of the keyboard, the system inset
+    // and rounded screen corners.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          title: Text(
+            widget.title,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        Flexible(child: SingleChildScrollView(child: list)),
+        if (widget.searchable) ...[
+          if (_canCreate)
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: Text(l10n.catalogAddCustom(_trimmed)),
+              enabled: !_creating,
+              onTap: _create,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.m,
+              Spacing.s,
+              Spacing.m,
+              Spacing.m,
+            ),
+            child: TextField(
+              controller: _search,
+              onChanged: (v) => setState(() {
+                _query = v;
+                _createFailed = false;
+              }),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                errorText: _createFailed ? l10n.commonSaveError : null,
+                hintText: l10n.catalogSearchHint,
+                prefixIcon: const Icon(Icons.search),
+              ),
             ),
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: widget.searchable ? 0 : safeBottom,
-              ),
-              child: list,
-            ),
-          ),
-          if (widget.searchable) ...[
-            if (_canCreate)
-              ListTile(
-                leading: const Icon(Icons.add),
-                title: Text(l10n.catalogAddCustom(_trimmed)),
-                enabled: !_creating,
-                onTap: _create,
-              ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                Spacing.m,
-                Spacing.s,
-                Spacing.m,
-                Spacing.m + safeBottom,
-              ),
-              child: TextField(
-                controller: _search,
-                onChanged: (v) => setState(() {
-                  _query = v;
-                  _createFailed = false;
-                }),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  errorText: _createFailed ? l10n.commonSaveError : null,
-                  hintText: l10n.catalogSearchHint,
-                  prefixIcon: const Icon(Icons.search),
-                ),
-              ),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }
