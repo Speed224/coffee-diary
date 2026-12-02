@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../equipment/grind_scale.dart';
 import '../l10n/l10n.dart';
+import 'first_tap_ends_editing.dart';
 import 'tokens.dart';
 
 /// A slider over a [GrindScale] with value readout, minus / plus and clear.
@@ -12,6 +13,7 @@ import 'tokens.dart';
 /// to the scale and followed by a selection click. A null value shows the
 /// thumb in the middle in a muted color; the first drag, tap or ± sets a value
 /// (± from null sets the middle position). It is not a text field: no keyboard.
+/// A press that only ends the editing ([FirstTapEndsEditing]) does not move it.
 ///
 /// It takes a [GrindScale] because that is its only use today; a generic
 /// numeric slider would be extracted on a second use.
@@ -141,7 +143,12 @@ class StepSliderField extends StatelessWidget {
                         : steps,
                     semanticFormatterCallback: (v) =>
                         unset ? '–' : format(scale.snap(v)),
-                    onChanged: _set,
+                    // Slider moves on tap-down, before the arena is decided:
+                    // a press that only ends the editing must not move it.
+                    onChanged: (next) {
+                      if (FirstTapEndsEditing.endingEditing(context)) return;
+                      _set(next);
+                    },
                   ),
                 ),
               ),

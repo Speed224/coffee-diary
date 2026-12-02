@@ -1,5 +1,7 @@
+import 'package:coffee_diary/core/equipment/grind_scale.dart';
 import 'package:coffee_diary/core/ui/form_page.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
+import 'package:coffee_diary/core/ui/step_slider_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -198,6 +200,39 @@ void main() {
       expect(_focused(tester, const Key('a')), isFalse);
       await tapOnce(tester, find.byType(Switch));
       expect(on, isTrue);
+    }, variant: platforms);
+
+    testWidgets('a slider: a held first press neither moves it nor keeps '
+        'editing; the second press moves it', (tester) async {
+      double? value = 10;
+      await pumpEditing(tester, [
+        StatefulBuilder(
+          builder: (context, setState) => StepSliderField(
+            label: 'Grind',
+            value: value,
+            scale: const GrindScale(min: 0, max: 40, step: 1),
+            format: (v) => '$v',
+            onChanged: (v) => setState(() => value = v),
+          ),
+        ),
+      ]);
+      // Slider moves on tap-down at the press timeout (100 ms), before the
+      // arena is decided: hold past it.
+      Future<void> press() async {
+        final slider = tester.getRect(find.byType(Slider));
+        final gesture = await tester.startGesture(
+          slider.centerRight - const Offset(40, 0),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await press();
+      expect(value, 10);
+      expect(_focused(tester, const Key('a')), isFalse);
+      await press();
+      expect(value, greaterThan(30));
     }, variant: platforms);
 
     testWidgets('Save acts on the first tap, once', (tester) async {

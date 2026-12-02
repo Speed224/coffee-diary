@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +12,12 @@ import 'package:material_ui/material_ui.dart';
 /// it lose; a drag is claimed earlier by the scroll view, so scrolling still
 /// works. Taps inside the focused field (moving the caret, selecting) and
 /// everything outside [child] (app bar Back, the bottom Save or timer bar)
-/// are untouched.
+/// are untouched. A long press wins before the finger lifts, so it acts on
+/// the first try.
+///
+/// A control that acts on tap-down before the arena is decided (Slider
+/// moves at the press timeout) asks [endingEditing] and ignores the change
+/// while the blocked pointer is down.
 class FirstTapEndsEditing extends StatefulWidget {
   /// Guards the taps on [child].
   const FirstTapEndsEditing({required this.child, super.key});
@@ -19,11 +25,28 @@ class FirstTapEndsEditing extends StatefulWidget {
   /// The form body.
   final Widget child;
 
+  /// Whether a pointer that only ends the editing is down on the form around
+  /// [context], from its PointerDown until its tap is decided.
+  static bool endingEditing(BuildContext context) =>
+      context
+          .getInheritedWidgetOfExactType<_EndingEditingScope>()
+          ?.ending
+          .value ??
+      false;
+
   @override
   State<FirstTapEndsEditing> createState() => _FirstTapEndsEditingState();
 }
 
 class _FirstTapEndsEditingState extends State<FirstTapEndsEditing> {
+  final _ending = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _ending.dispose();
+    super.dispose();
+  }
+
   /// Whether a pointer down at [global] should only end the editing: a text
   /// field below this widget has focus and the pointer is outside its tap
   /// region (the whole decorated field, not only the editable text).
@@ -55,6 +78,8 @@ class _FirstTapEndsEditingState extends State<FirstTapEndsEditing> {
 
   void _endEditing() => FocusManager.instance.primaryFocus?.unfocus();
 
+  void _setEnding(bool value) => _ending.value = value;
+
   @override
   Widget build(BuildContext context) => RawGestureDetector(
     behavior: HitTestBehavior.translucent,
@@ -63,11 +88,22 @@ class _FirstTapEndsEditingState extends State<FirstTapEndsEditing> {
         () => _EndEditingTap(debugOwner: this),
         (recognizer) => recognizer
           ..blocks = _blocks
-          ..onTap = _endEditing,
+          ..onTap = _endEditing
+          ..onTracking = _setEnding,
       ),
     },
-    child: widget.child,
+    child: _EndingEditingScope(ending: _ending, child: widget.child),
   );
+}
+
+/// Shares the "ending editing" state with the controls in the form body.
+class _EndingEditingScope extends InheritedWidget {
+  const _EndingEditingScope({required this.ending, required super.child});
+
+  final ValueListenable<bool> ending;
+
+  @override
+  bool updateShouldNotify(_EndingEditingScope old) => ending != old.ending;
 }
 
 /// Joins the arena only for the pointers [blocks] accepts and wins it when
@@ -79,8 +115,18 @@ class _EndEditingTap extends OneSequenceGestureRecognizer {
   bool Function(Offset global) blocks = _never;
   VoidCallback onTap = _nothing;
 
+  /// True from a blocked PointerDown until the tap is decided.
+  ValueChanged<bool> onTracking = _ignore;
+
   static bool _never(Offset _) => false;
   static void _nothing() {}
+  static void _ignore(bool _) {}
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    onTracking(true);
+  }
 
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
@@ -98,13 +144,19 @@ class _EndEditingTap extends OneSequenceGestureRecognizer {
   }
 
   @override
-  void acceptGesture(int pointer) => onTap();
+  void acceptGesture(int pointer) {
+    onTracking(false);
+    onTap();
+  }
 
   @override
-  void rejectGesture(int pointer) => stopTrackingPointer(pointer);
+  void rejectGesture(int pointer) {
+    onTracking(false);
+    stopTrackingPointer(pointer);
+  }
 
   @override
-  void didStopTrackingLastPointer(int pointer) {}
+  void didStopTrackingLastPointer(int pointer) => onTracking(false);
 
   @override
   String get debugDescription => 'end editing tap';
