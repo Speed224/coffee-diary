@@ -23,39 +23,46 @@ void main() {
   });
 
   Future<void> tap(TimerFeedback f, TimerEvent? e) async {
-    if (e != null) await f.on(e);
+    if (e != null) {
+      await f.on(e, running: timer.status == TimerStatus.running);
+    }
   }
 
   test('the screen stays on only while the timer runs', () async {
     final f = TimerFeedback(() => const AppSettings(), awake, FakeTimerCues());
     expect(awake.isOn, isFalse);
-    await tap(f, timer.primary());
+    await tap(f, timer.next());
     expect(awake.isOn, isTrue);
     for (var i = 0; i < 3; i++) {
       clock.advance(const Duration(seconds: 5));
-      await tap(f, timer.primary());
+      await tap(f, timer.next());
       expect(awake.isOn, isTrue, reason: 'mark $i keeps it on');
     }
     clock.advance(const Duration(seconds: 5));
-    await tap(f, timer.stop());
+    await tap(f, timer.pause());
     expect(awake.isOn, isFalse);
+    clock.advance(const Duration(seconds: 5));
+    await tap(f, timer.undo());
+    expect(awake.isOn, isTrue, reason: 'undo of Pause runs again');
+    clock.advance(const Duration(seconds: 5));
+    await tap(f, timer.pause());
     clock.advance(const Duration(seconds: 5));
     await tap(f, timer.resume());
     expect(awake.isOn, isTrue);
     clock.advance(const Duration(seconds: 5));
-    await tap(f, timer.stop());
-    expect(awake.calls, [true, false, true, false]);
+    await tap(f, timer.reset());
+    expect(awake.calls, [true, false, true, false, true, false]);
   });
 
   test(
-    'release turns it off; setting off never turns it on but stop releases',
+    'release turns it off; setting off never turns it on but pause releases',
     () async {
       final f = TimerFeedback(
         () => const AppSettings(),
         awake,
         FakeTimerCues(),
       );
-      await tap(f, timer.primary());
+      await tap(f, timer.next());
       await f.release();
       expect(awake.calls, [true, false]);
 
@@ -66,9 +73,9 @@ void main() {
         FakeTimerCues(),
       );
       clock.advance(const Duration(seconds: 1));
-      await off.on(TimerEvent.started);
+      await off.on(TimerEvent.started, running: true);
       expect(quiet.calls, isEmpty);
-      await off.on(TimerEvent.stopped);
+      await off.on(TimerEvent.paused, running: false);
       expect(quiet.calls, [false]);
     },
   );

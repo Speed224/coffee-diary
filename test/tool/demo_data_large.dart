@@ -5,6 +5,7 @@
 // end at 0 g, and no brew happens before its bag was bought.
 import 'dart:math';
 
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -488,10 +489,14 @@ Future<LargeSummary> seedLarge(AppDatabase db, DateTime end) async {
       grindClicks: clicks,
       totalTimeMs: total,
       bloomEndMs: bloom,
-      pourMarksMs: s.pours
+      bloomPourEndMs: bloom == null ? null : bloom ~/ 3,
+      pours: s.pours
           ? [
-              for (final f in [0.4, 0.7])
-                (bloom! + (total - bloom) * f).round(),
+              for (final (f, g) in [(0.1, 0.35), (0.45, 0.7)])
+                PourInterval(
+                  (bloom! + (total - bloom) * f).round(),
+                  (bloom + (total - bloom) * g).round(),
+                ),
             ]
           : const [],
       notes: rnd.nextDouble() < 0.06 ? 'Demo note $n' : null,

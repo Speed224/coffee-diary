@@ -397,11 +397,14 @@ class BrewTimer extends ChangeNotifier {
   TimerEvent? reset() {
     if (!canReset || !acceptsTap()) return null;
     _clear();
+    _history.clear();
     _lastAction = _clock.monotonic();
     notifyListeners();
     return TimerEvent.reset;
   }
 
+  // Clears the run; the undo history is the caller's business (Start keeps
+  // it so Start can be undone).
   void _clear() {
     _status = TimerStatus.idle;
     _startedAt = null;
@@ -415,13 +418,13 @@ class BrewTimer extends ChangeNotifier {
     _bloomOpen = false;
     _pours.clear();
     _live = false;
-    _history.clear();
   }
 
   /// Shows stored or edited times: paused (not resumable, nothing to undo),
   /// or idle when [t] has no total.
   void load(BrewTiming t) {
     _clear();
+    _history.clear();
     final total = t.totalMs;
     if (total != null) {
       Duration ms(int v) => Duration(milliseconds: v);

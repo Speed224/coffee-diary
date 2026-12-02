@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -77,7 +78,7 @@ class EverythingIds {
 /// A database with every table filled (T1 `Fixtures.everything()`).
 extension FixturesEverything on Fixtures {
   /// Fills every table: every column set at least once and null at least
-  /// once, built-in and custom rows, archived flags, pour marks, a rating with
+  /// once, built-in and custom rows, archived flags, a full timing, a rating with
   /// tags and one without. Times are whole seconds (they could carry milliseconds; the export keeps them).
   Future<EverythingIds> everything() async {
     final t1 = DateTime.utc(2026, 3, 1, 8, 30, 15);
@@ -269,8 +270,13 @@ extension FixturesEverything on Fixtures {
             grindRpm: const Value(800),
             waterId: const Value('water-full'),
             totalTimeMs: const Value(185000),
+            bloomPourEndMs: const Value(10000),
             bloomEndMs: const Value(40000),
-            pourMarksMs: const Value([70000, 110000, 150000]),
+            pours: const Value([
+              PourInterval(40000, 65000),
+              PourInterval(70000, 100000),
+              PourInterval(110000, 140000),
+            ]),
             notes: const Value('Bright, a bit "tea-like"'),
             brewedAt: t2,
             createdAt: t2,

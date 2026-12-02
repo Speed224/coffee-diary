@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../brew/pour_interval.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
