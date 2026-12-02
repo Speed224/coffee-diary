@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
 
 /// The + and − buttons over the origins map (48 dp each, stacked); each is
@@ -26,9 +27,6 @@ class MapZoomButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final style = IconButton.styleFrom(
-      minimumSize: const Size.square(Sizes.minTouch),
-    );
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -37,16 +35,16 @@ class MapZoomButtons extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: Spacing.xs,
           children: [
-            IconButton.filledTonal(
-              style: style,
-              tooltip: l10n.mapZoomIn,
-              icon: const Icon(Icons.add),
+            IconActionButton(
+              tonal: true,
+              icon: Icons.add,
+              label: l10n.mapZoomIn,
               onPressed: zoom < maxZoom - 0.01 ? () => onZoom(true) : null,
             ),
-            IconButton.filledTonal(
-              style: style,
-              tooltip: l10n.mapZoomOut,
-              icon: const Icon(Icons.remove),
+            IconActionButton(
+              tonal: true,
+              icon: Icons.remove,
+              label: l10n.mapZoomOut,
               onPressed: zoom > 1.01 ? () => onZoom(false) : null,
             ),
           ],
