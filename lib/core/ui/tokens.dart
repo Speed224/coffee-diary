@@ -40,8 +40,12 @@ abstract final class Sizes {
   /// Height of the timer button.
   static const double timerHeight = 72;
 
-  /// Minimum width of the timer button.
+  /// Minimum width of the elapsed-time display of the timer bar.
   static const double timerMinWidth = 160;
+
+  /// Width of the big icon-only timer button (R8): beside it fit Pause,
+  /// Undo and Reset at 360 dp.
+  static const double timerPillWidth = 112;
 
   /// Icon of the pill-sized buttons ([timerHeight] tall, labelled or not);
   /// 48 dp buttons keep the standard 24.

@@ -19,7 +19,7 @@
 ],
 "recipes": [],
 "brews": [
-  {"id": "brew-1", "lotId": "lot-1", "methodId": "method-custom", "recipeId": null, "doseGrams": 15.0, "waterGrams": 250.0, "beverageGrams": null, "waterTempC": null, "grinderId": "grinder-1", "grindSetting": "14", "grindClicks": 14, "grindRpm": null, "totalTimeMs": null, "bloomEndMs": null, "pourMarksMs": [], "waterId": "water:fiuggi", "notes": null, "brewedAt": "2026-06-01T09:00:00.000Z", "createdAt": "2026-06-01T09:00:00.000Z", "updatedAt": "2026-06-01T09:00:00.000Z"}
+  {"id": "brew-1", "lotId": "lot-1", "methodId": "method-custom", "recipeId": null, "doseGrams": 15.0, "waterGrams": 250.0, "beverageGrams": null, "waterTempC": null, "grinderId": "grinder-1", "grindSetting": "14", "grindClicks": 14, "grindRpm": null, "totalTimeMs": null, "bloomEndMs": null, "bloomPourEndMs": null, "pours": [], "waterId": "water:fiuggi", "notes": null, "brewedAt": "2026-06-01T09:00:00.000Z", "createdAt": "2026-06-01T09:00:00.000Z", "updatedAt": "2026-06-01T09:00:00.000Z"}
 ],
 "ratings": [],
 "ratingFlavorTags": [],

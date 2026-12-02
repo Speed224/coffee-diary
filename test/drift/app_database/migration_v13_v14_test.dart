@@ -10,9 +10,7 @@ import 'generated/schema.dart';
 // Hand-written companion of the generated migration tests: v13 -> v14 adds
 // the sync tables, seeds the default source and removes the preset waters
 // that are untouched and unused (ADR-0043).
-//
-// PLACEHOLDER: starts from v12 until the brew timer (v13) is merged.
-const int _from = 12;
+const int _from = 13;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -91,8 +92,9 @@ class Fixtures {
     String? notes,
     DateTime? brewedAt,
     int? totalTimeMs,
+    int? bloomPourEndMs,
     int? bloomEndMs,
-    List<int> pourMarksMs = const [],
+    List<PourInterval> pours = const [],
     DateTime? createdAt,
   }) async {
     final id = newId();
@@ -115,8 +117,9 @@ class Fixtures {
             grindRpm: Value(grindRpm),
             notes: Value(notes),
             totalTimeMs: Value(totalTimeMs),
+            bloomPourEndMs: Value(bloomPourEndMs),
             bloomEndMs: Value(bloomEndMs),
-            pourMarksMs: Value(pourMarksMs),
+            pours: Value(pours),
             brewedAt: brewedAt ?? fixtureTime,
             createdAt: createdAt ?? fixtureTime,
             updatedAt: createdAt ?? fixtureTime,

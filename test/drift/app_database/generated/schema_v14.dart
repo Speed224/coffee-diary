@@ -4697,6 +4697,14 @@ class Brews extends Table with TableInfo<Brews, BrewsData> {
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
+  late final GeneratedColumn<int> bloomPourEndMs = GeneratedColumn<int>(
+    'bloom_pour_end_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
   late final GeneratedColumn<int> bloomEndMs = GeneratedColumn<int>(
     'bloom_end_ms',
     aliasedName,
@@ -4705,14 +4713,14 @@ class Brews extends Table with TableInfo<Brews, BrewsData> {
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
-  late final GeneratedColumn<String> pourMarksMs = GeneratedColumn<String>(
-    'pour_marks_ms',
+  late final GeneratedColumn<String> pours = GeneratedColumn<String>(
+    'pours',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT \'\'',
-    defaultValue: const CustomExpression('\'\''),
+    $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+    defaultValue: const CustomExpression('\'[]\''),
   );
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
     'notes',
@@ -4748,8 +4756,9 @@ class Brews extends Table with TableInfo<Brews, BrewsData> {
     grindRpm,
     waterId,
     totalTimeMs,
+    bloomPourEndMs,
     bloomEndMs,
-    pourMarksMs,
+    pours,
     notes,
     brewedAt,
   ];
@@ -4828,13 +4837,17 @@ class Brews extends Table with TableInfo<Brews, BrewsData> {
         DriftSqlType.int,
         data['${effectivePrefix}total_time_ms'],
       ),
+      bloomPourEndMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bloom_pour_end_ms'],
+      ),
       bloomEndMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bloom_end_ms'],
       ),
-      pourMarksMs: attachedDatabase.typeMapping.read(
+      pours: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}pour_marks_ms'],
+        data['${effectivePrefix}pours'],
       )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -4875,8 +4888,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
   final int? grindRpm;
   final String? waterId;
   final int? totalTimeMs;
+  final int? bloomPourEndMs;
   final int? bloomEndMs;
-  final String pourMarksMs;
+  final String pours;
   final String? notes;
   final String brewedAt;
   const BrewsData({
@@ -4896,8 +4910,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
     this.grindRpm,
     this.waterId,
     this.totalTimeMs,
+    this.bloomPourEndMs,
     this.bloomEndMs,
-    required this.pourMarksMs,
+    required this.pours,
     this.notes,
     required this.brewedAt,
   });
@@ -4942,10 +4957,13 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
     if (!nullToAbsent || totalTimeMs != null) {
       map['total_time_ms'] = Variable<int>(totalTimeMs);
     }
+    if (!nullToAbsent || bloomPourEndMs != null) {
+      map['bloom_pour_end_ms'] = Variable<int>(bloomPourEndMs);
+    }
     if (!nullToAbsent || bloomEndMs != null) {
       map['bloom_end_ms'] = Variable<int>(bloomEndMs);
     }
-    map['pour_marks_ms'] = Variable<String>(pourMarksMs);
+    map['pours'] = Variable<String>(pours);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
@@ -4993,10 +5011,13 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
       totalTimeMs: totalTimeMs == null && nullToAbsent
           ? const Value.absent()
           : Value(totalTimeMs),
+      bloomPourEndMs: bloomPourEndMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bloomPourEndMs),
       bloomEndMs: bloomEndMs == null && nullToAbsent
           ? const Value.absent()
           : Value(bloomEndMs),
-      pourMarksMs: Value(pourMarksMs),
+      pours: Value(pours),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
@@ -5026,8 +5047,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
       grindRpm: serializer.fromJson<int?>(json['grindRpm']),
       waterId: serializer.fromJson<String?>(json['waterId']),
       totalTimeMs: serializer.fromJson<int?>(json['totalTimeMs']),
+      bloomPourEndMs: serializer.fromJson<int?>(json['bloomPourEndMs']),
       bloomEndMs: serializer.fromJson<int?>(json['bloomEndMs']),
-      pourMarksMs: serializer.fromJson<String>(json['pourMarksMs']),
+      pours: serializer.fromJson<String>(json['pours']),
       notes: serializer.fromJson<String?>(json['notes']),
       brewedAt: serializer.fromJson<String>(json['brewedAt']),
     );
@@ -5052,8 +5074,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
       'grindRpm': serializer.toJson<int?>(grindRpm),
       'waterId': serializer.toJson<String?>(waterId),
       'totalTimeMs': serializer.toJson<int?>(totalTimeMs),
+      'bloomPourEndMs': serializer.toJson<int?>(bloomPourEndMs),
       'bloomEndMs': serializer.toJson<int?>(bloomEndMs),
-      'pourMarksMs': serializer.toJson<String>(pourMarksMs),
+      'pours': serializer.toJson<String>(pours),
       'notes': serializer.toJson<String?>(notes),
       'brewedAt': serializer.toJson<String>(brewedAt),
     };
@@ -5076,8 +5099,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
     Value<int?> grindRpm = const Value.absent(),
     Value<String?> waterId = const Value.absent(),
     Value<int?> totalTimeMs = const Value.absent(),
+    Value<int?> bloomPourEndMs = const Value.absent(),
     Value<int?> bloomEndMs = const Value.absent(),
-    String? pourMarksMs,
+    String? pours,
     Value<String?> notes = const Value.absent(),
     String? brewedAt,
   }) => BrewsData(
@@ -5099,8 +5123,11 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
     grindRpm: grindRpm.present ? grindRpm.value : this.grindRpm,
     waterId: waterId.present ? waterId.value : this.waterId,
     totalTimeMs: totalTimeMs.present ? totalTimeMs.value : this.totalTimeMs,
+    bloomPourEndMs: bloomPourEndMs.present
+        ? bloomPourEndMs.value
+        : this.bloomPourEndMs,
     bloomEndMs: bloomEndMs.present ? bloomEndMs.value : this.bloomEndMs,
-    pourMarksMs: pourMarksMs ?? this.pourMarksMs,
+    pours: pours ?? this.pours,
     notes: notes.present ? notes.value : this.notes,
     brewedAt: brewedAt ?? this.brewedAt,
   );
@@ -5134,12 +5161,13 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
       totalTimeMs: data.totalTimeMs.present
           ? data.totalTimeMs.value
           : this.totalTimeMs,
+      bloomPourEndMs: data.bloomPourEndMs.present
+          ? data.bloomPourEndMs.value
+          : this.bloomPourEndMs,
       bloomEndMs: data.bloomEndMs.present
           ? data.bloomEndMs.value
           : this.bloomEndMs,
-      pourMarksMs: data.pourMarksMs.present
-          ? data.pourMarksMs.value
-          : this.pourMarksMs,
+      pours: data.pours.present ? data.pours.value : this.pours,
       notes: data.notes.present ? data.notes.value : this.notes,
       brewedAt: data.brewedAt.present ? data.brewedAt.value : this.brewedAt,
     );
@@ -5164,8 +5192,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
           ..write('grindRpm: $grindRpm, ')
           ..write('waterId: $waterId, ')
           ..write('totalTimeMs: $totalTimeMs, ')
+          ..write('bloomPourEndMs: $bloomPourEndMs, ')
           ..write('bloomEndMs: $bloomEndMs, ')
-          ..write('pourMarksMs: $pourMarksMs, ')
+          ..write('pours: $pours, ')
           ..write('notes: $notes, ')
           ..write('brewedAt: $brewedAt')
           ..write(')'))
@@ -5173,7 +5202,7 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdAt,
     updatedAt,
@@ -5190,11 +5219,12 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
     grindRpm,
     waterId,
     totalTimeMs,
+    bloomPourEndMs,
     bloomEndMs,
-    pourMarksMs,
+    pours,
     notes,
     brewedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5215,8 +5245,9 @@ class BrewsData extends DataClass implements Insertable<BrewsData> {
           other.grindRpm == this.grindRpm &&
           other.waterId == this.waterId &&
           other.totalTimeMs == this.totalTimeMs &&
+          other.bloomPourEndMs == this.bloomPourEndMs &&
           other.bloomEndMs == this.bloomEndMs &&
-          other.pourMarksMs == this.pourMarksMs &&
+          other.pours == this.pours &&
           other.notes == this.notes &&
           other.brewedAt == this.brewedAt);
 }
@@ -5238,8 +5269,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
   final Value<int?> grindRpm;
   final Value<String?> waterId;
   final Value<int?> totalTimeMs;
+  final Value<int?> bloomPourEndMs;
   final Value<int?> bloomEndMs;
-  final Value<String> pourMarksMs;
+  final Value<String> pours;
   final Value<String?> notes;
   final Value<String> brewedAt;
   final Value<int> rowid;
@@ -5260,8 +5292,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
     this.grindRpm = const Value.absent(),
     this.waterId = const Value.absent(),
     this.totalTimeMs = const Value.absent(),
+    this.bloomPourEndMs = const Value.absent(),
     this.bloomEndMs = const Value.absent(),
-    this.pourMarksMs = const Value.absent(),
+    this.pours = const Value.absent(),
     this.notes = const Value.absent(),
     this.brewedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5283,8 +5316,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
     this.grindRpm = const Value.absent(),
     this.waterId = const Value.absent(),
     this.totalTimeMs = const Value.absent(),
+    this.bloomPourEndMs = const Value.absent(),
     this.bloomEndMs = const Value.absent(),
-    this.pourMarksMs = const Value.absent(),
+    this.pours = const Value.absent(),
     this.notes = const Value.absent(),
     required String brewedAt,
     this.rowid = const Value.absent(),
@@ -5311,8 +5345,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
     Expression<int>? grindRpm,
     Expression<String>? waterId,
     Expression<int>? totalTimeMs,
+    Expression<int>? bloomPourEndMs,
     Expression<int>? bloomEndMs,
-    Expression<String>? pourMarksMs,
+    Expression<String>? pours,
     Expression<String>? notes,
     Expression<String>? brewedAt,
     Expression<int>? rowid,
@@ -5334,8 +5369,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
       if (grindRpm != null) 'grind_rpm': grindRpm,
       if (waterId != null) 'water_id': waterId,
       if (totalTimeMs != null) 'total_time_ms': totalTimeMs,
+      if (bloomPourEndMs != null) 'bloom_pour_end_ms': bloomPourEndMs,
       if (bloomEndMs != null) 'bloom_end_ms': bloomEndMs,
-      if (pourMarksMs != null) 'pour_marks_ms': pourMarksMs,
+      if (pours != null) 'pours': pours,
       if (notes != null) 'notes': notes,
       if (brewedAt != null) 'brewed_at': brewedAt,
       if (rowid != null) 'rowid': rowid,
@@ -5359,8 +5395,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
     Value<int?>? grindRpm,
     Value<String?>? waterId,
     Value<int?>? totalTimeMs,
+    Value<int?>? bloomPourEndMs,
     Value<int?>? bloomEndMs,
-    Value<String>? pourMarksMs,
+    Value<String>? pours,
     Value<String?>? notes,
     Value<String>? brewedAt,
     Value<int>? rowid,
@@ -5382,8 +5419,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
       grindRpm: grindRpm ?? this.grindRpm,
       waterId: waterId ?? this.waterId,
       totalTimeMs: totalTimeMs ?? this.totalTimeMs,
+      bloomPourEndMs: bloomPourEndMs ?? this.bloomPourEndMs,
       bloomEndMs: bloomEndMs ?? this.bloomEndMs,
-      pourMarksMs: pourMarksMs ?? this.pourMarksMs,
+      pours: pours ?? this.pours,
       notes: notes ?? this.notes,
       brewedAt: brewedAt ?? this.brewedAt,
       rowid: rowid ?? this.rowid,
@@ -5441,11 +5479,14 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
     if (totalTimeMs.present) {
       map['total_time_ms'] = Variable<int>(totalTimeMs.value);
     }
+    if (bloomPourEndMs.present) {
+      map['bloom_pour_end_ms'] = Variable<int>(bloomPourEndMs.value);
+    }
     if (bloomEndMs.present) {
       map['bloom_end_ms'] = Variable<int>(bloomEndMs.value);
     }
-    if (pourMarksMs.present) {
-      map['pour_marks_ms'] = Variable<String>(pourMarksMs.value);
+    if (pours.present) {
+      map['pours'] = Variable<String>(pours.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
@@ -5478,8 +5519,9 @@ class BrewsCompanion extends UpdateCompanion<BrewsData> {
           ..write('grindRpm: $grindRpm, ')
           ..write('waterId: $waterId, ')
           ..write('totalTimeMs: $totalTimeMs, ')
+          ..write('bloomPourEndMs: $bloomPourEndMs, ')
           ..write('bloomEndMs: $bloomEndMs, ')
-          ..write('pourMarksMs: $pourMarksMs, ')
+          ..write('pours: $pours, ')
           ..write('notes: $notes, ')
           ..write('brewedAt: $brewedAt, ')
           ..write('rowid: $rowid')

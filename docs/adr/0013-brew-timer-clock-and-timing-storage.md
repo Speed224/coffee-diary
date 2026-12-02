@@ -1,6 +1,8 @@
 # ADR-0013: Brew timer — wall-clock start with a monotonic guard; timing stored on the brew row
 
-- Status: Accepted · 2026-11-30 (to be implemented in M4)
+- Status: Accepted · 2026-11-30 (to be implemented in M4). **Amended 2026-12-02 by ADR-0044**: pours are
+  intervals (`pours` replaces `pourMarksMs`), Stop/Resume became Pause/Resume (paused time not counted), plus
+  Undo and Reset. The clock rule below still applies to each running span.
 - Builds on ADR-0009 (brews, depletion), ADR-0010 (row JSON) and ADR-0011 (timer phases are method data).
 - Replaces the *planned* `brew_marks` table and `brewMarks` export array listed in ARCHITECTURE (never built).
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../brew/brew_labels.dart';
+import '../brew/brew_timing.dart';
 import '../brew/brews_repository.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_labels.dart';
@@ -138,15 +139,23 @@ final List<CsvColumn> brewCsvColumns = [
     numeric: true,
   ),
   CsvColumn(
+    'bloomPourEnd',
+    (r, l) => _seconds(r.entry.brew.bloomPourEndMs),
+    numeric: true,
+  ),
+  CsvColumn(
     'bloomEnd',
     (r, l) => _seconds(r.entry.brew.bloomEndMs),
     numeric: true,
   ),
   CsvColumn(
     'pours',
-    (r, l) => _joined([
-      for (final ms in r.entry.brew.pourMarksMs) csvNumber(ms ~/ 1000),
-    ]),
+    (r, l) =>
+        _joined([for (final p in r.entry.brew.pours) formatPourInterval(p)]),
+  ),
+  CsvColumn(
+    'drawdown',
+    (r, l) => _seconds(r.entry.brew.timing.drawdownMs),
     numeric: true,
   ),
   CsvColumn('brewNotes', (r, l) => r.entry.brew.notes),

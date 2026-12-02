@@ -117,7 +117,7 @@ void main() {
               lotId: 'nope',
               methodId: 'method:v60',
               doseGrams: 15,
-              pourMarksMs: const [],
+              pours: const [],
               brewedAt: DateTime.utc(2026),
               createdAt: DateTime.utc(2026),
               updatedAt: DateTime.utc(2026),

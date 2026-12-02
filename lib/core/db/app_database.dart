@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../brew/pour_interval.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
@@ -15,7 +16,7 @@ import '../sync/sync_ids.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
 import 'legacy_preset_waters.dart';
-import 'pour_marks_converter.dart';
+import 'pour_intervals_converter.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
@@ -167,9 +168,22 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.coffees, schema.coffees.altitudeMinM);
         await m.addColumn(schema.coffees, schema.coffees.altitudeMaxM);
       },
-      // PLACEHOLDER until the brew timer (v13) is merged: then this body moves
-      // to from13To14.
-      from12To14: (m, schema) async {
+      from12To13: (m, schema) async {
+        // Pour marks become intervals with an unknown end; the bloom pour end
+        // is unknown (ADR-0044). The rebuild drops `pour_marks_ms`.
+        await m.alterTable(
+          TableMigration(
+            schema.brews,
+            columnTransformer: {
+              schema.brews.pours: const CustomExpression<String>(
+                pourMarksToIntervalsSql,
+              ),
+            },
+            newColumns: [schema.brews.bloomPourEndMs, schema.brews.pours],
+          ),
+        );
+      },
+      from13To14: (m, schema) async {
         await m.create(schema.syncSources);
         await m.create(schema.syncRecords);
         await m.create(schema.syncRecordsSource);
@@ -182,6 +196,13 @@ class AppDatabase extends _$AppDatabase {
       await seedBuiltIns();
     },
   );
+
+  /// v12 → v13: the SQL turning a comma list of pour marks (`pour_marks_ms`)
+  /// into the JSON of [PourIntervalsConverter] with unknown ends.
+  static const String pourMarksToIntervalsSql =
+      "CASE WHEN pour_marks_ms IS NULL OR pour_marks_ms = '' THEN '[]' "
+      "ELSE '[{\"startMs\":' || REPLACE(pour_marks_ms, ',', "
+      "',\"endMs\":null},{\"startMs\":') || ',\"endMs\":null}]' END";
 
   /// Adds the missing built-in catalog values and brew methods (every open,
   /// and after a replace import).

@@ -85,14 +85,26 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear
   filters, Add another side, dialog buttons). The brew detail's Rate FAB is icon-only too (owner, round 7):
   `IconFab(icon: rateIcon, label: "Rate")`, the star every Rate action shows.
-- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
-  the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
-  tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
-  enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
-  (Save before start, Stop while running, Resume after stop). Save is the icon-only floppy disk (tooltip
-  "Save", round 6) in both slots; the other labels scale down instead of overflowing;
-  timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
-  ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
+- **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3; **R8 2026-12-02**, ADR-0044):
+  pinned at the bottom of the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to
+  bottom: elapsed time (`displayMedium`, tabular figures), the timeline or a caption ("Blooming"/"Brewing" while
+  nothing is marked, "Tap to enter times" when not running), then a handed **multi-action row** of icon-only
+  buttons (tooltip = name = semantics), outer to inner:
+  - the **big button** (`Sizes.timerPillWidth` 112 × 72 dp, 32 dp icon) always shows the NEXT action from the
+    method's phases: Start timer = flower `Icons.local_florist` with a bloom, else play `Icons.play_arrow`;
+    End pour = crossed drop `Icons.format_color_reset` (also the bloom water); End bloom = crossed flower
+    (`CrossedIcon(Icons.local_florist)`); Start pour = drop `Icons.water_drop`; Pause `Icons.pause` when nothing else
+    is left (methods without pours: play → pause → Save); once paused it is Save (floppy). It is bloom green
+    (`tertiary`) while its action concerns the bloom (Start of a bloom method, End pour of the bloom water, End
+    bloom);
+  - then 48 dp tonal buttons, outer to inner, at most four buttons in all: Save before start; while **running**
+    a small **Start pour** (drop, skip-ahead: shown while the big button is End bloom or End pour of a pour after
+    the bloom, never for the bloom water; it closes the open bloom or pour at that instant and starts the next
+    pour), **Pause** (two bars) and **Undo last tap** (`Icons.undo`); while **paused** **Resume** (play), Undo and
+    **Reset timer** (`Icons.restart_alt`, confirm dialog "Reset the timer?"). Reset is offered only while paused
+    (owner, 2026-12-02): a running brew is paused first.
+  Timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0034). At 360×640 the bar is ≤ 210 dp
+  tall and the four buttons fit in IT, left hand (tested, with the skip-ahead shown).
 - **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate (the star alone, tooltip "Rate",
   round 7); a rated brew has no FAB and edits
   its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
@@ -103,6 +115,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's
   `StockSortSheet.coffees()`): roast date (default, ascending = use order), purchase date, grams left, price
   per kg; bags without the value go last. Remembered in `StockView` like the Stock list's sort.
+- **Reminder delay** (R8): Settings > Notifications "Remind me after" is a `StepSliderField` (1-60 min, no clear button), greyed while the master switch is off.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
@@ -277,9 +290,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   value (+/- from null sets the middle). +/- are disabled at the ends. Semantics: the slider node carries the
   formatted value (`–` when unset) with increase and decrease. No keyboard. It takes a `GrindScale` because that is
   its only use; extract a generic numeric slider on a second use.
-- `handed.dart` also has `HandedActionPair(primary, secondary?, inner?)`: a row with the secondary on the inner side of
+- `handed.dart` also has `HandedActionPair(primary, secondary?, more = [], inner?)`: a row with the secondary on the inner side of
   the primary (left of it for a right-hand layout, right of it for a left-hand one), `Spacing.m` apart, physical order (no RTL
-  mirroring); `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
+  mirroring); `more` (R8: the timer's Undo and Reset) follow the secondary inwards; `inner` (e.g. the compact bar's elapsed time) sits beyond the secondary at natural size; the
   primary has flex 2 so its label scales first. Used by the timer bar; M9's share preview reuses it.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
@@ -370,30 +383,38 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
   grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
-  timer runs and sets state only when the shown second changes. Pill (72 dp, min 160 dp) is Start, End bloom,
-  Pour N, Stop, then Save; secondary (48 dp, tonal) is Save, Stop or Resume. The bar is 184 dp tall at 360 dp
-  wide in EN and IT, the then three handedness modes (probed, not committed). While the keyboard is open
-  (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed time (tap to edit when not running),
-  icon-only secondary (48 dp, tooltip is its label) and a 120 x 54 dp pill, ordered by handedness
-  (`HandedActionArea(dense: true)`). It drops the Save actions there (Save before start, Save after stop; a
-  Resume then takes the outer slot) and keeps every timer control, so a running timer stays reachable.
+  timer runs and sets state only when the shown second changes. R8 (2026-12-02): every button is icon-only
+  (`timerActionButton` over `IconActionButton`, `crossed` for the End bloom flower); see the Timer bar entry above
+  for the sequence. While the keyboard is open (`viewInsets.bottom > 0`) the bar becomes one 72 dp row: elapsed
+  time (tap to edit when not running), the 84 × 54 dp big button and up to two small buttons (skip-ahead and
+  Pause, or Pause and Undo when there is no skip-ahead), ordered by handedness
+  (`HandedActionArea(dense: true)`). It drops Save (before start and when paused; Resume then takes the outer
+  slot) and Reset there, and keeps every timer control, so a running timer stays reachable.
   A timer tap while a form field has focus acts at once and ends the editing (round 6; before, it kept the
   keyboard open).
+- `crossed_icon.dart` (R8): `CrossedIcon(icon)` paints a glyph with a diagonal slash (top left to bottom right,
+  2/24 of the size, a cleared band on both sides) for glyphs without a Material "off" variant; size and colour
+  follow `IconTheme`. No image asset. `IconActionButton(crossed: true)` uses it.
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
   stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
-  Colors: bloom and the open running segment while `bloomOpen` `tertiary`; pours alternate `secondary` (odd) and
-  `outline` (even); the tail (end or now) `outlineVariant`. Caption: the last two closed segments plus the tail as
-  splits (`Blooming +0:35`, `Pour 2 +0:30`, `Total 2:20 (+0:40)` once finished, `+0:12` while running), joined ` · `, `bodyMedium` tabular, one line scaled
+  Colors (R8): bloom water `tertiary`, the rest of the bloom `tertiary` at half strength, pours alternate `secondary` (odd) and
+  `outline` (even; half strength when the end is unknown, pre-v13 data), gaps and the tail (drawdown, end or now)
+  `outlineVariant`. Caption: the last two closed segments (gaps left out) plus the tail as
+  splits (`Bloom water +0:10`, `Blooming +0:35` counted from the start, `Pour 2 +0:30`, `Total 2:20 (+0:40)` once finished
+  where `+0:40` is the drawdown, `Total 3:00` when there is none, `Pour 2 1:15` for an unknown end, `+0:12` while running),
+  joined ` · `, `bodyMedium` tabular, one line scaled
   down by `FittedBox`, `tertiary` while the bloom is open else `onSurfaceVariant`. At most three parts. Semantics: a
-  single label with every mark and split (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
+  single label with every segment and split, gaps as "Wait +0:10" (comma joined), the visual is excluded. Compact bar: caption off, 3 dp.
   `TimelinePainter` is public only so tests can read its colors.
 - `times_block.dart` (F1): `TimesBlock(bloom, pours, poursFooter, total)` is the ONE layout for a brew's marks: an outlined
   card headed "Times"/"Tempi", the bloom first (tertiary, flower icon), one "Pours"/"Versate" group label, rows labelled
-  only 1, 2, 3..., a divider, then the total on a filled `surfaceContainerHighest` band, bold ("Total"/"Totale", with
-  "+0:40 after the last pour"). Slots take widgets: read-only `TimesRow(label, time, split, icon, tint, emphasized)` on
-  the brew detail, `DurationField`s (labels "Blooming", "1", "2", "Total") on the edit-times page. The bloom is called
-  "Blooming" in EN and IT everywhere.
+  only 1, 2, 3..., a divider, then the total on a filled `surfaceContainerHighest` band, bold ("Total"/"Totale").
+  R8 (2026-12-02): the brew detail shows Blooming with "Water until 0:10", each pour as `0:45–1:05` with
+  "+0:20 · Wait 0:10" (duration, gap before it), and the total with "Drawdown 0:40"; unknown ends show only the
+  start and no duration. The edit-times page has "Bloom water" and "Blooming" fields, two `DurationField`s per pour
+  ("1 start" / "End", the duration as helper) and the total with the drawdown as helper; overlaps, an end before the
+  start and a bloom water after the bloom end are inline errors. The bloom is called "Blooming" in EN and IT everywhere.
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;

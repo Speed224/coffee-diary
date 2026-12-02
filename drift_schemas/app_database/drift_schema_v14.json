@@ -1428,6 +1428,16 @@
             "dsl_features": []
           },
           {
+            "name": "bloom_pour_end_ms",
+            "getter_name": "bloomPourEndMs",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "bloom_end_ms",
             "getter_name": "bloomEndMs",
             "moor_type": "int",
@@ -1438,17 +1448,17 @@
             "dsl_features": []
           },
           {
-            "name": "pour_marks_ms",
-            "getter_name": "pourMarksMs",
+            "name": "pours",
+            "getter_name": "pours",
             "moor_type": "string",
             "nullable": false,
             "customConstraints": null,
-            "default_dart": "const CustomExpression('\\'\\'')",
+            "default_dart": "const CustomExpression('\\'[]\\'')",
             "default_client_dart": null,
             "dsl_features": [],
             "type_converter": {
-              "dart_expr": "const PourMarksConverter()",
-              "dart_type_name": "List<int>"
+              "dart_expr": "const PourIntervalsConverter()",
+              "dart_type_name": "List<PourInterval>"
             }
           },
           {
@@ -2232,7 +2242,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"brews\" (\"id\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"lot_id\" TEXT NULL REFERENCES lots (id) ON DELETE RESTRICT, \"method_id\" TEXT NOT NULL REFERENCES brew_methods (id) ON DELETE RESTRICT, \"recipe_id\" TEXT NULL REFERENCES recipes (id) ON DELETE SET NULL, \"dose_grams\" REAL NOT NULL, \"water_grams\" REAL NULL, \"beverage_grams\" REAL NULL, \"water_temp_c\" INTEGER NULL, \"grinder_id\" TEXT NULL REFERENCES grinders (id) ON DELETE RESTRICT, \"grind_setting\" TEXT NULL, \"grind_clicks\" REAL NULL, \"grind_rpm\" INTEGER NULL, \"water_id\" TEXT NULL REFERENCES waters (id) ON DELETE RESTRICT, \"total_time_ms\" INTEGER NULL, \"bloom_end_ms\" INTEGER NULL, \"pour_marks_ms\" TEXT NOT NULL DEFAULT '', \"notes\" TEXT NULL, \"brewed_at\" TEXT NOT NULL, PRIMARY KEY (\"id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"brews\" (\"id\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"lot_id\" TEXT NULL REFERENCES lots (id) ON DELETE RESTRICT, \"method_id\" TEXT NOT NULL REFERENCES brew_methods (id) ON DELETE RESTRICT, \"recipe_id\" TEXT NULL REFERENCES recipes (id) ON DELETE SET NULL, \"dose_grams\" REAL NOT NULL, \"water_grams\" REAL NULL, \"beverage_grams\" REAL NULL, \"water_temp_c\" INTEGER NULL, \"grinder_id\" TEXT NULL REFERENCES grinders (id) ON DELETE RESTRICT, \"grind_setting\" TEXT NULL, \"grind_clicks\" REAL NULL, \"grind_rpm\" INTEGER NULL, \"water_id\" TEXT NULL REFERENCES waters (id) ON DELETE RESTRICT, \"total_time_ms\" INTEGER NULL, \"bloom_pour_end_ms\" INTEGER NULL, \"bloom_end_ms\" INTEGER NULL, \"pours\" TEXT NOT NULL DEFAULT '[]', \"notes\" TEXT NULL, \"brewed_at\" TEXT NOT NULL, PRIMARY KEY (\"id\"));"
         }
       ]
     },

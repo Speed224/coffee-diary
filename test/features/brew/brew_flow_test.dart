@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
@@ -39,10 +40,10 @@ void main() {
         await rig.openNewBrew();
         expect(find.text('New brew'), findsOneWidget);
         expect(find.widgetWithText(TextFormField, 'Dose'), findsOneWidget);
-        expect(rig.button('Start'), findsOneWidget);
+        expect(rig.button('Start timer'), findsOneWidget);
         expect(rig.button('Save'), findsOneWidget);
-        // The pill sits on the handed side of the screen.
-        final pill = tester.getCenter(rig.button('Start')).dx;
+        // The big button sits on the handed side of the screen.
+        final pill = tester.getCenter(rig.button('Start timer')).dx;
         switch (h) {
           case Handedness.left || Handedness.centerLeft:
             expect(pill, lessThan(width / 2));
@@ -55,7 +56,9 @@ void main() {
   });
 
   group('timer runs', () {
-    testWidgets('V60 start, bloom, 2 pours, stop, save', (tester) async {
+    testWidgets('V60 start, bloom water, bloom, 2 pours, pause, save', (
+      tester,
+    ) async {
       late String lotId;
       final rig = await BrewRig.pump(
         tester,
@@ -68,19 +71,20 @@ void main() {
       await rig.type('Dose', '18');
       await rig.type('Water', '300');
 
-      await rig.tapTimer('Start');
+      await rig.tapTimer('Start timer');
       expect(rig.awake.isOn, isTrue);
-      await rig.tapTimer('End bloom', after: _s(30));
-      await rig.tapTimer('Pour 1', after: _s(45));
-      await rig.tapTimer('Pour 2', after: _s(30));
-      // With pours the pill never becomes Stop: the secondary stops.
-      expect(rig.button('Stop'), findsOneWidget);
-      await rig.tapTimer('Stop', after: _s(20));
+      await rig.tapTimer('End pour', after: _s(10));
+      await rig.tapTimer('End bloom', after: _s(20));
+      await rig.tapTimer('Start pour', after: _s(5));
+      await rig.tapTimer('End pour', after: _s(25));
+      await rig.tapTimer('Start pour', after: _s(10));
+      // Pause closes the open second pour.
+      await rig.tapTimer('Pause', after: _s(30));
       expect(rig.awake.isOn, isFalse);
-      // Stopped: the pill is Save, Resume sits beside it, no Start.
-      expect(rig.button('Start'), findsNothing);
+      // Paused: the big button is Save, Resume sits beside it.
+      expect(rig.button('Start timer'), findsNothing);
       expect(rig.button('Resume'), findsOneWidget);
-      expect(find.text('2:05'), findsOneWidget);
+      expect(find.text('1:40'), findsOneWidget);
       await tester.pumpAndSettle();
       await rig.save();
 
@@ -89,9 +93,15 @@ void main() {
       expect(brew.lotId, lotId);
       expect(brew.doseGrams, 18);
       expect(brew.waterGrams, 300);
-      expect(brew.totalTimeMs, 125000);
-      expect(brew.bloomEndMs, 30000);
-      expect(brew.pourMarksMs, [75000, 105000]);
+      expect(
+        brew.timing,
+        const BrewTiming(
+          totalMs: 100000,
+          bloomPourEndMs: 10000,
+          bloomEndMs: 30000,
+          pours: [PourInterval(35000, 60000), PourInterval(70000, 100000)],
+        ),
+      );
       expect(brew.brewedAt.isAtSameMomentAs(rig.startedAt!), isTrue);
       expect(rig.awake.calls.first, isTrue);
       expect(rig.awake.isOn, isFalse, reason: 'released on leaving');
@@ -217,21 +227,22 @@ void main() {
       await rig.openNewBrew();
       await rig.type('Dose', '18');
       expect(rig.cues.prepares, 1);
-      await rig.tapTimer('Start');
+      await rig.tapTimer('Start timer');
+      await rig.tapTimer('End pour', after: _s(10));
       await rig.tapTimer('End bloom', after: _s(20));
-      await rig.tapTimer('Pour 1', after: _s(20));
-      await rig.tapTimer('Stop', after: _s(20));
+      await rig.tapTimer('Pause', after: _s(20));
       await rig.tapTimer('Resume', after: _s(5));
-      await rig.tapTimer('Stop', after: _s(5));
+      await rig.tapTimer('Undo last tap', after: _s(5));
       expect(rig.cues.plays.map((p) => p.cue), [
         TimerCue.edge, // start
+        TimerCue.mark, // end of the bloom water
         TimerCue.mark, // bloom
-        TimerCue.mark, // pour
-        TimerCue.edge, // stop
+        TimerCue.edge, // pause
         TimerCue.edge, // resume
-        TimerCue.edge, // stop
+        TimerCue.mark, // undo
       ]);
       expect(rig.cues.plays.every((p) => p.vibrate && p.sound), isTrue);
+      // The undo of Resume pauses again: the screen may sleep.
       expect(rig.awake.calls, [true, false, true, false]);
     });
   });

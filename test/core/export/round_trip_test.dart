@@ -19,7 +19,8 @@ void main() {
     await Fixtures(source).everything();
     final first = await exportText(source, settings: nonDefaultSettings);
     expect(first, contains('Kivu Washed'));
-    expect(first, contains('"pourMarksMs":[70000,110000,150000]'));
+    expect(first, contains('"pours":[{"startMs":40000,"endMs":65000},'));
+    expect(first, contains('"bloomPourEndMs":10000'));
 
     final target = createTestDb();
     await replaceWith(target, first);
