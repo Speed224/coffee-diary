@@ -2998,5 +2998,274 @@
   "validationAltitudeOrder": "Can’t be below the first altitude",
   "@validationAltitudeOrder": {
     "description": "Error under the upper altitude when it is lower than the first one."
+  },
+  "syncOnline": "Sync online",
+  "@syncOnline": {
+    "description": "Tooltip of the Sync button and title of the sync result sheet (ADR-0043)."
+  },
+  "syncSourceYours": "Yours",
+  "@syncSourceYours": {
+    "description": "Tag of a record that is the user's own (not from an online source)."
+  },
+  "syncSourceRemoved": "No longer at the source",
+  "@syncSourceRemoved": {
+    "description": "Screen-reader meaning of the 'removed' mark on a source tag."
+  },
+  "syncProgressSource": "{source} · {dataset}…",
+  "@syncProgressSource": {
+    "description": "Sync progress: the source and the dataset being downloaded.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "dataset": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProgressConnecting": "{source}…",
+  "@syncProgressConnecting": {
+    "description": "Sync progress: reading a source's list of datasets.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProgressSaving": "Saving…",
+  "@syncProgressSaving": {
+    "description": "Sync progress: writing the downloaded data."
+  },
+  "syncUpToDate": "Up to date",
+  "@syncUpToDate": {
+    "description": "Snackbar after a sync that changed nothing."
+  },
+  "syncOffline": "No internet connection. Nothing changed.",
+  "@syncOffline": {
+    "description": "Snackbar when no source could be reached."
+  },
+  "syncNoSource": "No online source is on",
+  "@syncNoSource": {
+    "description": "Snackbar when Sync is tapped with every source off."
+  },
+  "syncSourcesAction": "Sources",
+  "@syncSourcesAction": {
+    "description": "Snackbar action that opens the online sources page."
+  },
+  "syncAdded": "{n} added",
+  "@syncAdded": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUpdated": "{n} updated",
+  "@syncUpdated": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncKeptEdited": "{n, plural, =1{1 kept: you edited it} other{{n} kept: you edited them}}",
+  "@syncKeptEdited": {
+    "description": "Sync result line: records the source changed but the user had edited.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncKeptUsed": "{n, plural, =1{1 kept: you used it} other{{n} kept: you used them}}",
+  "@syncKeptUsed": {
+    "description": "Sync result line: records the source changed but the user had used; they are now the user's.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncGone": "{n} no longer at the source, kept",
+  "@syncGone": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSkippedTaken": "{n} skipped: you already have one with that name",
+  "@syncSkippedTaken": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSkippedMethod": "{n, plural, =1{1 recipe skipped: its method is missing} other{{n} recipes skipped: their method is missing}}",
+  "@syncSkippedMethod": {
+    "description": "Sync result line.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNeedsNewerApp": "{dataset}: needs a newer version of the app",
+  "@syncNeedsNewerApp": {
+    "description": "Sync result line for a dataset this app cannot read.",
+    "placeholders": {
+      "dataset": {
+        "type": "String"
+      }
+    }
+  },
+  "syncInvalid": "{dataset}: the data isn’t valid ({detail})",
+  "@syncInvalid": {
+    "description": "Sync result line for an invalid dataset; detail names the record and field.",
+    "placeholders": {
+      "dataset": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailOffline": "Couldn’t reach it. Check the connection.",
+  "@syncFailOffline": {
+    "description": "Sync result: a source could not be reached."
+  },
+  "syncFailNotFound": "Not found (HTTP 404)",
+  "@syncFailNotFound": {
+    "description": "Sync result: the source address has no list."
+  },
+  "syncFailHttp": "Server error (HTTP {status})",
+  "@syncFailHttp": {
+    "description": "Sync result: the server answered with an error.",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailNewerFormat": "This source needs a newer version of the app",
+  "@syncFailNewerFormat": {
+    "description": "Sync result."
+  },
+  "syncFailInsecure": "Not a secure address",
+  "@syncFailInsecure": {
+    "description": "Sync result: not https, or a redirect to http."
+  },
+  "syncFailInvalid": "Its list of data isn’t valid",
+  "@syncFailInvalid": {
+    "description": "Sync result: the source's manifest could not be read."
+  },
+  "syncHelp": "How sync works",
+  "@syncHelp": {
+    "description": "Tooltip of the '?' button and title of the sync rules sheet."
+  },
+  "syncHelpBody": "Sync online downloads public lists (waters, grinders, methods, recipes, coffee values) from the sources you choose. It runs only when you tap Sync; the app works fully without it.\n\nA record you edit becomes yours and is never changed again. A record you only use stays the source’s until the source changes it: then it is kept as it is and becomes yours, so your history never changes. Records you delete are not added again. A new record is skipped when you already have one with the same name.\n\nNothing about you or your data is sent; like any download, the server sees your IP address.",
+  "@syncHelpBody": {
+    "description": "Body of the sync rules sheet."
+  },
+  "sourcesTitle": "Online sources",
+  "@sourcesTitle": {
+    "description": "Settings row and page title of the sync sources."
+  },
+  "sourcesAdd": "Add source",
+  "@sourcesAdd": {
+    "description": "Add button of the sources page."
+  },
+  "sourceNewTitle": "New source",
+  "@sourceNewTitle": {
+    "description": "Form title."
+  },
+  "sourceEditTitle": "Edit source",
+  "@sourceEditTitle": {
+    "description": "Form title."
+  },
+  "sourceName": "Name",
+  "@sourceName": {
+    "description": "Source form field."
+  },
+  "sourceAddress": "Address",
+  "@sourceAddress": {
+    "description": "Source form field: the base URL."
+  },
+  "sourceAddressHint": "https://…",
+  "@sourceAddressHint": {
+    "description": "Hint of the address field."
+  },
+  "sourceInvalidUrl": "Use an https:// address",
+  "@sourceInvalidUrl": {
+    "description": "Address field error."
+  },
+  "sourceDuplicate": "This source is already in the list",
+  "@sourceDuplicate": {
+    "description": "Address field error."
+  },
+  "sourceEnabled": "On",
+  "@sourceEnabled": {
+    "description": "Switch of a source: sync uses it."
+  },
+  "sourceEdit": "Edit",
+  "@sourceEdit": {
+    "description": "Menu action of a source."
+  },
+  "sourceRemove": "Remove",
+  "@sourceRemove": {
+    "description": "Menu action and confirm button."
+  },
+  "sourceRemoveTitle": "Remove {name}?",
+  "@sourceRemoveTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceRemoveBody": "{count, plural, =0{Nothing synced from it is in your lists.} =1{Its 1 record stays in your lists as yours.} other{Its {count} records stay in your lists as yours.}}",
+  "@sourceRemoveBody": {
+    "description": "Confirm body.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourcesAddDefault": "Add the Coffee Diary source",
+  "@sourcesAddDefault": {
+    "description": "Tooltip of the button shown when the default source was removed."
+  },
+  "sourceLastSync": "Last sync {date}",
+  "@sourceLastSync": {
+    "description": "Subtitle of a source.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceNeverSynced": "Never synced",
+  "@sourceNeverSynced": {
+    "description": "Subtitle of a source."
+  },
+  "sourcesAllOff": "Off",
+  "@sourcesAllOff": {
+    "description": "Settings subtitle when every source is off."
+  },
+  "sourceOff": "Off",
+  "@sourceOff": {
+    "description": "Subtitle part of a source that is off."
+  },
+  "emptySyncHint": "Add your own, or tap Sync to download a list.",
+  "@emptySyncHint": {
+    "description": "Hint under an empty list that can be synced."
   }
 }

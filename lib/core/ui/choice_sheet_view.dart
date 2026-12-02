@@ -22,6 +22,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.searchable,
     required this.onCreate,
     required this.groupOf,
+    this.tagOf,
     this.subtitleOf,
     this.holder,
   });
@@ -36,6 +37,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final bool searchable;
   final Future<T> Function(String)? onCreate;
   final String? Function(T)? groupOf;
+  final Widget? Function(T)? tagOf;
 
   /// Multi mode only: receives the selection after every change.
   final _Selection<T>? holder;
@@ -160,6 +162,8 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         : ListTileControlAffinity.trailing;
     Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
     final subtitleOf = widget.subtitleOf;
+    Widget title(T o) =>
+        TaggedLabel(label: widget.labelOf(o), tag: widget.tagOf?.call(o));
     Widget? subtitle(T o) {
       final text = subtitleOf?.call(o);
       return text == null ? null : Text(text);
@@ -168,7 +172,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
     final Widget Function(T) tile = widget.multi
         ? (o) => CheckboxListTile(
             value: _chosen.contains(o),
-            title: Text(widget.labelOf(o)),
+            title: title(o),
             subtitle: subtitle(o),
             secondary: leading(o),
             controlAffinity: affinity,
@@ -182,13 +186,13 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         // otherwise look checked next to a null group value).
         ? (o) => ListTile(
             leading: leading(o),
-            title: Text(widget.labelOf(o)),
+            title: title(o),
             subtitle: subtitle(o),
             onTap: () => Navigator.of(context).pop(_Single<T>(o)),
           )
         : (o) => RadioListTile<T>(
             value: o,
-            title: Text(widget.labelOf(o)),
+            title: title(o),
             subtitle: subtitle(o),
             secondary: leading(o),
             controlAffinity: affinity,
