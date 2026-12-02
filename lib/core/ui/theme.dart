@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'page_transitions.dart';
 import 'tokens.dart';
 
 /// Extra colors that have no `ColorScheme` role.
@@ -161,6 +162,7 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
+    pageTransitionsTheme: appPageTransitions(),
     extensions: [colors],
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,

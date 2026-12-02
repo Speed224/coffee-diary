@@ -167,23 +167,58 @@ class EntityListPage extends ConsumerWidget {
         message: emptyMessage,
       );
     }
+    // Consecutive plain sections share ONE lazy list: a sliver per section
+    // builds at least one row of each, every frame's layout walks them all,
+    // and the diary has a section per day (rc.7 built ~700 rows).
+    final slivers = <Widget>[];
+    var plain = <Object>[];
+    void flush() {
+      if (plain.isNotEmpty) slivers.add(_plainRows(plain));
+      plain = [];
+    }
+
+    for (final s in filled) {
+      if (s.onReorder case final onReorder?) {
+        flush();
+        if (s.title != null) {
+          slivers.add(SliverToBoxAdapter(child: SectionHeader(s.title!)));
+        }
+        slivers.add(
+          _ReorderableRows(
+            key: ObjectKey(s.title),
+            rows: s.rows,
+            onReorder: onReorder,
+            rowOf: _row,
+          ),
+        );
+      } else {
+        plain.addAll([?s.title, ...s.rows]);
+      }
+    }
+    flush();
     return CustomScrollView(
       slivers: [
-        for (final s in filled) ...[
-          if (s.title != null)
-            SliverToBoxAdapter(child: SectionHeader(s.title!)),
-          if (s.onReorder case final onReorder?)
-            _ReorderableRows(
-              key: ObjectKey(s.title),
-              rows: s.rows,
-              onReorder: onReorder,
-              rowOf: _row,
-            )
-          else
-            SliverList.list(children: [for (final r in s.rows) _row(r)]),
-        ],
+        ...slivers,
         const SliverToBoxAdapter(child: SizedBox(height: Sizes.fabClearance)),
       ],
+    );
+  }
+
+  /// Section titles ([String]) and [EntityRow]s, built only when on screen.
+  Widget _plainRows(List<Object> items) {
+    final indexOf = {
+      for (final (i, item) in items.indexed)
+        if (item is EntityRow) item.id: i,
+    };
+    return SliverList.builder(
+      itemCount: items.length,
+      // Rows keep their state when the list above them changes.
+      findChildIndexCallback: (key) =>
+          key is ValueKey<String> ? indexOf[key.value] : null,
+      itemBuilder: (context, i) => switch (items[i]) {
+        final EntityRow row => _row(row),
+        final title => SectionHeader(title as String),
+      },
     );
   }
 

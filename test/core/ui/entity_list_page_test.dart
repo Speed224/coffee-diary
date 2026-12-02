@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/entity_list_page.dart';
+import 'package:coffee_diary/core/ui/section_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,6 +67,36 @@ void main() {
       expect(find.text('Hidden'), findsOneWidget);
       expect(find.text('Skipped'), findsNothing);
       expect(find.byType(PopupMenuButton<EntityAction>), findsNothing);
+    });
+
+    // rc.7 regression: one sliver per section built a row of EVERY section
+    // (the diary has a section per day: ~700 rows rebuilt on each push/pop).
+    testWidgets('many sections build only the rows near the screen', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      await pumpApp(
+        tester,
+        _page(
+          sections: [
+            for (var s = 0; s < 300; s++)
+              EntitySection(
+                title: 'Day $s',
+                rows: [_row('$s-a'), _row('$s-b')],
+              ),
+          ],
+        ),
+      );
+      expect(
+        find.byType(ListTile, skipOffstage: false).evaluate().length,
+        lessThan(40),
+      );
+      expect(
+        find.byType(SectionHeader, skipOffstage: false).evaluate().length,
+        lessThan(40),
+      );
+      await tester.scrollUntilVisible(find.text('Row 299-b'), 2000);
+      expect(find.text('Day 299'), findsOneWidget);
     });
   });
 
