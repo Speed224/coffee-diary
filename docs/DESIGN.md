@@ -183,8 +183,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
   clears the bottom safe area).
-  `searchable` adds a case-insensitive filter; `onCreate` shows the `Add "text"` tile when no label matches
-  exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
+  `searchable` adds a case- and accent-insensitive filter (`foldForSearch`, `core/utils/fold.dart`, the one fold
+  for every typed-text match: "e" finds "è"); `onCreate` shows the `Add "text"` tile when no label folds to the
+  text (single mode pops with the created value, multi mode selects it) and switches the hint from
+  `catalogSearchHint` ("Search") to `catalogSearchOrAddHint` ("Search or add"). When `searchable`, search sits in
   the thumb zone: the field is at the bottom with the Add tile right above it,
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
   keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
