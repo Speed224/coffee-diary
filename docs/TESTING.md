@@ -74,6 +74,13 @@ Photos and label reading (M7):
   integration test (`integration_test/`, committed test image with EXIF orientation 6 and fake GPS).
 - File checks go through `PhotoStore.dir` in a temp directory: discarded forms, replaced and removed photos
   and failed imports must leave no file behind.
+- Water labels (R4, ADR-0039): `label_water_test.dart` builds the spec samples A-F with `pageOf` (B, the
+  two-column table, as hand-placed boxes) and pins every reading (value and "below"); the word data test checks
+  that no name of one value folds to another and that ignored values (nitriti, silice, ...) match nothing. A real
+  bottle label that misses a value becomes a `test/fixtures/ocr/water_*.json` fixture.
+- `LabelReading` (sides, generation guard, cleanup) is shared by both reviews: the coffee review tests cover
+  it; the water form flow test (`water_flow_test.dart`) drives camera -> review -> Fill -> Save at 360x640.
+  Close the keyboard before `ensureVisible` + tap in long forms: a focused field scrolls itself back.
 
 Statistics (M8):
 - Data tests use `statsFixture()` in `test/helpers/stats_fixture.dart` (3 coffees, a custom origin and a coffee
