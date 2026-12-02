@@ -43,6 +43,10 @@ abstract final class Sizes {
   /// Minimum width of the timer button.
   static const double timerMinWidth = 160;
 
+  /// Icon of the pill-sized buttons ([timerHeight] tall, labelled or not);
+  /// 48 dp buttons keep the standard 24.
+  static const double pillIcon = 32;
+
   /// Height of the large score bar (overall rating).
   static const double scoreBarLarge = 56;
 

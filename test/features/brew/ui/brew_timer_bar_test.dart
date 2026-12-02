@@ -108,12 +108,18 @@ void main() {
       final h = _Harness();
       await h.pump(tester);
       expect(find.text('Start'), findsOneWidget);
+      // The pill's icon is the large one, labelled or icon-only.
+      Size pillIcon(Finder pill) => tester.getSize(
+        find.descendant(of: pill, matching: find.byType(Icon)),
+      );
+      expect(pillIcon(_button('Start')), const Size.square(Sizes.pillIcon));
       await h.tap(tester, 'Start');
       expect(find.text('Stop'), findsOneWidget);
       expect(find.text('Start'), findsNothing);
       await h.tap(tester, 'Stop');
       expect(find.text('Stop'), findsNothing);
       expect(find.byTooltip('Save'), findsOneWidget);
+      expect(pillIcon(_button('Save')), const Size.square(Sizes.pillIcon));
       expect(h.events, [TimerEvent.started, TimerEvent.stopped]);
     });
 

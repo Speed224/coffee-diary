@@ -36,6 +36,8 @@ Widget timerActionButton(
     textStyle: big
         ? (compact ? text.titleMedium : text.titleLarge)
         : text.labelLarge,
+    // The full pill's icon is larger, labelled or icon-only (Save).
+    iconSize: big && !compact ? Sizes.pillIcon : null,
     enableFeedback: false,
     backgroundColor: green ? theme.colorScheme.tertiary : null,
     foregroundColor: green ? theme.colorScheme.onTertiary : null,

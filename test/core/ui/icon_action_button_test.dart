@@ -17,6 +17,8 @@ void main() {
         locale: Locale(locale),
       );
       expect(find.byIcon(saveIcon), findsOneWidget);
+      // The standard 48 dp Save keeps the standard icon (pills: 32).
+      expect(tester.getSize(find.byIcon(saveIcon)), const Size.square(24));
       expect(find.text(name), findsNothing, reason: 'no text label');
       expect(find.byTooltip(name), findsOneWidget);
       // The button itself carries the name (screen readers).
