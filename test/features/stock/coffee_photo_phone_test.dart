@@ -26,7 +26,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Typing hides Save (it read as "confirm this field").
-    final save = find.widgetWithText(FilledButton, 'Save');
+    final save = saveButton();
     expect(save, findsNothing);
     final name = tester.getRect(fieldOf('Name'));
     expect(name.bottom, lessThanOrEqualTo(_screen.height - keyboard));

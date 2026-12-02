@@ -82,7 +82,7 @@ void _barsAreThumbSized(WidgetTester tester, {required int expected}) {
 }
 
 void _saveReachable(WidgetTester tester, String label) {
-  final save = find.widgetWithText(FilledButton, label);
+  final save = saveButton(label: label);
   expect(save.hitTestable(), findsOneWidget);
   final r = tester.getRect(save);
   expect(r.bottom, lessThanOrEqualTo(_screen.height));
@@ -149,7 +149,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           // Typing hides Save; Back / Done closes the keyboard and shows it.
-          expect(find.widgetWithText(FilledButton, l.save), findsNothing);
+          expect(saveButton(label: l.save), findsNothing);
           // The field being typed in is above the keyboard too.
           expect(
             tester.getRect(notes).bottom,

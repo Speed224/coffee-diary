@@ -21,3 +21,4 @@ Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes 
 - 2026-12-02: rc.6, rc.7, rc.8 entries dated 2026-12-03 with the coordinator's lists; rc.8 ROADMAP round 4 line is ☑.
 - 2026-12-02: rc.9 prep: pubspec 1.0.0-rc.9+10; CHANGELOG [1.0.0-rc.9] dated 2026-12-03; ROADMAP round 5 line ☑. Source was the coordinator's brief; code and spec not read.
 - 2026-12-02: Rita's memory was pruned to ~100 lines (bootstrap note removed, two M11 bullets merged); all dated bullets kept.
+- 2026-12-02: rc.10 prep: pubspec 1.0.0-rc.10+11; CHANGELOG [1.0.0-rc.10] dated 2026-12-03 (Changed x2, Fixed x1); ROADMAP round 6 line ☑. The "replaces rc.9" note was left out of the user-facing text.

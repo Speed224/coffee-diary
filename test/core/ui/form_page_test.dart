@@ -4,6 +4,7 @@ import 'package:coffee_diary/core/ui/form_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/equipment_ui.dart';
 import '../../helpers/pump_app.dart';
 
 /// Home screen with a button that pushes [page], so back navigation works.
@@ -29,7 +30,7 @@ Future<void> _open(
 }
 
 Future<void> _tapSave(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  await tester.tap(saveButton());
   await tester.pumpAndSettle();
 }
 
@@ -52,9 +53,8 @@ Widget _field({String label = 'Name', String? Function(String?)? validator}) =>
       validator: validator,
     );
 
-bool _saveEnabled(WidgetTester tester) => tester
-    .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
-    .enabled;
+bool _saveEnabled(WidgetTester tester) =>
+    tester.widget<IconButton>(saveButton()).onPressed != null;
 
 void main() {
   group('FormPage validation', () {

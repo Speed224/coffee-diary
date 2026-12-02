@@ -69,7 +69,7 @@ Future<(AppDatabase, String)> _scanKnownCoffee(WidgetTester tester) async {
 /// Adds a bag from the match card, with or without the scanned photo.
 Future<void> _addBag(WidgetTester tester, {required bool usePhoto}) async {
   if (usePhoto) await _tap(tester, find.text('Use this photo for this coffee'));
-  await _tap(tester, find.widgetWithText(FilledButton, 'Add bag'));
+  await _tap(tester, find.byTooltip('Add bag'));
   expect(find.text('New bag'), findsOneWidget);
 }
 
@@ -91,7 +91,7 @@ void main() {
     // Nothing is saved before Save.
     expect(await tester.runAsync(() => db.select(db.lots).get()), isEmpty);
 
-    await _tap(tester, find.text('Save'));
+    await _tap(tester, find.byTooltip('Save'));
     await untilIdle(tester);
     final lot = (await tester.runAsync(() => db.select(db.lots).getSingle()))!;
     expect(lot.coffeeId, coffeeId);
@@ -133,7 +133,7 @@ void main() {
     await untilIdle(tester);
     expect(photoFileNames(store), isEmpty);
 
-    await _tap(tester, find.text('Save'));
+    await _tap(tester, find.byTooltip('Save'));
     await untilIdle(tester);
     expect(await tester.runAsync(() => db.select(db.lots).get()), hasLength(1));
     final coffee = (await tester.runAsync(
@@ -158,7 +158,7 @@ void main() {
       );
     });
 
-    await _tap(tester, find.text('Save'));
+    await _tap(tester, find.byTooltip('Save'));
     await untilIdle(tester);
     expect(await tester.runAsync(() => db.select(db.lots).get()), hasLength(1));
     final coffee = (await tester.runAsync(

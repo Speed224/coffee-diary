@@ -155,7 +155,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(await rig.brews(), isEmpty);
         // Save can be tapped again.
-        expect(tester.widget<FilledButton>(rig.button(l.save)).enabled, isTrue);
+        expect(saveEnabled(tester, label: l.save), isTrue);
         // The form scrolled to or can scroll to the error.
         await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
         await tester.pumpAndSettle();

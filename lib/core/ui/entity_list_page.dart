@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../settings/settings_providers.dart';
 import 'empty_state.dart';
 import 'handed.dart';
+import 'icon_action_button.dart';
 import 'record_actions.dart';
 import 'section_header.dart';
 import 'snack.dart';
@@ -241,12 +242,7 @@ class EntityListPage extends ConsumerWidget {
     body: _body(context),
     floatingActionButton: onAdd == null
         ? null
-        : FloatingActionButton.extended(
-            heroTag: null,
-            onPressed: onAdd,
-            icon: const Icon(Icons.add),
-            label: Text(addLabel!),
-          ),
+        : AddFab(label: addLabel!, onPressed: onAdd),
     floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
   );
 }

@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.10] - 2026-12-03
+
+### Changed
+- Save buttons show a floppy-disk icon and add buttons a "+"; their names appear on long press and for screen readers.
+- In forms, with the keyboard open, the first tap outside a field only ends editing; Save, the brew timer buttons and Back still act on the first tap.
+
+### Fixed
+- A slider no longer moves on the tap that only ends editing.
+
 ## [1.0.0-rc.9] - 2026-12-03
 
 ### Added

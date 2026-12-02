@@ -85,6 +85,7 @@ void main() {
     ocr.pages[shot.path] = pageOf(_labelA);
     capture.script.add(shot);
     await tester.enterText(fieldOf('Name'), 'Aurora');
+    await endEditing(tester);
     await tester.pump();
 
     await _tap(tester, find.text('Read the label'));
@@ -128,8 +129,10 @@ void main() {
   ) async {
     final (db, _, _) = await _openNewWater(tester);
     await tester.enterText(fieldOf('Name'), 'Tap');
+    await endEditing(tester);
     await _tap(tester, find.text('Other minerals'));
     await tester.enterText(fieldOf('Sodium'), '30000');
+    await endEditing(tester);
     await tester.pump();
     await _tap(tester, find.text('Other minerals'));
     expect(_visible('Sodium'), isFalse);

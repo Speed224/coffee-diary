@@ -1,0 +1,1 @@
+Save is now a floppy-disk icon and add buttons a plus, with the name shown on long press. In forms, while the keyboard is open, the first tap outside a field only ends editing; Save, the brew timer buttons and Back still act at once. A slider no longer moves on that tap.

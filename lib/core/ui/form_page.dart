@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import 'confirm_dialog.dart';
+import 'first_tap_ends_editing.dart';
 import 'handed.dart';
+import 'icon_action_button.dart';
 import 'snack.dart';
 import 'tokens.dart';
 
@@ -22,10 +24,13 @@ class FormPageController {
   }
 }
 
-/// A full-screen form: app bar, scrolling fields and a handed Save button
+/// A full-screen form: app bar, scrolling fields and a handed icon-only Save
 /// (or a custom bottom area, see [actions]). Save hides while the keyboard
 /// is open; text fields end editing with their keyboard action (Next moves
-/// on, Done unfocuses) or when a tap outside every text field ends.
+/// on, Done unfocuses) or with a tap outside the field. While a field is
+/// being edited with the soft keyboard showing, the first tap on the rest of
+/// the form only ends the editing ([FirstTapEndsEditing]); Save, the custom
+/// actions and Back act at once.
 ///
 /// All [children] stay mounted (`SingleChildScrollView` + `Column`, never a
 /// lazy list) so one validation pass covers every field. Tapping Save
@@ -173,23 +178,28 @@ class _FormPageState extends ConsumerState<FormPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        // A tap outside the text fields ends editing on PointerUp, just
-        // before the tapped control's onTap runs in the same tap (one tap
-        // opens a picker, toggles a chip; a tap on another field just moves
-        // the focus). Unfocusing first also stops a closing sheet or dialog
-        // from refocusing the last field and reopening the keyboard.
+        // While a field has focus and the soft keyboard shows, the first tap
+        // on the body only ends the editing (FirstTapEndsEditing): the tapped
+        // control does not act. A tap outside the field group anywhere else
+        // (Save, the timer bar, Back), or on the body with the keyboard
+        // hidden, ends it on PointerUp, before that control acts in the same
+        // tap. Unfocusing first also stops a closing sheet or dialog from
+        // refocusing the last field and reopening the keyboard.
         body: Actions(
           actions: {EditableTextTapUpOutsideIntent: _unfocusOnTapUpOutside},
           child: Form(
             key: _formKey,
             onChanged: _markDirty,
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(Spacing.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Spacing.m,
-                children: widget.children,
+            child: FirstTapEndsEditing(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.all(Spacing.m),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Spacing.m,
+                  children: widget.children,
+                ),
               ),
             ),
           ),
@@ -202,21 +212,16 @@ class _FormPageState extends ConsumerState<FormPage> {
         // Scaffold never lifts the bottom bar; they hide their own Save. The
         // body is sized by max(bar height, inset): no double resize.
         bottomNavigationBar: widget.actions != null
-            // Inside the text field tap group: its buttons (the brew timer)
-            // keep the keyboard open, as before.
-            ? TextFieldTapRegion(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: keyboard),
-                  child: widget.actions!(context, _saving ? null : _save),
-                ),
+            // Its buttons (the brew timer) act on the first tap and end the
+            // editing (owner, round 6).
+            ? Padding(
+                padding: EdgeInsets.only(bottom: keyboard),
+                child: widget.actions!(context, _saving ? null : _save),
               )
             : keyboard > 0
             ? null
             : HandedActionArea(
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(context.l10n.commonSave),
-                ),
+                child: IconActionButton.save(onPressed: _saving ? null : _save),
               ),
       ),
     );

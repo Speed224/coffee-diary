@@ -4,6 +4,7 @@ import '../../../core/brew/brew_timing.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
@@ -224,10 +225,10 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
       poursFooter: phases.pours && _pours.length < maxPourMarks
           ? Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
+              child: IconButton(
                 onPressed: _addPour,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.brewAddPour),
+                icon: const Icon(addIcon),
+                tooltip: l10n.brewAddPour,
               ),
             )
           : null,

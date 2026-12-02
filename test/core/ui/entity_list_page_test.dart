@@ -175,7 +175,8 @@ void main() {
           case Handedness.centerRight:
             expect(fab.center.dx, inExclusiveRange(width / 2, width * 3 / 4));
         }
-        await tester.tap(find.text('Add thing'));
+        expect(find.text('Add thing'), findsNothing, reason: 'icon only');
+        await tester.tap(find.byTooltip('Add thing'));
         expect(added, 1);
       });
     }

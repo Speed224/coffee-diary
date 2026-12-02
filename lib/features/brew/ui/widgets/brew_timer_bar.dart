@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
+import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
@@ -12,7 +13,8 @@ import 'timer_action_button.dart';
 /// The brew timer bar pinned under the brew form (spec m4 §4.3).
 ///
 /// Elapsed time and a caption on top (tap to edit times while not running),
-/// then the handed pill (start, end bloom, pour, stop, then Save) with a
+/// then the handed pill (start, end bloom, pour, stop, then the icon-only
+/// floppy-disk Save) with a
 /// smaller secondary on its inner side (Save before start, Stop while
 /// running, Resume after stop). It knows no repository: [save] is the
 /// form's save (null while saving) and [onEvent] receives every accepted tap.
@@ -110,26 +112,31 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         icon: Icons.play_arrow,
         label: l10n.timerStart,
         onTap: () => _emit(t.primary()),
+        iconOnly: false,
       ),
       TimerAction.endBloom => (
         icon: Icons.local_florist_outlined,
         label: l10n.timerEndBloom,
         onTap: () => _emit(t.primary()),
+        iconOnly: false,
       ),
       TimerAction.pour => (
         icon: Icons.water_drop_outlined,
         label: l10n.timerPour(t.pours.length + 1),
         onTap: () => _emit(t.primary()),
+        iconOnly: false,
       ),
       TimerAction.stop => (
         icon: Icons.stop,
         label: l10n.timerStop,
         onTap: () => _emit(t.primary()),
+        iconOnly: false,
       ),
       null => (
-        icon: Icons.check,
+        icon: saveIcon,
         label: l10n.commonSave,
         onTap: widget.save == null ? null : _save,
+        iconOnly: true,
       ),
     };
   }
@@ -138,9 +145,10 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final t = widget.timer;
     if (t.status == TimerStatus.idle) {
       return (
-        icon: Icons.check,
+        icon: saveIcon,
         label: l10n.commonSave,
         onTap: widget.save == null ? null : _save,
+        iconOnly: true,
       );
     }
     if (t.showsStop) {
@@ -148,6 +156,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         icon: Icons.stop,
         label: l10n.timerStop,
         onTap: () => _emit(t.stop()),
+        iconOnly: false,
       );
     }
     if (t.canResume) {
@@ -155,6 +164,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         icon: Icons.replay,
         label: l10n.timerResume,
         onTap: () => _emit(t.resume()),
+        iconOnly: false,
       );
     }
     return null;

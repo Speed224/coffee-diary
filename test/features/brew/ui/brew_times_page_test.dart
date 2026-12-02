@@ -68,14 +68,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       // Typing hides Save (FormPage rule); it is back once the keyboard closes.
-      expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+      expect(saveButton(), findsNothing);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(
-        find.widgetWithText(FilledButton, 'Save').hitTestable(),
-        findsOneWidget,
-      );
+      expect(saveButton().hitTestable(), findsOneWidget);
     },
   );
 }

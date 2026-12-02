@@ -86,7 +86,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Name'),
       'Gatomba',
     );
-    await _tap(tester, find.text('Save'));
+    await _tap(tester, find.byTooltip('Save'));
     await untilIdle(tester);
 
     final coffee = await tester.runAsync(

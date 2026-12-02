@@ -10,6 +10,7 @@ import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/capped_list.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/tokens.dart';
@@ -117,11 +118,9 @@ class CoffeeDetailScreen extends ConsumerWidget {
           ],
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
+      floatingActionButton: AddFab(
+        label: l10n.coffeeAddBag,
         onPressed: () => context.push(AppRoutes.lotNew(coffeeId)),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.coffeeAddBag),
       ),
       floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );

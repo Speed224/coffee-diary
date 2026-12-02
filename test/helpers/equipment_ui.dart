@@ -29,20 +29,35 @@ Finder fieldOf(String label) => find.widgetWithText(TextFormField, label);
 Future<void> tapPicker(WidgetTester tester, String label) =>
     tapAndSettle(tester, find.widgetWithText(PickerField, label));
 
-/// Types [text] into the field [label] and pumps so dirty tracking runs.
+/// Types [text] into the field [label], pumps so dirty tracking runs, then
+/// ends the editing like the keyboard's Done: in a form the first tap while
+/// a field is focused only ends the editing (round 6), so a flow that types
+/// and then taps a control finishes the field first.
 Future<void> typeInto(WidgetTester tester, String label, String text) async {
   await tester.enterText(fieldOf(label), text);
   await tester.pump();
+  await endEditing(tester);
 }
+
+/// Unfocuses the focused text field (the keyboard's Done, or a first tap
+/// outside it) and pumps so the focus change lands.
+Future<void> endEditing(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pump();
+}
+
+/// The icon-only Save button, found by its tooltip (English or Italian
+/// [label]).
+Finder saveButton({String label = 'Save'}) =>
+    find.ancestor(of: find.byTooltip(label), matching: find.byType(IconButton));
 
 /// Taps the Save button (English or Italian [label]).
 Future<void> tapSave(WidgetTester tester, {String label = 'Save'}) =>
-    tapAndSettle(tester, find.widgetWithText(FilledButton, label));
+    tapAndSettle(tester, saveButton(label: label));
 
 /// Whether the Save button is enabled.
-bool saveEnabled(WidgetTester tester, {String label = 'Save'}) => tester
-    .widget<FilledButton>(find.widgetWithText(FilledButton, label))
-    .enabled;
+bool saveEnabled(WidgetTester tester, {String label = 'Save'}) =>
+    tester.widget<IconButton>(saveButton(label: label)).onPressed != null;
 
 /// Opens the row menu of the list row titled [title] and taps [action].
 Future<void> rowAction(WidgetTester tester, String title, String action) async {
