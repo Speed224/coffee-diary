@@ -312,3 +312,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - OCR drops/misreads the degree sign: treat a lone `c`/`oc`/`0c` token after a number as a temperature unit (token regex, not `startsWith`, so "calcio" is safe).
 - Thousands dot plus decimal comma ("1.250,5") needs its own alternative in the number regex, else the comma part is cut off.
 - Reuse shared constants (`waterIcon`) instead of re-typing an icon; update doc comments when a filter set grows.
+## 2026-12-02 (R5 waters: conductivity, presets, judgement, schema v11)
+- An enum cannot declare a field named `values` (clashes with the static `values`); the analyzer reports a misleading "Map can't be assigned to List<PresetWater>". Name data fields `analysis` etc.
+- Seeding rows once = `onCreate` + the migration step only (never `beforeOpen`), with raw SQL and a fixed column list; a constructor flag (`seedPresetWaters`, private named param `this._x`) keeps `createTestDb()` empty so other tests stay untouched. Migrating to latest now seeds: older step tests that expected an empty table need updating.
+- Schema bump checklist held: perl `\bv10\b`→v11 in migration_test, writer header `"schemaVersion":11`, export fixture + loop entry, serializer key set, `everything()` value for the new column.
+- `NumberFormat('0')` rounds halves away from zero (67.5 → 68), the same as `double.round()`, so readout and judgement agree.
+- A probe test that taps after `scrollUntilVisible` must scroll the target itself into view (and set a test `timeout`), or it hangs minutes; kill only my own `flutter_tester` PID.
