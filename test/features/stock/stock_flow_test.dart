@@ -101,6 +101,44 @@ void main() {
       expect(find.textContaining('Ethiopia'), findsOneWidget);
     });
 
+    testWidgets('keyboard open: the first tap only ends editing; after Back '
+        'hides it with the name still focused, one Save tap saves', (
+      tester,
+    ) async {
+      await _openStock(tester);
+      await _tap(tester, find.byTooltip('Add coffee'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.enterText(_field('Name'), 'Yirgacheffe');
+      await tester.pumpAndSettle();
+      bool nameFocused() => tester
+          .widget<EditableText>(
+            find.descendant(
+              of: _field('Name'),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus;
+      expect(nameFocused(), isTrue);
+      // Keyboard shown: a tap on a picker only ends the editing.
+      await _tapPicker(tester, 'Origin');
+      expect(find.byType(RadioListTile<CatalogItem?>), findsNothing);
+      expect(nameFocused(), isFalse);
+
+      await tester.enterText(_field('Name'), 'Yirgacheffe');
+      await tester.pumpAndSettle();
+      // Android Back hides the keyboard; the field keeps its focus.
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(nameFocused(), isTrue);
+      await _tap(tester, find.byTooltip('Save'));
+
+      // Lands on the detail of the new coffee.
+      expect(find.text('New coffee'), findsNothing);
+      expect(find.text('Yirgacheffe'), findsOneWidget);
+    });
+
     testWidgets('empty name is rejected with the Required message', (
       tester,
     ) async {

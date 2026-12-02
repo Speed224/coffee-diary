@@ -199,9 +199,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
   snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
   the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes.
-  **First tap ends editing** (owner, round 6; reverses round 5's "one tap acts"): while a text field has focus,
-  the first tap on the form body outside that field only unfocuses it (the keyboard closes); the tapped control
-  (another field, a picker, a chip, a switch, a slider, a row) does not act, and the next tap works normally.
+  **First tap ends editing** (owner, round 6; reverses round 5's "one tap acts"): while a text field has focus
+  and the soft keyboard is visible, the first tap on the form body outside that field only unfocuses it (the
+  keyboard closes); the tapped control (another field, a picker, a chip, a switch, a slider, a row) does not act,
+  and the next tap works normally. Only while the keyboard shows (the window's `viewInsets.bottom > 0`, read
+  live from the `View` because Scaffold strips the inset from the body's MediaQuery): after Android Back hides
+  it the field keeps focus, and a tap then acts at once and still unfocuses (no tap is eaten with nothing
+  visible to close; a hardware keyboard never blocks). A long press acts on the first try (it wins before the
+  finger lifts). The slider is covered too: Slider moves on tap-down at the press timeout, before the arena is
+  decided, so `FirstTapEndsEditing.endingEditing(context)` is true from a blocked PointerDown until the tap is
+  decided and `StepSliderField` ignores changes meanwhile (a control with the same tap-down behaviour does the
+  same).
   `FirstTapEndsEditing` (`core/ui/first_tap_ends_editing.dart`) wraps the body: a recognizer that joins the
   gesture arena only for pointers that go down outside the focused field's outer `TextFieldTapRegion` and claims
   the pointer when it lifts, so the controls under it lose; a drag is claimed earlier by the scroll view, so
