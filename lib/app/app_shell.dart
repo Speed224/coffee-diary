@@ -14,18 +14,19 @@ import '../core/ui/icon_action_button.dart';
 import '../core/ui/tokens.dart';
 import 'router.dart';
 
-/// The primary action of a tab, shown as the shell FAB.
+/// The primary action of a tab, shown as the shell FAB (an [AddFab]).
 class _ShellAction {
   const _ShellAction({
-    required this.icon,
     required this.label,
     required this.onPressed,
+    this.icon = addIcon,
     this.secondary,
   });
 
   /// A small button above this one on the handed side (beside it in center).
   final _ShellAction? secondary;
 
+  /// The secondary's glyph; the primary is always the add FAB's "+".
   final IconData icon;
   final String Function(AppLocalizations) label;
   final void Function(BuildContext) onPressed;
@@ -52,7 +53,6 @@ final List<_Destination> _destinations = [
     selectedIcon: Icons.menu_book,
     label: (l) => l.navDiary,
     action: _ShellAction(
-      icon: addIcon,
       label: (l) => l.brewNew,
       onPressed: (context) => context.push(AppRoutes.brewNew),
     ),
@@ -62,7 +62,6 @@ final List<_Destination> _destinations = [
     selectedIcon: Icons.inventory_2,
     label: (l) => l.navStock,
     action: _ShellAction(
-      icon: addIcon,
       label: (l) => l.stockAddCoffee,
       onPressed: (context) => context.push(AppRoutes.coffeeNew),
       secondary: _ShellAction(
@@ -180,10 +179,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   ) {
     final secondary = action.secondary;
     return HandedFabGroup(
-      primary: FloatingActionButton(
-        tooltip: action.label(l10n),
+      primary: AddFab(
+        label: action.label(l10n),
         onPressed: () => action.onPressed(context),
-        child: Icon(action.icon),
       ),
       secondary: secondary == null
           ? null

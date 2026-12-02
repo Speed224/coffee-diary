@@ -14,9 +14,10 @@ typedef TimerActionSpec = ({
 
 /// A button of the timer bar: the big pill when [big], else the smaller
 /// tonal secondary. [compact] (keyboard open) shrinks the pill and makes the
-/// secondary icon-only; an icon-only spec keeps the pill's size. Labels scale down instead of overflowing; the bar
-/// plays its own feedback, so the button's is off. [bloom] paints the pill
-/// in the bloom green (tertiary) while the next mark ends the bloom.
+/// secondary icon-only; an icon-only spec keeps the pill's size. Labels
+/// scale down instead of overflowing; the bar plays its own feedback, so the
+/// button's is off. [bloom] paints the pill in the bloom green (tertiary)
+/// while the next mark ends the bloom.
 Widget timerActionButton(
   BuildContext context,
   TimerActionSpec spec, {
@@ -39,23 +40,16 @@ Widget timerActionButton(
     backgroundColor: green ? theme.colorScheme.tertiary : null,
     foregroundColor: green ? theme.colorScheme.onTertiary : null,
   );
-  final icon = Icon(spec.icon);
-  if (spec.iconOnly && big) {
+  if (spec.iconOnly || (compact && !big)) {
     return IconActionButton(
       icon: spec.icon,
       label: spec.label,
       onPressed: spec.onTap,
+      tonal: !big,
       style: style,
     );
   }
-  if ((compact || spec.iconOnly) && !big) {
-    return IconButton.filledTonal(
-      onPressed: spec.onTap,
-      style: style,
-      icon: icon,
-      tooltip: spec.label,
-    );
-  }
+  final icon = Icon(spec.icon);
   final label = FittedBox(fit: BoxFit.scaleDown, child: Text(spec.label));
   return big
       ? FilledButton.icon(
