@@ -138,6 +138,10 @@ enum PresetWater {
 
 const String _namespace = 'water';
 
+/// The first schema version that seeds the presets: from it on, a backup
+/// carries the presets the user kept (ADR-0040).
+const int presetWatersSchemaVersion = 11;
+
 /// `water:<enum name>` (ADR-0008 id shape; ordinary rows, ADR-0040).
 String presetWaterId(PresetWater p) => builtInId(_namespace, p.name);
 

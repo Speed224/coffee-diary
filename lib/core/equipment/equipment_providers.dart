@@ -62,6 +62,12 @@ final watersProvider = StreamProvider<List<Water>>(
   (ref) => ref.watch(watersRepositoryProvider).watchAll(),
 );
 
+/// Whether at least one brew has a water (the stats water filter shows
+/// then; the presets alone do not make it useful).
+final anyBrewWaterProvider = StreamProvider<bool>(
+  (ref) => ref.watch(watersRepositoryProvider).watchAnyBrewed(),
+);
+
 /// One water by id; null when missing.
 final waterProvider = StreamProvider.family<Water?, String>(
   (ref, id) => ref.watch(watersRepositoryProvider).watch(id),

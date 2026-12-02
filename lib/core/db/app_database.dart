@@ -222,7 +222,7 @@ class AppDatabase extends _$AppDatabase {
       if (!taken.add(waterNameKey(p.label))) continue;
       Variable<double> value(WaterParam param) =>
           Variable<double>(p.analysis[param]);
-      await customInsert(
+      final inserted = await customUpdate(
         'INSERT INTO waters (id, created_at, updated_at, name, brand, kind, '
         'tds_mg_l, calcium_mg_l, magnesium_mg_l, bicarbonate_mg_l, ph, '
         'conductivity_us_cm, sodium_mg_l, potassium_mg_l, chloride_mg_l, '
@@ -245,9 +245,12 @@ class AppDatabase extends _$AppDatabase {
           value(WaterParam.chloride),
           value(WaterParam.sulfate),
           value(WaterParam.nitrate),
-          Variable.withInt(next++),
+          Variable.withInt(next),
         ],
+        updateKind: UpdateKind.insert,
       );
+      // An id already taken inserts nothing: no gap in the order.
+      if (inserted > 0) next++;
     }
   }
 }

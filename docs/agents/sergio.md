@@ -325,3 +325,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Schema bump checklist held: perl `\bv10\b`→v11 in migration_test, writer header `"schemaVersion":11`, export fixture + loop entry, serializer key set, `everything()` value for the new column.
 - `NumberFormat('0')` rounds halves away from zero (67.5 → 68), the same as `double.round()`, so readout and judgement agree.
 - A probe test that taps after `scrollUntilVisible` must scroll the target itself into view (and set a test `timeout`), or it hangs minutes; kill only my own `flutter_tester` PID.
+## 2026-12-02 (round-5 review follow-ups)
+- Rita: seeded rows with stable ids are not enough for merge: a fresh install already holds them, so a merge resurrects what the other phone deleted and keeps a preset next to the user's same-named water. Reconcile after the merge (v11+ files only), by content (not `updatedAt`), never touching used or edited rows.
+- Rita: a filter that hides itself when its options are empty breaks once rows are seeded; gate it on use (`anyBrewWaterProvider`: a brew has a water) or on the filter being set.
+- Rita: science copy must hedge (pH "mostly reflects", TDS meter factor "often", dry residue "about" the minerals); level meanings must cover every measure the rule uses (TDS too: "too mineral-rich").
+- Rita: labels print `º` (U+00BA) for the degree sign; unit/skip lists need it next to `°`.
+- `customUpdate(..., updateKind: UpdateKind.insert)` returns the affected row count, so an `ON CONFLICT DO NOTHING` insert can tell whether it inserted (no sort-order gap); `customInsert` only returns the last rowid.

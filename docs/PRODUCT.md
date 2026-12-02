@@ -29,7 +29,9 @@ stock of coffee bags that decreases as brews are logged.
 
 ### F1 — Settings
 - Theme mode (light / dark / system), language, handedness (left / center-left / center-right / right; owner round 5: an old
-  `center` setting or backup reads as center-left, which is what it looked like).
+  `center` setting or backup reads as center-left: the left layout moved toward the centre, as the owner described
+  the old Center. Action pairs and the FAB row now follow the left side's order, so they may be swapped compared
+  with the old center).
 - Handedness applies to **all** primary action buttons (FAB, timer, save, add).
 - Low-stock threshold (default value, overridable per lot).
 - "How was the coffee?" reminder delay in minutes (configurable, can be disabled): local notification

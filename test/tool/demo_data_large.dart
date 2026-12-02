@@ -8,8 +8,16 @@ import 'dart:math';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/preset_waters.dart';
 
 import '../helpers/fixtures.dart';
+
+/// Seeded preset waters the demo brews use (both profiles; ADR-0040).
+const demoWaters = [
+  PresetWater.levissima,
+  PresetWater.panna,
+  PresetWater.sanBernardo,
+];
 
 /// Counts the profile is built to hit (asserted by the test).
 const largeBrews = 900;
@@ -444,7 +452,7 @@ Future<LargeSummary> seedLarge(AppDatabase db, DateTime end) async {
   var unstocked = 0;
   final brewedOrigins = <String>{};
   final methods = <String>{};
-  for (final p in plan) {
+  for (final (n, p) in plan.indexed) {
     final s = p.spec;
     final r = recipeOf[s.key]!;
     final follow = rnd.nextDouble() < 0.4;
@@ -471,6 +479,9 @@ Future<LargeSummary> seedLarge(AppDatabase db, DateTime end) async {
       methodId: 'method:${s.key}',
       recipeId: follow ? recipes[s.key] : null,
       grinderId: grinders[s.grinder],
+      waterId: n % 3 == 0
+          ? null
+          : presetWaterId(demoWaters[n % demoWaters.length]),
       water: s.beverage ? null : out.roundToDouble(),
       beverage: s.beverage ? out.roundToDouble() : null,
       tempC: temp,
@@ -483,7 +494,7 @@ Future<LargeSummary> seedLarge(AppDatabase db, DateTime end) async {
                 (bloom! + (total - bloom) * f).round(),
             ]
           : const [],
-      notes: rnd.nextDouble() < 0.06 ? 'Demo note ${plan.indexOf(p)}' : null,
+      notes: rnd.nextDouble() < 0.06 ? 'Demo note $n' : null,
       brewedAt: p.at,
       createdAt: p.at,
     );

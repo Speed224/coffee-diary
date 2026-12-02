@@ -210,6 +210,10 @@ void main() {
       ('Conducibilità elettrica specifica χ20 231 uS/cm', {_ec: _v(231)}),
       ('Conducibilità elettrica (µS/cm a 20 °C) 231', {_ec: _v(231)}),
       ('Conducibilità 0,45 mS/cm', {}),
+      // `º` (U+00BA) printed for the degree sign.
+      ('Conducibilità elettrica specifica a 20ºC 231 µS/cm', {_ec: _v(231)}),
+      ('Residuo fisso a 180 ºC 158 mg/l', {_tds: _v(158)}),
+      ('Conductividad eléctrica a 25 ºC 410 µS/cm', {_ec: _v(410)}),
       ('Residuo fisso a 180 °C 231 µS/cm', {}),
       ('Ca2+ 40,1', {_ca: _v(40.1)}),
     ]) {

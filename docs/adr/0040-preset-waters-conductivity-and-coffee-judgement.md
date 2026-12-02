@@ -51,6 +51,15 @@ apply: offline (1), no parameter copies and behaviour as data (2), no dependency
   "never re-seed". So importing a v10 file adds no presets. A merge keeps the device's presets. A replace
   leaves the file's waters only, as if the user had deleted the presets. From v11 on, backups carry them like
   any row.
+- **Amendment 2026-12-02 (Rita, round 5): merge reconciles untouched presets.** A fresh install already holds
+  the 12 presets, so a merge of a v11 backup could bring back a preset the other phone had deleted, or keep a
+  second "Panna" next to the user's own (the other phone skipped the preset). After the rows of a v11+ file are
+  merged, the importer deletes each device preset row (`water:*`) that is **all of**: untouched (its content
+  still equals the compiled preset: name, values, no brand, bottled, no notes, not archived; checked by
+  content, not `updatedAt`, sort order aside); used by no brew; and either missing from the file or sharing a
+  `waterNameKey` with a file water that has another id. Edited or used presets always stay. Files older than
+  v11 leave the device presets alone (WP10). Code: `Importer._dropUntouchedPresets`. The import sheet
+  recommends Replace when restoring onto a new phone.
 - **Tests:** `AppDatabase(executor, {seedPresetWaters = true})` and `AppDatabase.inMemory({seedPresetWaters =
   true})`. The flag affects `onCreate` only. The shared test helper turns it off, so tests of other features
   keep an empty waters table. The app never passes it.

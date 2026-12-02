@@ -184,9 +184,9 @@ final _number = RegExp(
 final _thousands = RegExp(r'^[1-9]\d{0,2}\.\d{3}$');
 final _thousandsDecimal = RegExp(r'^\d+(?:\.\d{3})+,\d+$');
 
-/// A lone `c` / `oc` / `0c` after a number: a temperature whose degree sign
-/// the OCR dropped or misread.
-final _bareCelsius = RegExp(r'^[o0]?c(?![\p{L}\d])', unicode: true);
+/// A lone `c` / `oc` / `0c` / `ºc` after a number: a temperature whose
+/// degree sign the OCR dropped or misread (or printed as `º`, U+00BA).
+final _bareCelsius = RegExp(r'^[o0º]?c(?![\p{L}\d])', unicode: true);
 
 final List<TaggedPhrase<bool>> _absent = longestFirst([
   for (final w in words.absentWords) TaggedPhrase.of(w, true),

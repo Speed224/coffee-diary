@@ -51,6 +51,17 @@ class WatersRepository implements OrderedItemsRepository<Water> {
   /// Streams every water, archived included (unsorted).
   Stream<List<Water>> watchAll() => _db.select(_db.waters).watch();
 
+  /// Streams whether at least one brew has a water.
+  Stream<bool> watchAnyBrewed() {
+    final water = _db.brews.waterId;
+    return (_db.selectOnly(_db.brews)
+          ..addColumns([water])
+          ..where(water.isNotNull())
+          ..limit(1))
+        .watch()
+        .map((rows) => rows.isNotEmpty);
+  }
+
   /// Streams one water, or null when it does not exist.
   Stream<Water?> watch(String id) => (_db.select(
     _db.waters,

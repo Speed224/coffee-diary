@@ -57,7 +57,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `HandedFabGroup`, `fabAxis`) is a column on the side's edge at left/right but ONE row in the centered
   modes, the secondary on the primary's inner side, the row placed by the same anchor. A stacked `HandedButtonBar` centres its buttons in
   the centered modes. Old `center` (rc.8 and earlier) reads as center-left (`AppSettings.fromJson`, used
-  by the settings table and by import); export writes the new names. Settings labels: Left, Center-left,
+  by the settings table and by import); export writes the new names. Center-left follows the left side, so
+  action pairs (`HandedButtonBar`) and the FAB row (`HandedFabGroup`) take the left order: compared with the
+  old center they may be swapped (owner: the old Center was "the left layout moved to the centre"). Settings labels: Left, Center-left,
   Center-right, Right / Sinistra, Centro-sinistra, Centro-destra, Destra (a choice sheet row each).
 - Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
   Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen

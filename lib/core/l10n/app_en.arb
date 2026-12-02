@@ -1266,7 +1266,7 @@
   "@importReplace": {
     "description": "Import sheet destructive button."
   },
-  "importReplaceHint": "Deletes everything on this phone, then loads the backup, settings included.",
+  "importReplaceHint": "Deletes everything on this phone, then loads the backup, settings included. Recommended when restoring onto a new phone.",
   "@importReplaceHint": {
     "description": "Explains the replace choice in the import sheet."
   },
@@ -2714,7 +2714,7 @@
       }
     }
   },
-  "waterVerdictMeaning": "{verdict, select, excellent{Balanced minerals: extracts well and keeps the acidity bright.} good{A little harder or more alkaline than ideal: a rounder, less acidic cup and more scale.} light{Low in minerals: a clean but thinner cup that can taste sharper.} onlyForBlending{Very soft, low-mineral water under-extracts and tastes flat or sour. Use it to dilute a harder water.} notRecommended{Too hard or too alkaline: a flat, chalky cup and heavy scale in the machine.} other{Enter at least two of: calcium and magnesium, bicarbonate, TDS.}}",
+  "waterVerdictMeaning": "{verdict, select, excellent{Balanced minerals: extracts well and keeps the acidity bright.} good{A little harder or more alkaline than ideal: a rounder, less acidic cup and more scale.} light{Low in minerals: a clean but thinner cup that can taste sharper.} onlyForBlending{Too soft or too little buffer: it under-extracts and tastes flat or sour. Use it to dilute a harder water.} notRecommended{Too hard, too alkaline or too mineral-rich: a flat, chalky cup and heavy scale in the machine.} other{Enter at least two of: calcium and magnesium, bicarbonate, TDS.}}",
   "@waterVerdictMeaning": {
     "description": "What a coffee judgement level means, by key; \"none\" = not enough data.",
     "placeholders": {
@@ -2781,11 +2781,11 @@
   "@waterJudgeWhyAlkalinity": {
     "description": "Judgement sheet: why alkalinity matters."
   },
-  "waterJudgeWhyTds": "TDS (dry residue at 180 °C) is the total of the dissolved minerals: a quick check of how mineral the water is.",
+  "waterJudgeWhyTds": "TDS (dry residue at 180 °C) is about the total of the dissolved minerals (part of the bicarbonate is lost at 180 °C): a quick check of how mineral the water is.",
   "@waterJudgeWhyTds": {
     "description": "Judgement sheet: why TDS matters."
   },
-  "waterJudgeNotUsed": "pH, sodium, the other minerals and conductivity are not part of the judgement. In bottled water the pH follows the bicarbonate. For espresso, hard water also builds scale in the machine: follow the maker’s advice too.",
+  "waterJudgeNotUsed": "pH, sodium, the other minerals and conductivity are not part of the judgement. The pH mostly reflects the bicarbonate and the dissolved CO₂ (sparkling waters have a low pH whatever their minerals). For espresso, hard water also builds scale in the machine: follow the maker’s advice too.",
   "@waterJudgeNotUsed": {
     "description": "Judgement sheet: what is not used."
   },
@@ -2793,7 +2793,7 @@
   "@waterJudgeAnchors": {
     "description": "Judgement sheet: the SCA numbers the ranges are built around (describes the source, not the app thresholds)."
   },
-  "waterJudgeTdsMeter": "TDS meter: pen meters measure conductivity and multiply it by a factor, usually about {factor}. The estimate is conductivity × {factor}. It is not the dry residue on the label and is not used in the judgement.",
+  "waterJudgeTdsMeter": "TDS meter: pen meters measure conductivity and multiply it by a factor, often {factor} (some meters use 0.65–0.7). The estimate is conductivity × {factor}. It is not the dry residue on the label and is not used in the judgement.",
   "@waterJudgeTdsMeter": {
     "description": "Judgement sheet: what the TDS meter estimate is; factor formatted in the locale.",
     "placeholders": {

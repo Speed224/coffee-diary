@@ -144,5 +144,6 @@ const Map<WaterUnit, List<String>> unitWords = {
 };
 
 /// Units after a number that make it a value of no param (temperatures,
-/// mS/cm, percentages, degrees of hardness), lower case.
-const List<String> otherUnits = ['°c', '°f', '°', 'ms/cm', '%'];
+/// mS/cm, percentages, degrees of hardness), lower case. `º` (U+00BA, the
+/// ordinal sign) is printed for the degree sign on some labels.
+const List<String> otherUnits = ['°c', '°f', '°', 'º', 'ms/cm', '%'];
