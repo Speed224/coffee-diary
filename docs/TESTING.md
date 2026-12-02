@@ -94,7 +94,7 @@ Statistics (M8):
 - Screen tests open the real app on the Stats tab with `openStats()` (`test/helpers/stats_ui.dart`: fixed "now",
   locale, theme, text scale, extra overrides; `barLabels`, `barCenter`, `statsScroll`, `chipSelected`,
   `scrollStatsTo`). Use `scrollStatsTo` before tapping inside the list: a widget at the very edge of the list is
-  under the period bar and the navigation bar (the tap misses with only a warning). Failing streams are
+  under the filters bar and the navigation bar (the tap misses with only a warning). Failing streams are
   simulated by overriding `statsRepositoryProvider` with a `StatsRepository` subclass; a slow methods list by
   overriding `brewMethodsProvider` with a gated stream.
 - Regression tests for review findings live in `stats_regression_test.dart`: switching the period keeps scroll,

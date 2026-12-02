@@ -6,9 +6,9 @@ import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/catalog/catalog_providers.dart';
 import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
-import '../../../../core/ui/choice_sheet.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/picker_field.dart';
+import '../../../../core/ui/safe_bottom.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
 import '../../data/stats_models.dart';
@@ -46,10 +46,8 @@ class StatsFiltersBar extends ConsumerWidget {
         label: Text(
           l10n.mapFiltersButton(l10n.statsPeriod(period.name), count),
         ),
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showSafeSheet<void>(
           context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
           showDragHandle: true,
           builder: (_) => StatsFiltersSheet(withMetric: withMetric),
         ),
@@ -122,8 +120,7 @@ class StatsFiltersSheet extends ConsumerWidget {
             withMetric ? l10n.mapFiltersTitle : l10n.statsFiltersTitle,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          _field<StatsPeriod>(
-            context,
+          ChoicePickerField<StatsPeriod>(
             label: l10n.mapFilterPeriod,
             options: StatsPeriod.values,
             selected: ref.watch(statsPeriodProvider),
@@ -131,16 +128,14 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: ref.read(statsPeriodProvider.notifier).select,
           ),
           if (withMetric)
-            _field<MapMetric>(
-              context,
+            ChoicePickerField<MapMetric>(
               label: l10n.mapFilterMetric,
               options: MapMetric.values,
               selected: ref.watch(mapMetricProvider),
               labelOf: (m) => l10n.mapMetric(m.name),
               onChanged: ref.read(mapMetricProvider.notifier).select,
             ),
-          _field<String?>(
-            context,
+          ChoicePickerField<String?>(
             label: l10n.fieldMethod,
             options: keys(StatsGroup.method),
             selected: f.methodId,
@@ -149,8 +144,7 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: (k) =>
                 set(method: k, roaster: f.roaster, process: f.processId),
           ),
-          _field<String?>(
-            context,
+          ChoicePickerField<String?>(
             label: l10n.fieldRoaster,
             options: keys(StatsGroup.roaster),
             selected: f.roaster,
@@ -160,8 +154,7 @@ class StatsFiltersSheet extends ConsumerWidget {
                 set(method: f.methodId, roaster: k, process: f.processId),
             searchable: true,
           ),
-          _field<String?>(
-            context,
+          ChoicePickerField<String?>(
             label: catalogKindTitle(l10n, CatalogKind.process),
             options: [null, for (final p in processes) p.id],
             selected: f.processId,
@@ -204,29 +197,4 @@ GroupStat _keyRow(String key) => GroupStat(
   averageOverall: null,
   pricedBrews: 0,
   cost: 0,
-);
-
-/// One filter: a [PickerField] that opens a [showChoiceSheet] of [options].
-Widget _field<T>(
-  BuildContext context, {
-  required String label,
-  required List<T> options,
-  required T selected,
-  required String Function(T) labelOf,
-  required ValueChanged<T> onChanged,
-  bool searchable = false,
-}) => PickerField(
-  label: label,
-  value: labelOf(selected),
-  onTap: () async {
-    final picked = await showChoiceSheet<T>(
-      context: context,
-      title: label,
-      options: options,
-      selected: selected,
-      labelOf: labelOf,
-      searchable: searchable,
-    );
-    if (picked != null) onChanged(picked.value);
-  },
 );

@@ -109,12 +109,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     coffee has a photo. Brew screens and pickers show no photo.
   - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
     problems are SnackBars.
-- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is the full-width period bar
-  (12 weeks · 12 months · All) pinned at the bottom of the tab, just above the navigation bar (thumb zone;
-  full width, so handedness does not apply); the origins map page sets the same period from its Filters sheet (rc.5).
+- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is `StatsFiltersBar`, one neutral
+  "period · Filters" button pinned at the bottom of the tab (thumb zone, follows handedness) that opens
+  `StatsFiltersSheet` (period 12 weeks · 12 months · All, method, roaster, process; applied as they change). The
+  origins map page uses the same bar and sheet, plus "Colour by" (map only).
   Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
   Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
-  `EmptyState` and no period bar.
+  `EmptyState` and no filters bar.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -332,7 +333,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 
 ## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
 - **Navigation:** bottom bar is Diary · Stock · Stats · Settings (`navStats`, `Icons.insights_outlined`); the Stats tab has no FAB
-  (nothing to add). The period bar is full width, so handedness does not apply.
+  (nothing to add). The filters bar sits in the thumb zone and follows handedness.
 - `charts/chart_style.dart` (`ChartStyle.of(context)`) is the only place charts read colors and text: `bar` =
   `secondary`, `barSelected` = `tertiary`, `track` = `surfaceContainerHighest`, `grid` = `outlineVariant`, `tick` =
   `onSurface`, `label` = `labelSmall` in `onSurfaceVariant` with tabular figures, plus the user's `textScaler`
@@ -345,9 +346,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   No table fallback (the selected bar's value is also shown as text by the card).
 - `charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
   (`bar`), 2 dp median tick; its own scale (one bar never compares with another); decorative (`ExcludeSemantics`).
-- `widgets/period_bar.dart` (`PeriodBar<T>(values, selected, labelOf, onChanged)`): pure widget, full-width
-  `SegmentedButton` (48 dp, no check icon) on `surfaceContainer` with a top hairline. S2 wraps it with
-  `statsPeriodProvider` as `StatsPeriodBar`; the origins map reuses it.
+- `widgets/stats_filters.dart` (`StatsFiltersBar({withMetric})`, `StatsFiltersSheet({withMetric})`): the bar is an
+  outlined `surfaceContainer` button "period · Filters (n)" in a `HandedActionArea`; the sheet (`showSafeSheet`) holds
+  `ChoicePickerField`s for period, method, roaster, process and, with `withMetric` (map only), "Colour by". Shared
+  by the Stats tab and the origins map through `statsPeriodProvider` / `statsFilterProvider`.
 - `widgets/stats_card.dart` (`StatsCard(title, child, subtitle, header, emptyHint)`): 16 dp card; title is a
   semantics header; `emptyHint` replaces header and child with one muted line.
 - `widgets/summary_tiles.dart` (`SummaryTiles(tiles: [SummaryTile(label, value, detail?)])`): two columns, equal

@@ -10,16 +10,15 @@ import '../../../../core/settings/stock_view.dart';
 import '../../../../core/ui/chips_field.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/picker_field.dart';
+import '../../../../core/ui/safe_bottom.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/coffees_providers.dart';
 import '../../data/stock_view_providers.dart';
 
 /// Opens [sheet] as the stock list's modal bottom sheet.
 Future<void> showStockSheet(BuildContext context, Widget sheet) =>
-    showModalBottomSheet<void>(
+    showSafeSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       showDragHandle: true,
       builder: (_) => sheet,
     );

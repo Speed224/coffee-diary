@@ -554,7 +554,7 @@ The coordinator copies this section into a GitHub issue "Final test — 1.0.0-rc
   O5 review chips · O6 new values · O7 up to 3 sides · O8 all text collapsed · O9 1600 px, no location ·
   O10 where photos show · O11 no brew photos · O12 label languages · O13 Android size (+6 MB download) ·
   O14 camera denied · O15 remove photo · O16 OCR diagnostics never sent (now by the pin, ADR-0037).
-- M8 (`m8-stats.md` §0): ST1 Stats = 4th tab · ST2 period bar at the bottom · ST3 local calendar, week start ·
+- M8 (`m8-stats.md` §0): ST1 Stats = 4th tab · ST2 filters bar at the bottom (was period bar) · ST3 local calendar, week start ·
   ST4 summary tiles · ST5 consumption chart · ST6 average-score groups · ST7 brew-time rows · ST8 spending, no
   currency · ST9 empty states · ST10 units (kg from 1,000 g) · ST11 live updates · ST12 what is left out (diary
   search later).

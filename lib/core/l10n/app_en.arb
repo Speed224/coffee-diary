@@ -2396,10 +2396,6 @@
       }
     }
   },
-  "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
-  "@ratingDetailsHint": {
-    "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
-  },
   "statsFiltersTitle": "Stats filters",
   "@statsFiltersTitle": {
     "description": "Title of the Stats tab filters sheet (period, method, roaster, process)."
@@ -2498,5 +2494,9 @@
   "lotPriceNeedsWeight": "Enter the weight to calculate it",
   "@lotPriceNeedsWeight": {
     "description": "Helper under the price or price-per-kg field while the bag weight is empty."
+  },
+  "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
+  "@ratingDetailsHint": {
+    "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
   }
 }
