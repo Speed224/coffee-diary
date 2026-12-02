@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -8,6 +10,7 @@ import '../equipment/brew_field.dart';
 import '../equipment/equipment_order.dart';
 import '../equipment/methods_repository.dart';
 import '../equipment/ordered_item.dart';
+import '../equipment/preset_waters.dart';
 import '../equipment/water_params.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
@@ -45,30 +48,38 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  /// Creates a database on the given executor.
-  AppDatabase(super.executor);
+  /// Creates a database on the given executor. [seedPresetWaters] only
+  /// affects a new database (tests turn it off; the app never does).
+  AppDatabase(super.executor, {this._seedPresetWaters = true});
+
+  /// Whether a new database starts with the preset waters (ADR-0040).
+  final bool _seedPresetWaters;
 
   /// Opens the on-device database file.
   factory AppDatabase.open() =>
       AppDatabase(driftDatabase(name: 'coffee_diary'));
 
   /// Opens a throwaway in-memory database (tests).
-  factory AppDatabase.inMemory() => AppDatabase(
+  factory AppDatabase.inMemory({bool seedPresetWaters = true}) => AppDatabase(
     DatabaseConnection(
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
     ),
+    seedPresetWaters: seedPresetWaters,
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 10;
+  static const int latestSchemaVersion = 11;
 
   @override
   int get schemaVersion => latestSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      if (_seedPresetWaters) await _seedPresets();
+    },
     onUpgrade: stepByStep(
       from1To2: (m, schema) async {
         await m.create(schema.catalogItems);
@@ -148,6 +159,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.brews, schema.brews.waterId);
         await m.create(schema.brewsWater);
       },
+      from10To11: (m, schema) async {
+        await m.addColumn(schema.waters, schema.waters.conductivityUsCm);
+        await _seedPresets();
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -189,5 +204,50 @@ class AppDatabase extends _$AppDatabase {
           (id: r.read<String>('id'), name: r.read<String>('name')),
       ]),
     );
+  }
+
+  /// Inserts the [PresetWater]s after the existing waters, skipping a preset
+  /// whose name is taken (ADR-0040). Runs once: on create and in the v10 → v11
+  /// step, never in `beforeOpen`. Raw SQL with the v11 column list, so a later
+  /// schema's generated table never leaks into the step.
+  Future<void> _seedPresets() async {
+    final rows = await customSelect('SELECT name, sort_order FROM waters')
+        .get();
+    final taken = {for (final r in rows) waterNameKey(r.read<String>('name'))};
+    var next = rows.isEmpty
+        ? 0
+        : rows.map((r) => r.read<int>('sort_order')).reduce(max) + 1;
+    final stamp = Variable<DateTime>(builtInTimestamp);
+    for (final p in PresetWater.values) {
+      if (!taken.add(waterNameKey(p.label))) continue;
+      Variable<double> value(WaterParam param) =>
+          Variable<double>(p.analysis[param]);
+      await customInsert(
+        'INSERT INTO waters (id, created_at, updated_at, name, brand, kind, '
+        'tds_mg_l, calcium_mg_l, magnesium_mg_l, bicarbonate_mg_l, ph, '
+        'conductivity_us_cm, sodium_mg_l, potassium_mg_l, chloride_mg_l, '
+        'sulfate_mg_l, nitrate_mg_l, notes, sort_order, archived) VALUES '
+        "(?, ?, ?, ?, NULL, 'bottled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, "
+        '?, 0) ON CONFLICT(id) DO NOTHING',
+        variables: [
+          Variable.withString(presetWaterId(p)),
+          stamp,
+          stamp,
+          Variable.withString(p.label),
+          value(WaterParam.tds),
+          value(WaterParam.calcium),
+          value(WaterParam.magnesium),
+          value(WaterParam.bicarbonate),
+          value(WaterParam.ph),
+          value(WaterParam.conductivity),
+          value(WaterParam.sodium),
+          value(WaterParam.potassium),
+          value(WaterParam.chloride),
+          value(WaterParam.sulfate),
+          value(WaterParam.nitrate),
+          Variable.withInt(next++),
+        ],
+      );
+    }
   }
 }

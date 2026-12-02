@@ -377,6 +377,19 @@ void main() {
       await expectRefused(bad, ImportProblem.invalidData, table: 'waters');
     });
 
+    test('a conductivity out of range is invalid data', () async {
+      Json v11(double conductivity) => v9()
+        ..['schemaVersion'] = 11
+        ..['waters'] = [water()..['conductivityUsCm'] = conductivity];
+      final plan = await read(v11(20000));
+      expect((plan.rows['waters']!.single as Water).conductivityUsCm, 20000);
+      await expectRefused(
+        v11(20000.01),
+        ImportProblem.invalidData,
+        table: 'waters',
+      );
+    });
+
     test('a brew whose water is not in the file', () async {
       final json = v9();
       rowsOf(json, 'brews').first['waterId'] = 'ghost';

@@ -136,6 +136,7 @@ void main() {
       kind: WaterKind.recipe,
       tdsMgL: 158,
       ph: 7.62,
+      conductivityUsCm: 231.5,
       nitrateMgL: 0.1,
       notes: 'n',
       sortOrder: 2,
@@ -145,7 +146,16 @@ void main() {
     );
     final json = row.toJson(serializer: exportSerializer);
     expect(json['kind'], 'recipe');
-    expect(json.keys, containsAll(['tdsMgL', 'calciumMgL', 'ph', 'sortOrder']));
+    expect(
+      json.keys,
+      containsAll([
+        'tdsMgL',
+        'calciumMgL',
+        'ph',
+        'conductivityUsCm',
+        'sortOrder',
+      ]),
+    );
     expect(Water.fromJson(wire(json), serializer: exportSerializer), row);
     expect(
       () => Water.fromJson(
