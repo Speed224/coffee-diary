@@ -166,10 +166,24 @@ class AppDatabase extends _$AppDatabase {
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      await CatalogRepository(this).seedBuiltIns();
-      await MethodsRepository(this).seedBuiltIns();
+      await seedBuiltIns();
     },
   );
+
+  /// Adds the missing built-in catalog values and brew methods (every open,
+  /// and after a replace import).
+  Future<void> seedBuiltIns() async {
+    await CatalogRepository(this).seedBuiltIns();
+    await MethodsRepository(this).seedBuiltIns();
+  }
+
+  /// Seeds an empty database as a new install has it: the built-ins (their
+  /// sort orders included) and, unless turned off, the preset waters. The
+  /// local reset runs it after deleting every row (ADR-0041).
+  Future<void> seedFreshInstall() async {
+    await seedBuiltIns();
+    if (_seedPresetWaters) await _seedPresets();
+  }
 
   /// v8 → v9: the user order starts as the order the lists had (ADR-0038).
   Future<void> _seedSortOrders() async {

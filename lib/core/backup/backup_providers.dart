@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database_provider.dart';
+import '../export/data_transfer.dart';
 import '../export/export_providers.dart';
 import '../platform/file_transfer.dart';
 import '../platform/google_auth.dart';
@@ -17,7 +18,9 @@ final backupStateStoreProvider = Provider<BackupStateStore>(
 );
 
 /// The automatic backup; starts watching the database when first read.
-final backupServiceProvider = Provider<BackupService>((ref) {
+final Provider<BackupService> backupServiceProvider = Provider<BackupService>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   final transfer = ref.watch(dataTransferProvider);
   final tempDir = ref.watch(tempDirProvider);
@@ -26,7 +29,9 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     files: ref.watch(fileTransferProvider),
     drive: DriveBackup(auth: ref.watch(googleAuthProvider)),
     buildBackup: () async => transfer.buildBackup(
-      dir: Directory('${(await tempDir()).path}/backup'),
+      dir: Directory(
+        '${(await tempDir()).path}/${DataTransfer.backupBuildDir}',
+      ),
       fileName: BackupService.fileName,
     ),
     // After the database is open, so seeding the built-ins is not a change.

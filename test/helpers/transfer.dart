@@ -77,8 +77,12 @@ Future<void> replaceWith(AppDatabase db, String text) async {
 
 /// A [DataTransfer] on [db] with temp directories and recorded callbacks.
 class TestTransfer {
-  /// Creates one.
-  TestTransfer(this.db, {DateTime Function()? now}) {
+  /// Creates one; [afterReplace] runs after a replace import.
+  TestTransfer(
+    this.db, {
+    DateTime Function()? now,
+    Future<void> Function()? afterReplace,
+  }) {
     final root = createTestDir();
     temp = Directory('${root.path}/temp')..createSync();
     support = Directory('${root.path}/support')..createSync();
@@ -96,6 +100,7 @@ class TestTransfer {
         published.add(s);
         settings = s;
       },
+      afterReplace: afterReplace,
       now: now ?? () => exportClock,
     );
   }
