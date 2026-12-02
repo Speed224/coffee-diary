@@ -1,0 +1,8 @@
+{
+  "format": "coffee-diary-sync",
+  "formatVersion": 1,
+  "name": "Coffee Diary",
+  "datasets": [
+    {"id": "waters", "target": "waters", "schemaVersion": 1, "version": 1, "path": "waters.json"}
+  ]
+}

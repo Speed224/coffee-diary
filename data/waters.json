@@ -1,0 +1,19 @@
+{
+  "format": "coffee-diary-dataset",
+  "target": "waters",
+  "schemaVersion": 1,
+  "records": [
+    {"id": "levissima", "name": "Levissima", "kind": "bottled", "tdsMgL": 88, "bicarbonateMgL": 58, "calciumMgL": 23.1, "magnesiumMgL": 1.8, "sodiumMgL": 2.1, "conductivityUsCm": 135},
+    {"id": "panna", "name": "Panna", "kind": "bottled", "tdsMgL": 143, "bicarbonateMgL": 107, "calciumMgL": 32.3, "magnesiumMgL": 6.7, "sodiumMgL": 7, "conductivityUsCm": 225},
+    {"id": "fiuggi", "name": "Fiuggi", "kind": "bottled", "tdsMgL": 150, "calciumMgL": 25, "magnesiumMgL": 7.8, "sodiumMgL": 8.1, "conductivityUsCm": 210},
+    {"id": "pura-di-roccia", "name": "Pura di Roccia", "kind": "bottled", "tdsMgL": 53, "bicarbonateMgL": 32, "calciumMgL": 9.3, "magnesiumMgL": 2.4, "sodiumMgL": 2.6, "conductivityUsCm": 67},
+    {"id": "san-bernardo", "name": "San Bernardo", "kind": "bottled", "tdsMgL": 36, "bicarbonateMgL": 36, "calciumMgL": 11.7, "magnesiumMgL": 0.6, "sodiumMgL": 1, "conductivityUsCm": 58},
+    {"id": "sant-anna", "name": "Sant'Anna", "kind": "bottled", "tdsMgL": 22, "bicarbonateMgL": 12.5, "calciumMgL": 3.3, "sodiumMgL": 1.5, "conductivityUsCm": 25},
+    {"id": "lauretana", "name": "Lauretana", "kind": "bottled", "tdsMgL": 14, "bicarbonateMgL": 4.9, "calciumMgL": 1, "magnesiumMgL": 0.4, "sodiumMgL": 0.9, "conductivityUsCm": 15},
+    {"id": "rocchetta", "name": "Rocchetta", "kind": "bottled", "tdsMgL": 176, "bicarbonateMgL": 185, "calciumMgL": 55.9, "magnesiumMgL": 4, "sodiumMgL": 4.2, "conductivityUsCm": 323},
+    {"id": "san-benedetto", "name": "San Benedetto", "kind": "bottled", "tdsMgL": 273, "bicarbonateMgL": 300, "calciumMgL": 49.8, "magnesiumMgL": 28.5, "sodiumMgL": 5.9, "conductivityUsCm": 420},
+    {"id": "consilia", "name": "Consilia", "kind": "bottled", "tdsMgL": 289, "bicarbonateMgL": 230, "calciumMgL": 82.7, "magnesiumMgL": 10.7, "sodiumMgL": 3.2, "conductivityUsCm": 453},
+    {"id": "boario", "name": "Boario", "kind": "bottled", "tdsMgL": 565, "bicarbonateMgL": 300, "calciumMgL": 120, "magnesiumMgL": 40, "sodiumMgL": 4.9, "conductivityUsCm": 745},
+    {"id": "fonte-essenziale", "name": "Fonte Essenziale", "kind": "bottled", "tdsMgL": 2430, "bicarbonateMgL": 259, "calciumMgL": 520, "magnesiumMgL": 99, "sodiumMgL": 15.5, "conductivityUsCm": 2200}
+  ]
+}
