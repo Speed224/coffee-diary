@@ -101,6 +101,66 @@ String foldText(String s) => foldedTokens(s).map((t) => t.text).join(' ');
 List<String> tokens(String folded) =>
     folded.split(' ').where((t) => t.isNotEmpty).toList();
 
+/// A phrase to find in label text: its folded tokens and a tag.
+class TaggedPhrase<T> {
+  /// Creates a phrase from already folded [words].
+  const TaggedPhrase(this.words, this.tag);
+
+  /// Folds [text] into its words.
+  TaggedPhrase.of(String text, this.tag) : words = tokens(foldText(text));
+
+  /// The folded tokens, in order.
+  final List<String> words;
+
+  /// What the phrase stands for.
+  final T tag;
+}
+
+/// One phrase found in raw text.
+class PhraseHit<T> {
+  /// Creates a hit; [start]/[end] are code-unit offsets into the raw text.
+  const PhraseHit(this.start, this.end, this.tag);
+
+  /// Offset of the first raw character.
+  final int start;
+
+  /// Offset after the last raw character.
+  final int end;
+
+  /// The tag of the phrase.
+  final T tag;
+}
+
+/// [phrases] sorted longest first, as [findPhrases] wants them.
+List<TaggedPhrase<T>> longestFirst<T>(Iterable<TaggedPhrase<T>> phrases) =>
+    [...phrases]..sort((a, b) => b.words.length.compareTo(a.words.length));
+
+/// The [phrases] (longest first, see [longestFirst]) found in [raw], in text
+/// order: exact folded tokens, no edit distance; at each token the first
+/// phrase that matches wins and the search goes on after it.
+List<PhraseHit<T>> findPhrases<T>(String raw, List<TaggedPhrase<T>> phrases) {
+  final toks = foldedTokens(raw);
+  final out = <PhraseHit<T>>[];
+  var i = 0;
+  while (i < toks.length) {
+    var used = 1;
+    for (final p in phrases) {
+      final n = p.words.length;
+      if (n == 0 || i + n > toks.length) continue;
+      var same = true;
+      for (var k = 0; k < n && same; k++) {
+        same = toks[i + k].text == p.words[k];
+      }
+      if (!same) continue;
+      out.add(PhraseHit(toks[i].start, toks[i + n - 1].end, p.tag));
+      used = n;
+      break;
+    }
+    i += used;
+  }
+  return out;
+}
+
 /// Levenshtein distance of [a] and [b], or null when it exceeds [max].
 int? boundedDistance(String a, String b, int max) {
   if ((a.length - b.length).abs() > max) return null;

@@ -17,6 +17,7 @@ class ShareCardData {
     this.flavors = const [],
     this.notes,
     this.photoPath,
+    this.water,
   });
 
   /// Method icon (brew) or the cup (coffee).
@@ -52,11 +53,17 @@ class ShareCardData {
   /// Relative `photos/<uuid>.jpg` of the coffee.
   final String? photoPath;
 
+  /// `Aurora · TDS 158 mg/L · Hardness 11.8 °f` (brew card with a water).
+  final String? water;
+
   /// Whether the card has a photo to show.
   bool get hasPhoto => photoPath != null;
 
   /// Whether the card has notes to show.
   bool get hasNotes => notes != null;
+
+  /// Whether the card has a water line to show.
+  bool get hasWater => water != null;
 }
 
 /// What the user picked in the preview.
@@ -67,6 +74,7 @@ class ShareCardOptions {
     required this.brightness,
     this.photo = true,
     this.notes = true,
+    this.water = true,
   });
 
   /// Light or dark card.
@@ -78,14 +86,19 @@ class ShareCardOptions {
   /// Whether the notes are drawn.
   final bool notes;
 
+  /// Whether the water line is drawn.
+  final bool water;
+
   /// A copy with the given fields replaced.
   ShareCardOptions copyWith({
     Brightness? brightness,
     bool? photo,
     bool? notes,
+    bool? water,
   }) => ShareCardOptions(
     brightness: brightness ?? this.brightness,
     photo: photo ?? this.photo,
     notes: notes ?? this.notes,
+    water: water ?? this.water,
   );
 }

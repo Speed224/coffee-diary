@@ -5,6 +5,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.8] - 2026-12-03
+
+### Added
+- Waters: a new Settings section, like grinders, to record brand, type, TDS at 180 °C, calcium, magnesium, bicarbonate, pH and other minerals. Hardness (°f) and alkalinity are calculated for you.
+- Read a bottle label with the camera to fill in a water.
+- Pick the water in every brew. It shows in the brew, the diary, the share card and the Stats filters.
+- Bags inside a coffee can be sorted by roast date, purchase date, grams left or price per kg. The choice is remembered and included in exports.
+- Stats periods: 1 day, 3 days, 7 days, 1 month, 3 months, 6 months, 9 months, 12 months and All, with day, week or month bars.
+- Database schema v10 (ADR-0039) for waters.
+
+### Changed
+- Page transitions are faster.
+- The filter button is small and floats over the list: grey when no filter is on, coloured with a count when filters are active.
+- The origins map has a margin above it. It shrinks while you scroll the list and grows back when you touch it, keeping your zoom and selection.
+- The Save bar has a border that separates it from the page.
+- The rating edit button is an icon next to the "Rating" heading.
+
+### Fixed
+- Slowdown and scroll lag introduced in rc.7 are fixed. Lists no longer rebuild every row on each navigation.
+
 ## [1.0.0-rc.7] - 2026-12-03
 
 ### Added

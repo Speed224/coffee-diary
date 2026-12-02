@@ -27,6 +27,8 @@ void main() {
       sortedMethods: sorted,
       lastLotId: null,
       choices: const [],
+      lastWaterId: null,
+      waters: const [],
     );
     expect(d.methodId, all[1].id);
     expect(d.lotId, isNull);
@@ -38,7 +40,29 @@ void main() {
       sortedMethods: await methods(),
       lastLotId: id,
       choices: await choices(),
+      lastWaterId: null,
+      waters: const [],
     );
     expect(d.lotId, id);
   });
+
+  test(
+    'the last water is kept while it is active, dropped when archived',
+    () async {
+      final active = await fx.water(name: 'Aurora');
+      final archived = await fx.water(name: 'Old', archived: true);
+      final waters = await db.select(db.waters).get();
+      final all = await methods();
+      BrewDefaults pick(String? last) => chooseBrewDefaults(
+        sortedMethods: all,
+        lastLotId: null,
+        choices: const [],
+        lastWaterId: last,
+        waters: waters,
+      );
+      expect(pick(active).waterId, active);
+      expect(pick(archived).waterId, isNull);
+      expect(pick('gone').waterId, isNull);
+    },
+  );
 }

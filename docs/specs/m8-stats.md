@@ -21,7 +21,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | # | Decision |
 |---|---|
 | ST1 | **Stats is a 4th tab**: Diary · Stock · **Stats** · Settings. No FAB on it (nothing to add). Not inside Diary: that would need inner top tabs or an app-bar action, both out of thumb reach, and would mix a list with a FAB and read-only charts. |
-| ST2 | **Filters bar at the bottom of the tab** (thumb zone; one "period · Filters" button opening `StatsFiltersSheet`, which also filters by method, roaster and process; supersedes the original full-width period bar). Period: **12 weeks** (one bar per week) · **12 months** (per month, default) · **All** (per month; per year when the history is longer than 24 months). The bar follows handedness. The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
+| ST2 | **Floating filters button** (rc.7 owner feedback: a small icon-only FAB on the handed side above the nav bar, grey with no filter on, primary container with a count badge when the period differs from 12m or a method/roaster/process filter is on; tooltip "12m · Filters") opening `StatsFiltersSheet`, which also filters by method, roaster and process (supersedes the full-width "period · Filters" bar). Period, one row of chips: **1d · 3d · 7d · 1m** (one bar per day; 1m = 30 days) · **3m · 6m** (per week: 13 / 26 weeks) · **9m · 12m** (per calendar month; 12m default) · **All** (per month; per year when the history is longer than 24 months). The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
 | ST3 | **Calendar:** periods follow the phone's local calendar; weeks start on the language's first day of the week (Monday in Italian, Sunday in US English). The current week/month is included even though it is not over. |
 | ST4 | **Summary tiles** at the top: Brews · Coffee used · Average score ("12 rated") · Cost (only when at least one brew in the period used a bag with a price). |
 | ST5 | **Consumption card:** bar chart, switch **Grams / Brews** (default Grams). Tapping a bar shows its value under the title ("Week of 3 Nov: 120 g · 8 brews"); the latest bar is selected at first. |
@@ -53,8 +53,8 @@ Each item is a **Coordinator decision — validate at final test**.
 
 ### 2.3 Periods — `lib/features/stats/data/stats_period.dart` (pure Dart)
 ```dart
-enum StatsPeriod { weeks12, months12, all }   // ARB select statsPeriod; UI order
-enum StatsBucket { week, month, year }
+enum StatsPeriod { d1, d3, d7, m1, m3, m6, m9, m12, all } // (bucket, count); ARB select statsPeriod; UI order
+enum StatsBucket { day, week, month, year }
 enum StatsMetric { grams, brews }             // ARB select statsMetric
 /// Ascending local bucket edges; edges.length = buckets + 1. Value equality (used as a provider key).
 class StatsRange {
@@ -72,9 +72,11 @@ const int maxMonthBuckets = 24;
 ```
 - Every edge is built with the local `DateTime(y, m, d)` / `DateTime(y, m)` / `DateTime(y)` constructors
   (DST safe: every edge is local midnight). Never `add(Duration(days: 7))`.
-- `weeks12`: `start` = local midnight of `now` minus `(now.weekday − firstDayOfWeek) mod 7` days; edges
-  `DateTime(start.year, start.month, start.day + 7k)` for k = −11 … 1.
-- `months12`: `DateTime(now.year, now.month − 11 + k)` for k = 0 … 12.
+- Every period but `all` is `count` buckets of `bucket`, the current one included (rc.7): the start of the
+  current bucket (day: local midnight; week: minus `(now.weekday − firstDayOfWeek) mod 7` days; month: the 1st)
+  shifted by k buckets for k = 1 − count … 1 (`_lastBuckets`, one function for every period and `all`).
+  d1/d3/d7/m1 = 1/3/7/30 days, m3/m6 = 13/26 weeks, m9/m12 = 9/12 months. Not persisted nor exported, so the
+  rename from `weeks12`/`months12` needs no mapping.
 - `all`: `first = min(firstBrewAt.toLocal(), now)`; months from `DateTime(first.year, first.month)` to
   `DateTime(now.year, now.month + 1)`; if that is more than `maxMonthBuckets` buckets → years
   `DateTime(first.year + k)` … `DateTime(now.year + 1)`.
@@ -165,7 +167,7 @@ class StatsRepository {
 ### 2.6 Providers — `lib/features/stats/ui/stats_providers.dart`
 ```dart
 final statsRepositoryProvider = Provider((ref) => StatsRepository(ref.watch(appDatabaseProvider)));
-final statsPeriodProvider = NotifierProvider<StatsPeriodController, StatsPeriod>(StatsPeriodController.new); // default months12, in memory
+final statsPeriodProvider = NotifierProvider<StatsPeriodController, StatsPeriod>(StatsPeriodController.new); // default StatsPeriod.initial (m12), in memory
 final firstBrewAtProvider = StreamProvider<DateTime?>(…watchFirstBrewAt());
 /// Key = firstDayOfWeek. AsyncValue because `all` waits for the first brew time.
 final statsRangeProvider = Provider.autoDispose.family<AsyncValue<StatsRange?>, int>(…); // reads nowProvider once per build
@@ -201,8 +203,8 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
 
 ### 3.2 Feature widgets — `lib/features/stats/ui/widgets/` (Dario layout, Sergio wiring)
 - **D1 (superseded):** the original `PeriodBar<T>` / `StatsPeriodBar` are gone. `stats_filters.dart` holds
-  `StatsFiltersBar({withMetric})` (button) and `StatsFiltersSheet({withMetric})` (period, method, roaster, process via
-  `ChoicePickerField`; "Colour by" with `withMetric`, map only), bound to `statsPeriodProvider` and
+  `StatsFiltersButton({withMetric})` (floating `FilterButton`, rc.7) and `StatsFiltersSheet({withMetric})` (period as a
+  scrolling `ChipsField` row; method, roaster, process via `ChoicePickerField`; Clear resets the period too; "Colour by" with `withMetric`, map only), bound to `statsPeriodProvider` and
   `statsFilterProvider`. The origins map (M10) reuses both.
 - `stats_card.dart`: `StatsCard({required String title, String? subtitle, Widget? header, required Widget child, String? emptyHint})`
   — Card (16 dp), title `titleMedium` with `Semantics(header: true)`, optional subtitle (`bodySmall`,
@@ -233,9 +235,10 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
 ### 3.3 Screen — `lib/features/stats/ui/stats_screen.dart` (Sergio)
-`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, bottomNavigationBar: StatsFiltersBar())`.
+`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, floatingActionButton: StatsFiltersButton(),
+floatingActionButtonLocation: handedness.fabLocation)`; the list ends with `Sizes.smallFabClearance`.
 - `firstBrewAtProvider` null → `EmptyState(icon: Icons.insights_outlined, statsEmptyTitle, statsEmptyMessage)`
-  and no filters bar. Loading → centered progress; error → `commonLoadError`.
+  and no filters button. Loading → centered progress; error → `commonLoadError`.
 - Otherwise a `ListView` (padding `Spacing.m`, gaps `Spacing.m`): `SummaryTiles` → `ConsumptionCard` →
   [M10 inserts `OriginsCard` here] → `AverageCard` → `BrewTimeCard` → `SpendingCard`. Totals with 0 brews →
   only `statsPeriodEmpty` text (ST9).
@@ -251,7 +254,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
 Every key has a description; numbers are typed placeholders with `decimalPattern` formats; IT uses
 "estrazione" for brew.
 - **Nav/screen:** `navStats` (Stats / Statistiche), `statsTitle` (Statistics / Statistiche),
-  `statsPeriod` (select weeks12/months12/all: 12 weeks / 12 settimane, 12 months / 12 mesi, All / Tutto),
+  `statsPeriod` (select d1…m12/all: 1d 3d 7d 1m 3m 6m 9m 12m All / 1g 3g 7g 1m 3m 6m 9m 12m Tutto),
   `statsEmptyTitle` (No statistics yet / Ancora nessuna statistica), `statsEmptyMessage` (Log a brew to see
   your statistics. / Registra un’estrazione per vedere le statistiche.), `statsPeriodEmpty` (No brews in this
   period / Nessuna estrazione in questo periodo).
@@ -326,7 +329,7 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
 ## 8. What M10 (origins map) gets from M8
 `StatsRepository.watchGroups(StatsGroup.origin | coffee, range, originId:)` with `GroupStat.coffees`,
 `statsPeriodProvider` and
-`StatsFiltersBar` (was `StatsPeriodBar`), `StatsCard`, `RankingRow`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
+`StatsFiltersButton` (was `StatsFiltersBar`, `StatsPeriodBar`), `StatsCard`, `RankingRow`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
 route `/stats/origins`), and the insertion point after `ConsumptionCard`.
 
 ## 9. Doc updates to apply (on the M8 branch)

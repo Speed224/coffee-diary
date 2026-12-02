@@ -15,6 +15,7 @@ import '../../../core/equipment/brew_values_fields.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_field.dart';
 import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/water_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
 import '../../../core/platform/reminder_scheduler.dart';
@@ -55,6 +56,7 @@ class BrewFormScreen extends ConsumerWidget {
     final lastUsed = ref.watch(methodLastUsedProvider).value;
     final choices = ref.watch(lotChoicesProvider).value;
     final entry = id == null ? null : ref.watch(brewEntryProvider(id)).value;
+    final waters = ref.watch(watersProvider).value;
     final diary = id == null
         ? ref.watch(diaryProvider).value
         : const <BrewEntry>[];
@@ -63,6 +65,7 @@ class BrewFormScreen extends ConsumerWidget {
         lastUsed == null ||
         choices == null ||
         diary == null ||
+        waters == null ||
         (id != null && entry == null)) {
       return Scaffold(appBar: AppBar());
     }
@@ -71,11 +74,14 @@ class BrewFormScreen extends ConsumerWidget {
       sortedMethods: sorted,
       lastLotId: diary.firstOrNull?.brew.lotId,
       choices: choices,
+      lastWaterId: diary.firstOrNull?.brew.waterId,
+      waters: waters,
     );
     return _BrewForm(
       entry: entry,
       initialMethodId: entry?.brew.methodId ?? defaults.methodId,
       initialLotId: entry == null ? defaults.lotId : entry.brew.lotId,
+      initialWaterId: entry == null ? defaults.waterId : entry.brew.waterId,
     );
   }
 }
@@ -84,6 +90,7 @@ class _BrewForm extends ConsumerStatefulWidget {
   const _BrewForm({
     required this.initialMethodId,
     required this.initialLotId,
+    required this.initialWaterId,
     this.entry,
   });
 
@@ -92,6 +99,7 @@ class _BrewForm extends ConsumerStatefulWidget {
 
   final String initialMethodId;
   final String? initialLotId;
+  final String? initialWaterId;
 
   @override
   ConsumerState<_BrewForm> createState() => _BrewFormState();
@@ -109,6 +117,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   BrewTimer get _timer => _timerOrNull!;
   late String _methodId = widget.initialMethodId;
   late String? _lotId = widget.initialLotId;
+  late String? _waterId = widget.initialWaterId;
   late String? _recipeId = _stored?.recipeId;
   late String? _grinderId = _stored?.grinderId;
   DateTime? _startedAt;
@@ -235,6 +244,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
       values: _values.toValues(),
       timing: _timer.toTiming(),
       notes: _notes.text,
+      waterId: _waterId,
     );
     final stored = _stored;
     // Asked for after the first reminder-enabled brew; read before awaiting.
@@ -322,6 +332,13 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
             controller: _values,
             extraFields: _stored?.values.present ?? const {},
           ),
+        WaterField(
+          selectedId: _waterId,
+          onChanged: (id) {
+            setState(() => _waterId = id);
+            _page.markDirty();
+          },
+        ),
         TextFormField(
           controller: _notes,
           textCapitalization: TextCapitalization.sentences,

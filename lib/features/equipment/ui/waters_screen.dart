@@ -1,0 +1,51 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/ordered_sections.dart';
+import '../../../core/equipment/water_labels.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/entity_list_page.dart';
+
+/// Lists the waters in the user's order (drag or Move up/down), archived
+/// ones in their own section (ADR-0039).
+class WatersScreen extends ConsumerWidget {
+  const WatersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final waters = ref.watch(watersProvider);
+    final all = waters.value;
+    return EntityListPage(
+      title: l10n.equipmentWaters,
+      sections: all == null
+          ? null
+          : orderedSections(
+              items: all,
+              repository: ref.read(watersRepositoryProvider),
+              rowOf: (w, actions) => EntityRow(
+                id: w.id,
+                title: w.name,
+                subtitle: waterSubtitle(l10n, locale, w),
+                icon: waterIcon,
+                onTap: () => context.push(AppRoutes.waterEdit(w.id)),
+                actions: actions,
+              ),
+              archivedTitle: l10n.watersArchived,
+              deleteTitle: l10n.waterDeleteTitle,
+              l10n: l10n,
+            ),
+      failed: waters.hasError,
+      emptyIcon: waterIcon,
+      emptyTitle: l10n.watersEmptyTitle,
+      emptyMessage: l10n.watersEmptyMessage,
+      addLabel: l10n.waterAdd,
+      onAdd: () => context.push(AppRoutes.waterNew),
+      inUseMessage: l10n.waterInUse,
+    );
+  }
+}

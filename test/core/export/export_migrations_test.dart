@@ -210,6 +210,24 @@ void main() {
     expect(exportSteps[8]!({'x': 1}), {'x': 1});
   });
 
+  test('v9: no waters, brews keep no water', () async {
+    final (_, plan) = await readFixture('v9.json');
+    expect(plan.sourceSchemaVersion, 9);
+    expect(plan.count('waters'), 0);
+    final brew = plan.rows['brews']!.single as Brew;
+    expect(
+      (brew.id, brew.grinderId, brew.waterId),
+      ('brew-1', 'grinder-1', null),
+    );
+    final grinders = {
+      for (final g in plan.rows['grinders']!.cast<Grinder>())
+        g.name: g.sortOrder,
+    };
+    // The stored user order is kept as it is (no default order in v9).
+    expect(grinders, {'Comandante': 1, 'baratza': 0});
+    expect(exportSteps[9]!({'x': 1}), {'x': 1});
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());
@@ -224,11 +242,11 @@ void main() {
       'method:espresso',
       'method:v60',
     ]);
-    final grinders = sortGrinders(await other.select(other.grinders).get());
+    final grinders = sortByUserOrder(await other.select(other.grinders).get());
     expect(grinders.map((g) => g.id), ['grinder-1', 'grinder-2']);
   });
 
-  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) {
+  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) {
     test(
       '$name can be replace-imported and re-exports as the current version',
       () async {

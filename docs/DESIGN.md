@@ -57,17 +57,25 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   shrink to 85 %) plus `Spacing.s`; on 360 dp in Italian with large text it falls back to the full width.
   Switching tabs shows, hides and moves the FABs with no animation (`FloatingActionButtonAnimator.noAnimation`,
   the slot is an empty box on tabs without an action).
+- **Page transitions** keep the platform look (predictive back on Android, Cupertino slide and back swipe
+  on iOS) but run 280 ms on push and 220 ms on pop (`PageMotion` in `core/ui/page_transitions.dart`, set in
+  the theme; the 450-500 ms defaults felt slow to the owner).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
-  the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
+  the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
   tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
   enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
   (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
-- **Brew detail and diary** (M5): the detail's handed FAB is Rate / Edit rating; Edit brew, Remove rating
-  and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
+- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
+  its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
+  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.
+- **Coffee detail bag sort** (owner, round 4): with two or more bags an icon-only sort button (tooltip "Sort
+  bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's
+  `StockSortSheet.coffees()`): roast date (default, ascending = use order), purchase date, grams left, price
+  per kg; bags without the value go last. Remembered in `StockView` like the Stock list's sort.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
@@ -109,13 +117,16 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     coffee has a photo. Brew screens and pickers show no photo.
   - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
     problems are SnackBars.
-- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is `StatsFiltersBar`, one neutral
-  "period · Filters" button pinned at the bottom of the tab (thumb zone, follows handedness) that opens
-  `StatsFiltersSheet` (period 12 weeks · 12 months · All, method, roaster, process; applied as they change). The
-  origins map page uses the same bar and sheet, plus "Colour by" (map only).
+- **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is `StatsFiltersButton`, a small
+  icon-only floating `FilterButton` at `handedness.fabLocation` above the nav bar (rc.7 owner: no full-width bar
+  stealing a row). Grey (`surfaceContainerHighest` / `onSurfaceVariant`) with nothing on; `primaryContainer` with a
+  count badge when the period is not 12m or a method/roaster/process filter is on; the tooltip names the period
+  ("12m · Filters"). It opens `StatsFiltersSheet` (period as one scrolling chip row 1d 3d 7d 1m 3m 6m 9m 12m All,
+  method, roaster, process; applied as they change). The list ends with `Sizes.smallFabClearance`. The origins map
+  page uses the same button and sheet, plus "Colour by" (map only).
   Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
   Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
-  `EmptyState` and no filters bar.
+  `EmptyState` and no filters button.
 - Avoid actions in the top app bar for frequent tasks.
 
 ## Localization
@@ -135,8 +146,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   hex values live only there; `AppColors` extension holds `tertiaryOutline`).
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
+  `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
+  `outlineVariant` top border (both themes, no added height), so Save and the like read as separate from
+  the page (owner, round 4). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
+  bare.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
-  `section_header.dart`, `empty_state.dart`.
+  `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
 - `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
@@ -193,7 +208,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
   search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,
   `catalogRoastLevel`, `catalogVariety`, `catalogFlavor`); the keys are stable and never renamed.
-- `Sizes.fabClearance` is the bottom padding of lists that have a FAB.
+- `Sizes.fabClearance` is the bottom padding of lists that have a FAB; `Sizes.smallFabClearance` (72) under a
+  small FAB such as the floating filters button.
+- `filter_button.dart` (`FilterButton(count, tooltip, onPressed, floating)`): the one filters button. Icon only
+  (`Icons.filter_list`); grey with no filter, `primaryContainer` + count `Badge` with some. `floating` = small FAB
+  (Stats tab, origins map); otherwise an app bar `IconButton` tinted only while filters are on (Stock).
 - Checkbox, Switch and Radio use `secondary` (brown) when selected; SegmentedButton selected state is a
   brown tint, SearchBar is a stadium on `surfaceContainer`. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
@@ -217,7 +236,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `nameError(trimmed)` check, optional notes, `children` between name and notes and an optional
   `FormPageController` (chip fields call `markDirty`); `onSave(name, notes)` gets the trimmed name and null for
   blank notes.
-- `chips_field.dart` (`ChipsField<T>`): label above a `Wrap` of `FilterChip`s (`multiple`) or `ChoiceChip`s;
+  Optional `notesController` (the caller owns the notes text, e.g. to append a label reading) and `onInvalid`
+  (passed to `FormPage.onInvalid`: called when Save finds an invalid field, so a form can open the collapsed
+  section that holds it; the water form's "Other minerals", R4).
+- `field_pair.dart` (`FieldPair(a, b)`): two fields side by side, equal widths, `Spacing.m` apart, top-aligned (an
+  error under one does not shift the other). Grinder ranges and water values use it; a long label (IT "Residuo
+  fisso a 180 °C") goes full width instead.
+- `chips_field.dart` (`ChipsField<T>`): label above a `Wrap` of `FilterChip`s (`multiple`) or `ChoiceChip`s
+  (`scroll`: one sideways row that opens on the selected chip, e.g. the stats periods);
   `locked` chips are selected and disabled; `iconOnly` shows the icon with `labelOf` as tooltip and semantic
   label; a chip with an icon shows no checkmark. Colors come from the chip theme (scheme roles), so light and
   dark follow the theme; not visually verified on device.
@@ -346,10 +372,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   No table fallback (the selected bar's value is also shown as text by the card).
 - `charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
   (`bar`), 2 dp median tick; its own scale (one bar never compares with another); decorative (`ExcludeSemantics`).
-- `widgets/stats_filters.dart` (`StatsFiltersBar({withMetric})`, `StatsFiltersSheet({withMetric})`): the bar is an
-  outlined `surfaceContainer` button "period · Filters (n)" in a `HandedActionArea`; the sheet (`showSafeSheet`) holds
-  `ChoicePickerField`s for period, method, roaster, process and, with `withMetric` (map only), "Colour by". Shared
-  by the Stats tab and the origins map through `statsPeriodProvider` / `statsFilterProvider`.
+- `widgets/stats_filters.dart` (`StatsFiltersButton({withMetric})`, `StatsFiltersSheet({withMetric})`,
+  `statsActiveFilters`): the button is a floating `FilterButton` (count = non-default period + filters); the sheet
+  (`showSafeSheet`) holds the period as a `ChipsField(scroll: true)` row and `ChoicePickerField`s for method,
+  roaster, process and, with `withMetric` (map only), "Colour by"; Clear resets the period too. Shared by the Stats
+  tab and the origins map through `statsPeriodProvider` / `statsFilterProvider`. Day buckets read "Tue, 3 Nov".
 - `widgets/stats_card.dart` (`StatsCard(title, child, subtitle, header, emptyHint)`): 16 dp card; title is a
   semantics header; `emptyHint` replaces header and child with one muted line.
 - `widgets/summary_tiles.dart` (`SummaryTiles(tiles: [SummaryTile(label, value, detail?)])`): two columns, equal
@@ -392,6 +419,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `showPickSheet` with Gallery (`FileTransfer.saveImageToGallery`: Android MediaStore Pictures/Coffee Diary on API 29+,
   "unsupported" on 26-28 -> message + Save to... picker, no storage permission; iOS add-only `PHPhotoLibrary`) or
   Choose location... (the system Save to... picker). Photo and Notes stay labelled switches.
+- **Water line (R4, ADR-0039):** under the recipe chips, when the brew has a water and the "Water" switch is on
+  (default on, shown only then): `Icons.water_drop_outlined` at `Sizes.shareCardGlyph` in `tertiary` and
+  "name · TDS · hardness" in `bodySmall`, one line with ellipsis. The body's fit check covers it (no new size rule).
 - Tokens: `shareCardIcon`, `shareCardGlyph`, `shareCardMark`. Strings: `shareCard*` (the "+N" chip is
   `shareCardMore`, IT "Condividi card", "Anteprima della card: {title}", "Salvata in Galleria").
 - The preview is `Semantics(image)` around the card; the card itself is not interactive.
@@ -429,9 +459,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   hint "Tap a coloured country" under it and **+ / − zoom buttons** (48 dp, tonal, bottom corner on the handed side;
   pinch too, 1x-8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
   (`mapScale.last`), tappable; without data: flat `mapLand`, no border, not tappable.
-- **Map page order:** map data caption, legend (follows the metric), framed map, scrolling list. The bottom bar holds
-  one handed "Filters" button (period · n filters) opening a sheet of picker fields: period (shared with Stats),
-  colour by (brews, coffee used, coffees, average score), method, roaster, process.
+- **Map page order:** map data caption, legend (follows the metric), 16 dp, framed map, 8 dp, scrolling list. The
+  floating `StatsFiltersButton` opens the sheet: period (shared with Stats), colour by (brews, coffee used, coffees,
+  average score), method, roaster, process.
+- **Collapsing map (rc.7):** expanded 55 % of the body; scrolling the list down shrinks it to 30 % (at least
+  4 x 48 dp, so the zoom buttons and the hint fit), scrolling back over the first rows grows it; any touch on the
+  map animates it back (`Durations.medium1`). Zoom, pan and selection survive (`MapViewController` on the page).
 - **Semantics:** one button node per country with brews (24 dp at its anchor, `mapCountrySemantics`, `selected`);
   the list under the map is the full accessible reading.
 - **`MapLegend(metric)`**: the metric name plus five swatches with the metric's ranges (`MapMetric.steps`),

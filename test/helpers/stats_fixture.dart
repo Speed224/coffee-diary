@@ -174,9 +174,9 @@ Future<StatsData> statsFixture(Fixtures fx) async {
   );
 }
 
-/// The `months12` range of [statsNow] (Dec 2025 - Nov 2026).
+/// The `m12` range of [statsNow] (Dec 2025 - Nov 2026).
 StatsRange statsFixtureRange() => statsRange(
-  StatsPeriod.months12,
+  StatsPeriod.m12,
   now: statsNow,
   firstDayOfWeek: DateTime.monday,
 )!;

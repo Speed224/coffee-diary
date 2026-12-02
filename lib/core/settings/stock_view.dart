@@ -28,13 +28,30 @@ enum StockSort {
   gramsLeft,
 }
 
+/// What the bags of one coffee are sorted by (ARB `stockSortKey` cases).
+enum BagSort {
+  /// Roast date (the default: ascending is the use order, oldest first).
+  roastDate,
+
+  /// Purchase date.
+  purchaseDate,
+
+  /// Grams left in the bag.
+  gramsLeft,
+
+  /// Price per kilogram (bags without a price go last).
+  pricePerKg,
+}
+
 const Object _keep = Object();
 
-/// The Stock tab's filters and sort, kept in `AppSettings.stockView` (so it is
-/// saved, exported and imported like every setting). Its JSON keys are flat
-/// and start with `stock` (`stockSort`, `stockStatus`, ...).
+/// The Stock tab's filters and sort, plus the sort of the bags inside a
+/// coffee, kept in `AppSettings.stockView` (so it is saved, exported and
+/// imported like every setting). Its JSON keys are flat and start with
+/// `stock` (`stockSort`, `stockStatus`, `stockBagSort`, ...).
 class StockView {
-  /// Creates a view; the default is "in stock, by roaster, ascending".
+  /// Creates a view; the default is "in stock, by roaster, ascending" with
+  /// bags by roast date, oldest first.
   const StockView({
     this.status = StockFilter.inStock,
     this.originId,
@@ -44,6 +61,8 @@ class StockView {
     this.lowStockOnly = false,
     this.sort = StockSort.roaster,
     this.descending = false,
+    this.bagSort = BagSort.roastDate,
+    this.bagDescending = false,
   });
 
   /// Reads the view from the flat settings JSON; missing, unknown or
@@ -65,6 +84,8 @@ class StockView {
       lowStockOnly: raw['stockLowStockOnly'] == true,
       sort: pick(StockSort.values, 'stockSort', d.sort),
       descending: raw['stockDescending'] == true,
+      bagSort: pick(BagSort.values, 'stockBagSort', d.bagSort),
+      bagDescending: raw['stockBagDescending'] == true,
     );
   }
 
@@ -92,6 +113,12 @@ class StockView {
   /// Sort direction.
   final bool descending;
 
+  /// Sort key of the bags inside a coffee.
+  final BagSort bagSort;
+
+  /// Sort direction of the bags inside a coffee.
+  final bool bagDescending;
+
   /// How many filters differ from the default (sort excluded).
   int get filterCount => [
     status != StockFilter.inStock,
@@ -102,8 +129,13 @@ class StockView {
     lowStockOnly,
   ].where((on) => on).length;
 
-  /// The same sort with the default filters.
-  StockView get withoutFilters => StockView(sort: sort, descending: descending);
+  /// The same sorts with the default filters.
+  StockView get withoutFilters => StockView(
+    sort: sort,
+    descending: descending,
+    bagSort: bagSort,
+    bagDescending: bagDescending,
+  );
 
   /// Returns a copy with the given fields replaced (pass null to clear an id).
   StockView copyWith({
@@ -115,6 +147,8 @@ class StockView {
     bool? lowStockOnly,
     StockSort? sort,
     bool? descending,
+    BagSort? bagSort,
+    bool? bagDescending,
   }) {
     T? keep<T>(Object? next, T? current) =>
         identical(next, _keep) ? current : next as T?;
@@ -127,6 +161,8 @@ class StockView {
       lowStockOnly: lowStockOnly ?? this.lowStockOnly,
       sort: sort ?? this.sort,
       descending: descending ?? this.descending,
+      bagSort: bagSort ?? this.bagSort,
+      bagDescending: bagDescending ?? this.bagDescending,
     );
   }
 
@@ -140,6 +176,8 @@ class StockView {
     'stockLowStockOnly': lowStockOnly,
     'stockSort': sort.name,
     'stockDescending': descending,
+    'stockBagSort': bagSort.name,
+    'stockBagDescending': bagDescending,
   };
 
   @override
@@ -152,7 +190,9 @@ class StockView {
       other.roastLevelId == roastLevelId &&
       other.lowStockOnly == lowStockOnly &&
       other.sort == sort &&
-      other.descending == descending;
+      other.descending == descending &&
+      other.bagSort == bagSort &&
+      other.bagDescending == bagDescending;
 
   @override
   int get hashCode => Object.hash(
@@ -164,5 +204,7 @@ class StockView {
     lowStockOnly,
     sort,
     descending,
+    bagSort,
+    bagDescending,
   );
 }

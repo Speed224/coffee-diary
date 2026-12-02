@@ -103,6 +103,7 @@ void main() {
         'variety', 'roastDate', 'method', 'recipe', 'grinder', 'grindSetting',
         'grindClicks',
         'grindRpm',
+        'brewWater',
         'dose',
         'water',
         'yield',

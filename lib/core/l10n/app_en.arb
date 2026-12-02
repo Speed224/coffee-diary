@@ -1091,7 +1091,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Temperature (°C)} totalTime{Total time (s)} bloomEnd{Bloom end (s)} pours{Pours (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -1564,9 +1564,9 @@
   "@statsTitle": {
     "description": "Title of the statistics screen."
   },
-  "statsPeriod": "{period, select, weeks12{12 weeks} months12{12 months} all{All} other{}}",
+  "statsPeriod": "{period, select, d1{1d} d3{3d} d7{7d} m1{1m} m3{3m} m6{6m} m9{9m} m12{12m} all{All} other{}}",
   "@statsPeriod": {
-    "description": "Period bar segment label: the last 12 weeks, the last 12 months or all time.",
+    "description": "Short period chip label: today, the last 3 or 7 days, 1, 3, 6, 9 or 12 months, or all time (d = days, m = months).",
     "placeholders": {
       "period": {
         "type": "String"
@@ -2320,11 +2320,11 @@
   },
   "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
   "@mapFiltersButton": {
-    "description": "Bottom button of the origins map: the chosen period and how many filters are on; opens the filters.",
+    "description": "Tooltip of the floating filters button of the Stats tab and the origins map: the chosen period and how many choices differ from the defaults (a period other than 12m counts); opens the filters.",
     "placeholders": {
       "period": {
         "type": "String",
-        "example": "12 months"
+        "example": "12m"
       },
       "count": {
         "type": "int"
@@ -2417,6 +2417,10 @@
   "@stockSortTooltip": {
     "description": "Tooltip of the icon-only sort button in the Stock app bar."
   },
+  "coffeeBagsSortTooltip": "Sort bags",
+  "@coffeeBagsSortTooltip": {
+    "description": "Tooltip of the icon-only sort button in the coffee detail app bar (sorts its bags)."
+  },
   "stockSortTitle": "Sort",
   "@stockSortTitle": {
     "description": "Title of the Stock sort sheet."
@@ -2425,7 +2429,7 @@
   "@stockSortBy": {
     "description": "Caption of the sort key chips in the Stock sort sheet."
   },
-  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} other{}}",
+  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} pricePerKg{Price per kg} other{}}",
   "@stockSortKey": {
     "description": "Stock sort key chip.",
     "placeholders": {
@@ -2494,5 +2498,155 @@
   "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
   "@ratingDetailsHint": {
     "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
+  },
+  "equipmentWaters": "Waters",
+  "@equipmentWaters": {
+    "description": "Settings row and list title: the waters."
+  },
+  "waterAdd": "Add water",
+  "@waterAdd": {
+    "description": "Button: add a water."
+  },
+  "waterNew": "New water",
+  "@waterNew": {
+    "description": "Title of the new-water form."
+  },
+  "waterEditTitle": "Edit water",
+  "@waterEditTitle": {
+    "description": "Title of the edit-water form."
+  },
+  "watersEmptyTitle": "No waters yet",
+  "@watersEmptyTitle": {
+    "description": "Empty waters list title."
+  },
+  "watersEmptyMessage": "Add the water you brew with to compare your brews. You can read its values from the bottle label.",
+  "@watersEmptyMessage": {
+    "description": "Empty waters list message."
+  },
+  "watersArchived": "Archived",
+  "@watersArchived": {
+    "description": "Section header: archived waters."
+  },
+  "waterDeleteTitle": "Delete this water?",
+  "@waterDeleteTitle": {
+    "description": "Title of the delete-water confirmation."
+  },
+  "waterInUse": "Brews use it. Archive it instead.",
+  "@waterInUse": {
+    "description": "Shown when deleting a water that brews use."
+  },
+  "fieldBrand": "Brand",
+  "@fieldBrand": {
+    "description": "Field label: brand of a water."
+  },
+  "waterKindLabel": "Type",
+  "@waterKindLabel": {
+    "description": "Field label: the type of a water."
+  },
+  "waterKind": "{kind, select, bottled{Bottled} tap{Tap} filtered{Filtered} recipe{Recipe} other{}}",
+  "@waterKind": {
+    "description": "Type of a water, by key.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "waterAnalysis": "Analysis",
+  "@waterAnalysis": {
+    "description": "Section header: the analysis values of a water."
+  },
+  "waterOtherMinerals": "Other minerals",
+  "@waterOtherMinerals": {
+    "description": "Collapsible section of less used water values."
+  },
+  "waterOtherMineralsHint": "Sodium, potassium, chloride, sulfate, nitrate",
+  "@waterOtherMineralsHint": {
+    "description": "Subtitle of the Other minerals section."
+  },
+  "waterParam": "{param, select, tds{TDS at 180 °C} calcium{Calcium} magnesium{Magnesium} bicarbonate{Bicarbonate} ph{pH} sodium{Sodium} potassium{Potassium} chloride{Chloride} sulfate{Sulfate} nitrate{Nitrate} other{}}",
+  "@waterParam": {
+    "description": "Name of a water analysis value, by key.",
+    "placeholders": {
+      "param": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMgPerL": "mg/L",
+  "@unitMgPerL": {
+    "description": "Unit suffix: milligrams per litre."
+  },
+  "unitMgPerLValue": "{value} mg/L",
+  "@unitMgPerLValue": {
+    "description": "A value in milligrams per litre.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterTds": "TDS {value} mg/L",
+  "@waterTds": {
+    "description": "Water summary: dry residue.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterHardness": "Hardness {mg} mg/L CaCO₃ ({fr} °f)",
+  "@waterHardness": {
+    "description": "Derived water hardness, in mg/L CaCO3 and French degrees.",
+    "placeholders": {
+      "mg": {
+        "type": "String"
+      },
+      "fr": {
+        "type": "String"
+      }
+    }
+  },
+  "waterHardnessShort": "Hardness {fr} °f",
+  "@waterHardnessShort": {
+    "description": "Water summary: hardness in French degrees.",
+    "placeholders": {
+      "fr": {
+        "type": "String"
+      }
+    }
+  },
+  "waterAlkalinity": "Alkalinity {mg} mg/L CaCO₃",
+  "@waterAlkalinity": {
+    "description": "Derived water alkalinity in mg/L CaCO3.",
+    "placeholders": {
+      "mg": {
+        "type": "String"
+      }
+    }
+  },
+  "waterReading": "{param} {value}",
+  "@waterReading": {
+    "description": "Review chip: a value read from a water label.",
+    "placeholders": {
+      "param": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterScanValues": "Values read",
+  "@waterScanValues": {
+    "description": "Label of the chips of values read from a water label."
+  },
+  "fieldBrewWater": "Brew water",
+  "@fieldBrewWater": {
+    "description": "Field label: the water a brew used."
+  },
+  "shareCardWater": "Water",
+  "@shareCardWater": {
+    "description": "Share card switch: show the water line."
   }
 }

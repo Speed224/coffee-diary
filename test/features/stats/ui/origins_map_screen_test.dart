@@ -5,10 +5,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coffee_diary/features/stats/data/world_map.dart';
+import 'package:coffee_diary/features/stats/ui/map/map_legend.dart';
+import 'package:coffee_diary/features/stats/ui/map/map_zoom_buttons.dart';
+import 'package:coffee_diary/features/stats/ui/map/origin_list.dart';
 import 'package:coffee_diary/features/stats/ui/map/origins_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/world_map_painter.dart';
 import 'package:coffee_diary/features/stats/ui/origins_map_screen.dart';
 import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
+import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,11 +62,19 @@ void main() {
     final legend = t.getTopLeft(find.text('Brews').first).dy;
     final map = t.getRect(find.byType(OriginsMap));
     expect(caption, lessThan(legend));
-    expect(legend, lessThan(map.top));
-    expect(map.bottom, lessThan(t.getTopLeft(find.text('Countries')).dy));
-    // Half of 640 dp minus what the list floor (3 x 48 dp) takes back, and
-    // minus the 8 dp rounded-corner margin under the filters bar (0.43).
-    expect(map.height, greaterThanOrEqualTo(640 * 0.43));
+    final legendBottom = t.getBottomLeft(find.byType(MapLegend)).dy;
+    // The 16 dp margin between the text and the map (owner, rc.7), and 8 dp
+    // between the map and the list.
+    expect(map.top - legendBottom, moreOrLessEquals(16));
+    expect(
+      t.getTopLeft(find.text('Countries')).dy - map.bottom,
+      greaterThanOrEqualTo(8),
+    );
+    // rc.7 design: expanded, the map is 55 % of the 584 dp body (640 minus
+    // the app bar) less the 8 dp margin under it: 313 dp, 0.49 of 640 (was
+    // 0.43 with the filters bar).
+    expect(map.height, greaterThanOrEqualTo(640 * 0.48));
+    expect(find.byType(StatsFiltersButton), findsOneWidget);
     expect(find.text('Tap a country'), findsOneWidget);
 
     await t.tapAt(anchorOf(t, 'KE'));
@@ -92,17 +104,17 @@ void main() {
     await openMap(t);
     final map = t.element(find.byType(OriginsMap));
 
-    await t.tap(find.text('12 months · Filters'));
+    await t.tap(find.byTooltip('12m · Filters'));
     await t.pumpAndSettle();
-    await pickFilter(t, 'Period', '12 weeks');
+    await pickFilter(t, 'Period', '3m');
     await t.tap(find.text('OK'));
     await t.pumpAndSettle();
-    expect(find.text('12 weeks · Filters'), findsOneWidget);
+    expect(find.byTooltip('3m · 1 filter'), findsOneWidget);
     expect(t.element(find.byType(OriginsMap)), same(map));
 
-    await t.tap(find.text('12 weeks · Filters'));
+    await t.tap(find.byTooltip('3m · 1 filter'));
     await t.pumpAndSettle();
-    await pickFilter(t, 'Period', '12 months');
+    await pickFilter(t, 'Period', '12m');
     await t.tap(find.text('OK'));
     await t.pumpAndSettle();
     expect(t.element(find.byType(OriginsMap)), same(map));
@@ -120,15 +132,59 @@ void main() {
     await openMap(t, textScale: 1.3);
     expect(find.text('11 brews · 1 coffee'), findsWidgets);
 
-    await t.tap(find.text('12 months · Filters'));
+    await t.tap(find.byTooltip('12m · Filters'));
     await t.pumpAndSettle();
     await pickFilter(t, 'Method', 'V60');
     await pickFilter(t, 'Colour by', 'Coffee used (g)');
     await t.tap(find.text('OK'));
     await t.pumpAndSettle();
-    expect(find.text('12 months · 1 filter'), findsOneWidget);
+    expect(find.byTooltip('12m · 1 filter'), findsOneWidget);
     expect(find.text('11 brews · 1 coffee'), findsNothing);
     expect(find.text('Coffee used (g)'), findsOneWidget); // legend
     expect(find.textContaining('4 brews'), findsWidgets);
+  });
+
+  testWidgets('scrolling the list collapses the map; touching the map '
+      'expands it again, keeping zoom, selection and the map itself', (
+    t,
+  ) async {
+    await openMap(t, textScale: 1.3); // more rows than fit under the map
+    final mapState = t.element(find.byType(OriginsMap));
+    double height() => t.getSize(find.byType(OriginsMap)).height;
+    double zoom() => t
+        .widget<MapZoomButtons>(find.byType(MapZoomButtons))
+        .controller
+        .value
+        .getMaxScaleOnAxis();
+    final expanded = height();
+    await t.tapAt(anchorOf(t, 'FR'));
+    await t.pumpAndSettle();
+    expect(selectedOf(t), 'FR');
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.pumpAndSettle();
+    expect(zoom(), 2);
+
+    final list = find
+        .descendant(
+          of: find.byType(OriginList),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await t.drag(list, const Offset(0, -400));
+    await t.pumpAndSettle();
+    final collapsed = height();
+    // 30 % of the body, never under 4 x 48 dp; less the 8 dp margin.
+    expect(collapsed, moreOrLessEquals(4 * 48 - 8));
+    expect(collapsed, lessThan(expanded - 100));
+    expect((zoom(), selectedOf(t)), (2.0, 'FR'));
+
+    // A pan on the map (no tap) brings it back.
+    final pan = await t.startGesture(t.getCenter(find.byType(OriginsMap)));
+    await pan.moveBy(const Offset(30, 0));
+    await pan.up();
+    await t.pumpAndSettle();
+    expect(height(), moreOrLessEquals(expanded));
+    expect((zoom(), selectedOf(t)), (2.0, 'FR'));
+    expect(t.element(find.byType(OriginsMap)), same(mapState));
   });
 }

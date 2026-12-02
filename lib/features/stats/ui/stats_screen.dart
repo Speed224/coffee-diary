@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/stats_models.dart';
 import 'keep_last.dart';
@@ -17,8 +19,8 @@ import 'widgets/stats_filters.dart';
 import 'widgets/summary_tiles.dart';
 
 /// The Stats tab: summary, consumption, best rated, brew time and spending
-/// for the chosen period and filters, with the "period · Filters" button in
-/// the thumb zone.
+/// for the chosen period and filters, with the small floating filters button
+/// in the thumb zone (handed side).
 class StatsScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const StatsScreen({super.key});
@@ -66,7 +68,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
         AsyncData() => const _StatsBody(),
         _ => const Center(child: CircularProgressIndicator()),
       },
-      bottomNavigationBar: hasBrews ? const StatsFiltersBar() : null,
+      floatingActionButton: hasBrews ? const StatsFiltersButton() : null,
+      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 }
@@ -128,7 +131,13 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       );
     }
     return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+      // The last card ends above the floating filters button.
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.m,
+        Spacing.m,
+        Spacing.m,
+        Sizes.smallFabClearance,
+      ),
       children: [
         SummaryTiles(tiles: _tiles(context, totals)),
         const SizedBox(height: Spacing.m),

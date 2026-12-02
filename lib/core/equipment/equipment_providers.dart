@@ -5,6 +5,7 @@ import '../db/database_provider.dart';
 import 'grinders_repository.dart';
 import 'methods_repository.dart';
 import 'recipes_repository.dart';
+import 'waters_repository.dart';
 
 /// The methods repository on the app database.
 final methodsRepositoryProvider = Provider<MethodsRepository>(
@@ -49,4 +50,19 @@ final grinderProvider = StreamProvider.family<Grinder?, String>(
 /// One recipe by id; null when missing.
 final recipeProvider = StreamProvider.family<Recipe?, String>(
   (ref, id) => ref.watch(recipesRepositoryProvider).watch(id),
+);
+
+/// The waters repository on the app database.
+final watersRepositoryProvider = Provider<WatersRepository>(
+  (ref) => WatersRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Every water, archived included (unsorted; sort with `sortByUserOrder`).
+final watersProvider = StreamProvider<List<Water>>(
+  (ref) => ref.watch(watersRepositoryProvider).watchAll(),
+);
+
+/// One water by id; null when missing.
+final waterProvider = StreamProvider.family<Water?, String>(
+  (ref, id) => ref.watch(watersRepositoryProvider).watch(id),
 );

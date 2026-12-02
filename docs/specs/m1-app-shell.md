@@ -78,7 +78,7 @@ Not added (ADR-0007): `sqlite3_flutter_libs` (EOL), direct `path_provider`, `sha
   | `lowStockDefaultGrams` | `int` 0–5000 | `50` | M2 |
   | `ratingReminderMinutes` | `int` 0–240, `0` = off | `15` | M5 |
   | `timerHaptics`, `timerSound`, `timerKeepAwake` | `bool` | `true` | M4 |
-  | `stockView` → flat keys `stockStatus` (`inStock`/`all`/`archived`), `stockOriginId`, `stockRoaster`, `stockProcessId`, `stockRoastLevelId` (`String?`), `stockLowStockOnly`, `stockDescending` (`bool`), `stockSort` (`name`/`roaster`/`purchaseDate`/`roastDate`/`gramsLeft`) | `StockView` | in stock, by roaster, ascending | owner feedback 3 |
+  | `stockView` → flat keys `stockStatus` (`inStock`/`all`/`archived`), `stockOriginId`, `stockRoaster`, `stockProcessId`, `stockRoastLevelId` (`String?`), `stockLowStockOnly`, `stockDescending` (`bool`), `stockSort` (`name`/`roaster`/`purchaseDate`/`roastDate`/`gramsLeft`), `stockBagSort` (`roastDate`/`purchaseDate`/`gramsLeft`/`pricePerKg`), `stockBagDescending` (`bool`) | `StockView` | in stock, by roaster, ascending | owner feedback 3 |
 
   `const AppSettings({...defaults})`, `copyWith`, `==`/`hashCode`, `Map<String, Object?> toJson()`
   (enums `.name`, locale `'it'`/`null`), `factory AppSettings.fromJson(Map<String, Object?>)`.

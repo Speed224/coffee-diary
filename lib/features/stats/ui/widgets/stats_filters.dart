@@ -4,8 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/catalog/catalog_providers.dart';
+import '../../../../core/db/app_database.dart';
+import '../../../../core/equipment/equipment_order.dart';
 import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/chips_field.dart';
+import '../../../../core/ui/filter_button.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/picker_field.dart';
 import '../../../../core/ui/safe_bottom.dart';
@@ -17,13 +21,20 @@ import '../../data/stats_repository.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
 
-/// The bottom bar of the Stats tab and the origins map: one neutral
-/// "period · Filters" button in the thumb zone that names the period and
-/// how many filters are on, and opens [StatsFiltersSheet]. Neutral (outlined
-/// on the surface): red stays for primary actions.
-class StatsFiltersBar extends ConsumerWidget {
-  /// Creates the bar; [withMetric] adds the map's "Colour by" to the sheet.
-  const StatsFiltersBar({this.withMetric = false, super.key});
+/// How many stats choices differ from the defaults: a period other than
+/// [StatsPeriod.initial] counts as one, plus the method, roaster, process
+/// and water filters.
+int statsActiveFilters(StatsPeriod period, StatsFilter filter) =>
+    (period == StatsPeriod.initial ? 0 : 1) + filter.count;
+
+/// The filters button of the Stats tab and the origins map: a small floating
+/// [FilterButton] (grey with no filter on, coloured with a count otherwise)
+/// whose tooltip names the period; opens [StatsFiltersSheet]. Goes in the
+/// Scaffold's `floatingActionButton` at the handedness location.
+class StatsFiltersButton extends ConsumerWidget {
+  /// Creates the button; [withMetric] adds the map's "Colour by" to the
+  /// sheet.
+  const StatsFiltersButton({this.withMetric = false, super.key});
 
   /// Whether the sheet offers the map's colour metric (map only).
   final bool withMetric;
@@ -31,33 +42,24 @@ class StatsFiltersBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     final period = ref.watch(statsPeriodProvider);
-    final count = ref.watch(statsFilterProvider).count;
-    return HandedActionArea(
-      dense: true,
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: scheme.onSurface,
-          backgroundColor: scheme.surfaceContainer,
-          side: BorderSide(color: scheme.outline),
-        ),
-        icon: const Icon(Icons.tune),
-        label: Text(
-          l10n.mapFiltersButton(l10n.statsPeriod(period.name), count),
-        ),
-        onPressed: () => showSafeSheet<void>(
-          context: context,
-          showDragHandle: true,
-          builder: (_) => StatsFiltersSheet(withMetric: withMetric),
-        ),
+    final count = statsActiveFilters(period, ref.watch(statsFilterProvider));
+    return FilterButton(
+      floating: true,
+      count: count,
+      tooltip: l10n.mapFiltersButton(l10n.statsPeriod(period.name), count),
+      onPressed: () => showSafeSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => StatsFiltersSheet(withMetric: withMetric),
       ),
     );
   }
 }
 
-/// The stats filters, applied as they change: period, method, roaster and
-/// process (all shared by the Stats tab and the map), plus the map's colour
+/// The stats filters, applied as they change: period (a row of chips),
+/// method, roaster, process and water
+/// (all shared by the Stats tab and the map), plus the map's colour
 /// metric with [withMetric]. Methods and roasters are those brewed in the
 /// period.
 class StatsFiltersSheet extends ConsumerWidget {
@@ -72,6 +74,8 @@ class StatsFiltersSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final f = ref.watch(statsFilterProvider);
     final filters = ref.read(statsFilterProvider.notifier);
+    final period = ref.watch(statsPeriodProvider);
+    final periods = ref.read(statsPeriodProvider.notifier);
     final range = watchStatsRange(ref, context).value;
     List<GroupStat> brewed(StatsGroup g) => range == null
         ? const []
@@ -86,6 +90,13 @@ class StatsFiltersSheet extends ConsumerWidget {
                   .value ??
               const [];
     final methods = ref.watch(brewMethodsProvider).value ?? const [];
+    final waters = ref.watch(watersProvider).value ?? const <Water>[];
+    // The user's order, archived waters last.
+    final sortedWaters = [
+      ...sortByUserOrder(waters.where((w) => !w.archived)),
+      ...sortByUserOrder(waters.where((w) => w.archived)),
+    ];
+    final waterById = {for (final w in waters) w.id: w};
     final processes =
         ref.watch(catalogItemsProvider(CatalogKind.process)).value ?? const [];
     String nameOf(StatsGroup g, String key) {
@@ -108,7 +119,12 @@ class StatsFiltersSheet extends ConsumerWidget {
     String all(String? label) => label ?? l10n.mapFilterAll;
     void set({String? method, String? roaster, String? process}) =>
         filters.select(
-          StatsFilter(methodId: method, roaster: roaster, processId: process),
+          StatsFilter(
+            methodId: method,
+            roaster: roaster,
+            processId: process,
+            waterId: f.waterId,
+          ),
         );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(Spacing.m, 0, Spacing.m, Spacing.m),
@@ -120,12 +136,13 @@ class StatsFiltersSheet extends ConsumerWidget {
             withMetric ? l10n.mapFiltersTitle : l10n.statsFiltersTitle,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          ChoicePickerField<StatsPeriod>(
+          ChipsField<StatsPeriod>(
             label: l10n.mapFilterPeriod,
             options: StatsPeriod.values,
-            selected: ref.watch(statsPeriodProvider),
+            selected: {period},
             labelOf: (p) => l10n.statsPeriod(p.name),
-            onChanged: ref.read(statsPeriodProvider.notifier).select,
+            onChanged: (p) => periods.select(p.single),
+            scroll: true,
           ),
           if (withMetric)
             ChoicePickerField<MapMetric>(
@@ -144,6 +161,15 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: (k) =>
                 set(method: k, roaster: f.roaster, process: f.processId),
           ),
+          if (waters.isNotEmpty || f.waterId != null)
+            ChoicePickerField<String?>(
+              label: l10n.fieldBrewWater,
+              options: [null, for (final w in sortedWaters) w.id],
+              selected: f.waterId,
+              labelOf: (k) => all(waterById[k]?.name),
+              onChanged: (k) => filters.select(f.withWater(k)),
+              searchable: true,
+            ),
           ChoicePickerField<String?>(
             label: l10n.fieldRoaster,
             options: keys(StatsGroup.roaster),
@@ -168,9 +194,12 @@ class StatsFiltersSheet extends ConsumerWidget {
           ),
           HandedButtonBar(
             secondary: TextButton(
-              onPressed: f.count == 0
+              onPressed: statsActiveFilters(period, f) == 0
                   ? null
-                  : () => filters.select(StatsFilter.none),
+                  : () {
+                      periods.select(StatsPeriod.initial);
+                      filters.select(StatsFilter.none);
+                    },
               child: Text(l10n.mapFiltersClear),
             ),
             primary: FilledButton(

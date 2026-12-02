@@ -230,6 +230,12 @@ final List<ExportTable> exportTables = [
     fromJson: (j) => Grinder.fromJson(j, serializer: exportSerializer),
     check: checkGrinder,
   ),
+  ExportTable<Water>(
+    key: 'waters',
+    table: (db) => db.waters,
+    fromJson: (j) => Water.fromJson(j, serializer: exportSerializer),
+    check: checkWater,
+  ),
   ExportTable<BrewMethod>(
     key: 'brewMethods',
     table: (db) => db.brewMethods,
@@ -287,6 +293,7 @@ const Map<String, Map<String, String>> exportReferences = {
     'methodId': 'brewMethods',
     'recipeId': 'recipes',
     'grinderId': 'grinders',
+    'waterId': 'waters',
   },
   'ratings': {'brewId': 'brews'},
   'ratingFlavorTags': {'brewId': 'ratings', 'itemId': 'catalogItems'},

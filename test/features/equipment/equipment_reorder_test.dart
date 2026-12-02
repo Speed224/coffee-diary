@@ -20,7 +20,8 @@ void main() {
     await goTo(tester, AppRoutes.grinders);
 
     Future<List<String>> stored() async => [
-      for (final g in sortGrinders(await db.select(db.grinders).get())) g.name,
+      for (final g in sortByUserOrder(await db.select(db.grinders).get()))
+        g.name,
     ];
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
 

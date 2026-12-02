@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/fit_text_height.dart';
@@ -74,6 +75,7 @@ class ShareCard extends StatelessWidget {
       data: data,
       showIcon: !showPhoto,
       showNotes: options.notes,
+      showWater: options.water,
       compact: showPhoto,
       notesLines: showPhoto ? 1 : 3,
     );

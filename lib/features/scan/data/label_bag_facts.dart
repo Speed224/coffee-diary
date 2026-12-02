@@ -21,36 +21,15 @@ BagFacts readBagFacts(List<OcrPage> pages, DateTime today) => BagFacts(
 
 // ---- Headings -------------------------------------------------------------
 
-final List<(List<String>, bool)> _headings = () {
-  final out = [
-    for (final h in words.roastDateHeadings) (tokens(foldText(h)), true),
-    for (final h in words.expiryHeadings) (tokens(foldText(h)), false),
-  ]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
-  return out;
-}();
+final List<TaggedPhrase<bool>> _headings = longestFirst([
+  for (final h in words.roastDateHeadings) TaggedPhrase.of(h, true),
+  for (final h in words.expiryHeadings) TaggedPhrase.of(h, false),
+]);
 
 /// Headings of [raw]: (raw offset, is it a roast heading), in line order.
-List<(int, bool)> _headingsIn(String raw) {
-  final toks = foldedTokens(raw);
-  final out = <(int, bool)>[];
-  var i = 0;
-  while (i < toks.length) {
-    var used = 1;
-    for (final (phrase, roast) in _headings) {
-      if (i + phrase.length > toks.length) continue;
-      var same = true;
-      for (var k = 0; k < phrase.length && same; k++) {
-        same = toks[i + k].text == phrase[k];
-      }
-      if (!same) continue;
-      out.add((toks[i].start, roast));
-      used = phrase.length;
-      break;
-    }
-    i += used;
-  }
-  return out;
-}
+List<(int, bool)> _headingsIn(String raw) => [
+  for (final h in findPhrases(raw, _headings)) (h.start, h.tag),
+];
 
 // ---- Dates ----------------------------------------------------------------
 

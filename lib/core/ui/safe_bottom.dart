@@ -26,9 +26,13 @@ class SafeBottom extends StatelessWidget {
   /// The bottom-anchored content.
   final Widget child;
 
+  /// Whether [context] sits inside a [SafeBottom] (a sheet, a bottom bar).
+  static bool cleared(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Cleared>() != null;
+
   /// The bottom padding a [SafeBottom] adds in [context].
   static double of(BuildContext context, {bool avoidKeyboard = false}) {
-    if (context.getInheritedWidgetOfExactType<_Cleared>() != null) return 0;
+    if (cleared(context)) return 0;
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
     if (keyboard > 0) return avoidKeyboard ? keyboard : 0;
@@ -37,7 +41,7 @@ class SafeBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.getInheritedWidgetOfExactType<_Cleared>() != null) return child;
+    if (cleared(context)) return child;
     return Padding(
       padding: EdgeInsets.only(
         bottom: of(context, avoidKeyboard: avoidKeyboard),
