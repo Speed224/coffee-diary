@@ -66,6 +66,7 @@ this file is the checklist. When the owner decides something new, add a line her
 ## Data
 - Everything persisted is exported/imported; device-local backup config is the only exception.
 - Metric units only. All UI text localized (EN default, IT).
+- The bloom is "Blooming" in EN and IT everywhere, the owner's own word (DESIGN, R8); never "Pre-infusione".
 - Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
 - Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
   backups are never touched and the automatic backup is paused until resumed (R7, ADR-0041).
