@@ -29,6 +29,11 @@ extension HandedLayout on Handedness {
   Alignment get alignment =>
       Alignment((centered ? handedCenterShift : 1) * (leftSide ? -1 : 1), 0);
 
+  /// The side's edge (physical left or right), centered or not: where an
+  /// inline secondary button sits in its row ([HandedAlign]).
+  Alignment get sideAlignment =>
+      leftSide ? Alignment.centerLeft : Alignment.centerRight;
+
   /// Cross-axis alignment of a column of actions (start is physical left):
   /// the side's edge, centered or not.
   CrossAxisAlignment get crossAxis =>
@@ -58,6 +63,25 @@ extension HandedLayout on Handedness {
   /// FAB location matching this handedness.
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);
+}
+
+/// An inline secondary button (Clear times, Read the label, Show all, Open
+/// map) on the hand's side of its row: the left or right edge
+/// ([HandedLayout.sideAlignment]); the centered modes keep their side.
+/// Only as tall as [child].
+class HandedAlign extends ConsumerWidget {
+  /// Aligns [child].
+  const HandedAlign({required this.child, super.key});
+
+  /// The button.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Align(
+    alignment: ref.watch(handednessProvider).sideAlignment,
+    heightFactor: 1,
+    child: child,
+  );
 }
 
 /// Float position along the bottom edge, between physical left and right.

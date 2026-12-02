@@ -16,6 +16,7 @@ import '../../../core/photos/photo_flow.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
@@ -251,8 +252,7 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
             title: l10n.waterPresetHintTitle,
             body: l10n.waterPresetHint,
           ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
+        HandedAlign(
           child: OutlinedButton.icon(
             onPressed: _readLabel,
             icon: const Icon(Icons.document_scanner_outlined),

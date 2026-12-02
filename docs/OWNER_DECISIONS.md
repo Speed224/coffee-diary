@@ -17,6 +17,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
   column (R3, R5).
 - Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.
+- Inline secondary buttons (Clear times, Read the label, Show all, Open map) follow handedness too: at the hand side's
+  edge, the centred modes keep their side (R7). Kit: `HandedAlign`.
 - The bottom navigation follows handedness too: right reverses the order, the centred modes pack it in the middle
   (R5). Switching tabs shows, hides and moves the FABs with no animation.
 - A rated brew edits its rating from an edit icon at the end of the "Rating" header, not a FAB (R4).

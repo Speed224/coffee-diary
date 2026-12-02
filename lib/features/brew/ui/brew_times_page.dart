@@ -4,6 +4,7 @@ import '../../../core/brew/brew_timing.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
@@ -155,8 +156,7 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
           ]),
           builder: (context, _) => _fields(l10n, phases),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
+        HandedAlign(
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(const BrewTiming()),
             child: Text(l10n.brewClearTimes),

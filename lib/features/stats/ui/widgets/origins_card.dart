@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/router.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
 import '../keep_last.dart';
@@ -82,8 +83,7 @@ class _OriginsCardState extends ConsumerState<OriginsCard> {
             ),
             const SizedBox(height: Spacing.s),
             if (top.isNotEmpty) Text(top),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
+            HandedAlign(
               child: TextButton(onPressed: open, child: Text(l10n.mapOpen)),
             ),
           ],
