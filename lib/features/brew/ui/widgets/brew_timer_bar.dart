@@ -193,9 +193,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         ? null
         : timerActionButton(context, secondary, big: false, compact: true);
     final outer = pill ?? second;
-    return timerBarFrame(
-      context,
-      Stack(
+    return ActionBarFrame(
+      child: Stack(
         children: [
           HandedActionArea(
             dense: true,
@@ -257,9 +256,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ),
       ],
     );
-    return timerBarFrame(
-      context,
-      Column(
+    return ActionBarFrame(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(

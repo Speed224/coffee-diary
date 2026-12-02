@@ -53,13 +53,3 @@ Widget timerEditTarget(
     ),
   ),
 );
-
-/// The surface with a top border that holds the bar.
-Widget timerBarFrame(BuildContext context, Widget child) {
-  final scheme = Theme.of(context).colorScheme;
-  return Material(
-    color: scheme.surfaceContainer,
-    shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-    child: child,
-  );
-}

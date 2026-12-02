@@ -59,7 +59,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           IconButton(
             icon: const Icon(Icons.sort),
             tooltip: l10n.stockSortTooltip,
-            onPressed: () => showStockSheet(context, const StockSortSheet()),
+            onPressed: () => showStockSheet(context, StockSortSheet.coffees()),
           ),
           FilterButton(
             count: view.filterCount,

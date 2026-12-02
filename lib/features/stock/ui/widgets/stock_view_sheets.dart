@@ -23,10 +23,48 @@ Future<void> showStockSheet(BuildContext context, Widget sheet) =>
       builder: (_) => sheet,
     );
 
-/// The stock list's sort: key and direction, applied as they change.
-class StockSortSheet extends ConsumerWidget {
-  /// Creates the sheet.
-  const StockSortSheet({super.key});
+/// A sort of the stock views: key and direction, applied as they change.
+/// One sheet for both sorts kept in [StockView]: the Stock list's
+/// ([StockSortSheet.coffees]) and the bags inside a coffee
+/// ([StockSortSheet.bags]).
+class StockSortSheet<K extends Enum> extends ConsumerWidget {
+  /// Creates the sheet for the sort read by [keyOf] and [descendingOf] and
+  /// written by [change] (null leaves that part as is).
+  const StockSortSheet({
+    required this.options,
+    required this.keyOf,
+    required this.descendingOf,
+    required this.change,
+    super.key,
+  });
+
+  /// The Stock list's sort.
+  static StockSortSheet<StockSort> coffees() => StockSortSheet(
+    options: StockSort.values,
+    keyOf: (v) => v.sort,
+    descendingOf: (v) => v.descending,
+    change: (v, k, d) => v.copyWith(sort: k, descending: d),
+  );
+
+  /// The sort of the bags inside a coffee.
+  static StockSortSheet<BagSort> bags() => StockSortSheet(
+    options: BagSort.values,
+    keyOf: (v) => v.bagSort,
+    descendingOf: (v) => v.bagDescending,
+    change: (v, k, d) => v.copyWith(bagSort: k, bagDescending: d),
+  );
+
+  /// The sort keys, in chip order (ARB `stockSortKey` cases).
+  final List<K> options;
+
+  /// The current key.
+  final K Function(StockView) keyOf;
+
+  /// The current direction.
+  final bool Function(StockView) descendingOf;
+
+  /// The view with the new key or direction.
+  final StockView Function(StockView, K?, bool?) change;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,23 +73,23 @@ class StockSortSheet extends ConsumerWidget {
     return _SheetBody(
       title: l10n.stockSortTitle,
       children: [
-        ChipsField<StockSort>(
+        ChipsField<K>(
           label: l10n.stockSortBy,
-          options: StockSort.values,
-          selected: {view.sort},
-          labelOf: (s) => l10n.stockSortKey(s.name),
-          onChanged: (s) =>
-              changeStockView(ref, (v) => v.copyWith(sort: s.first)),
+          options: options,
+          selected: {keyOf(view)},
+          labelOf: (k) => l10n.stockSortKey(k.name),
+          onChanged: (k) =>
+              changeStockView(ref, (v) => change(v, k.first, null)),
         ),
         ChipsField<bool>(
           label: l10n.stockSortOrder,
           options: const [false, true],
-          selected: {view.descending},
+          selected: {descendingOf(view)},
           labelOf: (d) =>
               d ? l10n.stockSortDescending : l10n.stockSortAscending,
           iconOf: (d) => d ? Icons.arrow_downward : Icons.arrow_upward,
           onChanged: (d) =>
-              changeStockView(ref, (v) => v.copyWith(descending: d.first)),
+              changeStockView(ref, (v) => change(v, null, d.first)),
         ),
       ],
     );

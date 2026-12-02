@@ -211,6 +211,48 @@ void main() {
     });
   });
 
+  group('bag sort', () {
+    testWidgets('sorts the bags of a coffee and saves it as a setting', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final coffee = await fx.coffee(name: 'Kenya AA');
+      // 40/kg, oldest roast.
+      await fx.lot(coffee, price: 10, roastDate: DateTime(2026, 1, 1));
+      // 30/kg, newer roast.
+      await fx.lot(
+        coffee,
+        weight: 1000,
+        price: 30,
+        roastDate: DateTime(2026, 2, 1),
+      );
+      // No roast date, no price.
+      await fx.lot(coffee, weight: 500);
+      await _openStock(tester, db: db);
+      await _openFirstCoffee(tester);
+      List<int> weights() => [
+        for (final t in tester.widgetList<LotTile>(find.byType(LotTile)))
+          t.stock.lot.weightGrams,
+      ];
+
+      // Default: the use order (oldest roast first, undated last).
+      expect(weights(), [250, 1000, 500]);
+      await _tap(tester, find.byTooltip('Sort bags'));
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'Price per kg'));
+      expect(weights(), [1000, 250, 500]);
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'Descending'));
+      expect(weights(), [250, 1000, 500], reason: 'no price stays last');
+
+      final saved = await SettingsRepository(db).load();
+      expect(
+        saved.stockView,
+        const StockView(bagSort: BagSort.pricePerKg, bagDescending: true),
+      );
+      expect(AppSettings.fromJson(saved.toJson()), saved);
+    });
+  });
+
   group('detail, archive and delete', () {
     testWidgets('detail lists bags and the archived section', (tester) async {
       final db = createTestDb();

@@ -59,15 +59,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   the slot is an empty box on tabs without an action).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
-  the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
+  the brew form in an `ActionBarFrame` (`surfaceContainer` with a top hairline). Top to bottom: elapsed time (`displayMedium`,
   tabular figures), a caption (bloom phase in `tertiary`; when not running, the marks summary or "Tap to
   enter times"), then the handed pill with a smaller tonal secondary button on its **inner side**
   (Save before start, Stop while running, Resume after stop). Labels scale down instead of overflowing;
   timer buttons set `enableFeedback: false` (sound follows the setting, ADR-0014). At 360×640 the bar is
   ≤ 210 dp tall (194 dp of content plus the 8 dp `SafeBottom` corner margin; was 200).
-- **Brew detail and diary** (M5): the detail's handed FAB is Rate / Edit rating; Edit brew, Remove rating
-  and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
+- **Brew detail and diary** (M5): an unrated brew's handed FAB is Rate; a rated brew has no FAB and edits
+  its rating from an edit icon button (tooltip "Edit rating") at the end of the "Rating" `SectionHeader`
+  row (owner, round 4); Edit brew, Remove rating and Delete move to the app-bar menu. A rated diary row shows `8/10` as a neutral `StatusChip` on the
   trailing side; an unrated row shows a star button ("Rate") there.
+- **Coffee detail bag sort** (owner, round 4): with two or more bags an icon-only sort button (tooltip "Sort
+  bags") opens the Stock sort sheet (`StockSortSheet.bags()`, same sheet as the Stock list's
+  `StockSortSheet.coffees()`): roast date (default, ascending = use order), purchase date, grams left, price
+  per kg; bags without the value go last. Remembered in `StockView` like the Stock list's sort.
 - **Rating reminder** (M5, ADR-0017): in the foreground the prompt is a SnackBar "How was {name}?" with a
   "Rate" action (10 s), never a system banner. The system notification ("How was the coffee?" /
   "{coffee} · {method}") uses a monochrome small icon `ic_stat_reminder` (Material Symbols "coffee",
@@ -138,8 +143,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   hex values live only there; `AppColors` extension holds `tertiaryOutline`).
 - `handed.dart`: `Handedness.alignment` / `.fabLocation`, `HandedFabLocation`, `HandedActionArea`.
   A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
+  `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
+  `outlineVariant` top border (both themes, no added height), so Save and the like read as separate from
+  the page (owner, round 4). Inside a sheet (a `SafeBottom`) or another frame (the brew timer bar) it stays
+  bare.
 - `setting_tile.dart` (`SettingTile<T>`: switch for `bool`, otherwise choice sheet),
-  `section_header.dart`, `empty_state.dart`.
+  `section_header.dart` (optional `trailing` action at the row end), `empty_state.dart`.
 - `choice_sheet.dart`: one private sheet behind `showChoiceSheet<T>` (radio, returns `({T value})?`) and
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row

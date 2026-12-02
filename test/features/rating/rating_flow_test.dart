@@ -3,6 +3,7 @@ import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/score_bar.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:coffee_diary/features/rating/ui/rating_screen.dart';
@@ -202,10 +203,7 @@ void main() {
       expect(find.text('Berry'), findsOneWidget);
       expect(find.text('Honey'), findsOneWidget);
       expect(find.text('Sweet finish'), findsOneWidget);
-      expect(
-        find.widgetWithText(FloatingActionButton, 'Edit rating'),
-        findsOneWidget,
-      );
+      expect(find.byType(FloatingActionButton), findsNothing);
 
       final bar = tester.widget<ScoreBar>(scoreBar('Aroma'));
       expect(bar.onChanged, isNull);
@@ -215,6 +213,24 @@ void main() {
       expect(find.byType(BrewDetailScreen), findsOneWidget);
       expect((await _ratings(rig.db)).single.aroma, 7);
       expect(id, isNotEmpty);
+
+      // The edit icon sits on the "Rating" header row and opens the editor.
+      final edit = find.byTooltip('Edit rating');
+      final header = find.text('Rating');
+      expect(edit, findsOneWidget);
+      await tester.ensureVisible(edit);
+      await tester.pumpAndSettle();
+      expect(
+        (tester.getCenter(edit).dy - tester.getCenter(header).dy).abs(),
+        lessThan(Spacing.s),
+      );
+      expect(
+        tester.getCenter(edit).dx,
+        greaterThan(tester.getCenter(header).dx),
+      );
+      await _openRating(tester, tooltip: 'Edit rating');
+      expect(find.byType(RatingScreen), findsOneWidget);
+      expect(find.text('8/10'), findsOneWidget);
     });
   });
 
@@ -302,7 +318,7 @@ void main() {
       await tapText(tester, 'Kenya');
       expect(find.text('Valutazione'), findsOneWidget);
       expect(find.text('Corpo'), findsOneWidget);
-      expect(find.text('Modifica valutazione'), findsOneWidget);
+      expect(find.byTooltip('Modifica valutazione'), findsOneWidget);
       await appBarAction(tester, 'Rimuovi valutazione');
       expect(find.text('Rimuovere questa valutazione?'), findsOneWidget);
       await tapAndSettle(tester, _inDialog('Rimuovi valutazione'));

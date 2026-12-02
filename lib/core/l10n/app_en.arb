@@ -2417,6 +2417,10 @@
   "@stockSortTooltip": {
     "description": "Tooltip of the icon-only sort button in the Stock app bar."
   },
+  "coffeeBagsSortTooltip": "Sort bags",
+  "@coffeeBagsSortTooltip": {
+    "description": "Tooltip of the icon-only sort button in the coffee detail app bar (sorts its bags)."
+  },
   "stockSortTitle": "Sort",
   "@stockSortTitle": {
     "description": "Title of the Stock sort sheet."
@@ -2425,7 +2429,7 @@
   "@stockSortBy": {
     "description": "Caption of the sort key chips in the Stock sort sheet."
   },
-  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} other{}}",
+  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} pricePerKg{Price per kg} other{}}",
   "@stockSortKey": {
     "description": "Stock sort key chip.",
     "placeholders": {

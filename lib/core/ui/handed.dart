@@ -73,7 +73,46 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
   int get hashCode => x.hashCode;
 }
 
+/// The look of a bottom action bar: a `surfaceContainer` surface with a 1 dp
+/// `outlineVariant` top border, so the bar reads as separate from the page in
+/// both themes. Adds no height (the border paints over the child's padding).
+///
+/// [HandedActionArea] frames itself; wrap a taller bar (the brew timer) in
+/// one frame and its inner [HandedActionArea] stays bare.
+class ActionBarFrame extends StatelessWidget {
+  /// Frames [child].
+  const ActionBarFrame({required this.child, super.key});
+
+  /// The bar content.
+  final Widget child;
+
+  /// Whether [context] already sits in a frame.
+  static bool framed(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Framed>() != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainer,
+      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+      child: _Framed(child: child),
+    );
+  }
+}
+
+class _Framed extends InheritedWidget {
+  const _Framed({required super.child});
+
+  @override
+  bool updateShouldNotify(_Framed oldWidget) => false;
+}
+
 /// Places an in-page primary action (save, add, timer) in the thumb zone.
+///
+/// At the bottom of a page it is an [ActionBarFrame] bar; inside another
+/// frame or a sheet (whose [SafeBottom] already cleared the bottom) it adds
+/// no surface of its own.
 class HandedActionArea extends ConsumerWidget {
   /// Wraps [child] aligned to the user's handedness.
   const HandedActionArea({required this.child, this.dense = false, super.key});
@@ -85,27 +124,32 @@ class HandedActionArea extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
-    bottom: false,
-    // Clear of the system inset and of rounded corners (none inside a sheet,
-    // whose SafeBottom already cleared them).
-    child: SafeBottom(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: Spacing.m,
-          vertical: dense ? Spacing.s : Spacing.m,
-        ),
-        child: Align(
-          // Full width (so alignment works) but only the child's height: an
-          // Align without a heightFactor expands to all available height,
-          // which fills a bottomNavigationBar slot and leaves the body 0 high.
-          heightFactor: 1,
-          alignment: ref.watch(handednessProvider).alignment,
-          child: child,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final area = SafeArea(
+      bottom: false,
+      // Clear of the system inset and of rounded corners (none inside a
+      // sheet, whose SafeBottom already cleared them).
+      child: SafeBottom(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: Spacing.m,
+            vertical: dense ? Spacing.s : Spacing.m,
+          ),
+          child: Align(
+            // Full width (so alignment works) but only the child's height: an
+            // Align without a heightFactor expands to all available height,
+            // which fills a bottomNavigationBar slot and leaves the body 0
+            // high.
+            heightFactor: 1,
+            alignment: ref.watch(handednessProvider).alignment,
+            child: child,
+          ),
         ),
       ),
-    ),
-  );
+    );
+    final bare = ActionBarFrame.framed(context) || SafeBottom.cleared(context);
+    return bare ? area : ActionBarFrame(child: area);
+  }
 }
 
 /// A primary action with an optional smaller [secondary] beside it.
