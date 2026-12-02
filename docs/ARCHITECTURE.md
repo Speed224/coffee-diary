@@ -103,12 +103,12 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **11** (R5: water conductivity + preset waters, ADR-0040).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **12** (coffee altitude, ADR-0042).
 
 | Table | Key fields |
 |---|---|
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022) |
+| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
@@ -252,7 +252,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":11,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":12,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -307,6 +307,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 - v11 (R5) adds `waters.conductivityUsCm` (`exportSteps[10]` identity: null in v10; fixture `v10.json`; ADR-0040).
   Preset waters are ordinary rows in the `waters` array; an older file gets no presets on import (merge keeps the
   device's, replace keeps only the file's). The TDS meter estimate and the coffee judgement are not exported.
+- v12 adds `coffees.altitudeMinM` / `altitudeMaxM` (`exportSteps[11]` identity: null in v11; fixture `v11.json`;
+  ADR-0042). Import runs `checkAltitude` (`invalidData`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -319,7 +321,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 - CSV export `coffee-diary-brews-YYYYMMDD-HHmm.csv`: one row per brew; columns in
   [specs/m6-export.md](specs/m6-export.md#211-csv--csvdart-brews_csvdart-adr-0018), plus (F1) `grindClicks`
   (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`, plus (R4) `brewWater` (the
-  water's name) right after `grindRpm`.
+  water's name) right after `grindRpm`, plus (v12) `altitudeMin` / `altitudeMax` (numeric, metres) right after
+  `variety`.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.

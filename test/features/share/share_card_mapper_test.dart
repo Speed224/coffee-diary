@@ -30,6 +30,8 @@ CoffeeView _view({
   String? region = 'Guji',
   String? farm = 'Hambela',
   int flavors = 2,
+  int? altitudeMinM,
+  int? altitudeMaxM,
 }) => CoffeeView(
   coffee: Coffee(
     id: 'c',
@@ -41,6 +43,8 @@ CoffeeView _view({
     farm: farm,
     notes: 'Sweet',
     photoPath: 'photos/a.jpg',
+    altitudeMinM: altitudeMinM,
+    altitudeMaxM: altitudeMaxM,
   ),
   items: {
     if (origin != null)
@@ -209,6 +213,16 @@ void main() {
     expect(d.subtitle, isNull);
     expect(d.lines.first, '\u{1F1EA}\u{1F1F9} Ethiopia · Guji · Hambela');
     expect(d.lines.length, 3);
+    final high = coffeeCardData(
+      en,
+      'en',
+      _view(altitudeMinM: 1800, altitudeMaxM: 2100),
+    );
+    expect(
+      high.lines.last,
+      '${en.catalogVariety('bourbon')}, ${en.catalogVariety('gesha')}'
+      ' · 1800–2100 m',
+    );
     expect(d.recipe, isEmpty);
     expect(d.flavors.length, 2);
     expect(d.notes, 'Sweet');

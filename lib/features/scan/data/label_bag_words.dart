@@ -63,3 +63,29 @@ const ({int min, int max}) bagGramsRange = (min: 50, max: 5000);
 
 /// Currency marks a price must carry ("€ 14,50", "14.50 EUR").
 const List<String> currencyMarks = ['€', 'eur', 'euro', r'$', '£', 'chf'];
+
+/// Words that announce the coffee's altitude (ADR-0042); a number after one
+/// on the same line counts even without a unit (metres).
+const List<String> altitudeHeadings = [
+  'altitude', 'altitudine', 'altitud', 'altura', 'hohe', 'hoehe', //
+  'anbauhohe', 'elevation', 'grown at', 'coltivato a',
+];
+
+/// Altitude units as printed → metres per unit. Dots and spaces between the
+/// letters are optional ("m s.l.m.", "m.a.s.l.", "MASL"); feet are converted.
+const Map<String, double> altitudeUnits = {
+  'm': 1, 'mt': 1, 'mts': 1, 'mtr': 1, 'metri': 1, 'metres': 1, 'meters': 1, //
+  'metros': 1, 'meter': 1, 'metre': 1, 'm.a.s.l.': 1, 'msl': 1,
+  'm s.l.m.': 1, 'm.s.n.m.': 1, 'mamsl': 1,
+  'm ü. m.': 1, 'mum': 1, 'ft': 0.3048, 'feet': 0.3048, 'ft asl': 0.3048,
+  'ft masl': 0.3048, 'masl ft': 0.3048, 'fasl': 0.3048,
+};
+
+/// Words between the two ends of an altitude range ("1800 - 2100",
+/// "1800 to 2100", "da 1800 a 2100").
+const List<String> altitudeRangeWords = [
+  '-', '–', '—', '/', 'to', 'a', 'al', 'bis', 'à', 'até', 'e', //
+];
+
+/// Altitudes are rounded to this many metres after converting feet.
+const int altitudeFeetRoundingM = 10;

@@ -1,4 +1,5 @@
 import '../../../core/catalog/catalog_kind.dart';
+import '../../../core/stock/altitude.dart';
 import 'text_fold.dart';
 
 /// A coffee form field the scan can fill, in form order.
@@ -135,7 +136,12 @@ class LabelScan {
     this.preselected = const {},
     this.lines = const [],
     this.bag = const BagFacts(),
+    this.altitude,
   });
+
+  /// The coffee's altitude, read only with a unit or an altitude heading
+  /// (ADR-0042); offered preselected unless the form has one.
+  final Altitude? altitude;
 
   /// Roast date, weight and price read from the label. Each is read only with
   /// its heading, unit or currency, so all are offered preselected.
@@ -165,6 +171,7 @@ class ScanRequest {
     this.filled = const {},
     this.newCoffee = false,
     this.bagFilled = const {},
+    this.altitudeFilled = false,
   });
 
   /// Image paths, front first.
@@ -179,6 +186,9 @@ class ScanRequest {
 
   /// Bag fields the form already has a value for (no preselection).
   final Set<BagFact> bagFilled;
+
+  /// Whether the form already has an altitude (no preselection).
+  final bool altitudeFilled;
 }
 
 /// What the review pops: a [CoffeePrefill] or a [ScanAddBag].
@@ -226,7 +236,11 @@ class CoffeePrefill extends ScanOutcome {
     this.itemIds = const {},
     this.notes,
     this.bag = const BagFacts(),
+    this.altitude,
   });
+
+  /// The coffee's altitude, when picked.
+  final Altitude? altitude;
 
   /// Values for the first bag.
   final BagFacts bag;

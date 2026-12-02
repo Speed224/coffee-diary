@@ -66,6 +66,29 @@ void main() {
     }
   });
 
+  test('Coffee: every column, altitude as whole metres (ADR-0042)', () {
+    final row = Coffee(
+      id: 'c1',
+      roaster: 'R',
+      name: 'N',
+      region: 'Huila',
+      farm: 'F',
+      notes: 'n',
+      photoPath: 'photos/a.jpg',
+      altitudeMinM: 1800,
+      altitudeMaxM: 2100,
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json.keys.toSet(), {
+      'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
+      'altitudeMinM', 'altitudeMaxM', 'createdAt', 'updatedAt',
+    });
+    expect((json['altitudeMinM'], json['altitudeMaxM']), (1800, 2100));
+    expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);
+  });
+
   test('Brew', () {
     final full = Brew(
       id: 'b1',

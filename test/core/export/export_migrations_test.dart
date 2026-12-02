@@ -253,6 +253,19 @@ void main() {
     expect(stored.map((w) => w.id).toSet(), {'water-1', 'water-2'});
   });
 
+  test('v11: coffees get no altitude, conductivity is kept', () async {
+    final (_, plan) = await readFixture('v11.json');
+    expect(plan.sourceSchemaVersion, 11);
+    final coffee = plan.rows['coffees']!.single as Coffee;
+    expect(
+      (coffee.region, coffee.altitudeMinM, coffee.altitudeMaxM),
+      ('Gedeo', null, null),
+    );
+    final waters = plan.rows['waters']!.cast<Water>();
+    expect(waters.map((w) => w.conductivityUsCm), [520.5, null]);
+    expect(exportSteps[11]!({'x': 1}), {'x': 1});
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());
@@ -282,6 +295,7 @@ void main() {
     'v8',
     'v9',
     'v10',
+    'v11',
   ]) {
     test(
       '$name can be replace-imported and re-exports as the current version',

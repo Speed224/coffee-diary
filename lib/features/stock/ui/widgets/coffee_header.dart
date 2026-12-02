@@ -8,6 +8,8 @@ import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
+import '../../../../core/stock/altitude.dart';
+import '../../../../core/stock/altitude_label.dart';
 import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/coffees_repository.dart';
@@ -37,6 +39,7 @@ class CoffeeHeader extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final coffee = view.coffee;
+    final altitude = Altitude.of(coffee.altitudeMinM, coffee.altitudeMaxM);
     final rows = <(String, String)>[
       if (coffee.roaster != null) (l10n.fieldRoaster, coffee.roaster!),
       for (final kind in _rowKinds)
@@ -46,6 +49,7 @@ class CoffeeHeader extends ConsumerWidget {
             view.items[kind]!.map((i) => catalogLabel(l10n, i)).join(', '),
           ),
       if (coffee.region != null) (l10n.fieldRegion, coffee.region!),
+      if (altitude != null) (l10n.fieldAltitude, altitudeLabel(l10n, altitude)),
       if (coffee.farm != null) (l10n.fieldFarm, coffee.farm!),
     ];
     final photoPath = coffee.photoPath;

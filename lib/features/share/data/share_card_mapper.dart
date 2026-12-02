@@ -15,6 +15,8 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/ratings_repository.dart';
+import '../../../core/stock/altitude.dart';
+import '../../../core/stock/altitude_label.dart';
 import '../../../core/utils/durations.dart';
 import '../../../core/utils/text.dart';
 import '../../stock/data/coffees_repository.dart';
@@ -92,8 +94,8 @@ ShareCardData coffeeCardData(
   );
 }
 
-/// Origin (flag, label, region, farm), process and roast, varieties; blanks
-/// skipped, at most [maxCardLines].
+/// Origin (flag, label, region, farm), process and roast, varieties and
+/// altitude; blanks skipped, at most [maxCardLines].
 List<String> _lines(
   AppLocalizations l10n,
   CoffeeView? view, {
@@ -111,6 +113,10 @@ List<String> _lines(
     view.items[CatalogKind.variety] ?? const [],
     l10n,
   ).map(label).whereType<String>().join(', ');
+  final altitude = Altitude.of(
+    view.coffee.altitudeMinM,
+    view.coffee.altitudeMaxM,
+  );
   String join(Iterable<String?> parts, [String sep = ' · ']) =>
       parts.whereType<String>().join(sep);
   return [
@@ -123,7 +129,10 @@ List<String> _lines(
       label(first(CatalogKind.process)),
       label(first(CatalogKind.roastLevel)),
     ]),
-    varieties,
+    join([
+      blankToNull(varieties),
+      if (altitude != null) altitudeLabel(l10n, altitude),
+    ]),
   ].where((s) => s.isNotEmpty).take(maxCardLines).toList();
 }
 

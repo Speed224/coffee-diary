@@ -8,6 +8,7 @@ import '../equipment/water_params.dart';
 import '../equipment/water_values.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
+import '../stock/altitude.dart';
 import '../stock/lot_rules.dart';
 import '../utils/text.dart';
 
@@ -27,8 +28,11 @@ void checkCatalogItem(CatalogItem row) {
   }
 }
 
-/// A coffee needs a name.
-void checkCoffee(Coffee row) => requireName(row.name);
+/// A coffee needs a name and a valid altitude (ADR-0042).
+void checkCoffee(Coffee row) {
+  requireName(row.name);
+  checkAltitude(row.altitudeMinM, row.altitudeMaxM);
+}
 
 /// A bag's numbers must be in range.
 void checkLot(Lot row) => checkLotNumbers(
