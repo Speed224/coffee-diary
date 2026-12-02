@@ -2395,5 +2395,9 @@
         "example": "8.4"
       }
     }
+  },
+  "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
+  "@ratingDetailsHint": {
+    "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
   }
 }

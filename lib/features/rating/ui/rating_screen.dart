@@ -14,8 +14,8 @@ import '../../../core/rating/rating_providers.dart';
 import '../../../core/rating/ratings_repository.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/score_bar.dart';
+import '../../../core/ui/section_header.dart';
 import '../../../core/ui/snack.dart';
-import '../../../core/ui/tokens.dart';
 
 /// Rates brew [brewId], or edits its rating (spec m5 §4.2).
 ///
@@ -146,28 +146,21 @@ class _RatingFormState extends ConsumerState<_RatingForm> {
             _page.markDirty();
           },
         ),
-        ExpansionTile(
-          title: Text(l10n.ratingDetails),
-          initiallyExpanded: _scores.isNotEmpty,
-          maintainState: true,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final a in RatingAttribute.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Spacing.m),
-                child: ScoreField(
-                  label: l10n.ratingAttribute(a.name),
-                  value: _scores[a],
-                  clearable: true,
-                  onChanged: (v) => _setScore(a, v),
-                ),
-              ),
-          ],
+        // Always open, so the optional attribute scores are found.
+        SectionHeader(l10n.ratingDetails),
+        Text(
+          l10n.ratingDetailsHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
+        for (final a in RatingAttribute.values)
+          ScoreField(
+            label: l10n.ratingAttribute(a.name),
+            value: _scores[a],
+            clearable: true,
+            onChanged: (v) => _setScore(a, v),
+          ),
         TextFormField(
           controller: _notes,
           textCapitalization: TextCapitalization.sentences,

@@ -457,5 +457,6 @@
   "mapFiltersEmpty": "Nessuna estrazione con questi filtri",
   "mapMetric": "{metric, select, brews{Estrazioni} grams{Caffè usato (g)} coffees{Caffè} rating{Voto medio} other{}}",
   "mapLegendScale": "Scala colori, {metric}: più chiaro {low}, più scuro {high}",
-  "mapAverageScore": "Media {score}"
+  "mapAverageScore": "Media {score}",
+  "ratingDetailsHint": "Facoltativo: dai un voto anche ad aroma, acidità, corpo, dolcezza e retrogusto. Tocca di nuovo un voto per cancellarlo."
 }
