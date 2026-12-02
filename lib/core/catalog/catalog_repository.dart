@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart' as db_built_ins;
 import '../db/repository_exceptions.dart';
+import '../utils/fold.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'catalog_kind.dart';
@@ -55,16 +56,18 @@ class CatalogRepository {
   )..where((t) => t.kind.equalsValue(kind))).watch();
 
   /// Adds a custom value; returns the existing custom item if one has the
-  /// same label (case-insensitive). Throws [ArgumentError] on a blank label.
+  /// same label (case and accents ignored, [foldForSearch]). Throws
+  /// [ArgumentError] on a blank label.
   Future<CatalogItem> createCustom(CatalogKind kind, String label) async {
     final text = requireName(label, 'label');
     return _db.transaction(() async {
       final customs = await (_db.select(
         _db.catalogItems,
       )..where((t) => t.kind.equalsValue(kind) & t.builtInKey.isNull())).get();
-      final lower = text.toLowerCase();
+      final key = foldForSearch(text);
       for (final item in customs) {
-        if (item.label?.toLowerCase() == lower) return item;
+        final label = item.label;
+        if (label != null && foldForSearch(label) == key) return item;
       }
       final now = _now().toUtc();
       final row = CatalogItemsCompanion.insert(
@@ -92,7 +95,7 @@ class CatalogRepository {
   ///
   /// Throws [ArgumentError] for a blank label or a built-in, and
   /// [DuplicateNameException] when another custom value of the kind has the
-  /// same label (case-insensitive).
+  /// same label (case and accents ignored).
   Future<void> rename(String id, String label) async {
     final text = requireName(label, 'label');
     await _db.transaction(() async {
@@ -105,8 +108,10 @@ class CatalogRepository {
                     t.id.equals(id).not(),
               ))
               .get();
-      final lower = text.toLowerCase();
-      if (others.any((o) => o.label?.toLowerCase() == lower)) {
+      final key = foldForSearch(text);
+      if (others.any(
+        (o) => o.label != null && foldForSearch(o.label!) == key,
+      )) {
         throw const DuplicateNameException();
       }
       await (_db.update(_db.catalogItems)..where((t) => t.id.equals(id))).write(

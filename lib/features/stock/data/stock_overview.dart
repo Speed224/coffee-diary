@@ -2,6 +2,7 @@ import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/settings/stock_view.dart';
 import '../../../core/stock/stock_math.dart';
+import '../../../core/utils/fold.dart';
 import 'coffees_repository.dart';
 
 /// A coffee with its bags split into active and archived.
@@ -62,7 +63,7 @@ List<CoffeeStock> buildStockOverview({
   required String Function(CatalogItem) labelOf,
   required int defaultThreshold,
 }) {
-  final needle = query.trim().toLowerCase();
+  final needle = foldForSearch(query.trim());
   final result = [
     for (final stock in groupStock(coffees: coffees, lots: lots))
       if (_passes(stock, view, defaultThreshold) &&
@@ -153,7 +154,7 @@ bool _matches(
     view.coffee.roaster,
     view.coffee.name,
     for (final item in origins) labelOf(item),
-  ].any((text) => text != null && text.toLowerCase().contains(needle));
+  ].any((text) => text != null && foldedContains(text, needle));
 }
 
 int _byRoasterThenName(Coffee a, Coffee b) {

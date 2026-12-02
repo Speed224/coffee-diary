@@ -1,4 +1,5 @@
 import '../db/built_ins.dart';
+import '../utils/fold.dart';
 import 'water_params.dart';
 
 // The preset waters (ADR-0040). Pure Dart: the DB seeder, the form hint and
@@ -153,13 +154,9 @@ final Set<String> _presetIds = {
 /// bottle" hint).
 bool isPresetWaterId(String id) => _presetIds.contains(id);
 
-final RegExp _apostrophes = RegExp('[’‘`´]');
 final RegExp _spaces = RegExp(r'\s+');
 
-/// The key used to compare water names: trimmed, lower case, inner spaces
-/// collapsed, ’ ‘ ` ´ written as '.
-String waterNameKey(String name) => name
-    .trim()
-    .toLowerCase()
-    .replaceAll(_apostrophes, "'")
-    .replaceAll(_spaces, ' ');
+/// The key used to compare water names: trimmed, inner spaces collapsed and
+/// folded with [foldForSearch] (case, accents, ’ ‘ ` ´ written as ').
+String waterNameKey(String name) =>
+    foldForSearch(name.trim()).replaceAll(_spaces, ' ');

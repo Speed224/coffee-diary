@@ -70,4 +70,17 @@ void main() {
       );
     });
   });
+
+  test('custom labels are unique ignoring case and accents', () async {
+    final repo = CatalogRepository(createTestDb());
+    final etiopia = await repo.createCustom(CatalogKind.variety, 'Etiópia');
+    final again = await repo.createCustom(CatalogKind.variety, 'etiopia');
+    expect(again.id, etiopia.id);
+    expect(again.label, 'Etiópia');
+    final other = await repo.createCustom(CatalogKind.variety, 'Caffè');
+    await expectLater(
+      repo.rename(other.id, 'ETIOPIA'),
+      throwsA(isA<DuplicateNameException>()),
+    );
+  });
 }

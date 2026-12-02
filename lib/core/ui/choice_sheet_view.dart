@@ -94,12 +94,13 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
 
   String get _trimmed => _query.trim();
 
-  bool get _canCreate =>
-      widget.onCreate != null &&
-      _trimmed.isNotEmpty &&
-      !_items.any(
-        (o) => widget.labelOf(o).toLowerCase() == _trimmed.toLowerCase(),
-      );
+  /// Offers to create the typed text unless an option already folds to it
+  /// ("caffe" when "Caffè" exists).
+  bool get _canCreate {
+    if (widget.onCreate == null || _trimmed.isEmpty) return false;
+    final typed = foldForSearch(_trimmed);
+    return !_items.any((o) => foldForSearch(widget.labelOf(o)) == typed);
+  }
 
   Future<void> _create() async {
     if (_creating) return;
@@ -147,11 +148,10 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final needle = _trimmed.toLowerCase();
+    final needle = foldForSearch(_trimmed);
     final shown = [
       for (final o in _items)
-        if (needle.isEmpty || widget.labelOf(o).toLowerCase().contains(needle))
-          o,
+        if (needle.isEmpty || foldedContains(widget.labelOf(o), needle)) o,
     ];
     // With icons the icon leads and the control moves to the trailing side.
     final iconOf = widget.iconOf;
