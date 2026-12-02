@@ -194,7 +194,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   icons via `methodIconName` (M3). Flavors are the SCA wheel keys in the `catalogFlavor` select (all three
   tiers, wheel order); pickers group them under the label of their root key (`catalogGroupLabel`), custom
   values under "Added by you" (`catalogCustomGroup`) (M5, ADR-0016). Italian keeps V60, Chemex, AeroPress and
-  Hoop; bloom is "Pre-infusione", yield is "Resa".
+  Hoop; bloom is "Blooming" (the owner's word, also in Italian), yield is "Resa".
 
 ## Component kit (`lib/core/ui/`)
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;

@@ -112,6 +112,9 @@ stock of coffee bags that decreases as brews are logged.
     first, searchable; it shows the grams left after this brew and warns, without blocking, when negative.
   - B4: Recipe is shown when the method has recipes (or the brew links one). Picking one overwrites every
     value field, blanks included. Changing the method clears the recipe link (values stay).
+  - B5–B7, B10 (the Stop/Resume pill) are **superseded by R8** (ADR-0044, OWNER_DECISIONS "Brew timer"): icon-only
+    buttons, the big one shows the next action, pours are start–end intervals, a real Pause (Resume continues),
+    Undo last tap and Reset timer; Save after Pause. Read "Stop" below as Pause.
   - B5: Big handed pill (≥ 72 dp): Start → End bloom → Pour N (repeats) → Stop when nothing else can be
     marked. While the pill is not Stop, a smaller Stop sits beside it on the inner side. No long-press.
   - B6: Accident-proof: every timer control ignores taps within 500 ms of the previous timer action. Stop is
@@ -133,7 +136,8 @@ stock of coffee bags that decreases as brews are logged.
     method when there is no bag) and `method · dose · ratio · time`. Row menu: Delete (confirm). Tap opens
     the detail.
   - B14: Brew detail shows every stored value, even fields the method no longer lists. Handed FAB: Edit.
-    Menu: Delete. Deleting gives the grams back to the bag; a bag archived by that brew stays archived.
+    Menu: Delete. *(Since R4/R7: the FAB is Rate (star) on an unrated brew, none on a rated one; Edit, Remove
+    rating and Delete are in the menu.)* Deleting gives the grams back to the bag; a bag archived by that brew stays archived.
   - B15: Limits: total time ≤ 48 h; at most 30 pour marks.
   - B16: Several bags auto-archived by one save → one SnackBar with the count and one Undo.
   - B17: A running timer is not recovered if the OS kills the app in the background (deferred).
