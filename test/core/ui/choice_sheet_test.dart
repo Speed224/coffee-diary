@@ -129,6 +129,8 @@ void main() {
         selected: 'Gamma',
         onCreate: (s) async => s,
       );
+      expect(find.text('Search or add'), findsOneWidget);
+
       await search(tester, 'e');
       expect(option('Caffè'), findsOneWidget);
       expect(option('Tè'), findsOneWidget);
@@ -140,6 +142,15 @@ void main() {
         expect(option('Caffè'), findsOneWidget, reason: typed);
         expect(find.byIcon(Icons.add), findsNothing, reason: typed);
       }
+    });
+
+    testWidgets('a sheet that cannot create keeps the search-only hint', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Search or add'), findsNothing);
     });
   });
 

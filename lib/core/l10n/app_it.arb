@@ -535,5 +535,6 @@
   "unitMgPerLCaCO3": "mg/L CaCO₃",
   "settingsSectionNotifications": "Notifiche",
   "settingsNotifications": "Notifiche",
-  "settingsNotificationsHint": "Se disattivate, l’app non invia notifiche, nemmeno i promemoria di valutazione."
+  "settingsNotificationsHint": "Se disattivate, l’app non invia notifiche, nemmeno i promemoria di valutazione.",
+  "catalogSearchOrAddHint": "Cerca o aggiungi"
 }

@@ -2829,5 +2829,9 @@
   "settingsNotificationsHint": "Off: the app sends no notifications, rating reminders included.",
   "@settingsNotificationsHint": {
     "description": "Subtitle of the notifications switch."
+  },
+  "catalogSearchOrAddHint": "Search or add",
+  "@catalogSearchOrAddHint": {
+    "description": "Hint of the search field in a choice sheet that can also create a value from the typed text."
   }
 }

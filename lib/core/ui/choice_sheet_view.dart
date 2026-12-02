@@ -239,7 +239,9 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 errorText: _createFailed ? l10n.commonSaveError : null,
-                hintText: l10n.catalogSearchHint,
+                hintText: widget.onCreate == null
+                    ? l10n.catalogSearchHint
+                    : l10n.catalogSearchOrAddHint,
                 prefixIcon: const Icon(Icons.search),
               ),
             ),
