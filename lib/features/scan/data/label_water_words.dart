@@ -35,6 +35,16 @@ const Map<WaterParam, List<String>> waterNames = {
     'bicarbonatos',
   ],
   WaterParam.ph: ['ph'],
+  WaterParam.conductivity: [
+    'conducibilità',
+    'conduttività',
+    'conductivity',
+    'conductance',
+    'leitfähigkeit',
+    'conductivité',
+    'conductividad',
+    'condutividade',
+  ],
   WaterParam.sodium: ['sodio', 'sodium', 'natrium', 'sódio'],
   WaterParam.potassium: [
     'potassio',
@@ -125,18 +135,14 @@ const List<String> absentWords = [
   'ausentes',
 ];
 
-/// Mass units allowed after a value (lower case).
-const List<String> massUnits = ['mg/l', 'mg', 'ppm'];
+/// Units allowed after a value, by the param's unit (lower case). A word of
+/// another unit's list makes the number no value of this param. `µ` (U+00B5)
+/// and `μ` (U+03BC) both appear in OCR output.
+const Map<WaterUnit, List<String>> unitWords = {
+  WaterUnit.mgPerL: ['mg/l', 'mg', 'ppm'],
+  WaterUnit.microSiemensPerCm: ['µs/cm', 'μs/cm', 'us/cm', 'µs', 'μs', 'us cm'],
+};
 
-/// Units after a number that make it not a value (temperatures,
-/// conductivity, percentages, degrees of hardness), lower case.
-const List<String> otherUnits = [
-  '°c',
-  '°f',
-  '°',
-  'µs',
-  'μs',
-  'us/cm',
-  'ms/cm',
-  '%',
-];
+/// Units after a number that make it a value of no param (temperatures,
+/// mS/cm, percentages, degrees of hardness), lower case.
+const List<String> otherUnits = ['°c', '°f', '°', 'ms/cm', '%'];

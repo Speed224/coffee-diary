@@ -16,6 +16,7 @@ const _na = WaterParam.sodium, _k = WaterParam.potassium;
 const _hco3 = WaterParam.bicarbonate, _cl = WaterParam.chloride;
 const _so4 = WaterParam.sulfate, _no3 = WaterParam.nitrate;
 const _tds = WaterParam.tds, _ph = WaterParam.ph;
+const _ec = WaterParam.conductivity;
 
 WaterReading _v(double v) => WaterReading(v);
 WaterReading _lt(double v) => WaterReading(v, below: true);
@@ -75,6 +76,7 @@ void main() {
     expect(r, {
       _tds: _v(158),
       _ph: _v(7.62),
+      _ec: _v(231),
       _ca: _v(39.8),
       _mg: _v(4.6),
       _na: _v(3.2),
@@ -200,7 +202,15 @@ void main() {
       ('pH 76,2', {}),
       ('Sodio 0,004 mg/l', {_na: _v(0)}),
       ('Durezza totale 21 °F', {}),
-      ('Conducibilità 410 µS/cm', {}),
+      ('Conducibilità elettrica specifica a 20 °C 231 µS/cm', {_ec: _v(231)}),
+      ('Conducibilità 410 µS/cm', {_ec: _v(410)}),
+      ('Conductivity at 25 °C: 410 μS/cm', {_ec: _v(410)}),
+      ('Elektrische Leitfähigkeit bei 20 °C 650 µS/cm', {_ec: _v(650)}),
+      ('Conductivité à 25°C : 1.250 µS/cm', {_ec: _v(1250)}),
+      ('Conducibilità elettrica specifica χ20 231 uS/cm', {_ec: _v(231)}),
+      ('Conducibilità elettrica (µS/cm a 20 °C) 231', {_ec: _v(231)}),
+      ('Conducibilità 0,45 mS/cm', {}),
+      ('Residuo fisso a 180 °C 231 µS/cm', {}),
       ('Ca2+ 40,1', {_ca: _v(40.1)}),
     ]) {
       test(line, () => expect(_read([line]), expected));
@@ -252,13 +262,7 @@ void main() {
     });
 
     test('ignored values match nothing', () {
-      for (final word in [
-        'nitriti',
-        'silice',
-        'fluoruri',
-        'durezza',
-        'conducibilita',
-      ]) {
+      for (final word in ['nitriti', 'silice', 'fluoruri', 'durezza']) {
         expect(_read(['$word 12']), isEmpty, reason: word);
       }
     });
