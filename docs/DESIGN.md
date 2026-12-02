@@ -57,6 +57,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   shrink to 85 %) plus `Spacing.s`; on 360 dp in Italian with large text it falls back to the full width.
   Switching tabs shows, hides and moves the FABs with no animation (`FloatingActionButtonAnimator.noAnimation`,
   the slot is an empty box on tabs without an action).
+- **Page transitions** keep the platform look (predictive back on Android, Cupertino slide and back swipe
+  on iOS) but run 280 ms on push and 220 ms on pop (`PageMotion` in `core/ui/page_transitions.dart`, set in
+  the theme; the 450-500 ms defaults felt slow to the owner).
 - Touch targets ≥ 48 dp; the timer button is a large pill, ≥ 72 dp tall and ≥ 160 dp wide.
 - **Timer bar** (M4, `features/brew/ui/widgets/brew_timer_bar.dart`, spec m4 §4.3): pinned at the bottom of
   the brew form on `surfaceContainer` with a top hairline. Top to bottom: elapsed time (`displayMedium`,
