@@ -33,6 +33,8 @@ Owner feedback round 4 (rc.8, 2026-12-03) ☑: waters (Settings section, label r
 
 Owner feedback round 5 (rc.9, 2026-12-03) ☑: preset Italian waters, conductivity and coffee suitability verdict, Notifications settings, four button positions, backup merge of presets, form picker keyboard fix, database v11 (ADR-0040). See CHANGELOG.
 
+Owner feedback round 6 (rc.10, 2026-12-03) ☑: floppy-disk Save and "+" add icons with long-press names, first-tap-only-ends-editing in forms, slider tap fix. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

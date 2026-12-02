@@ -1,0 +1,1 @@
+Salva ora è un'icona a forma di floppy e i pulsanti di aggiunta un più, con il nome tenendo premuto. Nei moduli, con la tastiera aperta, il primo tocco fuori da un campo chiude solo la compilazione; Salva, i pulsanti del timer e Indietro agiscono subito. Un cursore non si sposta più con quel tocco.
