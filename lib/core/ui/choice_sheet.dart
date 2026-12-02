@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import 'safe_bottom.dart';
+import 'search_field.dart';
 import 'section_header.dart';
 import 'tokens.dart';
 

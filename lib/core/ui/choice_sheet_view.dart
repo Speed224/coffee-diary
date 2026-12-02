@@ -230,18 +230,14 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
               Spacing.m,
               Spacing.m,
             ),
-            child: TextField(
+            child: SearchField(
               controller: _search,
               onChanged: (v) => setState(() {
                 _query = v;
                 _createFailed = false;
               }),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                errorText: _createFailed ? l10n.commonSaveError : null,
-                hintText: l10n.catalogSearchHint,
-                prefixIcon: const Icon(Icons.search),
-              ),
+              errorText: _createFailed ? l10n.commonSaveError : null,
+              hint: l10n.catalogSearchHint,
             ),
           ),
         ],

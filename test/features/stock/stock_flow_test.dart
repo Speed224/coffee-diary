@@ -4,6 +4,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/settings/stock_view.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
+import 'package:coffee_diary/core/ui/search_field.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:drift/drift.dart' show Value;
@@ -196,17 +197,17 @@ void main() {
       // One filter differs from the default: the button says so.
       expect(find.widgetWithText(Badge, '1'), findsOneWidget);
 
-      await tester.enterText(find.byType(SearchBar), 'panama');
+      await tester.enterText(find.byType(SearchField), 'panama');
       await tester.pumpAndSettle();
       expect(find.text('Kenya AA'), findsNothing);
       expect(find.text('Geisha'), findsOneWidget);
 
-      await tester.enterText(find.byType(SearchBar), 'wendel');
+      await tester.enterText(find.byType(SearchField), 'wendel');
       await tester.pumpAndSettle();
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsNothing);
 
-      await tester.enterText(find.byType(SearchBar), 'zzz');
+      await tester.enterText(find.byType(SearchField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('No results'), findsOneWidget);
     });

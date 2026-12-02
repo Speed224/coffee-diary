@@ -197,6 +197,13 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
   keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
   cleared on the next keystroke; a SnackBar would hide behind the modal).
+- `search_field.dart`: **every search sits at the bottom, in the thumb zone** (owner, round 7). `SearchField(hint,
+  onChanged, controller, errorText)` is the one search field (search glyph, keyboard search action; matching
+  stays with the caller): the choice sheet's last row and, framed as a bar, `BottomSearchBar` (an
+  `ActionBarFrame`). Stock's search is the shell's bar accessory for that tab (`_Destination.bottom`:
+  `StockSearchBar`, the text in `stockQueryProvider`, hidden without coffees) between the tab and the
+  navigation, so the + and camera FABs float above it in every handedness. While typing in it the bar alone
+  rides on the keyboard; the navigation and the FABs step aside until the keyboard closes.
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. **Save floats** (owner, round 7, replaces round 4's framed
@@ -271,7 +278,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`Icons.filter_list`); grey with no filter, `primaryContainer` + count `Badge` with some. `floating` = small FAB
   (Stats tab, origins map); otherwise an app bar `IconButton` tinted only while filters are on (Stock).
 - Checkbox, Switch and Radio use `secondary` (brown) when selected; SegmentedButton selected state is a
-  brown tint, SearchBar is a stadium on `surfaceContainer`. Red stays for the main action and active nav.
+  brown tint. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
   use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.
 - `choice_sheet.dart` also has `iconOf` (both sheets: a leading icon, the radio or checkbox moves to the

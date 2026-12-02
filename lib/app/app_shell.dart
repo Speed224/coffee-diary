@@ -12,6 +12,7 @@ import '../core/settings/settings_providers.dart';
 import '../core/ui/handed.dart';
 import '../core/ui/icon_action_button.dart';
 import '../core/ui/tokens.dart';
+import '../features/stock/ui/widgets/stock_search_bar.dart';
 import 'router.dart';
 
 /// The primary action of a tab, shown as the shell FAB (an [AddFab]).
@@ -38,12 +39,17 @@ class _Destination {
     required this.selectedIcon,
     required this.label,
     this.action,
+    this.bottom,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String Function(AppLocalizations) label;
   final _ShellAction? action;
+
+  /// A bar between the tab and the navigation (Stock's search), under the
+  /// FABs; lifted above the keyboard while typing in it.
+  final Widget? bottom;
 }
 
 // Order matches the branches of the shell route.
@@ -70,6 +76,7 @@ final List<_Destination> _destinations = [
         onPressed: _addCoffeeFromPhoto,
       ),
     ),
+    bottom: const StockSearchBar(),
   ),
   _Destination(
     icon: Icons.insights_outlined,
@@ -198,62 +205,98 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final l10n = context.l10n;
-    final action = _destinations[shell.currentIndex].action;
+    final destination = _destinations[shell.currentIndex];
+    final action = destination.action;
+    final bottom = destination.bottom;
     final handedness = ref.watch(handednessProvider);
     final order = handedness.navOrder(_destinations.length);
+    // Typing in the tab's bottom bar (Stock's search; no other field lives
+    // on a tab, and a pushed page or dialog makes the shell not current):
+    // the bar alone rides on the keyboard, the navigation and the FABs step
+    // aside. Scaffold never lifts its bottom bar itself.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final typing =
+        bottom != null &&
+        keyboard > 0 &&
+        (ModalRoute.isCurrentOf(context) ?? true);
     return Scaffold(
       body: shell,
       // No frills between tabs (owner): the FABs appear, disappear and move
       // instantly. The slot is never null (an empty box on tabs without an
       // action), so Scaffold keeps no exiting copy of the previous FAB; an
-      // empty FAB reserves no room.
-      floatingActionButton: action == null
+      // empty FAB reserves no room. They float above the tab's bottom bar.
+      floatingActionButton: action == null || typing
           ? const SizedBox.shrink()
           : _fabs(context, action, l10n),
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
-      // Physical order, not mirrored by RTL (like HandedActionPair). Centered
-      // modes pack the destinations in the middle through the bar's own
-      // SafeArea (side padding), so its background still spans the whole width.
-      // The Builder reads the slot's MediaQuery, which Scaffold has stripped
-      // of the top inset: the shell's own one would let the bar's SafeArea
-      // add the status bar height to the bar (rc.6 empty band).
-      bottomNavigationBar: Builder(
-        builder: (context) {
-          final media = MediaQuery.of(context);
-          final nav = _navLayout(context, l10n, handedness, media.size.width);
-          return MediaQuery(
-            data: media.copyWith(
-              padding: media.padding.copyWith(
-                left: math.max(media.padding.left, nav.side),
-                right: math.max(media.padding.right, nav.side),
+      // The tab's bar stays the first child, so its field keeps its focus
+      // when the navigation leaves; the key keeps the navigation's state
+      // when a tab with a bar comes or goes.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: typing ? keyboard : 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?bottom,
+            if (!typing)
+              KeyedSubtree(
+                key: const ValueKey(#navigation),
+                child: _navigation(l10n, handedness, order),
               ),
-              textScaler: nav.labels,
-            ),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: NavigationBar(
-                selectedIndex: order.indexOf(shell.currentIndex),
-                onDestinationSelected: (v) => shell.goBranch(
-                  order[v],
-                  initialLocation: order[v] == shell.currentIndex,
-                ),
-                destinations: [
-                  for (final i in order)
-                    Directionality(
-                      textDirection: Directionality.of(context),
-                      child: NavigationDestination(
-                        icon: Icon(_destinations[i].icon),
-                        selectedIcon: Icon(_destinations[i].selectedIcon),
-                        label: _destinations[i].label(l10n),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
+          ],
+        ),
       ),
+    );
+  }
+
+  /// Physical order, not mirrored by RTL (like HandedActionPair). Centered
+  /// modes pack the destinations in the middle through the bar's own
+  /// SafeArea (side padding), so its background still spans the whole width.
+  /// The Builder reads the slot's MediaQuery, which Scaffold has stripped
+  /// of the top inset: the shell's own one would let the bar's SafeArea
+  /// add the status bar height to the bar (rc.6 empty band).
+  Widget _navigation(
+    AppLocalizations l10n,
+    Handedness handedness,
+    List<int> order,
+  ) {
+    final shell = widget.shell;
+    return Builder(
+      builder: (context) {
+        final media = MediaQuery.of(context);
+        final nav = _navLayout(context, l10n, handedness, media.size.width);
+        return MediaQuery(
+          data: media.copyWith(
+            padding: media.padding.copyWith(
+              left: math.max(media.padding.left, nav.side),
+              right: math.max(media.padding.right, nav.side),
+            ),
+            textScaler: nav.labels,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: NavigationBar(
+              selectedIndex: order.indexOf(shell.currentIndex),
+              onDestinationSelected: (v) => shell.goBranch(
+                order[v],
+                initialLocation: order[v] == shell.currentIndex,
+              ),
+              destinations: [
+                for (final i in order)
+                  Directionality(
+                    textDirection: Directionality.of(context),
+                    child: NavigationDestination(
+                      icon: Icon(_destinations[i].icon),
+                      selectedIcon: Icon(_destinations[i].selectedIcon),
+                      label: _destinations[i].label(l10n),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

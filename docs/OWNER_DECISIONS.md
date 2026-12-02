@@ -36,6 +36,9 @@ this file is the checklist. When the owner decides something new, add a line her
   Back act at once (R6).
 - Android Back closes the keyboard first (R2). Save is hidden while the keyboard is open (R2).
 - Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
+- Every search field sits at the bottom, in the thumb zone (R7): the choice sheets' last row, Stock's search above
+  the navigation with the FABs above it; while typing it rides on the keyboard. Kit: `SearchField` /
+  `BottomSearchBar`.
 - Missing inputs are explained inline (e.g. "Enter the weight to calculate it") (R3).
 
 ## Lists, stats, map
