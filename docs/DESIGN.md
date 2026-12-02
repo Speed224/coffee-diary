@@ -201,8 +201,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `showMultiChoiceSheet<T>` (checkboxes, returns a non-null `List<T>`: the ticks when the sheet closes in any way,
   F1 OF7; no Done button, drag handle, the selection lives in a holder the sheet writes on every change; the last row
   clears the bottom safe area).
-  `searchable` adds a case-insensitive filter; `onCreate` shows the `Add "text"` tile when no label matches
-  exactly (single mode pops with the created value, multi mode selects it). When `searchable`, search sits in
+  `searchable` adds a case- and accent-insensitive filter (`foldForSearch`, `core/utils/fold.dart`, the one fold
+  for every typed-text match: "e" finds "è"); `onCreate` shows the `Add "text"` tile when no label folds to the
+  text (single mode pops with the created value, multi mode selects it) and switches the hint from
+  `catalogSearchHint` ("Search") to `catalogSearchOrAddHint` ("Search or add"). When `searchable`, search sits in
   the thumb zone: the field is at the bottom with the Add tile right above it,
   the list scrolls above, the sheet shrinks as the filter narrows, no autofocus. A failing `onCreate`
   keeps the sheet open and shows `commonSaveError` as the search field's `errorText` (inside the sheet,
@@ -476,9 +478,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   Brand hex values live only in `BrandColors` (`theme.dart`). The ribbon is the **only decorative red** in the app.
 - **`ShareCard`** (`features/share/ui/share_card.dart`, body in `share_card_body.dart`): fixed `shareCardSize` 360 x 450
   (4:5), captured at `shareCardPixelRatio` 3 = 1080 x 1350. It has its own `Theme` (light or dark as picked) and
-  `MediaQuery.withNoTextScaling`. The image is a neutral backdrop (`outlineVariant` of the picked theme,
-  `shareCardMargin` = `Spacing.m`) with the card inside: a `Material` in `surface` with the app's card shape
-  (`Radii.card`), so it reads as a rounded card in any chat (owner feedback 2026-12-01).
+  `MediaQuery.withNoTextScaling`. The image is the card itself: a `Material` in `surface` with the app's card shape
+  (`Radii.card`) filling the whole 360 x 450 box; everything outside the rounded corners is fully transparent
+  (alpha 0, corners antialiased onto transparency). No backdrop, no shadow, so no margin (amended 2026-12-02,
+  owner; it replaces the 2026-12-01 `outlineVariant` backdrop with `Spacing.m` margin). Size stays 1080 x 1350, PNG.
   **With a photo** (full-bleed at the top, `BoxFit.cover`, centered crop, never stretched): the text keeps its natural
   height and the band takes all the rest, never less than `shareCardPhotoMinFraction` (1/3) of the card; only then
   `FitTextHeight(shrinkWrap: true)` shrinks the text. The body is compact there: 4 dp rows, `displaySmall` score,

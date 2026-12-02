@@ -361,3 +361,14 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `late final _controller = TextEditingController(text: ref.read(...))` in a ConsumerState is lazy: if the widget never used it, `dispose()` initializes it and `ref` throws "unmounted". Initialize in `initState`.
 - `tester.view.viewInsets = FakeViewPadding(bottom: 300)` + `showKeyboard` is enough to test "the field rides on the keyboard"; `resetViewInsets()` after.
 - Long hints: `HelpHint(short, title, body)` + `HelpButton` + `HelpSheet`; `SettingTile(help:)` puts it in a switch subtitle (the "?" wins the arena, the switch does not toggle: tested). Search tests for old long texts (`textContaining`) before shortening a hint.
+## 2026-12-02 (owner feedback: "Search or add" hint, accent-insensitive search)
+- One fold for all typed-text matching: `foldForSearch` in `core/utils/fold.dart` (case, diacritics table, ’ ‘ ` ´ → '); the scanner's `text_fold.dart` builds its tokens on it and `waterNameKey` wraps it. Grep `features/scan/data/text_fold.dart` before writing any normalizer: the table already lived there.
+- Dup checks fold too (choice sheet add row, `CatalogRepository.createCustom/rename`, catalog value form): "Etiopia" and "Etiópia" are the same value; stored labels stay as typed.
+- A hint that depends on capability is derived in the shared sheet (`onCreate == null` → search-only key), never passed per screen; add a new ARB key instead of changing what an existing one means.
+- A folded search test must pick a query that no other fixture contains after folding ("è" → "e" matches "Other").
+- To split one working change into two local commits without `git add -p`: copy the files to the scratchpad, strip step 2, commit, copy back.
+## 2026-12-02 (transparent share card, accent-aware sorting)
+- A capture is transparent when nothing paints behind the card: no `ColoredBox` backdrop, no margin, no shadow in the `RepaintBoundary` (the preview frame lives outside it). `toImage` and PNG keep alpha; test by decoding the PNG with `ui.instantiateImageCodec` inside `tester.runAsync` and reading alpha at (0,0) and the centre.
+- Giving the card the whole box (no margin) lets worst-case text fit above the photo minimum: a test pinned to "band == third" must become "band >= third".
+- One alphabetical comparator, `compareFolded` in `core/utils/fold.dart` (fold, then raw string as tie-break); `compareNames` delegates to it. Grep `toLowerCase().compareTo` before adding any name sort; stock sort keys use `foldForSearch` directly.
+- `part` files like `stats_models.dart` have no imports: my import helper must handle "no import lines" (prepend) instead of crashing mid-script and leaving a half-applied change.

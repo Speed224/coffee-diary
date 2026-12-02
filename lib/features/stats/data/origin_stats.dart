@@ -1,4 +1,5 @@
 import '../../../core/db/app_database.dart';
+import '../../../core/utils/fold.dart';
 import 'stats_models.dart';
 
 /// Lower bound of each map shade by brews: 1-2, 3-9, 10-29, 30-99, 100+.
@@ -112,9 +113,7 @@ OriginRows splitOrigins(
     final vb = metric.valueOf(b) ?? double.negativeInfinity;
     var c = vb.compareTo(va);
     if (c == 0) c = b.brews.compareTo(a.brews);
-    return c != 0
-        ? c
-        : labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
+    return c != 0 ? c : compareFolded(labelOf(a), labelOf(b));
   }
 
   return OriginRows(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
+import '../utils/fold.dart';
 import 'stock_math.dart';
 import 'stock_providers.dart';
 
@@ -32,9 +33,7 @@ List<LotChoice> sortLotChoices(List<LotChoice> all, String? selectedId) {
   ]..sort((a, b) {
     final used = byDateDesc(a.stock.lastBrewedAt, b.stock.lastBrewedAt);
     if (used != 0) return used;
-    final name = a.coffee.name.toLowerCase().compareTo(
-      b.coffee.name.toLowerCase(),
-    );
+    final name = compareFolded(a.coffee.name, b.coffee.name);
     if (name != 0) return name;
     return byDateDesc(a.stock.lot.roastDate, b.stock.lot.roastDate);
   });

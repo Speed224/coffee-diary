@@ -109,6 +109,51 @@ void main() {
     );
   });
 
+  group('search ignores case and accents', () {
+    Finder option(String label) =>
+        find.widgetWithText(RadioListTile<String>, label);
+
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('"e" finds "è"; "caffe" finds "Caffè" with no add row', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(
+        tester,
+        out,
+        options: const ['Caffè', 'Tè', 'Gamma'],
+        selected: 'Gamma',
+        onCreate: (s) async => s,
+      );
+      expect(find.text('Search or add'), findsOneWidget);
+
+      await search(tester, 'e');
+      expect(option('Caffè'), findsOneWidget);
+      expect(option('Tè'), findsOneWidget);
+      expect(option('Gamma'), findsNothing);
+      expect(find.text('Add “e”'), findsOneWidget);
+
+      for (final typed in ['caffe', 'CAFFÉ', ' caffè ']) {
+        await search(tester, typed);
+        expect(option('Caffè'), findsOneWidget, reason: typed);
+        expect(find.byIcon(Icons.add), findsNothing, reason: typed);
+      }
+    });
+
+    testWidgets('a sheet that cannot create keeps the search-only hint', (
+      tester,
+    ) async {
+      final out = _Out<({String value})?>();
+      await _openSingle(tester, out);
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Search or add'), findsNothing);
+    });
+  });
+
   group('choice sheet layout and errors', () {
     Finder errorInSheet() => find.descendant(
       of: find.byType(BottomSheet),

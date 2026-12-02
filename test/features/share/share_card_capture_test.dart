@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/features/share/data/share_card_data.dart';
@@ -9,44 +10,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('captures a 1080 x 1350 PNG', (tester) async {
-    final key = GlobalKey();
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Align(
-          child: RepaintBoundary(
-            key: key,
-            child: const ShareCard(
-              data: ShareCardData(icon: Icons.coffee, title: 'Kenya'),
-              options: ShareCardOptions(brightness: Brightness.light),
+  for (final brightness in Brightness.values) {
+    testWidgets('captures a transparent-cornered 1080 x 1350 PNG '
+        '(${brightness.name})', (tester) async {
+      final key = GlobalKey();
+      final options = ShareCardOptions(brightness: brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Align(
+            child: RepaintBoundary(
+              key: key,
+              child: ShareCard(
+                data: const ShareCardData(icon: Icons.coffee, title: 'Kenya'),
+                options: options,
+              ),
             ),
           ),
         ),
-      ),
-    );
-    const options = ShareCardOptions(brightness: Brightness.light);
-    // `endOfFrame` needs pumped frames, `toImage` needs real async time.
-    Uint8List? bytes;
-    unawaited(
-      captureShareCard(
-        key,
-        background: ShareCard.backgroundOf(options),
-      ).then((b) => bytes = b),
-    );
-    for (var i = 0; i < 200 && bytes == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
-      await tester.pump();
-    }
-    expect(bytes, isNotNull);
-    expect(bytes!.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10]);
-    final header = ByteData.sublistView(bytes!);
-    expect(header.getUint32(16), 1080);
-    expect(header.getUint32(20), 1350);
-  });
+      // `endOfFrame` needs pumped frames, `toImage` needs real async time.
+      Uint8List? bytes;
+      unawaited(
+        captureShareCard(
+          key,
+          background: ShareCard.backgroundOf(options),
+        ).then((b) => bytes = b),
+      );
+      for (var i = 0; i < 200 && bytes == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(bytes, isNotNull);
+      expect(bytes!.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10]);
+      final header = ByteData.sublistView(bytes!);
+      expect(header.getUint32(16), 1080);
+      expect(header.getUint32(20), 1350);
+
+      final pixels = (await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(bytes!);
+        final image = (await codec.getNextFrame()).image;
+        final data = await image.toByteData();
+        image.dispose();
+        codec.dispose();
+        return data;
+      }))!;
+      int alphaAt(int x, int y) => pixels.getUint8((y * 1080 + x) * 4 + 3);
+      expect(alphaAt(0, 0), 0, reason: 'corner is transparent');
+      expect(alphaAt(1079, 1349), 0, reason: 'opposite corner too');
+      expect(alphaAt(540, 675), 255, reason: 'card centre is opaque');
+      expect(alphaAt(540, 0), 255, reason: 'card edge is not cropped');
+    });
+  }
 
   group('shareCardLooksBroken', () {
     const paper = Color(0xFF16120F);

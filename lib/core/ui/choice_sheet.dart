@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../utils/fold.dart';
 import 'icon_action_button.dart';
 import 'safe_bottom.dart';
 import 'search_field.dart';
@@ -12,8 +13,9 @@ part 'choice_sheet_view.dart';
 /// Shows a modal radio list; returns `(value: picked)`, or null if dismissed.
 ///
 /// The record wrapper lets callers tell a dismissal from picking a null option.
-/// With [searchable] a search field filters the options; with [onCreate] a
-/// tile offers to create a value from the typed text and returns it.
+/// With [searchable] a search field filters the options (case and accents
+/// ignored, see [foldForSearch]); with [onCreate] a tile offers to create a
+/// value from the typed text and returns it, and the hint says so.
 /// [groupOf] files options under section headers: a header is inserted whenever
 /// the group of consecutive options changes (null = no header), so callers keep
 /// the order and headers follow the search filter. [subtitleOf] adds a

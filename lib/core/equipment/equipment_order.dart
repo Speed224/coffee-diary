@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../utils/fold.dart';
 import 'built_in_method.dart';
 import 'ordered_item.dart';
 
@@ -49,9 +50,8 @@ List<T> sortByUserOrder<T extends OrderedItem>(Iterable<T> items) =>
       return o != 0 ? o : compareNames(a.name, b.name);
     });
 
-/// Case-insensitive name order (grinders, custom methods).
-int compareNames(String a, String b) =>
-    a.toLowerCase().compareTo(b.toLowerCase());
+/// Case- and accent-insensitive name order (grinders, custom methods).
+int compareNames(String a, String b) => compareFolded(a, b);
 
 /// The starting user order of methods stored without one (DB step v8 → v9,
 /// export step 8): `id → position` in the default order.

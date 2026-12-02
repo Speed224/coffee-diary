@@ -80,5 +80,6 @@ void main() {
     expect(waterTdsMeterEstimate({WaterParam.tds: 135}), isNull);
     expect(waterNameKey(' Sant’Anna '), waterNameKey("sant'anna"));
     expect(waterNameKey('Pura  di\tRoccia'), 'pura di roccia');
+    expect(waterNameKey('Levìssima'), waterNameKey('LEVISSIMA'));
   });
 }

@@ -80,7 +80,7 @@ void main() {
   testWidgets('the photo band takes the room the text leaves, down to a '
       'third of the card', (tester) async {
     double band() => tester.getSize(find.byType(Image)).height;
-    final cardHeight = shareCardSize.height - 2 * shareCardMargin;
+    final cardHeight = shareCardSize.height;
     await _pump(
       tester,
       const ShareCardData(
@@ -100,7 +100,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(band(), closeTo(cardHeight / 3, 0.5));
+    // The card now fills the box (no margin), so the worst text fits above
+    // the minimum: the band shrinks but never below a third.
+    expect(band(), greaterThanOrEqualTo(cardHeight / 3 - 0.5));
+    expect(band(), lessThan(cardHeight / 2));
   });
 
   testWidgets('minimal card: title and footer only', (tester) async {

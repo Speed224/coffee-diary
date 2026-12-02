@@ -542,5 +542,6 @@
   "ratingDetailsHintShort": "Facoltativi.",
   "scanHintShort": "I valori selezionati vanno nel modulo.",
   "scanHintTitle": "Compilare il modulo",
-  "backupAutoHintShort": "Un solo file, sostituito dopo ogni modifica."
+  "backupAutoHintShort": "Un solo file, sostituito dopo ogni modifica.",
+  "catalogSearchOrAddHint": "Cerca o aggiungi"
 }

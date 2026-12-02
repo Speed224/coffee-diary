@@ -2857,5 +2857,9 @@
   "backupAutoHintShort": "One file, replaced after each change.",
   "@backupAutoHintShort": {
     "description": "Subtitle of the automatic backup switch; the \"?\" opens backupAutoHint."
+  },
+  "catalogSearchOrAddHint": "Search or add",
+  "@catalogSearchOrAddHint": {
+    "description": "Hint of the search field in a choice sheet that can also create a value from the typed text."
   }
 }

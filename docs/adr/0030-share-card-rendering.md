@@ -50,3 +50,10 @@ screen and in the file, no overflow with long names or large system font sizes, 
   (no goldens: platform fonts differ between macOS and the Linux runner).
 - Sharing without a preview (e.g. a diary row action) would need option B: new ADR.
 - A bundled brand font, if ever chosen, applies to the whole app (DESIGN.md) and the card follows it.
+
+## Amendment 2026-12-02: transparent surround
+The card fills the whole 360 x 450 box (no backdrop, no margin, no shadow in the capture) and the area outside
+its rounded corners is fully transparent, so chats and galleries show the card on their own background. The
+output stays a 1080 x 1350 PNG (`image/png`): `RenderRepaintBoundary.toImage` keeps alpha when nothing paints
+behind the card, and PNG stores it. The on-screen preview frame (outline + elevation) is outside the
+`RepaintBoundary` and is unchanged. Cropping to a different aspect ratio was rejected: 4:5 is the contract.

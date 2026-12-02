@@ -82,6 +82,14 @@ void main() {
     },
   );
 
+  test('search ignores accents in the query and in the coffee', () async {
+    await coffee('Caffè Nòto', roaster: 'Torrefazione Café');
+    await coffee('Plain', roaster: 'Other');
+    expect(names(await build(query: 'caffe no')), ['Caffè Nòto']);
+    expect(names(await build(query: 'CAFÉ')), ['Caffè Nòto']);
+    expect(names(await build(query: 'NÓTO')), ['Caffè Nòto']);
+  });
+
   test('filters by origin and low stock', () async {
     final guji = await coffee('Guji', origin: 'ET');
     final sidamo = await coffee('Sidamo', origin: 'ET');
