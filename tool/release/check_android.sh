@@ -53,11 +53,11 @@ for apk in "$@"; do
     -e "s/^uses-permission\(-sdk-23\)\{0,1\}: name='\([^']*\)'.*/\2/p" \
     -e "s/^permission: \(.*\)/\1/p" | sort -u)"
   for p in $perms; do
-    echo "$allowed" | grep -qxF "$p" || bad 1 "$name" "permission not in android_permissions.txt: $p"
+    grep -qxF "$p" <<<"$allowed" || bad 1 "$name" "permission not in android_permissions.txt: $p"
   done
 
   # 1b. Telemetry pin, only when INTERNET is present.
-  if echo "$perms" | grep -qxF "android.permission.INTERNET"; then
+  if grep -qxF "android.permission.INTERNET" <<<"$perms"; then
     manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
     ref="$(echo "$manifest" | sed -n 's/.*:networkSecurityConfig([^)]*)=@\(0x[0-9a-f]*\).*/\1/p' | head -n 1)"
     if [ -z "$ref" ]; then
@@ -85,7 +85,7 @@ for apk in "$@"; do
           END { flush(); print s }')"
         case "$scope" in *S*) ;; *) bad 1b "$name" "googleapis.com domain without includeSubdomains" ;; esac
         case "$scope" in *P*) ;; *) bad 1b "$name" "dummy pin missing in the googleapis.com domain-config" ;; esac
-        if echo "$nsc" | grep -qE 'overridePins|expiration'; then
+        if grep -qE 'overridePins|expiration' <<<"$nsc"; then
           bad 1b "$name" "overridePins/expiration present"
         fi
       fi
