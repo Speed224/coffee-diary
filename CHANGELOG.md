@@ -5,6 +5,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.11] - 2026-12-03
+
+### Added
+- Online sync: a "Sync online" button in Waters, Grinders, Methods, Recipes and catalog values. Sources are configurable in Settings (default: this repository's data folder), and every record shows its source. Records you edit stay yours, records you only used are frozen when the source would change them, and records you delete are never re-added.
+- New brew timer: icon-only buttons, pours recorded as start–end intervals, pause and resume, undo last tap, reset while paused, and a small "start pour" button that closes the open bloom or pour automatically. Pour durations, gaps, blooming and drawdown are derived.
+- Reset local data, with a backup offered first and a confirmation. Automatic backup stays paused afterwards until you resume it.
+- Coffee altitude as a single value or a range in metres, also read from bag labels.
+- Accent- and case-insensitive search and sorting, and "Search or add" where you can create a new item.
+- Notifications: the reminder delay can be any minute from 1 to 60.
+
+### Changed
+- The app ships without preset waters: they come from sync, and untouched, unused presets are removed.
+- Forms use a floating Save button instead of a bottom bar.
+- Label review "Fill" is a floating button.
+- The Rate button is a star.
+- Every search is at the bottom of its screen.
+- Long explanations are behind a "?" button.
+- Secondary buttons sit on the side of the hand you set.
+- Filter sheets have no OK button.
+- Archive wording for methods is clearer.
+- Pencil means edit, star means rate.
+- The share card PNG has a transparent background.
+- Release notes link straight to the phone APK.
+- English says "Blooming".
+- Database schema v15.
+
+### Fixed
+- The origins map was a grey box on some screen sizes.
+- Tapping the current option no longer leaves a single-choice sheet open.
+- Sync errors now show a message.
+- The test suite runs faster.
+
 ## [1.0.0-rc.10] - 2026-12-03
 
 ### Changed
