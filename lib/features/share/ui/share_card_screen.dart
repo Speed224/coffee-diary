@@ -12,7 +12,6 @@ import '../../../core/export/data_transfer.dart';
 import '../../../core/export/export_names.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/photos/photo_providers.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/settings/app_settings.dart';
@@ -27,6 +26,7 @@ import '../data/share_card_data.dart';
 import '../data/share_card_mapper.dart';
 import 'share_card.dart';
 import 'share_card_capture.dart';
+import 'share_card_photo.dart';
 
 part 'share_card_preview.dart';
 
@@ -70,6 +70,7 @@ class ShareCardScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toString();
     ShareCardData? data;
     Object? error;
+    String? photoPath;
     switch (target) {
       case ShareBrew(:final brewId):
         ref.listen(brewEntryProvider(brewId), (_, next) {
@@ -85,6 +86,7 @@ class ShareCardScreen extends ConsumerWidget {
             ? null
             : ref.watch(coffeeViewProvider(coffeeId));
         error = brew.error ?? rating.error ?? coffee?.error;
+        photoPath = coffee?.value?.coffee.photoPath;
         if (brew.value != null &&
             rating.hasValue &&
             (coffee == null || coffee.hasValue)) {
@@ -105,9 +107,15 @@ class ShareCardScreen extends ConsumerWidget {
         });
         final coffee = ref.watch(coffeeViewProvider(coffeeId));
         error = coffee.error;
+        photoPath = coffee.value?.coffee.photoPath;
         if (coffee.value != null) {
           data = coffeeCardData(l10n, locale, coffee.value!);
         }
+    }
+    // Starts the photo decode as soon as the path is known (often before
+    // the rest of the data); listening keeps it alive without rebuilding.
+    if (photoPath != null) {
+      ref.listen(shareCardPhotoProvider(photoPath), (_, _) {});
     }
     if (data == null) {
       return Scaffold(
