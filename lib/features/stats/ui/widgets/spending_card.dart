@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/stats_models.dart';
-import '../../data/stats_period.dart';
 import '../keep_last.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
@@ -13,27 +12,27 @@ import 'stats_card.dart';
 /// Spending: cost of the coffee brewed and bags bought; plain numbers, no
 /// currency symbol (ST8).
 class SpendingCard extends ConsumerStatefulWidget {
-  /// Creates the card for [range].
-  const SpendingCard({required this.range, super.key});
+  /// Creates the card for [query].
+  const SpendingCard({required this.query, super.key});
 
-  /// The chosen period's buckets.
-  final StatsRange range;
+  /// The chosen period's range and filters.
+  final StatsQuery query;
 
   @override
   ConsumerState<SpendingCard> createState() => _SpendingCardState();
 }
 
 class _SpendingCardState extends ConsumerState<SpendingCard> {
-  final _totals = KeepLast<GroupStat, StatsRange>();
-  final _bags = KeepLast<BagsBought, StatsRange>();
+  final _totals = KeepLast<GroupStat, StatsQuery>();
+  final _bags = KeepLast<BagsBought, StatsQuery>();
 
   @override
   Widget build(BuildContext context) {
-    final range = widget.range;
+    final query = widget.query;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final totalsAsync = ref.watch(statsTotalsProvider(range));
-    final bagsAsync = ref.watch(bagsBoughtProvider(range));
+    final totalsAsync = ref.watch(statsTotalsProvider(query));
+    final bagsAsync = ref.watch(bagsBoughtProvider(query));
     if (totalsAsync.hasError || bagsAsync.hasError) {
       return StatsCard(
         title: l10n.statsSpendingTitle,
@@ -41,8 +40,8 @@ class _SpendingCardState extends ConsumerState<SpendingCard> {
         child: const SizedBox(),
       );
     }
-    final totals = _totals(totalsAsync, range);
-    final bags = _bags(bagsAsync, range);
+    final totals = _totals(totalsAsync, query);
+    final bags = _bags(bagsAsync, query);
     if (totals == null || bags == null) {
       return StatsCard(title: l10n.statsSpendingTitle, child: const SizedBox());
     }

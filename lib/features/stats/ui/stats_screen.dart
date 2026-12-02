@@ -5,7 +5,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/stats_models.dart';
-import '../data/stats_period.dart';
 import 'keep_last.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
@@ -14,11 +13,12 @@ import 'widgets/brew_time_card.dart';
 import 'widgets/consumption_card.dart';
 import 'widgets/origins_card.dart';
 import 'widgets/spending_card.dart';
-import 'widgets/stats_period_bar.dart';
+import 'widgets/stats_filters.dart';
 import 'widgets/summary_tiles.dart';
 
 /// The Stats tab: summary, consumption, best rated, brew time and spending
-/// for the chosen period, with the period bar in the thumb zone.
+/// for the chosen period and filters, with the "period · Filters" button in
+/// the thumb zone.
 class StatsScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const StatsScreen({super.key});
@@ -66,7 +66,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
         AsyncData() => const _StatsBody(),
         _ => const Center(child: CircularProgressIndicator()),
       },
-      bottomNavigationBar: hasBrews ? const StatsPeriodBar() : null,
+      bottomNavigationBar: hasBrews ? const StatsFiltersBar() : null,
     );
   }
 }
@@ -81,7 +81,7 @@ class _StatsBody extends ConsumerStatefulWidget {
 class _StatsBodyState extends ConsumerState<_StatsBody> {
   // Totals of the previous period, shown while the new one loads so the list
   // (scroll, chips, "Show all") is not remounted.
-  final _last = KeepLast<GroupStat, StatsRange>();
+  final _last = KeepLast<GroupStat, StatsQuery>();
 
   @override
   Widget build(BuildContext context) {
@@ -91,17 +91,39 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     }
     final r = range.value;
     if (r == null) return const Center(child: CircularProgressIndicator());
-    final async = ref.watch(statsTotalsProvider(r));
+    final filter = ref.watch(statsFilterProvider);
+    final q = (range: r, filter: filter);
+    final async = ref.watch(statsTotalsProvider(q));
     if (async.hasError) {
       return Center(child: Text(context.l10n.commonLoadError));
     }
-    final totals = _last(async, r);
+    final totals = _last(async, q);
     if (totals == null) return const Center(child: CircularProgressIndicator());
     if (totals.brews == 0) {
+      final l10n = context.l10n;
+      // Empty because of the user's filters: say so and offer to clear them.
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(Spacing.xl),
-          child: Text(context.l10n.statsPeriodEmpty),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Spacing.m,
+            children: [
+              Text(
+                filter.count == 0
+                    ? l10n.statsPeriodEmpty
+                    : l10n.mapFiltersEmpty,
+                textAlign: TextAlign.center,
+              ),
+              if (filter.count > 0)
+                TextButton(
+                  onPressed: () => ref
+                      .read(statsFilterProvider.notifier)
+                      .select(StatsFilter.none),
+                  child: Text(l10n.mapFiltersClear),
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -110,15 +132,15 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       children: [
         SummaryTiles(tiles: _tiles(context, totals)),
         const SizedBox(height: Spacing.m),
-        ConsumptionCard(range: r),
+        ConsumptionCard(query: q),
         const SizedBox(height: Spacing.m),
-        OriginsCard(range: r),
+        OriginsCard(query: q),
         const SizedBox(height: Spacing.m),
-        AverageCard(range: r),
+        AverageCard(query: q),
         const SizedBox(height: Spacing.m),
-        BrewTimeCard(range: r),
+        BrewTimeCard(query: q),
         const SizedBox(height: Spacing.m),
-        SpendingCard(range: r),
+        SpendingCard(query: q),
       ],
     );
   }

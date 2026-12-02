@@ -23,8 +23,12 @@ class _Failing extends StatsRepository {
   final bool firstBrew;
 
   @override
-  Stream<GroupStat> watchTotals(StatsRange r) =>
-      totals ? Stream.error(Exception('boom')) : super.watchTotals(r);
+  Stream<GroupStat> watchTotals(
+    StatsRange r, {
+    StatsFilter filter = StatsFilter.none,
+  }) => totals
+      ? Stream.error(Exception('boom'))
+      : super.watchTotals(r, filter: filter);
 
   @override
   Stream<DateTime?> watchFirstBrewAt() =>
@@ -56,8 +60,7 @@ void main() {
       expect(before, greaterThan(300));
 
       for (final period in ['12 weeks', 'All', '12 months']) {
-        await t.tap(find.text(period));
-        await t.pumpAndSettle();
+        await applyFilter(t, 'Period', period);
         expect(
           statsScroll(t),
           moreOrLessEquals(before, epsilon: 1),

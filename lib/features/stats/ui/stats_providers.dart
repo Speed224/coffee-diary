@@ -96,20 +96,42 @@ AsyncValue<StatsRange?> watchStatsRange(WidgetRef ref, BuildContext context) {
   return ref.watch(statsRangeProvider(index == 0 ? 7 : index));
 }
 
-/// Totals of a range (always one row).
+/// What a stats card shows: the chosen period's range and the filters.
+typedef StatsQuery = ({StatsRange range, StatsFilter filter});
+
+/// The filters of the Stats tab and the origins map (method, roaster,
+/// process), in memory only; shared like [statsPeriodProvider].
+class StatsFilterController extends Notifier<StatsFilter> {
+  @override
+  StatsFilter build() => StatsFilter.none;
+
+  /// Applies [filter].
+  void select(StatsFilter filter) => state = filter;
+}
+
+/// The chosen [StatsFilter]; forgotten when the app closes.
+final statsFilterProvider =
+    NotifierProvider<StatsFilterController, StatsFilter>(
+      StatsFilterController.new,
+    );
+
+/// Totals of a query (always one row).
 final statsTotalsProvider = StreamProvider.autoDispose
-    .family<GroupStat, StatsRange>(
-      (ref, range) => ref.watch(statsRepositoryProvider).watchTotals(range),
+    .family<GroupStat, StatsQuery>(
+      (ref, q) => ref
+          .watch(statsRepositoryProvider)
+          .watchTotals(q.range, filter: q.filter),
     );
 
 /// Brews and grams per bucket.
 final consumptionProvider = StreamProvider.autoDispose
-    .family<List<BucketStat>, StatsRange>(
-      (ref, range) =>
-          ref.watch(statsRepositoryProvider).watchConsumption(range),
+    .family<List<BucketStat>, StatsQuery>(
+      (ref, q) => ref
+          .watch(statsRepositoryProvider)
+          .watchConsumption(q.range, filter: q.filter),
     );
 
-/// Group aggregates of a range, narrowed by a [StatsFilter] (the map).
+/// Group aggregates of a range, narrowed by a [StatsFilter].
 final groupStatsProvider = StreamProvider.autoDispose
     .family<
       List<GroupStat>,
@@ -120,39 +142,35 @@ final groupStatsProvider = StreamProvider.autoDispose
           .watchGroups(q.group, q.range, filter: q.filter),
     );
 
-/// What the origins map shows: its colour metric and its filters.
-typedef MapView = ({MapMetric metric, StatsFilter filter});
-
-/// The origins map's metric and filters, in memory only (the period is the
-/// shared [statsPeriodProvider]).
-class MapViewController extends Notifier<MapView> {
+/// What colours the origins map, in memory only (period and filters are the
+/// shared [statsPeriodProvider] and [statsFilterProvider]).
+class MapMetricController extends Notifier<MapMetric> {
   @override
-  MapView build() => (metric: MapMetric.brews, filter: StatsFilter.none);
+  MapMetric build() => MapMetric.brews;
 
   /// Colours the map by [metric].
-  void setMetric(MapMetric metric) =>
-      state = (metric: metric, filter: state.filter);
-
-  /// Applies [filter].
-  void setFilter(StatsFilter filter) =>
-      state = (metric: state.metric, filter: filter);
+  void select(MapMetric metric) => state = metric;
 }
 
-/// The chosen [MapView]; forgotten when the app closes.
-final mapViewProvider = NotifierProvider<MapViewController, MapView>(
-  MapViewController.new,
+/// The chosen [MapMetric]; forgotten when the app closes.
+final mapMetricProvider = NotifierProvider<MapMetricController, MapMetric>(
+  MapMetricController.new,
 );
 
 /// Brew-time quartiles per method.
 final brewTimesProvider = StreamProvider.autoDispose
-    .family<List<TimeStat>, StatsRange>(
-      (ref, range) => ref.watch(statsRepositoryProvider).watchBrewTimes(range),
+    .family<List<TimeStat>, StatsQuery>(
+      (ref, q) => ref
+          .watch(statsRepositoryProvider)
+          .watchBrewTimes(q.range, filter: q.filter),
     );
 
-/// Bags bought in a range.
+/// Bags bought in a range (the method filter does not apply to bags).
 final bagsBoughtProvider = StreamProvider.autoDispose
-    .family<BagsBought, StatsRange>(
-      (ref, range) => ref.watch(statsRepositoryProvider).watchBagsBought(range),
+    .family<BagsBought, StatsQuery>(
+      (ref, q) => ref
+          .watch(statsRepositoryProvider)
+          .watchBagsBought(q.range, filter: q.filter),
     );
 
 /// The decoded world map; decoded once per app run.

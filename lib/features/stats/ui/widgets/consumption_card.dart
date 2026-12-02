@@ -14,11 +14,11 @@ import 'stats_card.dart';
 /// Consumption per bucket as a bar chart, with a Grams / Brews switch; the
 /// selected bar (the latest at first) is described under the title (ST5).
 class ConsumptionCard extends ConsumerStatefulWidget {
-  /// Creates the card for [range].
-  const ConsumptionCard({required this.range, super.key});
+  /// Creates the card for [query].
+  const ConsumptionCard({required this.query, super.key});
 
-  /// The chosen period's buckets.
-  final StatsRange range;
+  /// The chosen period's range and filters.
+  final StatsQuery query;
 
   @override
   ConsumerState<ConsumptionCard> createState() => _ConsumptionCardState();
@@ -26,12 +26,12 @@ class ConsumptionCard extends ConsumerStatefulWidget {
 
 class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
   int? _selected;
-  final _buckets = KeepLast<List<BucketStat>, StatsRange>();
+  final _buckets = KeepLast<List<BucketStat>, StatsQuery>();
 
   @override
   void didUpdateWidget(ConsumptionCard old) {
     super.didUpdateWidget(old);
-    if (old.range != widget.range) _selected = null;
+    if (old.query.range != widget.query.range) _selected = null;
   }
 
   @override
@@ -40,11 +40,11 @@ class _ConsumptionCardState extends ConsumerState<ConsumptionCard> {
     final metric = ref.watch(statsMetricProvider);
     final locale = Localizations.localeOf(context).toString();
     final buckets = _buckets(
-      ref.watch(consumptionProvider(widget.range)),
-      widget.range,
+      ref.watch(consumptionProvider(widget.query)),
+      widget.query,
     );
     // The kept buckets belong to the range they were loaded for.
-    final range = _buckets.key ?? widget.range;
+    final range = (_buckets.key ?? widget.query).range;
     final title = l10n.statsConsumption;
     final switcher = ChipsField<StatsMetric>(
       label: l10n.statsShow,

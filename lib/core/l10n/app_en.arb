@@ -2146,9 +2146,9 @@
       }
     }
   },
-  "mapNoBrewsFrom": "No brews from {country} in this period",
+  "mapNoBrewsFrom": "{country}: no brews",
   "@mapNoBrewsFrom": {
-    "description": "SnackBar when a coffee country has no brews in the period.",
+    "description": "SnackBar when a tapped country has no brews matching the period and filters.",
     "placeholders": {
       "country": {
         "type": "String"
@@ -2318,9 +2318,9 @@
   "@mapZoomOut": {
     "description": "Tooltip of the − button on the origins map."
   },
-  "mapTapHint": "Tap a coloured country",
+  "mapTapHint": "Tap a country",
   "@mapTapHint": {
-    "description": "Hint under the origins map: only countries with data are tappable."
+    "description": "Hint under the origins map: every country is tappable."
   },
   "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
   "@mapFiltersButton": {
@@ -2399,5 +2399,18 @@
   "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
   "@ratingDetailsHint": {
     "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
+  },
+  "statsFiltersTitle": "Stats filters",
+  "@statsFiltersTitle": {
+    "description": "Title of the Stats tab filters sheet (period, method, roaster, process)."
+  },
+  "mapCountry": "{iso, select, AE{United Arab Emirates} AF{Afghanistan} AL{Albania} AM{Armenia} AR{Argentina} AT{Austria} AZ{Azerbaijan} BA{Bosnia and Herzegovina} BD{Bangladesh} BE{Belgium} BF{Burkina Faso} BG{Bulgaria} BJ{Benin} BN{Brunei} BS{Bahamas} BT{Bhutan} BW{Botswana} BY{Belarus} BZ{Belize} CA{Canada} CF{Central African Republic} CG{Congo} CH{Switzerland} CL{Chile} CY{Cyprus} CZ{Czechia} DE{Germany} DJ{Djibouti} DK{Denmark} DZ{Algeria} EE{Estonia} EG{Egypt} EH{Western Sahara} ER{Eritrea} ES{Spain} FI{Finland} FJ{Fiji} FK{Falkland Islands} FR{France} GA{Gabon} GB{United Kingdom} GE{Georgia} GH{Ghana} GL{Greenland} GM{Gambia} GN{Guinea} GQ{Equatorial Guinea} GR{Greece} GW{Guinea-Bissau} GY{Guyana} HR{Croatia} HU{Hungary} IE{Ireland} IL{Israel} IQ{Iraq} IR{Iran} IS{Iceland} IT{Italy} JO{Jordan} JP{Japan} KG{Kyrgyzstan} KH{Cambodia} KP{North Korea} KR{South Korea} KW{Kuwait} KZ{Kazakhstan} LB{Lebanon} LK{Sri Lanka} LR{Liberia} LS{Lesotho} LT{Lithuania} LU{Luxembourg} LV{Latvia} LY{Libya} MA{Morocco} MD{Moldova} ME{Montenegro} MK{North Macedonia} ML{Mali} MN{Mongolia} MR{Mauritania} MY{Malaysia} MZ{Mozambique} NA{Namibia} NC{New Caledonia} NE{Niger} NG{Nigeria} NL{Netherlands} NO{Norway} NZ{New Zealand} OM{Oman} PK{Pakistan} PL{Poland} PS{Palestine} PT{Portugal} PY{Paraguay} QA{Qatar} RO{Romania} RS{Serbia} RU{Russia} SA{Saudi Arabia} SB{Solomon Islands} SD{Sudan} SE{Sweden} SI{Slovenia} SK{Slovakia} SL{Sierra Leone} SN{Senegal} SO{Somalia} SR{Suriname} SS{South Sudan} SY{Syria} SZ{Eswatini} TD{Chad} TF{French Southern Territories} TG{Togo} TJ{Tajikistan} TM{Turkmenistan} TN{Tunisia} TR{Turkey} TT{Trinidad and Tobago} UA{Ukraine} UY{Uruguay} UZ{Uzbekistan} VU{Vanuatu} XK{Kosovo} ZA{South Africa} other{}}",
+  "@mapCountry": {
+    "description": "Name of a map country that is not a built-in coffee origin, by ISO code (coffee origins use catalogOrigin).",
+    "placeholders": {
+      "iso": {
+        "type": "String"
+      }
+    }
   }
 }

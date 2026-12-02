@@ -412,7 +412,7 @@
   "mapSheetTitle": "{country} · {brews}",
   "mapCoffeeLabel": "{name} — {brews} · {score}",
   "mapCoffeeLabelUnrated": "{name} — {brews}",
-  "mapNoBrewsFrom": "{country}: nessuna estrazione in questo periodo",
+  "mapNoBrewsFrom": "{country}: nessuna estrazione",
   "mapCountrySemantics": "{country}, {brews}",
   "settingsSectionAbout": "Informazioni",
   "aboutVersion": "Versione",
@@ -447,7 +447,7 @@
   "shareCardGalleryDenied": "Consenti a Coffee Diary di aggiungere foto nelle Impostazioni.",
   "mapZoomIn": "Ingrandisci",
   "mapZoomOut": "Riduci",
-  "mapTapHint": "Tocca un paese colorato",
+  "mapTapHint": "Tocca un paese",
   "mapFiltersButton": "{period} · {count, plural, =0{Filtri} =1{1 filtro} other{{count} filtri}}",
   "mapFiltersTitle": "Filtri della mappa",
   "mapFilterPeriod": "Periodo",
@@ -458,5 +458,7 @@
   "mapMetric": "{metric, select, brews{Estrazioni} grams{Caffè usato (g)} coffees{Caffè} rating{Voto medio} other{}}",
   "mapLegendScale": "Scala colori, {metric}: più chiaro {low}, più scuro {high}",
   "mapAverageScore": "Media {score}",
-  "ratingDetailsHint": "Facoltativo: dai un voto anche ad aroma, acidità, corpo, dolcezza e retrogusto. Tocca di nuovo un voto per cancellarlo."
+  "ratingDetailsHint": "Facoltativo: dai un voto anche ad aroma, acidità, corpo, dolcezza e retrogusto. Tocca di nuovo un voto per cancellarlo.",
+  "statsFiltersTitle": "Filtri delle statistiche",
+  "mapCountry": "{iso, select, AE{Emirati Arabi Uniti} AF{Afghanistan} AL{Albania} AM{Armenia} AR{Argentina} AT{Austria} AZ{Azerbaigian} BA{Bosnia ed Erzegovina} BD{Bangladesh} BE{Belgio} BF{Burkina Faso} BG{Bulgaria} BJ{Benin} BN{Brunei} BS{Bahamas} BT{Bhutan} BW{Botswana} BY{Bielorussia} BZ{Belize} CA{Canada} CF{Repubblica Centrafricana} CG{Congo} CH{Svizzera} CL{Cile} CY{Cipro} CZ{Cechia} DE{Germania} DJ{Gibuti} DK{Danimarca} DZ{Algeria} EE{Estonia} EG{Egitto} EH{Sahara Occidentale} ER{Eritrea} ES{Spagna} FI{Finlandia} FJ{Figi} FK{Isole Falkland} FR{Francia} GA{Gabon} GB{Regno Unito} GE{Georgia} GH{Ghana} GL{Groenlandia} GM{Gambia} GN{Guinea} GQ{Guinea Equatoriale} GR{Grecia} GW{Guinea-Bissau} GY{Guyana} HR{Croazia} HU{Ungheria} IE{Irlanda} IL{Israele} IQ{Iraq} IR{Iran} IS{Islanda} IT{Italia} JO{Giordania} JP{Giappone} KG{Kirghizistan} KH{Cambogia} KP{Corea del Nord} KR{Corea del Sud} KW{Kuwait} KZ{Kazakistan} LB{Libano} LK{Sri Lanka} LR{Liberia} LS{Lesotho} LT{Lituania} LU{Lussemburgo} LV{Lettonia} LY{Libia} MA{Marocco} MD{Moldavia} ME{Montenegro} MK{Macedonia del Nord} ML{Mali} MN{Mongolia} MR{Mauritania} MY{Malesia} MZ{Mozambico} NA{Namibia} NC{Nuova Caledonia} NE{Niger} NG{Nigeria} NL{Paesi Bassi} NO{Norvegia} NZ{Nuova Zelanda} OM{Oman} PK{Pakistan} PL{Polonia} PS{Palestina} PT{Portogallo} PY{Paraguay} QA{Qatar} RO{Romania} RS{Serbia} RU{Russia} SA{Arabia Saudita} SB{Isole Salomone} SD{Sudan} SE{Svezia} SI{Slovenia} SK{Slovacchia} SL{Sierra Leone} SN{Senegal} SO{Somalia} SR{Suriname} SS{Sudan del Sud} SY{Siria} SZ{Eswatini} TD{Ciad} TF{Terre australi francesi} TG{Togo} TJ{Tagikistan} TM{Turkmenistan} TN{Tunisia} TR{Turchia} TT{Trinidad e Tobago} UA{Ucraina} UY{Uruguay} UZ{Uzbekistan} VU{Vanuatu} XK{Kosovo} ZA{Sudafrica} other{}}"
 }

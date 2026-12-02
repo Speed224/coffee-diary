@@ -60,6 +60,51 @@ class StatsRepository {
 
   Variable<DateTime> _at(DateTime local) => Variable<DateTime>(local.toUtc());
 
+  /// Binds each value as the next numbered parameter after [variables].
+  String Function(String) _binder(List<Variable<Object>> variables) => (value) {
+    variables.add(Variable<String>(value));
+    return '?${variables.length}';
+  };
+
+  /// Conditions (each starting with ` AND `) keeping the coffees of alias
+  /// [c] that [filter]'s origin, roaster and process match.
+  String _coffeeWhere(
+    StatsFilter filter,
+    String c,
+    String Function(String) bind,
+  ) {
+    final links = _db.coffeeCatalogItems.actualTableName;
+    String linked(String id) =>
+        ' AND EXISTS (SELECT 1 FROM $links x WHERE x.coffee_id = $c.id '
+        'AND x.item_id = ${bind(id)})';
+    final sql = StringBuffer();
+    final originId = filter.originId;
+    if (originId != null) sql.write(linked(originId));
+    final roaster = filter.roaster;
+    if (roaster != null) sql.write(' AND LOWER($c.roaster) = ${bind(roaster)}');
+    final processId = filter.processId;
+    if (processId != null) sql.write(linked(processId));
+    return sql.toString();
+  }
+
+  /// Conditions (each starting with ` AND `) keeping the brews of alias `b`
+  /// that [filter] matches. The unary `+` keeps the range on
+  /// `brews_brewed_at` (index rule).
+  String _brewWhere(StatsFilter filter, String Function(String) bind) {
+    final sql = StringBuffer();
+    final methodId = filter.methodId;
+    if (methodId != null) sql.write(' AND +b.method_id = ${bind(methodId)}');
+    final coffee = _coffeeWhere(filter, 'fc', bind);
+    if (coffee.isNotEmpty) {
+      sql.write(
+        ' AND +b.lot_id IN (SELECT fl.id FROM ${_db.lots.actualTableName} fl '
+        'JOIN ${_db.coffees.actualTableName} fc ON fc.id = fl.coffee_id '
+        'WHERE 1$coffee)',
+      );
+    }
+    return sql.toString();
+  }
+
   /// The time of the oldest brew; null while there is none.
   Stream<DateTime?> watchFirstBrewAt() => _db
       .customSelect(
@@ -69,9 +114,12 @@ class StatsRepository {
       .watch()
       .map((rows) => rows.single.readNullable<DateTime>('first_at'));
 
-  /// The whole period as one row (zeros when it has no brew).
-  Stream<GroupStat> watchTotals(StatsRange r) =>
-      _groups(r).map((rows) => rows.single);
+  /// The whole period as one row (zeros when it has no brew), narrowed by
+  /// [filter].
+  Stream<GroupStat> watchTotals(
+    StatsRange r, {
+    StatsFilter filter = StatsFilter.none,
+  }) => _groups(r, filter: filter).map((rows) => rows.single);
 
   /// One row per group, unordered; rank with `rankByAverage`.
   ///
@@ -87,13 +135,7 @@ class StatsRepository {
     StatsGroup? group,
     StatsFilter filter = StatsFilter.none,
   }) {
-    final originId = filter.originId;
-    final joinOrigin = originId != null || (group?.joinsOrigin ?? false);
     final variables = <Variable<Object>>[_at(r.from), _at(r.to)];
-    String bind(String value) {
-      variables.add(Variable<String>(value));
-      return '?${variables.length}';
-    }
 
     final sql = StringBuffer('SELECT ')
       ..write(group == null ? 'NULL' : group.key)
@@ -114,7 +156,7 @@ class StatsRepository {
       ..write(
         'LEFT JOIN ${_db.ratings.actualTableName} r ON r.brew_id = b.id ',
       );
-    if (joinOrigin) {
+    if (group?.joinsOrigin ?? false) {
       sql.write(
         'LEFT JOIN ${_db.coffeeCatalogItems.actualTableName} o '
         'ON o.coffee_id = c.id AND o.item_id IN (SELECT id FROM '
@@ -122,21 +164,9 @@ class StatsRepository {
         "'${CatalogKind.origin.name}') ",
       );
     }
-    sql.write('WHERE b.brewed_at >= ?1 AND b.brewed_at < ?2');
-    if (originId != null) sql.write(' AND o.item_id = ${bind(originId)}');
-    // The unary + keeps the range on brews_brewed_at (index rule).
-    final methodId = filter.methodId;
-    if (methodId != null) sql.write(' AND +b.method_id = ${bind(methodId)}');
-    final roaster = filter.roaster;
-    if (roaster != null) sql.write(' AND LOWER(c.roaster) = ${bind(roaster)}');
-    final processId = filter.processId;
-    if (processId != null) {
-      sql.write(
-        ' AND EXISTS (SELECT 1 FROM '
-        '${_db.coffeeCatalogItems.actualTableName} p WHERE p.coffee_id = c.id '
-        'AND p.item_id = ${bind(processId)})',
-      );
-    }
+    sql
+      ..write('WHERE b.brewed_at >= ?1 AND b.brewed_at < ?2')
+      ..write(_brewWhere(filter, _binder(variables)));
     if (group != null) sql.write(' GROUP BY k');
     return _db
         .customSelect(
@@ -168,27 +198,33 @@ class StatsRepository {
     cost: row.read<double>('cost'),
   );
 
-  /// Brews and grams per bucket: [StatsRange.length] rows, zeros included.
-  Stream<List<BucketStat>> watchConsumption(StatsRange r) {
+  /// Brews and grams per bucket: [StatsRange.length] rows, zeros included,
+  /// narrowed by [filter].
+  Stream<List<BucketStat>> watchConsumption(
+    StatsRange r, {
+    StatsFilter filter = StatsFilter.none,
+  }) {
     final values = List.filled(r.length, '(?, ?, ?)').join(', ');
+    final variables = <Variable<Object>>[
+      for (var i = 0; i < r.length; i++) ...[
+        Variable<int>(i),
+        _at(r.edges[i]),
+        _at(r.edges[i + 1]),
+      ],
+    ];
     final sql =
         'WITH bk(i, s, e) AS (VALUES $values) '
         'SELECT bk.i AS i, COUNT(b.id) AS brews, '
         'TOTAL(b.dose_grams) AS grams '
         'FROM bk LEFT JOIN ${_db.brews.actualTableName} b '
-        'ON b.brewed_at >= bk.s AND b.brewed_at < bk.e '
+        'ON b.brewed_at >= bk.s AND b.brewed_at < bk.e'
+        '${_brewWhere(filter, _binder(variables))} '
         'GROUP BY bk.i ORDER BY bk.i';
     return _db
         .customSelect(
           sql,
-          variables: [
-            for (var i = 0; i < r.length; i++) ...[
-              Variable<int>(i),
-              _at(r.edges[i]),
-              _at(r.edges[i + 1]),
-            ],
-          ],
-          readsFrom: {_db.brews},
+          variables: variables,
+          readsFrom: {_db.brews, _db.lots, _db.coffees, _db.coffeeCatalogItems},
         )
         .watch()
         .map(
@@ -205,8 +241,12 @@ class StatsRepository {
 
   /// Quartiles of the timed brews per method, most timed brews first.
   ///
-  /// Nearest-rank: the value at rank `ceil(q * n)`.
-  Stream<List<TimeStat>> watchBrewTimes(StatsRange r) {
+  /// Nearest-rank: the value at rank `ceil(q * n)`. Narrowed by [filter].
+  Stream<List<TimeStat>> watchBrewTimes(
+    StatsRange r, {
+    StatsFilter filter = StatsFilter.none,
+  }) {
+    final variables = <Variable<Object>>[_at(r.from), _at(r.to)];
     final sql =
         'SELECT method_id, n, MIN(t) AS lo, '
         'MAX(CASE WHEN rn = (n + 3) / 4 THEN t END) AS p25, '
@@ -217,15 +257,16 @@ class StatsRepository {
         'ROW_NUMBER() OVER (PARTITION BY method_id '
         'ORDER BY total_time_ms) AS rn, '
         'COUNT(*) OVER (PARTITION BY method_id) AS n '
-        'FROM ${_db.brews.actualTableName} '
+        'FROM ${_db.brews.actualTableName} b '
         'WHERE total_time_ms IS NOT NULL '
-        'AND brewed_at >= ?1 AND brewed_at < ?2) '
+        'AND brewed_at >= ?1 AND brewed_at < ?2'
+        '${_brewWhere(filter, _binder(variables))}) '
         'GROUP BY method_id, n ORDER BY n DESC, method_id';
     return _db
         .customSelect(
           sql,
-          variables: [_at(r.from), _at(r.to)],
-          readsFrom: {_db.brews},
+          variables: variables,
+          readsFrom: {_db.brews, _db.lots, _db.coffees, _db.coffeeCatalogItems},
         )
         .watch()
         .map(
@@ -247,23 +288,32 @@ class StatsRepository {
   /// Bags bought in the period: by purchase date, else the day it was added.
   ///
   /// Archived bags count. Purchase dates are date-only (UTC midnight).
-  Stream<BagsBought> watchBagsBought(StatsRange r) {
+  /// [filter]'s origin, roaster and process apply; a bag has no method.
+  Stream<BagsBought> watchBagsBought(
+    StatsRange r, {
+    StatsFilter filter = StatsFilter.none,
+  }) {
+    final variables = <Variable<Object>>[
+      Variable<DateTime>(calendarDateUtc(r.from)),
+      Variable<DateTime>(calendarDateUtc(r.to)),
+      _at(r.from),
+      _at(r.to),
+    ];
+    final coffee = _coffeeWhere(filter, 'c', _binder(variables));
     final sql =
-        'SELECT COUNT(*) AS n, COUNT(price) AS priced, '
-        'TOTAL(price) AS total FROM ${_db.lots.actualTableName} '
-        'WHERE (purchase_date IS NOT NULL AND purchase_date >= ?1 '
-        'AND purchase_date < ?2) '
-        'OR (purchase_date IS NULL AND created_at >= ?3 AND created_at < ?4)';
+        'SELECT COUNT(*) AS n, COUNT(l.price) AS priced, '
+        'TOTAL(l.price) AS total FROM ${_db.lots.actualTableName} l '
+        '${coffee.isEmpty ? '' : 'JOIN ${_db.coffees.actualTableName} c '
+                  'ON c.id = l.coffee_id '}'
+        'WHERE ((l.purchase_date IS NOT NULL AND l.purchase_date >= ?1 '
+        'AND l.purchase_date < ?2) '
+        'OR (l.purchase_date IS NULL AND l.created_at >= ?3 '
+        'AND l.created_at < ?4))$coffee';
     return _db
         .customSelect(
           sql,
-          variables: [
-            Variable<DateTime>(calendarDateUtc(r.from)),
-            Variable<DateTime>(calendarDateUtc(r.to)),
-            _at(r.from),
-            _at(r.to),
-          ],
-          readsFrom: {_db.lots},
+          variables: variables,
+          readsFrom: {_db.lots, _db.coffees, _db.coffeeCatalogItems},
         )
         .watch()
         .map((rows) {

@@ -17,20 +17,31 @@ import '../../data/stats_repository.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';
 
-/// The origins map's bottom bar: one "Filters" button in the thumb zone that
-/// names the period and how many filters are on, and opens [MapFiltersSheet].
-class MapFiltersBar extends ConsumerWidget {
-  /// Creates the bar.
-  const MapFiltersBar({super.key});
+/// The bottom bar of the Stats tab and the origins map: one neutral
+/// "period · Filters" button in the thumb zone that names the period and
+/// how many filters are on, and opens [StatsFiltersSheet]. Neutral (outlined
+/// on the surface): red stays for primary actions.
+class StatsFiltersBar extends ConsumerWidget {
+  /// Creates the bar; [withMetric] adds the map's "Colour by" to the sheet.
+  const StatsFiltersBar({this.withMetric = false, super.key});
+
+  /// Whether the sheet offers the map's colour metric (map only).
+  final bool withMetric;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final period = ref.watch(statsPeriodProvider);
-    final count = ref.watch(mapViewProvider).filter.count;
+    final count = ref.watch(statsFilterProvider).count;
     return HandedActionArea(
       dense: true,
-      child: FilledButton.tonalIcon(
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: scheme.onSurface,
+          backgroundColor: scheme.surfaceContainer,
+          side: BorderSide(color: scheme.outline),
+        ),
         icon: const Icon(Icons.tune),
         label: Text(
           l10n.mapFiltersButton(l10n.statsPeriod(period.name), count),
@@ -40,26 +51,29 @@ class MapFiltersBar extends ConsumerWidget {
           isScrollControlled: true,
           useSafeArea: true,
           showDragHandle: true,
-          builder: (_) => const MapFiltersSheet(),
+          builder: (_) => StatsFiltersSheet(withMetric: withMetric),
         ),
       ),
     );
   }
 }
 
-/// The map's filters, applied as they change: period (shared with the Stats
-/// tab), colour metric, method, roaster and process. Methods and roasters are
-/// those brewed in the period.
-class MapFiltersSheet extends ConsumerWidget {
+/// The stats filters, applied as they change: period, method, roaster and
+/// process (all shared by the Stats tab and the map), plus the map's colour
+/// metric with [withMetric]. Methods and roasters are those brewed in the
+/// period.
+class StatsFiltersSheet extends ConsumerWidget {
   /// Creates the sheet.
-  const MapFiltersSheet({super.key});
+  const StatsFiltersSheet({this.withMetric = false, super.key});
+
+  /// Whether to offer the map's colour metric.
+  final bool withMetric;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final view = ref.watch(mapViewProvider);
-    final views = ref.read(mapViewProvider.notifier);
-    final f = view.filter;
+    final f = ref.watch(statsFilterProvider);
+    final filters = ref.read(statsFilterProvider.notifier);
     final range = watchStatsRange(ref, context).value;
     List<GroupStat> brewed(StatsGroup g) => range == null
         ? const []
@@ -95,7 +109,7 @@ class MapFiltersSheet extends ConsumerWidget {
     ];
     String all(String? label) => label ?? l10n.mapFilterAll;
     void set({String? method, String? roaster, String? process}) =>
-        views.setFilter(
+        filters.select(
           StatsFilter(methodId: method, roaster: roaster, processId: process),
         );
     return SingleChildScrollView(
@@ -105,7 +119,7 @@ class MapFiltersSheet extends ConsumerWidget {
         spacing: Spacing.m,
         children: [
           Text(
-            l10n.mapFiltersTitle,
+            withMetric ? l10n.mapFiltersTitle : l10n.statsFiltersTitle,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           _field<StatsPeriod>(
@@ -116,14 +130,15 @@ class MapFiltersSheet extends ConsumerWidget {
             labelOf: (p) => l10n.statsPeriod(p.name),
             onChanged: ref.read(statsPeriodProvider.notifier).select,
           ),
-          _field<MapMetric>(
-            context,
-            label: l10n.mapFilterMetric,
-            options: MapMetric.values,
-            selected: view.metric,
-            labelOf: (m) => l10n.mapMetric(m.name),
-            onChanged: views.setMetric,
-          ),
+          if (withMetric)
+            _field<MapMetric>(
+              context,
+              label: l10n.mapFilterMetric,
+              options: MapMetric.values,
+              selected: ref.watch(mapMetricProvider),
+              labelOf: (m) => l10n.mapMetric(m.name),
+              onChanged: ref.read(mapMetricProvider.notifier).select,
+            ),
           _field<String?>(
             context,
             label: l10n.fieldMethod,
@@ -162,7 +177,7 @@ class MapFiltersSheet extends ConsumerWidget {
             secondary: TextButton(
               onPressed: f.count == 0
                   ? null
-                  : () => views.setFilter(StatsFilter.none),
+                  : () => filters.select(StatsFilter.none),
               child: Text(l10n.mapFiltersClear),
             ),
             primary: FilledButton(
