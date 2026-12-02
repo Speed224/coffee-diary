@@ -13,6 +13,15 @@ class StockInUseException extends InUseException {
   const StockInUseException();
 }
 
+/// Thrown when deleting a coffee whose bags [brewCount] brews still use.
+class CoffeeInUseException extends StockInUseException {
+  /// Creates the exception.
+  const CoffeeInUseException(this.brewCount);
+
+  /// How many brews use the coffee's bags.
+  final int brewCount;
+}
+
 /// Form values of a lot (immutable); validated by the repository.
 class LotDraft {
   /// Creates a draft.

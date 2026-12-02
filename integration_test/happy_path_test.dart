@@ -41,7 +41,7 @@ void main() {
 
     // Coffee with its first bag.
     await tapNavDestination(tester, 'Stock');
-    await tapText(tester, 'Add coffee');
+    await tapAndSettle(tester, find.byTooltip('Add coffee'));
     await typeInto(tester, 'Name', 'Yirgacheffe');
     await typeInto(tester, 'Weight', '250');
     await tapSave(tester);

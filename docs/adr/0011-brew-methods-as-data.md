@@ -56,6 +56,8 @@ M6 exports and merges it across devices.
     bumps `updatedAt` of the rows it changes. Every hide/show, edit and reset bumps `updatedAt` (M6 merge).
 - No manual ordering (no `sortOrder`): lists show built-ins in enum order, then custom methods A–Z.
   M4 puts recently used methods first, derived from brews.
+  **Superseded 2026-12-02 by ADR-0038:** methods (and grinders) have a user `sortOrder` (schema v9); this
+  order is now only the starting order and the tie-break.
 - References:
 
   | From | To | On delete |

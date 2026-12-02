@@ -82,13 +82,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('attributes: set, clear and save only the set ones', (
+    testWidgets('attributes open with a hint; set, clear, save set ones', (
       tester,
     ) async {
       final rig = await BrewRig.pump(tester, seed: _kenya);
       await _openRating(tester);
       await tapScore(tester, 'Overall', 8);
-      await tapText(tester, 'Taste details');
+      // Open from the start, with a hint: optional, tap again to clear.
+      expect(find.text('Taste details'), findsOneWidget);
+      expect(find.textContaining('Optional: also score aroma'), findsOneWidget);
       for (final a in ['Aroma', 'Acidity', 'Body', 'Sweetness', 'Aftertaste']) {
         expect(scoreBar(a), findsOneWidget, reason: a);
       }
@@ -290,7 +292,7 @@ void main() {
       await tapSave(tester, label: 'Salva');
       expect(find.text('Scegli un voto complessivo'), findsOneWidget);
       await tapScore(tester, 'Complessivo', 8);
-      await tapText(tester, 'Dettagli del gusto');
+      expect(find.textContaining('Facoltativo: dai un voto'), findsOneWidget);
       expect(find.text('Retrogusto'), findsOneWidget);
       await tapScore(tester, 'Corpo', 6);
       await tapSave(tester, label: 'Salva');

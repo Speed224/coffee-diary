@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
@@ -33,6 +35,7 @@ class _Harness {
     WidgetTester tester, {
     String? locale,
     Handedness handedness = Handedness.right,
+    ThemeMode themeMode = ThemeMode.light,
   }) async {
     addTearDown(timer.dispose);
     await pumpApp(
@@ -46,6 +49,7 @@ class _Harness {
           onEditTimes: () => edits++,
         ),
       ),
+      settings: AppSettings(themeMode: themeMode),
       locale: locale == null ? null : Locale(locale),
       handedness: handedness,
     );
@@ -69,6 +73,23 @@ Finder _button(String label) => find.ancestor(
   of: find.text(label),
   matching: find.bySubtype<FilledButton>(),
 );
+
+/// Fill and text colors of the pill labelled [label].
+(Color, Color) _pillColors(WidgetTester tester, String label) {
+  final button = _button(label);
+  final fill = tester
+      .widget<Material>(
+        find.descendant(of: button, matching: find.byType(Material)).first,
+      )
+      .color!;
+  final text = DefaultTextStyle.of(tester.element(find.text(label))).style;
+  return (fill, text.color!);
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
 
 Finder _timeArea() => find.bySemanticsLabel('Edit times');
 
@@ -98,6 +119,22 @@ void main() {
       expect(find.text('Save'), findsOneWidget);
       expect(h.timer.bloomEnd, isNotNull);
     });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('End bloom is bloom green, then red again ($mode)', (
+        tester,
+      ) async {
+        final h = _Harness(phases: const TimerPhases(bloom: true, pours: true));
+        await h.pump(tester, themeMode: mode);
+        final scheme = Theme.of(tester.element(find.text('Start'))).colorScheme;
+        await h.tap(tester, 'Start');
+        final (fill, text) = _pillColors(tester, 'End bloom');
+        expect(fill, scheme.tertiary);
+        expect(_contrast(fill, text), greaterThanOrEqualTo(4.5));
+        await h.tap(tester, 'End bloom');
+        expect(_pillColors(tester, 'Pour 1').$1, scheme.primary);
+      });
+    }
   });
 
   group('tap guard and Save gating', () {

@@ -7,7 +7,6 @@ import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
-import '../../data/stats_period.dart';
 import '../keep_last.dart';
 import '../map/origins_map.dart';
 import '../origin_rows.dart';
@@ -17,25 +16,30 @@ import 'stats_card.dart';
 /// The Stats tab's "Origins" card: a static map, the top three countries and
 /// "Open map"; the whole card opens the map page.
 class OriginsCard extends ConsumerStatefulWidget {
-  /// Creates the card for [range].
-  const OriginsCard({required this.range, super.key});
+  /// Creates the card for [query].
+  const OriginsCard({required this.query, super.key});
 
-  /// The chosen period's range.
-  final StatsRange range;
+  /// The chosen period's range and filters.
+  final StatsQuery query;
 
   @override
   ConsumerState<OriginsCard> createState() => _OriginsCardState();
 }
 
 class _OriginsCardState extends ConsumerState<OriginsCard> {
-  final _rows = KeepLast<OriginRows, StatsRange>();
+  final _rows = KeepLast<OriginRows, StatsQuery>();
 
   @override
   Widget build(BuildContext context) {
-    final range = widget.range;
+    final query = widget.query;
     final l10n = context.l10n;
     final map = ref.watch(worldMapProvider);
-    final (:rows, :items) = watchOriginRows(ref, l10n, range);
+    final (:rows, :items) = watchOriginRows(
+      ref,
+      l10n,
+      query.range,
+      filter: query.filter,
+    );
     if (map.hasError || rows.hasError) {
       return StatsCard(
         title: l10n.mapTitle,
@@ -43,7 +47,7 @@ class _OriginsCardState extends ConsumerState<OriginsCard> {
         child: const SizedBox.shrink(),
       );
     }
-    final data = _rows(rows, range);
+    final data = _rows(rows, query);
     final world = map.value;
     if (data == null || world == null) {
       return StatsCard(

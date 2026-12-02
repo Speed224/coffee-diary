@@ -12,13 +12,12 @@ import 'method_labels.dart';
 /// A required picker for the brew method (recipe and brew forms).
 ///
 /// The sheet lists the visible methods plus the current one, even when hidden,
-/// and has no "Not set" option. Recently used methods come first.
+/// and has no "Not set" option, in the user's order (ADR-0038).
 class MethodField extends ConsumerWidget {
   /// Creates the picker; [onChanged] gets the chosen method id.
   const MethodField({
     required this.selectedId,
     required this.onChanged,
-    this.lastUsed = const {},
     this.enabled = true,
     super.key,
   });
@@ -29,9 +28,6 @@ class MethodField extends ConsumerWidget {
   /// Called after the sheet closes with a choice.
   final ValueChanged<String> onChanged;
 
-  /// When each method was last used; used methods list first, latest first.
-  final Map<String, DateTime> lastUsed;
-
   /// False locks the field (e.g. while the brew timer runs).
   final bool enabled;
 
@@ -40,14 +36,10 @@ class MethodField extends ConsumerWidget {
     final l10n = context.l10n;
     final all = ref.watch(brewMethodsProvider).value ?? const <BrewMethod>[];
     final current = all.where((m) => m.id == selectedId).firstOrNull;
-    final options = sortMethods(
-      [
-        for (final m in all)
-          if (!m.archived || m.id == selectedId) m,
-      ],
-      l10n,
-      lastUsed: lastUsed,
-    );
+    final options = sortMethods([
+      for (final m in all)
+        if (!m.archived || m.id == selectedId) m,
+    ], l10n);
     String label(BrewMethod m) => methodLabel(l10n, m);
     IconData icon(BrewMethod m) => methodIconData(m.methodIcon);
 

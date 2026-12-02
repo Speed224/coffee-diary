@@ -6,7 +6,7 @@ ADR-0008 (origin keys = ISO alpha-2), ADR-0025 (stats queries), ADR-0026 (painte
 **ADR-0028** (rendering, hit testing, custom origins off the map).
 
 Assumes M3–M8 landed as in their specs, in particular M8 §8: `StatsRepository.watchGroups` with
-`StatsGroup.origin`/`coffee`, `originId` and `GroupStat.coffees`, `statsPeriodProvider`, `StatsPeriodBar`, `StatsCard`,
+`StatsGroup.origin`/`coffee`, `originId` and `GroupStat.coffees`, `statsPeriodProvider`, `StatsFiltersBar` (was `StatsPeriodBar`), `StatsCard`,
 `ChartStyle`, `stats_format.dart`, the `/stats` tab. Schema stays **v7**.
 
 Goal: a world map, fully offline, colours the countries the user's coffees come from by how many brews
@@ -15,7 +15,7 @@ without an origin are listed under the map. No new dependency, no network, no sc
 asset is ≈ 18 KB.
 
 ## Owner feedback rc.5 (2026-12-01): map rework
-Supersedes G2 (colour), G3 (period bar), G4 (tap on a country without brews), G7 (double-tap) and §4.1/§4.3
+Supersedes G2 (colour), G3 (period bar, now the shared filters bar), G4 (tap on a country without brews), G7 (double-tap) and §4.1/§4.3
 where they differ; the rest stands.
 - **Frame:** the interactive map sits in a rounded outlined frame (`Radii.card`, `outline`), with the hint
   `mapTapHint` ("Tap a coloured country") under it and **+ / − buttons** (48 dp, ×2 per press, 1×–8×) in the
@@ -45,7 +45,7 @@ Each item is a **Coordinator decision — validate at final test**.
 |---|---|
 | G1 | **Where:** an "Origins" card in the Stats tab, right after Consumption: a small map (not interactive), the top 3 countries ("Ethiopia 12 · Colombia 8 · Kenya 5") and "Open map". Tapping the card opens the **map page** (full screen). No new tab. |
 | G2 | **Colour = brews in the period** for each origin country, 5 shades of green with fixed steps: 1–2 · 3–9 · 10–29 · 30–99 · 100+ (legend under the map). Countries without brews are plain land. Not by number of coffees: brews say what you actually drank. |
-| G3 | **Same period** as the Stats tab (12 weeks · 12 months · All); the map page has the same period bar at the bottom. |
+| G3 | **Same period** as the Stats tab (12 weeks · 12 months · All); the map page has the same `StatsFiltersBar` at the bottom (`withMetric: true`: the sheet adds "Colour by"). |
 | G4 | **Tap a country** → a sheet "Ethiopia · 12 brews" listing its coffees brewed in the period (most brews first; "Name · Roaster — 5 brews · 8.4"); tap a coffee → its detail. A coffee country without brews in the period → message "No brews from Kenya in this period". Countries that are not coffee origins do nothing. |
 | G5 | **List under the map** (also the accessible way to read it): "Countries" (by brews, with coffees count), "Other origins" (origins you added yourself — "not on the map"), "Unknown origin" (coffees without origin and brews without a bag). Tapping a country or other-origin row opens the same sheet. |
 | G6 | **Small countries with brews show a dot** (Rwanda, Burundi, El Salvador, Jamaica, Puerto Rico, Timor-Leste, Taiwan…) so they can be seen and tapped. |
@@ -174,7 +174,7 @@ with `Semantics(button: true, label: mapPreviewSemantics(top line))`. No country
 
 ### 4.3 Map page — `lib/features/stats/ui/origins_map_screen.dart` (Sergio; ≤ 300 lines)
 `OriginsMapScreen()` — top-level route (outside the shell, like other full-screen pages):
-`Scaffold(appBar: AppBar(title: Text(mapTitle)), body: …, bottomNavigationBar: SafeArea(child: StatsPeriodBar()))`.
+`Scaffold(appBar: AppBar(title: Text(mapTitle)), body: …, bottomNavigationBar: StatsFiltersBar(withMetric: true))`.
 - Body `CustomScrollView`: map (`interactive: true`, `selected` = state) → `MapLegend` + `mapAttribution`
   (`bodySmall`, `onSurfaceVariant`) → `SectionHeader(mapCountries)` rows (`ListTile`: country label,
   subtitle `statsBrewCount · mapCoffeeCount`, trailing scale swatch) → `SectionHeader(mapOtherOrigins)` +

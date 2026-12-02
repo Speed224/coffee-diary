@@ -93,7 +93,7 @@ void _saveReachable(WidgetTester tester, String label) {
 void main() {
   for (final (name, l) in [('EN', _en)]) {
     group('rating at phone size $name', () {
-      testWidgets('screen fits collapsed and expanded', (tester) async {
+      testWidgets('screen fits with the attribute scores open', (tester) async {
         await BrewRig.pump(
           tester,
           phone: true,
@@ -108,15 +108,13 @@ void main() {
         expect(find.text(l.title), findsOneWidget);
         expect(find.text('Kenya'), findsOneWidget);
         _saveReachable(tester, l.save);
-        // Collapsed: only the headline bar is on screen, and it is large.
-        expect(find.byType(ScoreBar), findsOneWidget);
+        // The headline bar is large; the attribute bars are open below it.
         expect(
-          tester.getSize(find.byType(ScoreBar)).height,
+          tester.getSize(scoreBar(l.overall)).height,
           greaterThanOrEqualTo(Sizes.scoreBarLarge - 1e-6),
         );
         expect(find.text(l.details), findsOneWidget);
 
-        await tapText(tester, l.details);
         await _scrollTo(tester, scoreBar(l.aftertaste));
         expect(tester.takeException(), isNull);
         _barsAreThumbSized(tester, expected: 6);

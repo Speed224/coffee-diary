@@ -257,7 +257,7 @@ stock of coffee bags that decreases as brews are logged.
   Details: [specs/m8-stats.md](specs/m8-stats.md).
   - ST1: Stats is a 4th tab: Diary · Stock · Stats · Settings, with no add button. *(Order follows handedness
     from F1, OF1.)*
-  - ST2: Period bar at the bottom of the tab, full width: 12 weeks (per week) · 12 months (per month, default)
+  - ST2: Filters bar at the bottom of the tab (period · Filters; the sheet also has method, roaster, process); period: 12 weeks (per week) · 12 months (per month, default)
     · All (per month; per year beyond 24 months). Shared with the origins map; not remembered after closing the
     app.
   - ST3: Periods follow the phone's calendar; weeks start on the language's first day (Monday in Italian,
@@ -274,7 +274,7 @@ stock of coffee bags that decreases as brews are logged.
   - ST8: Spending: cost of coffee brewed (dose × price ÷ bag weight, "per brew", "31 of 40 brews have a priced
     bag") and bags bought in the period (purchase date, else the day added). No currency symbol; no prices →
     "Add a price to your bags to see costs."
-  - ST9: Empty states: no brews at all → "No statistics yet" (no period bar); empty period → "No brews in this
+  - ST9: Empty states: no brews at all → "No statistics yet" (no filters bar); empty period → "No brews in this
     period"; a card without data shows a one-line hint.
   - ST10: Under 1,000 g in grams, from 1,000 g in kg with one decimal; scores with one decimal; times `m:ss` /
     `h:mm:ss`; numbers and dates in the app language's format.
@@ -293,7 +293,7 @@ stock of coffee bags that decreases as brews are logged.
 - Decisions **pending owner validation at the final test**. Details: [specs/m10-origins-map.md](specs/m10-origins-map.md) §0.
   - G1: "Origins" card in the Stats tab after Consumption (small map, top 3, "Open map") → full-screen map page.
   - G2: Colour = brews in the period, 5 green steps (1–2 · 3–9 · 10–29 · 30–99 · 100+), legend under the map.
-  - G3: Same period as the Stats tab; the map page has the same period bar.
+  - G3: Same period as the Stats tab; the map page has the same filters bar (plus "Colour by").
   - G4: Tap a country → sheet with its coffees brewed in the period; a coffee country without brews → message.
   - G5: List under the map: Countries, Other origins (custom, not on the map), Unknown origin.
   - G6: Small countries with brews show a tappable dot.

@@ -1,7 +1,6 @@
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/features/stats/ui/charts/range_bar.dart';
 import 'package:coffee_diary/features/stats/ui/stats_format.dart';
-import 'package:coffee_diary/features/stats/ui/widgets/period_bar.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/ranking_row.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/stats_card.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/summary_tiles.dart';
@@ -10,13 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/pump_kit.dart';
 
-enum Period { weeks, months, all }
-
-Widget gallery({
-  required ValueChanged<Period> onPeriod,
-  required VoidCallback onRow,
-  Period period = Period.months,
-}) => Column(
+Widget gallery({required VoidCallback onRow}) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
     const SummaryTiles(
@@ -45,13 +38,6 @@ Widget gallery({
         ],
       ),
     ),
-    const Spacer(),
-    PeriodBar<Period>(
-      values: Period.values,
-      selected: period,
-      labelOf: (p) => p.name,
-      onChanged: onPeriod,
-    ),
   ],
 );
 
@@ -63,7 +49,7 @@ void main() {
       ) async {
         await pumpKit(
           tester,
-          gallery(onPeriod: (_) {}, onRow: () {}),
+          gallery(onRow: () {}),
           locale: locale,
           brightness: dark ? Brightness.dark : Brightness.light,
           textScale: 1.3,
@@ -77,7 +63,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await pumpKit(tester, gallery(onPeriod: (_) {}, onRow: () {}));
+    await pumpKit(tester, gallery(onRow: () {}));
     expect(find.bySemanticsLabel('Brews: 42'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Average score: 8.4, 12 rated'),

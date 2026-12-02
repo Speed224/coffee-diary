@@ -68,7 +68,14 @@ Future<_Rig> _pump(
   return _Rig(files, temp, brew, coffee);
 }
 
-Future<void> _open(WidgetTester tester, _Rig rig, {bool coffee = false}) async {
+/// Opens the preview; with a [photo] the decode runs in real time behind a
+/// progress indicator, so only the first frames are pumped.
+Future<void> _open(
+  WidgetTester tester,
+  _Rig rig, {
+  bool coffee = false,
+  bool photo = false,
+}) async {
   unawaited(
     GoRouter.of(tester.element(find.byType(Scaffold).first)).push(
       coffee
@@ -76,8 +83,21 @@ Future<void> _open(WidgetTester tester, _Rig rig, {bool coffee = false}) async {
           : AppRoutes.brewShare(rig.brew),
     ),
   );
-  await tester.pumpAndSettle();
+  if (photo) {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+  } else {
+    await tester.pumpAndSettle();
+  }
 }
+
+/// Opacity of the card's frame (0 while the card is still loading).
+double _cardOpacity(WidgetTester tester) => tester
+    .widget<Opacity>(
+      find.ancestor(of: find.byType(ShareCard), matching: find.byType(Opacity)),
+    )
+    .opacity;
 
 Finder _button(String tooltip) => find.ancestor(
   of: find.byTooltip(tooltip),
@@ -105,6 +125,15 @@ void main() {
     expect(
       tester.getTopLeft(find.byTooltip('Save')).dx,
       lessThan(tester.getTopLeft(find.byTooltip('Share…')).dx),
+    );
+    // The theme toggle is down with the switches, on the hand's edge.
+    expect(
+      tester.getCenter(find.byTooltip('Dark card')).dy,
+      greaterThan(tester.getCenter(find.byType(ShareCard)).dy),
+    );
+    expect(
+      tester.getCenter(find.widgetWithText(SwitchListTile, 'Notes')).dx,
+      lessThan(tester.getCenter(find.byTooltip('Dark card')).dx),
     );
 
     await tester.tap(find.byTooltip('Share…'));
@@ -147,11 +176,12 @@ void main() {
   testWidgets('a theme switch gates Share until the card settles; a tap in '
       'the same frame shares the settled card', (tester) async {
     final rig = await _pump(tester, photo: true);
-    await _open(tester, rig);
+    await _open(tester, rig, photo: true);
     await untilTrue(
       tester,
       () => find.byType(SwitchListTile).evaluate().length == 2,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Dark card'));
     await tester.pump();
     expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNull);
@@ -189,12 +219,21 @@ void main() {
 
   testWidgets('photo and notes switches turn the parts off', (tester) async {
     final rig = await _pump(tester, photo: true);
-    await _open(tester, rig);
-    // File read and decode run in real time.
+    await _open(tester, rig, photo: true);
+    // While the photo decodes (real time), a progress indicator stands in for
+    // the card, which then appears whole, with Share enabled.
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_cardOpacity(tester), 0);
+    expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNull);
     await untilTrue(
       tester,
       () => find.byType(SwitchListTile).evaluate().length == 2,
     );
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(_cardOpacity(tester), 1);
+    expect(find.byType(Image), findsOneWidget);
+    expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNotNull);
     expect(find.widgetWithText(SwitchListTile, 'Notes'), findsOneWidget);
     expect(find.widgetWithText(SwitchListTile, 'Photo'), findsOneWidget);
     await tester.tap(find.widgetWithText(SwitchListTile, 'Notes'));
@@ -214,6 +253,11 @@ void main() {
     expect(
       tester.getTopLeft(find.byTooltip('Share…')).dx,
       lessThan(tester.getTopLeft(find.byTooltip('Save')).dx),
+    );
+    // The theme toggle moves to the left edge too.
+    expect(
+      tester.getCenter(find.byTooltip('Dark card')).dx,
+      lessThan(tester.getCenter(find.byType(ShareCard)).dx),
     );
   });
 

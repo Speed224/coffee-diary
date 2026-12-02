@@ -1,6 +1,8 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/settings/stock_view.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
@@ -72,7 +74,7 @@ void main() {
       tester,
     ) async {
       await _openStock(tester);
-      await _tapText(tester, 'Add coffee');
+      await _tap(tester, find.byTooltip('Add coffee'));
       expect(find.text('New coffee'), findsOneWidget);
 
       await tester.enterText(_field('Name'), 'Yirgacheffe');
@@ -100,7 +102,7 @@ void main() {
       tester,
     ) async {
       await _openStock(tester);
-      await _tapText(tester, 'Add coffee');
+      await _tap(tester, find.byTooltip('Add coffee'));
       await _tapText(tester, 'Save');
       expect(find.text('Required'), findsOneWidget);
       expect(find.text('New coffee'), findsOneWidget);
@@ -108,7 +110,28 @@ void main() {
   });
 
   group('stock list', () {
-    testWidgets('search and In stock / All filter', (tester) async {
+    testWidgets('filters hiding every coffee say so; Clear filters restores', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await _seed(Fixtures(db));
+      await _openStock(
+        tester,
+        db: db,
+        settings: const AppSettings(
+          stockView: StockView(status: StockFilter.all, roaster: 'Nobody'),
+        ),
+      );
+      expect(find.text('No coffees match these filters'), findsOneWidget);
+      expect(find.text('Kenya AA'), findsNothing);
+      await _tapText(tester, 'Clear filters');
+      expect(find.text('No coffees match these filters'), findsNothing);
+      expect(find.text('Kenya AA'), findsOneWidget);
+    });
+
+    testWidgets('search and the In stock / All filter in the sheet', (
+      tester,
+    ) async {
       final db = createTestDb();
       final fx = Fixtures(db);
       await _seed(fx);
@@ -124,9 +147,13 @@ void main() {
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsNothing);
 
-      await _tapText(tester, 'All');
+      await _tap(tester, find.byTooltip('Filters'));
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'All'));
+      await _tapText(tester, 'OK');
       expect(find.text('Kenya AA'), findsOneWidget);
       expect(find.text('Geisha'), findsOneWidget);
+      // One filter differs from the default: the button says so.
+      expect(find.widgetWithText(Badge, '1'), findsOneWidget);
 
       await tester.enterText(find.byType(SearchBar), 'panama');
       await tester.pumpAndSettle();
@@ -141,6 +168,46 @@ void main() {
       await tester.enterText(find.byType(SearchBar), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('No results'), findsOneWidget);
+    });
+  });
+
+  group('sort', () {
+    testWidgets('the sort is remembered when the app restarts', (tester) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      await _seed(fx, name: 'Alpha', roaster: 'Zeta Roasters');
+      await _seed(fx, name: 'Beta', roaster: 'Acme');
+      Future<void> open() async {
+        // Like `main`: the settings are loaded from the DB before the app.
+        final settings = await SettingsRepository(db).load();
+        await _openStock(tester, db: db, settings: settings);
+      }
+
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      await open();
+      // Default: by roaster, ascending.
+      expect(top('Beta'), lessThan(top('Alpha')));
+
+      await _tap(tester, find.byTooltip('Sort'));
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'Name'));
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'Descending'));
+      await tester.tapAt(const Offset(10, 10)); // Close the sheet.
+      await tester.pumpAndSettle();
+      expect(top('Beta'), lessThan(top('Alpha')));
+      await _tap(tester, find.byTooltip('Sort'));
+      await _tap(tester, find.widgetWithText(ChoiceChip, 'Ascending'));
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(top('Alpha'), lessThan(top('Beta')));
+
+      // A new app on the same device starts with the same order.
+      await tester.pumpWidget(const SizedBox());
+      await open();
+      expect(top('Alpha'), lessThan(top('Beta')));
+      // Saved as settings, so the export carries it and reads it back.
+      final saved = await SettingsRepository(db).load();
+      expect(saved.stockView, const StockView(sort: StockSort.name));
+      expect(AppSettings.fromJson(saved.toJson()), saved);
     });
   });
 
@@ -242,6 +309,30 @@ void main() {
       expect(find.text('No coffees yet'), findsOneWidget);
     });
 
+    testWidgets('a coffee with brews names them, not the bag', (tester) async {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final (_, lot) = await _seed(fx);
+      await fx.brew(lot, 15);
+      await fx.brew(lot, 15);
+      await _openStock(tester, db: db, settings: _it);
+      await _openFirstCoffee(tester);
+
+      await _tap(tester, _appBarMenu());
+      await _tapText(tester, 'Elimina');
+      await tester.tap(find.widgetWithText(FilledButton, 'Elimina'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Non puoi eliminare «Kenya AA»: è usato in 2 estrazioni. Elimina '
+          'prima quelle estrazioni, oppure archivia i suoi sacchetti per '
+          'toglierlo dalle Scorte.',
+        ),
+        findsOneWidget,
+      );
+      expect(await db.select(db.coffees).get(), hasLength(1));
+    });
+
     testWidgets('card three dots: Edit opens the coffee form', (tester) async {
       final db = createTestDb();
       await _seed(Fixtures(db));
@@ -321,7 +412,7 @@ void main() {
       tester,
     ) async {
       await _openStock(tester);
-      await _tapText(tester, 'Add coffee');
+      await _tap(tester, find.byTooltip('Add coffee'));
       await tester.enterText(_field('Name'), 'Typed');
       await tester.pump(); // rebuild with canPop false
       await _back(tester);

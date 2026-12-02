@@ -5,6 +5,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/utils/clock.dart';
 import 'package:coffee_diary/features/stats/ui/charts/bar_chart.dart';
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
+import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,33 @@ Offset barCenter(WidgetTester tester, int i) {
 
   walk(tester.getSemantics(find.byType(BarChart)));
   return tester.getTopLeft(find.byType(BarChart)) + nodes[i].rect.center;
+}
+
+/// Picks [option] in the filter field [field] of the open filters sheet.
+Future<void> pickFilter(WidgetTester t, String field, String option) async {
+  await t.tap(
+    find.descendant(
+      of: find.byType(StatsFiltersSheet),
+      matching: find.text(field),
+    ),
+  );
+  await t.pumpAndSettle();
+  await t.tap(find.text(option).last);
+  await t.pumpAndSettle();
+}
+
+/// Opens the "period · Filters" sheet, picks [option] in [field], closes it.
+Future<void> applyFilter(WidgetTester t, String field, String option) async {
+  await t.tap(
+    find.descendant(
+      of: find.byType(StatsFiltersBar),
+      matching: find.byType(OutlinedButton),
+    ),
+  );
+  await t.pumpAndSettle();
+  await pickFilter(t, field, option);
+  await t.tap(find.text('OK'));
+  await t.pumpAndSettle();
 }
 
 /// The vertical scroll offset of the Stats list.

@@ -92,26 +92,42 @@ class LotFieldsController extends ChangeNotifier {
   // Last text seen per controller: selection and focus changes also notify.
   late String _priceSeen, _perKgSeen, _weightSeen;
 
+  void _setAnchor({required bool perKg}) {
+    if (_perKgAnchor == perKg) return;
+    _perKgAnchor = perKg;
+    if (weightGrams == null) notifyListeners();
+  }
+
   void _onPrice() {
     if (_writing || price.text == _priceSeen) return;
     _priceSeen = price.text;
-    _perKgAnchor = false;
+    _setAnchor(perKg: false);
     _write(pricePerKg, math.pricePerKg(parseDecimal(price.text), weightGrams));
   }
 
   void _onPerKg() {
     if (_writing || pricePerKg.text == _perKgSeen) return;
     _perKgSeen = pricePerKg.text;
-    _perKgAnchor = true;
+    _setAnchor(perKg: true);
     _write(
       price,
       math.priceFromPerKg(parseDecimal(pricePerKg.text), weightGrams),
     );
   }
 
+  /// Which price field waits for the weight: the one computed from the
+  /// other (per kg unless per kg was typed last); null once a weight is set.
+  TextEditingController? get waitingForWeight => weightGrams != null
+      ? null
+      : _perKgAnchor
+      ? price
+      : pricePerKg;
+
   void _onWeight() {
     if (weight.text == _weightSeen) return;
+    final hadWeight = _gramsOf(_weightSeen) != null;
     _weightSeen = weight.text;
+    if (hadWeight != (weightGrams != null)) notifyListeners();
     if (_perKgAnchor) {
       // Per kg is kept; the price follows (kept as is until a weight exists).
       final perKg = parseDecimal(pricePerKg.text);
@@ -133,8 +149,10 @@ class LotFieldsController extends ChangeNotifier {
   }
 
   /// The weight as typed, or null when blank or not a whole number.
-  int? get weightGrams {
-    final value = parseDecimal(weight.text);
+  int? get weightGrams => _gramsOf(weight.text);
+
+  static int? _gramsOf(String text) {
+    final value = parseDecimal(text);
     return value == null || value != value.roundToDouble()
         ? null
         : value.round();
@@ -199,69 +217,79 @@ class LotFields extends ConsumerWidget {
     );
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Spacing.m,
-        children: [
-          NumberField(
-            label: l10n.fieldWeight,
-            controller: controller.weight,
-            min: 1,
-            max: 100000,
-            required: weightRequired,
-            suffixText: l10n.unitGramsSuffix,
-            helperText: weightHelperText,
-          ),
-          DateField(
-            label: l10n.fieldRoastDate,
-            value: controller.roastDate,
-            onChanged: (d) => controller.roastDate = d,
-          ),
-          DateField(
-            label: l10n.fieldPurchaseDate,
-            value: controller.purchaseDate,
-            onChanged: (d) => controller.purchaseDate = d,
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Spacing.m,
-            children: [
-              Expanded(
-                child: NumberField(
-                  label: l10n.fieldPrice,
-                  controller: controller.price,
-                  decimals: 2,
-                  min: 0,
-                  max: 1000000,
+      builder: (context, _) {
+        final waiting = controller.waitingForWeight;
+        final needsWeight = l10n.lotPriceNeedsWeight;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Spacing.m,
+          children: [
+            NumberField(
+              label: l10n.fieldWeight,
+              controller: controller.weight,
+              min: 1,
+              max: 100000,
+              required: weightRequired,
+              suffixText: l10n.unitGramsSuffix,
+              helperText: weightHelperText,
+            ),
+            DateField(
+              label: l10n.fieldRoastDate,
+              value: controller.roastDate,
+              onChanged: (d) => controller.roastDate = d,
+            ),
+            DateField(
+              label: l10n.fieldPurchaseDate,
+              value: controller.purchaseDate,
+              onChanged: (d) => controller.purchaseDate = d,
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Spacing.m,
+              children: [
+                Expanded(
+                  child: NumberField(
+                    label: l10n.fieldPrice,
+                    controller: controller.price,
+                    decimals: 2,
+                    min: 0,
+                    max: 1000000,
+                    helperText: waiting == controller.price
+                        ? needsWeight
+                        : null,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: NumberField(
-                  label: l10n.fieldPricePerKg,
-                  controller: controller.pricePerKg,
-                  decimals: 2,
-                  min: 0,
+                Expanded(
+                  child: NumberField(
+                    label: l10n.fieldPricePerKg,
+                    controller: controller.pricePerKg,
+                    decimals: 2,
+                    min: 0,
+                    helperText: waiting == controller.pricePerKg
+                        ? needsWeight
+                        : null,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          NumberField(
-            label: l10n.fieldLowStock,
-            controller: controller.threshold,
-            min: 0,
-            max: 5000,
-            suffixText: l10n.unitGramsSuffix,
-            helperText: l10n.fieldLowStockHint(defaultThreshold),
-          ),
-          TextFormField(
-            controller: controller.notes,
-            decoration: InputDecoration(labelText: l10n.fieldNotes),
-            minLines: 2,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-        ],
-      ),
+              ],
+            ),
+            NumberField(
+              label: l10n.fieldLowStock,
+              controller: controller.threshold,
+              min: 0,
+              max: 5000,
+              suffixText: l10n.unitGramsSuffix,
+              helperText: l10n.fieldLowStockHint(defaultThreshold),
+            ),
+            TextFormField(
+              controller: controller.notes,
+              decoration: InputDecoration(labelText: l10n.fieldNotes),
+              minLines: 2,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+            ),
+          ],
+        );
+      },
     );
   }
 }

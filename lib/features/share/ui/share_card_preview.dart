@@ -12,14 +12,13 @@ class _Preview extends ConsumerStatefulWidget {
 class _PreviewState extends ConsumerState<_Preview> {
   final _boundary = GlobalKey();
   ShareCardOptions? _options;
-  ImageProvider? _photo;
-  String? _photoFor;
-  bool _precaching = false;
   bool _busy = false;
 
-  /// Holds the decoded photo in the image cache while it is offered, so the
-  /// card never paints a photo band that is still decoding.
-  ImageStreamCompleterHandle? _photoHold;
+  /// Whether the card has been shown: until the photo is decoded and the
+  /// text fit has settled, a progress indicator takes its place, so the card
+  /// appears at once without its text shifting. Later option switches
+  /// re-fit in place.
+  bool _revealed = false;
 
   /// The card whose text fit has settled; Share and Save wait until it is the
   /// card shown now. A notifier, so reporting it does not rebuild the card (a
@@ -32,7 +31,6 @@ class _PreviewState extends ConsumerState<_Preview> {
 
   @override
   void dispose() {
-    _photoHold?.dispose();
     _settled.dispose();
     super.dispose();
   }
@@ -41,47 +39,12 @@ class _PreviewState extends ConsumerState<_Preview> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _options ??= ShareCardOptions(brightness: Theme.of(context).brightness);
-    _loadPhoto();
   }
 
   @override
   void didUpdateWidget(_Preview old) {
     super.didUpdateWidget(old);
-    _loadPhoto();
-  }
-
-  /// Precaches the photo once per path; an unreadable file means no photo.
-  Future<void> _loadPhoto() async {
-    final path = widget.data.photoPath;
-    if (path == _photoFor) return;
-    _photoFor = path;
-    _photo = null;
-    _photoHold?.dispose();
-    _photoHold = null;
-    if (path == null) {
-      if (mounted) setState(() => _precaching = false);
-      return;
-    }
-    final file = ref.read(photoStoreProvider).fileOf(path);
-    final provider = ResizeImage(FileImage(file), width: 1080);
-    setState(() => _precaching = true);
-    ImageProvider? ok = provider;
-    try {
-      await precacheImage(provider, context, onError: (_, _) => ok = null);
-    } on Exception {
-      ok = null;
-    }
-    if (!mounted || _photoFor != path) return;
-    if (ok != null) {
-      _photoHold = provider
-          .resolve(createLocalImageConfiguration(context))
-          .completer
-          ?.keepAlive();
-    }
-    setState(() {
-      _photo = ok;
-      _precaching = false;
-    });
+    if (old.data.photoPath != widget.data.photoPath) _revealed = false;
   }
 
   /// Completes when the card shown now has settled (a tap can land in the
@@ -189,36 +152,58 @@ class _PreviewState extends ConsumerState<_Preview> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final data = widget.data;
+  /// The card for the current inputs, reusing the previous instance when
+  /// they are unchanged.
+  ShareCard _cardFor(ShareCardData data, ImageProvider? photo) {
     final options = _options!;
-    final idle = !_busy && !_precaching;
-    final showPhotoSwitch = data.hasPhoto && _photo != null;
     final card = _card;
-    if (card == null ||
-        card.data != data ||
-        card.options != options ||
-        card.photo != _photo) {
-      late final ShareCard next;
-      next = ShareCard(
-        // A fresh subtree per option set: themed parts (chip borders) would
-        // otherwise animate from the old theme and be captured mid-way.
-        key: ObjectKey(options),
-        data: data,
-        options: options,
-        photo: _photo,
-        onSettled: (fits) => _settled.value = fits ? next : null,
-      );
-      _card = next;
+    if (card != null &&
+        card.data == data &&
+        card.options == options &&
+        card.photo == photo) {
+      return card;
     }
+    late final ShareCard next;
+    next = ShareCard(
+      // A fresh subtree per option set: themed parts (chip borders) would
+      // otherwise animate from the old theme and be captured mid-way.
+      key: ObjectKey(options),
+      data: data,
+      options: options,
+      photo: photo,
+      onSettled: (fits) => _settled.value = fits ? next : null,
+    );
+    return _card = next;
+  }
+
+  /// The exact image on a lifted frame: an outline and a shadow keep a card
+  /// in the app's own theme visible.
+  Widget _frame(ShareCard card) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(border: Border.all(color: scheme.outline)),
+      child: Material(
+        elevation: Spacing.s,
+        shadowColor: scheme.shadow,
+        child: RepaintBoundary(key: _boundary, child: card),
+      ),
+    );
+  }
+
+  /// Photo and Notes switches with the card theme toggle on the hand's side.
+  Widget _controls({required bool photoSwitch}) {
+    final l10n = context.l10n;
+    final options = _options!;
+    final data = widget.data;
     final dark = options.brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.shareCardTitle),
-        actions: [
+    final left = ref.watch(handednessProvider) == Handedness.left;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
+      child: Row(
+        // The hand does not mirror in RTL: the toggle sits on its edge.
+        textDirection: left ? TextDirection.ltr : TextDirection.rtl,
+        children: [
           IconButton(
             isSelected: dark,
             icon: const Icon(Icons.light_mode_outlined),
@@ -230,8 +215,46 @@ class _PreviewState extends ConsumerState<_Preview> {
               ),
             ),
           ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (photoSwitch)
+                  SwitchListTile(
+                    title: Text(l10n.shareCardPhoto),
+                    value: options.photo,
+                    onChanged: (v) =>
+                        setState(() => _options = options.copyWith(photo: v)),
+                  ),
+                if (data.hasNotes)
+                  SwitchListTile(
+                    title: Text(l10n.shareCardNotes),
+                    value: options.notes,
+                    onChanged: (v) =>
+                        setState(() => _options = options.copyWith(notes: v)),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final data = widget.data;
+    final path = data.photoPath;
+    final photoState = path == null
+        ? null
+        : ref.watch(shareCardPhotoProvider(path));
+    final precaching = photoState?.isLoading ?? false;
+    final photo = photoState?.value;
+    final card = _cardFor(data, photo);
+    bool ready(ShareCard? settled) => !precaching && identical(settled, card);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.shareCardTitle)),
       body: Column(
         children: [
           Expanded(
@@ -242,53 +265,41 @@ class _PreviewState extends ConsumerState<_Preview> {
                   image: true,
                   label: l10n.shareCardSemantics(data.title),
                   child: ExcludeSemantics(
-                    child: FittedBox(
-                      // The exact image on a lifted frame: an outline and a
-                      // shadow keep a card in the app's own theme visible.
-                      child: DecoratedBox(
-                        position: DecorationPosition.foreground,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: scheme.outline),
-                        ),
-                        child: Material(
-                          elevation: Spacing.s,
-                          shadowColor: scheme.shadow,
-                          child: RepaintBoundary(key: _boundary, child: _card),
-                        ),
-                      ),
+                    child: ValueListenableBuilder(
+                      valueListenable: _settled,
+                      // The card stays laid out (its fit needs layout) but
+                      // hidden until it is complete.
+                      child: FittedBox(child: _frame(card)),
+                      builder: (context, settled, framed) {
+                        if (ready(settled)) _revealed = true;
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Opacity(opacity: _revealed ? 1 : 0, child: framed),
+                            if (!_revealed) const CircularProgressIndicator(),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          if (showPhotoSwitch)
-            SwitchListTile(
-              title: Text(l10n.shareCardPhoto),
-              value: options.photo,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(photo: v)),
-            ),
-          if (data.hasNotes)
-            SwitchListTile(
-              title: Text(l10n.shareCardNotes),
-              value: options.notes,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(notes: v)),
-            ),
+          _controls(photoSwitch: photo != null),
           ValueListenableBuilder(
             valueListenable: _settled,
             builder: (context, settled, _) {
-              final ready = idle && identical(settled, _card);
+              final on = !_busy && ready(settled);
               return HandedActionArea(
                 child: HandedActionPair(
                   primary: IconButton.filled(
-                    onPressed: ready ? _share : null,
+                    onPressed: on ? _share : null,
                     icon: const Icon(Icons.share_outlined),
                     tooltip: l10n.exportShare,
                   ),
                   secondary: IconButton.filledTonal(
-                    onPressed: ready ? _save : null,
+                    onPressed: on ? _save : null,
                     icon: const Icon(Icons.save_alt),
                     tooltip: l10n.shareCardSave,
                   ),

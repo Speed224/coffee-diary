@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/equipment_order.dart';
+import 'package:coffee_diary/core/equipment/grinders_repository.dart';
+import 'package:coffee_diary/core/equipment/methods_repository.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -186,7 +189,46 @@ void main() {
     },
   );
 
-  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {
+  test('v8: methods and grinders get the default order', () async {
+    final (_, plan) = await readFixture('v8.json');
+    expect(plan.sourceSchemaVersion, 8);
+    final methods = {
+      for (final m in plan.rows['brewMethods']!.cast<BrewMethod>())
+        m.id: m.sortOrder,
+    };
+    // Built-ins in enum order, then custom methods.
+    expect(methods, {
+      'method:v60': 0,
+      'method:espresso': 1,
+      'method-custom': 2,
+    });
+    final grinders = {
+      for (final g in plan.rows['grinders']!.cast<Grinder>())
+        g.name: g.sortOrder,
+    };
+    expect(grinders, {'baratza': 0, 'Comandante': 1});
+    expect(exportSteps[8]!({'x': 1}), {'x': 1});
+  });
+
+  test('the user order survives export and replace import', () async {
+    final db = createTestDb();
+    await replaceWith(db, fixture('v8.json').readAsStringSync());
+    await MethodsRepository(db).reorder(['method-custom', 'method:espresso']);
+    await GrindersRepository(db).reorder(['grinder-1']);
+    final other = createTestDb();
+    await replaceWith(other, await exportText(db));
+    final methods = await other.select(other.brewMethods).get()
+      ..sort(compareMethods);
+    expect(methods.map((m) => m.id).take(3), [
+      'method-custom',
+      'method:espresso',
+      'method:v60',
+    ]);
+    final grinders = sortGrinders(await other.select(other.grinders).get());
+    expect(grinders.map((g) => g.id), ['grinder-1', 'grinder-2']);
+  });
+
+  for (final name in ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) {
     test(
       '$name can be replace-imported and re-exports as the current version',
       () async {

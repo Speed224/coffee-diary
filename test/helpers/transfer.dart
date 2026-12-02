@@ -10,6 +10,7 @@ import 'package:coffee_diary/core/photos/photo_janitor.dart';
 import 'package:coffee_diary/core/photos/photo_store.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/settings/stock_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_file_transfer.dart';
@@ -28,6 +29,16 @@ const AppSettings nonDefaultSettings = AppSettings(
   timerSound: false,
   timerKeepAwake: false,
   autoArchiveFinishedLots: true,
+  stockView: StockView(
+    status: StockFilter.archived,
+    originId: 'origin:ET',
+    roaster: 'Acme',
+    processId: 'process:washed',
+    roastLevelId: 'roastLevel:light',
+    lowStockOnly: true,
+    sort: StockSort.roastDate,
+    descending: true,
+  ),
 );
 
 /// `data.json` text of [db] with [settings] and the fixed clock.

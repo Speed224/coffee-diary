@@ -244,3 +244,37 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Rita: `core/platform` must not import `core/settings`; channel calls live in `ScreenChannel`, settings syncs (`splashThemeSyncProvider`) live under `lib/app/`.
 - Rita: no side effects on every `build` (precache): guard by a `(path, width)` record in state. Remove ARB keys as soon as their last use goes.
 - Empty lists caused by user filters say so and offer "Clear filters" (reuse `mapFiltersClear`), not the generic period-empty text.
+## 2026-12-02 (owner feedback 3: share toggle and loading, bloom pill, rating details)
+- Another agent's staged files sit in the shared index: commit through a temporary index (`GIT_INDEX_FILE` + `read-tree HEAD` + `update-index --cacheinfo` + `commit-tree` + `update-ref HEAD new old`), then `git reset -q -- <my paths>`. Never `git commit` the shared index.
+- Two items in one file: build the intermediate version (HEAD + item 1 only) in the scratch worktree, analyze and test it, then commit it before the final one.
+- A spinner in a screen makes `pumpAndSettle` never settle while real IO (photo decode) runs: pump a few frames, then `untilTrue`/`untilIdle`.
+- "Show it whole once loaded": keep the widget laid out under `Opacity(0)` (its fit needs layout) with a spinner on top, reveal once; start decodes from the route wrapper via a `FutureProvider.autoDispose.family` kept alive with `ref.listen` (no rebuild).
+- Optional sections hidden in an `ExpansionTile` go unnoticed: forms use `SectionHeader` + a muted `bodySmall` hint (grinder form pattern).
+## 2026-12-02 (owner feedback 3: safe bottoms, icon FABs, root menus)
+- A widget in a Scaffold slot must read the slot's MediaQuery (`Builder`), never the outer one: rc.6 wrapped the NavigationBar in the shell's MediaQuery, restoring the top inset that Scaffold strips, so the bar's SafeArea added the status bar height (an empty band on every tab). Tests need a non-zero top AND bottom `FakeViewPadding` to catch it.
+- Bottom clearance is one kit helper: `SafeBottom` / `showSafeSheet` in `core/ui/safe_bottom.dart` (system inset + `Spacing.s` corner margin, keyboard aware, no-op when nested). No raw `showModalBottomSheet` in features.
+- Record menus go on the root navigator (`useRootNavigator` + `Overlay.of(rootOverlay: true)`) so they sit above shell FABs; the shell pops root `PopupRoute`s when the branch index changes.
+- FAB labels in tests: icon-only FABs are found with `find.byTooltip`, never `find.text`.
+## 2026-12-02 (owner feedback 3: reorder methods and grinders, schema v9)
+- A new non-null column with a default still makes the drift data class constructor require it: grep `BrewMethod(` / `Grinder(` in tests (other agents' files too) and stage only that hunk.
+- An order seeded from a derived sort must be one pure function used by both the DB step and the export step (`defaultMethodPositions`); seeds of built-ins append after existing rows (`nextSortOrder`), or a file without built-ins collides on ties.
+- Reorder writes only rows whose position changes and bumps their `updatedAt` (merge wins); hidden rows simply follow (`reorderedPositions` keeps unlisted ids in order).
+- `SliverReorderableList.onReorder` is deprecated: `onReorderItem` already gives the final index. The drag proxy needs a `Material` (`proxyDecorator`) or `ListTile` asserts; keep the moved order in local state until the stream catches up.
+- Shared index with others' staged work: commit via a temp `GIT_INDEX_FILE` (read-tree $OLD, add, write-tree, `commit-tree -p $OLD`, `update-ref <ref> new $OLD`) reading $OLD ONCE (a fresh rev-parse dropped R3-A's commit). zsh: `xargs git reset HEAD --`, never `$P`.
+## 2026-12-02 (owner feedback 3: stock sort/filters, coffee in-use text, price hint)
+- View preferences the owner wants "remembered" are plain `AppSettings` fields (owner: "si salva anche le impostazioni"), so they are exported too. Grouped prefs stay ONE field (`StockView` in `core/settings/stock_view.dart`) serialized as flat prefixed keys (`stock*`) spread into `toJson`; `fromJson(json)` reads them back with defaults. Add the field to `nonDefaultSettings` (test/helpers/transfer.dart) so the export round trip covers it.
+- Before building a device-local store, ask: every DB write marks the backup pending (`tableUpdates`), which is why ADR-0021 state lives in a file. Don't guess which one the owner wants; it changed mid-task.
+- A delete refusal that needs data (name, brew count) throws a subclass carrying it (`CoffeeInUseException(brewCount)`) and the feature action catches it with `snackOn(messenger captured before await)`; the generic `inUseMessage` stays for the other menus.
+- `ChoicePickerField<T>` (core/ui/picker_field.dart) = PickerField + showChoiceSheet: use it for filter sheets instead of private `_field` helpers.
+- `ChangeNotifier` controllers whose helper text depends on typed text: notify only when the derived state flips (`waitingForWeight`), not on every keystroke.
+## 2026-12-02 (owner feedback 3: stats filters, tap any country)
+- Stats filters are one shared `statsFilterProvider` (Stats tab + map) and every stats provider is a `StatsQuery` family `(range, filter)`; brew filters go through `_brewWhere` (`+b.method_id`, `+b.lot_id IN (...)`) so the plan test keeps `brews_brewed_at` with every filter on. Bags have no method: only coffee-level filters apply.
+- Country names outside the coffee catalog: `mapCountry` select key, `mapCountryName` falls back catalogOrigin -> mapCountry -> ISO.
+- A test helper that taps `find.text(field)` breaks once the same label exists under the sheet (Average chip "Method"): scope finders to the sheet widget type.
+- When another agent left staged hunks in the shared index (ARBs, docs), commit from a temp index (`GIT_INDEX_FILE=... git read-tree HEAD`, add my paths, ARB blob = HEAD + my edits), then reset my paths in the real index and set its ARB entries to (index blob + my edits), or the next agent's commit reverts mine.
+- Untracked `test/app/sergio_probe_test.dart` (another agent's probe) imports removed widgets: probes belong in the scratch worktree, never in the shared tree.
+## 2026-12-02 (round-3 review follow-ups)
+- Rita: a shared helper that adds padding (SafeBottom's 8 dp) changes every height budget under it: run the full suite, not only the area, and update budgets (timer bar 210, map 0.43) on purpose with a comment and a DESIGN.md line. One failing UI test can hang 10 minutes and make the next tests fail too.
+- Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
+- State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
+- When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.

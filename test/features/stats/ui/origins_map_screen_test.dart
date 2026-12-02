@@ -48,18 +48,10 @@ Offset anchorOf(WidgetTester t, String iso) {
 String? selectedOf(WidgetTester t) =>
     (t.widget<CustomPaint>(_paint).painter! as WorldMapPainter).selected;
 
-/// Picks [option] in the filter field [field] of the open filters sheet.
-Future<void> pickFilter(WidgetTester t, String field, String option) async {
-  await t.tap(find.text(field));
-  await t.pumpAndSettle();
-  await t.tap(find.text(option).last);
-  await t.pumpAndSettle();
-}
-
 void main() {
   testWidgets('caption, legend, map, list in this order; the map takes half '
       'the screen; a tap outlines on the next frame and opens the sheet; a '
-      'country without data does nothing', (t) async {
+      'country without data is outlined and says so', (t) async {
     await openMap(t);
     expect(find.byType(OriginsMapScreen), findsOneWidget);
     final caption = t.getTopLeft(find.textContaining('Natural Earth')).dy;
@@ -68,9 +60,10 @@ void main() {
     expect(caption, lessThan(legend));
     expect(legend, lessThan(map.top));
     expect(map.bottom, lessThan(t.getTopLeft(find.text('Countries')).dy));
-    // Half of 640 dp minus what the list floor (3 x 48 dp) takes back.
-    expect(map.height, greaterThanOrEqualTo(640 * 0.45));
-    expect(find.text('Tap a coloured country'), findsOneWidget);
+    // Half of 640 dp minus what the list floor (3 x 48 dp) takes back, and
+    // minus the 8 dp rounded-corner margin under the filters bar (0.43).
+    expect(map.height, greaterThanOrEqualTo(640 * 0.43));
+    expect(find.text('Tap a country'), findsOneWidget);
 
     await t.tapAt(anchorOf(t, 'KE'));
     await t.pump(); // first frame after tap-up: no double-tap wait
@@ -83,10 +76,15 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Kenya · '), findsNothing);
     await t.tapAt(anchorOf(t, 'ET'));
+    await t.pump(); // instant, like a country with data
+    expect(selectedOf(t), 'ET');
     await t.pumpAndSettle();
-    expect(selectedOf(t), 'KE');
-    expect(find.byType(SnackBar), findsNothing);
-    expect(find.textContaining('Ethiopia'), findsNothing);
+    expect(find.text('Ethiopia: no brews'), findsOneWidget);
+    // A country that grows no coffee is named too.
+    await t.tapAt(anchorOf(t, 'FR'));
+    await t.pumpAndSettle();
+    expect(selectedOf(t), 'FR');
+    expect(find.text('France: no brews'), findsOneWidget);
   });
 
   testWidgets('a period switch in the filters keeps the map mounted; a coffee '

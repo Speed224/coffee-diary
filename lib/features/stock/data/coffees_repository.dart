@@ -165,18 +165,20 @@ class CoffeesRepository {
   }
 
   /// Deletes coffee [id] with its bags and links; throws
-  /// [StockInUseException] if any of its bags has brews.
+  /// [CoffeeInUseException] (with the brew count) if any of its bags has
+  /// brews.
   Future<void> delete(String id) async {
     final old = await _db.transaction(() async {
+      final count = _db.brews.id.count();
       final used =
           await (_db.selectOnly(_db.brews).join([
                   innerJoin(_db.lots, _db.lots.id.equalsExp(_db.brews.lotId)),
                 ])
-                ..addColumns([_db.brews.id])
-                ..where(_db.lots.coffeeId.equals(id))
-                ..limit(1))
-              .get();
-      if (used.isNotEmpty) throw const StockInUseException();
+                ..addColumns([count])
+                ..where(_db.lots.coffeeId.equals(id)))
+              .map((r) => r.read(count) ?? 0)
+              .getSingle();
+      if (used > 0) throw CoffeeInUseException(used);
       final photo = await _photoOf(id);
       await (_db.delete(_db.coffees)..where((t) => t.id.equals(id))).go();
       return photo;

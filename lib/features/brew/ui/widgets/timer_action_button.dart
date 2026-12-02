@@ -8,14 +8,18 @@ typedef TimerActionSpec = ({IconData icon, String label, VoidCallback? onTap});
 /// A button of the timer bar: the big pill when [big], else the smaller
 /// tonal secondary. [compact] (keyboard open) shrinks the pill and makes the
 /// secondary icon-only. Labels scale down instead of overflowing; the bar
-/// plays its own feedback, so the button's is off.
+/// plays its own feedback, so the button's is off. [bloom] paints the pill
+/// in the bloom green (tertiary) while the next mark ends the bloom.
 Widget timerActionButton(
   BuildContext context,
   TimerActionSpec spec, {
   required bool big,
   bool compact = false,
+  bool bloom = false,
 }) {
-  final text = Theme.of(context).textTheme;
+  final theme = Theme.of(context);
+  final text = theme.textTheme;
+  final green = big && bloom;
   final pill = compact
       ? const Size(Sizes.timerMinWidth * 0.75, Sizes.timerHeight * 0.75)
       : const Size(Sizes.timerMinWidth, Sizes.timerHeight);
@@ -25,6 +29,8 @@ Widget timerActionButton(
         ? (compact ? text.titleMedium : text.titleLarge)
         : text.labelLarge,
     enableFeedback: false,
+    backgroundColor: green ? theme.colorScheme.tertiary : null,
+    foregroundColor: green ? theme.colorScheme.onTertiary : null,
   );
   final icon = Icon(spec.icon);
   if (compact && !big) {

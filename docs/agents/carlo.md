@@ -33,3 +33,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-01: Used the user-supplied F2 summary as the source; spec and code were not read.
 - 2026-12-02: rc.6 release prep: CHANGELOG [1.0.0-rc.6] section and Play 7.txt files (en 440, it 495 chars; it-IT needed two trims to fit 500). check_version.sh passes.
 - 2026-12-02: Kept M11 ◐ in ROADMAP (device test and store gates still open). Source was the coordinator's rc.6 list; spec and code were not read.
+- 2026-12-02: rc.7 prep: pubspec bumped to 1.0.0-rc.7+8; CHANGELOG [1.0.0-rc.7] dated 2026-12-03; ROADMAP owner feedback round 3 line added. Source was the coordinator's summary and commit list; code and spec were not read.
+- 2026-12-02: check_version.sh also needs lib/core/export/app_version.dart (appVersion, still rc.6) and fastlane changelogs 8.txt (en-US, it-IT). Both are outside Carlo's files, so the static check fails until they are updated.

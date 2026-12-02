@@ -182,7 +182,13 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final t = widget.timer;
     final pill = t.nextAction == null
         ? null
-        : timerActionButton(context, _pill(l10n), big: true, compact: true);
+        : timerActionButton(
+            context,
+            _pill(l10n),
+            big: true,
+            compact: true,
+            bloom: timerBloomOpen(t),
+          );
     final second = secondary == null || t.status == TimerStatus.idle
         ? null
         : timerActionButton(context, secondary, big: false, compact: true);
@@ -223,7 +229,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final scheme = theme.colorScheme;
     final timer = widget.timer;
     final running = timer.status == TimerStatus.running;
-    final bloom = running && timer.nextAction == TimerAction.endBloom;
+    final bloom = timerBloomOpen(timer);
     final secondary = _secondary(l10n);
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return _compactBar(context, l10n, secondary, running);
@@ -264,7 +270,12 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ),
           HandedActionArea(
             child: HandedActionPair(
-              primary: timerActionButton(context, _pill(l10n), big: true),
+              primary: timerActionButton(
+                context,
+                _pill(l10n),
+                big: true,
+                bloom: bloom,
+              ),
               secondary: secondary == null
                   ? null
                   : timerActionButton(context, secondary, big: false),

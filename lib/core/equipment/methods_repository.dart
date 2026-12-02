@@ -8,6 +8,7 @@ import '../utils/text.dart';
 import 'brew_field.dart';
 import 'brew_method_config.dart';
 import 'built_in_method.dart';
+import 'equipment_order.dart';
 import 'method_icon.dart';
 
 /// Form values of a method (immutable); normalized by the repository.
@@ -66,23 +67,36 @@ class MethodsRepository {
   /// Deterministic id of a built-in method: `method:<key>`.
   static String builtInId(BuiltInMethod m) => ids.builtInId('method', m.name);
 
-  /// Inserts every built-in method that is missing (idempotent).
-  Future<void> seedBuiltIns() async {
+  /// Inserts every built-in method that is missing (idempotent), at the end
+  /// of the user's order in [BuiltInMethod] order (0, 1, ... on a new device).
+  Future<void> seedBuiltIns() => _db.transaction(() async {
+    final t = _db.brewMethods;
+    final stored = {
+      for (final r in await (_db.selectOnly(t)..addColumns([t.id])).get())
+        r.read(t.id),
+    };
+    final missing = [
+      for (final m in BuiltInMethod.values)
+        if (!stored.contains(builtInId(m))) m,
+    ];
+    if (missing.isEmpty) return;
+    final next = await nextSortOrder(_db, t, t.sortOrder);
     await _db.batch((batch) {
-      batch.insertAll(_db.brewMethods, [
-        for (final m in BuiltInMethod.values)
+      batch.insertAll(t, [
+        for (final (i, m) in missing.indexed)
           BrewMethodsCompanion.insert(
             id: builtInId(m),
             builtInKey: Value(m.name),
             icon: m.icon.name,
             fields: m.fields,
             ratioBasis: m.ratioBasis,
+            sortOrder: Value(next + i),
             createdAt: ids.builtInTimestamp,
             updatedAt: ids.builtInTimestamp,
           ),
       ], mode: InsertMode.insertOrIgnore);
     });
-  }
+  });
 
   /// Streams every method, hidden included (unsorted).
   Stream<List<BrewMethod>> watchAll() => _db.select(_db.brewMethods).watch();
@@ -97,27 +111,52 @@ class MethodsRepository {
     ...BrewField.alwaysOnFields,
   };
 
-  /// Adds a custom method and returns its id. The name is required.
+  /// Adds a custom method at the end of the user's order and returns its id.
+  /// The name is required.
   Future<String> create(MethodDraft draft) async {
     final name = requireName(draft.name);
     final fields = _fields(draft);
     final now = _now().toUtc();
     final id = newId();
-    await _db
-        .into(_db.brewMethods)
-        .insert(
-          BrewMethodsCompanion.insert(
-            id: id,
-            name: Value(name),
-            icon: draft.icon.name,
-            fields: fields,
-            ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      final t = _db.brewMethods;
+      final next = await nextSortOrder(_db, t, t.sortOrder);
+      await _db
+          .into(_db.brewMethods)
+          .insert(
+            BrewMethodsCompanion.insert(
+              id: id,
+              name: Value(name),
+              icon: draft.icon.name,
+              fields: fields,
+              ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
+              sortOrder: Value(next),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    });
     return id;
   }
+
+  /// Puts [ids] first, in this order; the other methods follow in their
+  /// current order. Only moved rows change (and bump `updatedAt`).
+  Future<void> reorder(List<String> ids) => _db.transaction(() async {
+    final all = await _db.select(_db.brewMethods).get();
+    final current = [
+      for (final m in all..sort(compareMethods))
+        (id: m.id, sortOrder: m.sortOrder),
+    ];
+    final now = _now().toUtc();
+    for (final MapEntry(key: id, value: order) in reorderedPositions(
+      ids,
+      current,
+    ).entries) {
+      await (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
+        BrewMethodsCompanion(sortOrder: Value(order), updatedAt: Value(now)),
+      );
+    }
+  });
 
   /// The method [id]; throws [NotFoundException] when it does not exist.
   Future<BrewMethod> _get(String id) async =>

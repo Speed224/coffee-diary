@@ -83,9 +83,7 @@ Offset onMap(WidgetTester tester, double x, double y) {
 
 void main() {
   testWidgets('interactive map: one semantics node per country with data, '
-      'an instant tap hits the country and the dot, land does nothing', (
-    tester,
-  ) async {
+      'an instant tap hits the country and the dot', (tester) async {
     final taps = <String>[];
     await pumpMap(tester, const {'ET': 3, 'RW': 1}, onTap: taps.add);
     final handle = tester.ensureSemantics();
@@ -108,13 +106,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a country without data is not tappable; the frame covers '
+  testWidgets('a country without data answers a tap too; the frame covers '
       'half a phone and zoom buttons step x2 within 1-8', (tester) async {
     final taps = <String>[];
     await pumpMap(tester, const {'RW': 1}, onTap: taps.add);
     await tester.tapAt(onMap(tester, 100, 100)); // ET, no data
-    await tester.pump();
-    expect(taps, isEmpty);
+    expect(taps, ['ET']);
     expect(find.text('hint'), findsOneWidget);
 
     await pumpMap(tester, const {'RW': 1}, onTap: taps.add, height: 320);

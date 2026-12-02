@@ -5,6 +5,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
+import '../equipment/equipment_order.dart';
 import '../equipment/methods_repository.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
@@ -56,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 8;
+  static const int latestSchemaVersion = 9;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -133,6 +134,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.recipes, schema.recipes.grindClicks);
         await m.addColumn(schema.recipes, schema.recipes.grindRpm);
       },
+      from8To9: (m, schema) async {
+        await m.addColumn(schema.brewMethods, schema.brewMethods.sortOrder);
+        await m.addColumn(schema.grinders, schema.grinders.sortOrder);
+        await _seedSortOrders();
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -140,4 +146,39 @@ class AppDatabase extends _$AppDatabase {
       await MethodsRepository(this).seedBuiltIns();
     },
   );
+
+  /// v8 → v9: the user order starts as the order the lists had (ADR-0038).
+  Future<void> _seedSortOrders() async {
+    Future<void> write(String table, Map<String, int> positions) async {
+      for (final MapEntry(key: id, value: order) in positions.entries) {
+        await customUpdate(
+          'UPDATE $table SET sort_order = ? WHERE id = ?',
+          variables: [Variable.withInt(order), Variable.withString(id)],
+        );
+      }
+    }
+
+    final methods = await customSelect(
+      'SELECT id, built_in_key, name FROM brew_methods',
+    ).get();
+    await write(
+      'brew_methods',
+      defaultMethodPositions([
+        for (final r in methods)
+          (
+            id: r.read<String>('id'),
+            builtInKey: r.readNullable<String>('built_in_key'),
+            name: r.readNullable<String>('name'),
+          ),
+      ]),
+    );
+    final grinders = await customSelect('SELECT id, name FROM grinders').get();
+    await write(
+      'grinders',
+      defaultGrinderPositions([
+        for (final r in grinders)
+          (id: r.read<String>('id'), name: r.read<String>('name')),
+      ]),
+    );
+  }
 }
