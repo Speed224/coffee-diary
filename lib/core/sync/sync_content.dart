@@ -29,12 +29,55 @@ const Set<String> nonContentKeys = {
 };
 
 /// The content of [row] of [table]: its export JSON without
-/// [nonContentKeys], keys in column order. Equal strings = same content.
+/// [nonContentKeys], keys in column order. Compare two contents with
+/// [SyncContentEquality], never as strings: a baseline written before a
+/// column existed lacks its key.
 String syncContent(ExportTable table, DataClass row) {
   final json = table.rowJson(row)
     ..removeWhere((key, _) => nonContentKeys.contains(key));
   return jsonEncode(json);
 }
+
+/// Whether two contents of one table are the same content: compared decoded,
+/// a key missing on either side counts as the column's absent value (null or
+/// its constant default), so a schema bump never turns a baseline into an
+/// edit (CONVENTIONS "Data").
+class SyncContentEquality {
+  /// The equality for [table]'s columns in [db].
+  SyncContentEquality(AppDatabase db, ExportTable table)
+    : _absentValues = {
+        for (final c in table.table(db).$columns) jsonName(c.name): _absent(c),
+      };
+
+  final Map<String, Object?> _absentValues;
+
+  /// Whether [a] and [b] (`syncContent` strings) hold the same content; a
+  /// null [b] (no baseline) never does.
+  bool call(String a, String? b) {
+    if (b == null) return false;
+    if (a == b) return true;
+    final x = jsonDecode(a) as Map<String, Object?>;
+    final y = jsonDecode(b) as Map<String, Object?>;
+    for (final key in {...x.keys, ...y.keys}) {
+      if (nonContentKeys.contains(key)) continue;
+      final va = x.containsKey(key) ? x[key] : _absentValues[key];
+      final vb = y.containsKey(key) ? y[key] : _absentValues[key];
+      if (!_jsonEquals(va, vb)) return false;
+    }
+    return true;
+  }
+}
+
+bool _jsonEquals(Object? a, Object? b) => switch ((a, b)) {
+  (final List<Object?> x, final List<Object?> y) =>
+    x.length == y.length &&
+        [for (var i = 0; i < x.length; i++) i]
+            .every((i) => _jsonEquals(x[i], y[i])),
+  (final Map<String, Object?> x, final Map<String, Object?> y) =>
+    x.length == y.length &&
+        x.keys.every((k) => y.containsKey(k) && _jsonEquals(x[k], y[k])),
+  _ => a == b,
+};
 
 /// The stored value of a column that a record leaves out: null, or the
 /// column's constant default.

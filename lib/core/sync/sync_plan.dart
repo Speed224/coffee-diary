@@ -135,6 +135,10 @@ class SyncTargetPlan<R> {
 ///
 /// When [complete] (every dataset of this target was read), a linked record
 /// missing upstream is released if deleted or edited, else marked gone.
+///
+/// Contents are compared with [same] (the engine passes
+/// `SyncContentEquality`, which survives new columns); string equality by
+/// default.
 SyncTargetPlan<R> planTarget<R>({
   required String sourceId,
   required String targetKey,
@@ -144,6 +148,7 @@ SyncTargetPlan<R> planTarget<R>({
   required Set<String> used,
   required Set<String> takenNameKeys,
   required bool complete,
+  bool Function(String content, String? baseline) same = _sameString,
 }) {
   final inserts = <UpstreamRecord<R>>[];
   final updates = <UpstreamRecord<R>>[];
@@ -176,10 +181,10 @@ SyncTargetPlan<R> planTarget<R>({
     if (rec.state == SyncState.released) continue;
     if (row == null) {
       release(r.recordId);
-    } else if (row.content != rec.baseline) {
+    } else if (!same(row.content, rec.baseline)) {
       release(r.recordId);
-      if (r.content != rec.baseline) count(SyncOutcome.keptEdited);
-    } else if (r.content == rec.baseline) {
+      if (!same(r.content, rec.baseline)) count(SyncOutcome.keptEdited);
+    } else if (same(r.content, rec.baseline)) {
       if (rec.goneUpstream) {
         writes.add(
           RecordWrite(r.recordId, state: SyncState.linked, baseline: r.content),
@@ -202,7 +207,7 @@ SyncTargetPlan<R> planTarget<R>({
     for (final MapEntry(key: id, value: rec) in records.entries) {
       if (rec.state != SyncState.linked || upstreamIds.contains(id)) continue;
       final row = rows[syncLocalId(sourceId, targetKey, id)];
-      if (row == null || row.content != rec.baseline) {
+      if (row == null || !same(row.content, rec.baseline)) {
         release(id);
       } else if (!rec.goneUpstream) {
         writes.add(
@@ -224,3 +229,5 @@ SyncTargetPlan<R> planTarget<R>({
     counts: counts,
   );
 }
+
+bool _sameString(String content, String? baseline) => content == baseline;

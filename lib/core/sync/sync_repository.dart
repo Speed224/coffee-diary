@@ -155,6 +155,7 @@ class SyncRepository {
       variables: [Variable.withString(targetKey)],
       readsFrom: {_db.syncRecords, _db.syncSources, t},
     );
+    final same = SyncContentEquality(_db, table);
     return query.watch().asyncMap((links) async {
       if (links.isEmpty) return const <String, SourceTag>{};
       final id = table.primaryKey(_db).single as GeneratedColumn<String>;
@@ -174,7 +175,7 @@ class SyncRepository {
       return {
         for (final l in links)
           if (rows[l.read<String>('id')] case final row?
-              when syncContent(table, row) == l.read<String?>('baseline'))
+              when same(syncContent(table, row), l.read<String?>('baseline')))
             l.read<String>('id'): SourceTag(
               sourceName: l.read<String>('source'),
               goneUpstream: l.read<bool>('gone'),

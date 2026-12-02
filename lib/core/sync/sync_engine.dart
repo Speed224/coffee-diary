@@ -406,6 +406,7 @@ class SyncEngine {
         ...?builtInLabels[target.key],
       },
       complete: !f.incomplete.contains(target.key),
+      same: SyncContentEquality(_db, table).call,
     );
   }
 

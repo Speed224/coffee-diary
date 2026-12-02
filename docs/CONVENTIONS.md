@@ -40,6 +40,10 @@ Owner: **Rita**. This is the checklist used in every review.
   its `check`/`columnNormalizers` hooks, never in a per-table `if`/`switch` elsewhere (ADR-0020).
 - Every `schemaVersion` bump: an `exportSteps` entry (identity allowed) + a fixture
   `test/fixtures/export/vN.json` and its test.
+- A schema bump on a synced table (a `SyncTarget`) must keep the sync "edited" check stable: baselines are
+  compared decoded with `SyncContentEquality` (a missing key = the column's absent value), never as strings, and
+  a new content column needs no default other than null or its constant default (ADR-0043,
+  `sync_targets_test.dart`).
 - No `insertOrReplace` / `InsertMode.replace` on tables with children (it deletes and cascades); merge uses
   `insertOnConflictUpdate`.
 - Device-local state (backup location, status) stays out of the DB and the export (`backup_state.json`,
