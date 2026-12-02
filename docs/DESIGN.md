@@ -79,7 +79,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `Icons.save_outlined`) and every add only "+" (`addIcon`), with no text; the localized name ("Save",
   "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
   `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
-  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed)` /
+  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera FAB is the small one) /
   `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Share card save-to-gallery `save_alt`, Fill, Continue, Merge, Clear

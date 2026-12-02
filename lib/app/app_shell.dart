@@ -185,11 +185,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
       secondary: secondary == null
           ? null
-          : FloatingActionButton.small(
-              heroTag: null,
-              tooltip: secondary.label(l10n),
+          : IconFab(
+              small: true,
+              icon: secondary.icon,
+              label: secondary.label(l10n),
               onPressed: () => secondary.onPressed(context),
-              child: Icon(secondary.icon),
             ),
     );
   }

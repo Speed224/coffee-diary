@@ -90,13 +90,15 @@ class IconFab extends StatelessWidget {
     required this.icon,
     required String this.label,
     required this.onPressed,
+    this.small = false,
     super.key,
   });
 
   /// The floppy-disk Save, named by `commonSave`.
   const IconFab.save({required this.onPressed, super.key})
     : icon = saveIcon,
-      label = null;
+      label = null,
+      small = false;
 
   /// The glyph.
   final IconData icon;
@@ -107,11 +109,15 @@ class IconFab extends StatelessWidget {
   /// The action; null disables the button.
   final VoidCallback? onPressed;
 
+  /// The small FAB (a companion, e.g. Stock's "Add coffee from photo").
+  final bool small;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final enabled = onPressed != null;
-    return FloatingActionButton(
+    final fab = small ? FloatingActionButton.small : FloatingActionButton.new;
+    return fab(
       heroTag: null,
       tooltip: label ?? context.l10n.commonSave,
       onPressed: onPressed,
