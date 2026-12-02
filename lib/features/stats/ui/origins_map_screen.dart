@@ -17,13 +17,13 @@ import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
 import '../data/world_map.dart';
 import 'keep_last.dart';
-import 'map/map_filters.dart';
 import 'map/map_legend.dart';
 import 'map/origin_list.dart';
 import 'map/origins_map.dart';
 import 'origin_rows.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
+import 'widgets/stats_filters.dart';
 
 /// Share of the screen height the map takes at least (owner, rc.5).
 const double mapScreenShare = 0.5;
@@ -35,7 +35,8 @@ const double mapListMinHeight = 3 * Sizes.minTouch;
 /// countries listed under it (the accessible way to read it); the filters
 /// (period shared with the Stats tab, metric, method, roaster, process) open
 /// from the bottom bar. Tapping a coloured country or a row lists its coffees
-/// in a sheet.
+/// in a sheet; tapping any other country outlines it and says it has no
+/// brews.
 class OriginsMapScreen extends ConsumerStatefulWidget {
   /// Creates the page.
   const OriginsMapScreen({super.key});
@@ -95,7 +96,7 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     final query = groupStatsProvider((
       group: StatsGroup.coffee,
       range: range,
-      filter: ref.read(mapViewProvider).filter.withOrigin(itemId),
+      filter: ref.read(statsFilterProvider).withOrigin(itemId),
     ));
     // Listening keeps the auto-dispose query alive until it has answered.
     final sub = ref.listenManual(query, (_, _) {});
@@ -130,7 +131,8 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     final l10n = context.l10n;
     final rangeAsync = watchStatsRange(ref, context);
     final world = ref.watch(worldMapProvider);
-    final view = ref.watch(mapViewProvider);
+    final filter = ref.watch(statsFilterProvider);
+    final metric = ref.watch(mapMetricProvider);
     final range = _lastRange = rangeAsync.value ?? _lastRange;
     Widget body = const Center(child: CircularProgressIndicator());
     if (world.hasError || rangeAsync.hasError) {
@@ -140,8 +142,8 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
         ref,
         l10n,
         range,
-        filter: view.filter,
-        metric: view.metric,
+        filter: filter,
+        metric: metric,
       );
       if (rows.hasError) {
         body = Center(child: Text(l10n.commonLoadError));
@@ -154,7 +156,7 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
             _rows.key!,
             data,
             items,
-            view.metric,
+            metric,
           );
         }
       }
@@ -162,7 +164,7 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mapTitle)),
       body: body,
-      bottomNavigationBar: const MapFiltersBar(),
+      bottomNavigationBar: const StatsFiltersBar(withMetric: true),
     );
   }
 
@@ -186,8 +188,8 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
         if (i.builtInKey != null) i.builtInKey!: i.id,
     };
     final shades = data.shades(metric);
-    // build() watches the view, so reading the filter here stays current.
-    final filterCount = ref.read(mapViewProvider).filter.count;
+    // build() watches the filter, so reading it here stays current.
+    final filterCount = ref.read(statsFilterProvider).count;
     final screen = MediaQuery.sizeOf(context);
     final target = math.max(
       screen.height * mapScreenShare,
@@ -220,14 +222,22 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
                   shades: shades,
                   selected: _selected,
                   interactive: true,
-                  hint: shades.isEmpty ? null : l10n.mapTapHint,
+                  hint: l10n.mapTapHint,
                   semanticLabel: (iso) => l10n.mapCountrySemantics(
                     catalogLabel(l10n, items[idByIso[iso]]!),
                     mapMetricText(l10n, metric, data.byIso[iso]!),
                   ),
                   onCountryTap: (iso) {
                     final id = idByIso[iso];
-                    if (id != null) _select(id, range, data, items);
+                    if (id != null && data.byIso.containsKey(iso)) {
+                      _select(id, range, data, items);
+                      return;
+                    }
+                    setState(() => _selected = iso);
+                    snackOn(
+                      ScaffoldMessenger.of(context),
+                      l10n.mapNoBrewsFrom(mapCountryName(l10n, iso)),
+                    );
                   },
                 ),
               );
@@ -240,8 +250,8 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
                 onClearFilters: filterCount == 0
                     ? null
                     : () => ref
-                          .read(mapViewProvider.notifier)
-                          .setFilter(StatsFilter.none),
+                          .read(statsFilterProvider.notifier)
+                          .select(StatsFilter.none),
               );
               // Very large text: the header leaves no room for both, so map
               // and list scroll together.

@@ -6,6 +6,7 @@ import '../../../core/export/importer.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/tokens.dart';
 
 /// Shows what a backup contains and asks how to import it.
@@ -14,10 +15,8 @@ import '../../../core/ui/tokens.dart';
 /// confirmed it (the confirmation sits above the sheet, so cancelling it
 /// leaves the sheet open); null when dismissed.
 Future<ImportMode?> showImportSheet(BuildContext context, ImportPlan plan) =>
-    showModalBottomSheet<ImportMode>(
+    showSafeSheet<ImportMode>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (_) => _ImportSheet(plan),
     );
 

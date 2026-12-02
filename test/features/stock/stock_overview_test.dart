@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/settings/stock_view.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/stock/data/coffees_repository.dart';
 import 'package:coffee_diary/features/stock/data/stock_overview.dart';
@@ -26,14 +27,15 @@ void main() {
       i.label ?? (i.builtInKey == 'ET' ? 'Etiopia' : i.builtInKey!);
 
   Future<List<CoffeeStock>> build({
-    StockFilter filter = StockFilter.all,
+    StockView view = const StockView(status: StockFilter.all),
     String query = '',
   }) async => buildStockOverview(
     coffees: await coffees.watchAll().first,
     lots: await lots.watchAll().first,
-    filter: filter,
+    view: view,
     query: query,
     labelOf: labelOf,
+    defaultThreshold: 50,
   );
 
   Future<String> coffee(String name, {String? roaster, String? origin}) =>
@@ -54,18 +56,18 @@ void main() {
     for (final s in l) s.view.coffee.name,
   ];
 
-  test(
-    'inStock keeps only coffees with an active lot; all keeps every one',
-    () async {
-      final a = await coffee('A');
-      final b = await coffee('B');
-      await coffee('C');
-      await fx.lot(a);
-      await fx.lot(b, archived: true);
-      expect(names(await build(filter: StockFilter.inStock)), ['A']);
-      expect(names(await build()), ['A', 'B', 'C']);
-    },
-  );
+  test('inStock keeps coffees with an active lot, archived those with only '
+      'archived ones, all keeps every one', () async {
+    final a = await coffee('A');
+    final b = await coffee('B');
+    await coffee('C');
+    await fx.lot(a);
+    await fx.lot(b, archived: true);
+    expect(names(await build(view: const StockView())), ['A']);
+    expect(names(await build()), ['A', 'B', 'C']);
+    const archived = StockView(status: StockFilter.archived);
+    expect(names(await build(view: archived)), ['B']);
+  });
 
   test(
     'search matches roaster, name and localized origin, case-insensitively',
@@ -79,4 +81,17 @@ void main() {
       expect(names(await build(query: '  ')), hasLength(2));
     },
   );
+
+  test('filters by origin and low stock', () async {
+    final guji = await coffee('Guji', origin: 'ET');
+    final sidamo = await coffee('Sidamo', origin: 'ET');
+    await coffee('Huila', origin: 'CO');
+    await fx.lot(guji, weight: 40);
+    await fx.lot(sidamo, weight: 40, threshold: 10);
+    final et = CatalogRepository.builtInId(CatalogKind.origin, 'ET');
+    StockView view({bool low = false}) =>
+        StockView(status: StockFilter.all, originId: et, lowStockOnly: low);
+    expect(names(await build(view: view())), ['Guji', 'Sidamo']);
+    expect(names(await build(view: view(low: true))), ['Guji']);
+  });
 }

@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
+import '../equipment/equipment_order.dart';
 
 /// A decoded `data.json` object.
 typedef JsonMap = Map<String, Object?>;
@@ -16,6 +17,7 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   5: _same, // v6 added coffees.photoPath: a v5 row has none (null)
   6: _same, // v7 added the brews_brewed_at index only (M8)
   7: _same, // v8 added grinder scales and brews/recipes grindClicks, grindRpm (null in v7)
+  8: _v8To9,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -38,6 +40,40 @@ JsonMap _v3To4(JsonMap json) {
         else
           b,
     ],
+  };
+}
+
+/// Mirrors the DB step `from8To9`: methods and grinders get `sortOrder` from
+/// the default order of the file's rows (ADR-0038).
+JsonMap _v8To9(JsonMap json) {
+  List<Map<String, Object?>> rows(String key) => [
+    for (final r in json[key] is List ? json[key]! as List : const [])
+      if (r is Map) r.cast<String, Object?>(),
+  ];
+  String? text(Object? v) => v is String ? v : null;
+  final methods = rows('brewMethods');
+  final grinders = rows('grinders');
+  final methodAt = defaultMethodPositions([
+    for (final m in methods)
+      (
+        id: '${m['id']}',
+        builtInKey: text(m['builtInKey']),
+        name: text(m['name']),
+      ),
+  ]);
+  final grinderAt = defaultGrinderPositions([
+    for (final g in grinders) (id: '${g['id']}', name: text(g['name']) ?? ''),
+  ]);
+  return {
+    ...json,
+    if (json['brewMethods'] is List)
+      'brewMethods': [
+        for (final m in methods) {...m, 'sortOrder': methodAt['${m['id']}']},
+      ],
+    if (json['grinders'] is List)
+      'grinders': [
+        for (final g in grinders) {...g, 'sortOrder': grinderAt['${g['id']}']},
+      ],
   };
 }
 

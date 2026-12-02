@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../l10n/l10n.dart';
+import 'stock_view.dart';
 
 /// Which hand the user holds the phone with; drives primary action placement.
 enum Handedness { left, center, right }
@@ -33,6 +34,7 @@ class AppSettings {
     this.timerSound = true,
     this.timerKeepAwake = true,
     this.autoArchiveFinishedLots = false,
+    this.stockView = const StockView(),
   });
 
   /// Reads settings from JSON; never throws. Missing, unknown, wrong-type or
@@ -65,6 +67,7 @@ class AppSettings {
         json['autoArchiveFinishedLots'],
         d.autoArchiveFinishedLots,
       ),
+      stockView: StockView.fromJson(json),
     );
   }
 
@@ -95,6 +98,9 @@ class AppSettings {
   /// Archive a bag automatically when it runs out (otherwise ask).
   final bool autoArchiveFinishedLots;
 
+  /// Sort and filters of the Stock tab (flat `stock*` JSON keys).
+  final StockView stockView;
+
   /// Returns a copy with the given fields replaced; pass `locale: null` to
   /// reset the language to the system one.
   AppSettings copyWith({
@@ -107,6 +113,7 @@ class AppSettings {
     bool? timerSound,
     bool? timerKeepAwake,
     bool? autoArchiveFinishedLots,
+    StockView? stockView,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -120,6 +127,7 @@ class AppSettings {
       timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
       autoArchiveFinishedLots:
           autoArchiveFinishedLots ?? this.autoArchiveFinishedLots,
+      stockView: stockView ?? this.stockView,
     );
   }
 
@@ -134,6 +142,7 @@ class AppSettings {
     'timerSound': timerSound,
     'timerKeepAwake': timerKeepAwake,
     'autoArchiveFinishedLots': autoArchiveFinishedLots,
+    ...stockView.toJson(),
   };
 
   @override
@@ -147,7 +156,8 @@ class AppSettings {
       other.timerHaptics == timerHaptics &&
       other.timerSound == timerSound &&
       other.timerKeepAwake == timerKeepAwake &&
-      other.autoArchiveFinishedLots == autoArchiveFinishedLots;
+      other.autoArchiveFinishedLots == autoArchiveFinishedLots &&
+      other.stockView == stockView;
 
   @override
   int get hashCode => Object.hash(
@@ -160,6 +170,7 @@ class AppSettings {
     timerSound,
     timerKeepAwake,
     autoArchiveFinishedLots,
+    stockView,
   );
 }
 

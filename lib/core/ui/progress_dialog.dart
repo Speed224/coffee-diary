@@ -11,11 +11,9 @@ Future<T> runWithProgress<T>(
   required Future<T> Function() task,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
-  // Not awaited: the dialog lives until the task is done.
-  final dialog = showDialog<void>(
+  final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
-    useRootNavigator: true,
     builder: (context) => PopScope(
       canPop: false,
       child: AlertDialog(
@@ -39,10 +37,13 @@ Future<T> runWithProgress<T>(
       ),
     ),
   );
+  // Not awaited: the dialog lives until the task is done.
+  final dialog = navigator.push(route);
   try {
     return await task();
   } finally {
-    if (navigator.mounted) navigator.pop();
+    // Remove our own route: whatever is on top may be another page.
+    if (route.isActive) navigator.removeRoute(route);
     await dialog;
   }
 }

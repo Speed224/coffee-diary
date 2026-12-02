@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/ui/choice_sheet.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -184,9 +185,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('has no radios and returns the pick', (tester) async {
+    testWidgets('has no radios, clears the bottom, returns the pick', (
+      tester,
+    ) async {
+      // A gesture-nav phone with rounded corners (owner round 3).
+      tester.view
+        ..padding = const FakeViewPadding(bottom: 72)
+        ..viewPadding = const FakeViewPadding(bottom: 72);
+      addTearDown(tester.view.reset);
       final out = _Out<({String? value})?>();
       await openPick(tester, out);
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final inset = 72 / tester.view.devicePixelRatio;
+      expect(
+        tester.getRect(find.widgetWithText(ListTile, 'Beta')).bottom,
+        lessThanOrEqualTo(height - inset - Spacing.s),
+      );
       expect(find.byType(Radio<String?>), findsNothing);
       expect(find.byType(RadioListTile<String?>), findsNothing);
       expect(find.text('Alpha'), findsOneWidget);

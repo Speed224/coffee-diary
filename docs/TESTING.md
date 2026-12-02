@@ -94,7 +94,7 @@ Statistics (M8):
 - Screen tests open the real app on the Stats tab with `openStats()` (`test/helpers/stats_ui.dart`: fixed "now",
   locale, theme, text scale, extra overrides; `barLabels`, `barCenter`, `statsScroll`, `chipSelected`,
   `scrollStatsTo`). Use `scrollStatsTo` before tapping inside the list: a widget at the very edge of the list is
-  under the period bar and the navigation bar (the tap misses with only a warning). Failing streams are
+  under the filters bar and the navigation bar (the tap misses with only a warning). Failing streams are
   simulated by overriding `statsRepositoryProvider` with a `StatsRepository` subclass; a slow methods list by
   overriding `brewMethodsProvider` with a gated stream.
 - Regression tests for review findings live in `stats_regression_test.dart`: switching the period keeps scroll,
@@ -139,6 +139,8 @@ Owner feedback (F1):
   with the committed files (header, durations, peak).
 - Generated images: test content, size, PNG header and no-overflow; no goldens in CI (platform fonts).
 - Schema v8: drift migration v1..v7 → v8, fixture `v7.json`, round trip with grinder scales and clicks/RPM.
+- Schema v9: migration v8 → v9 keeps the shown order (`migration_v8_v9_test`), fixture `v8.json`, user order
+  through export + import, repository reorder and one drag/Move up widget test (ADR-0038).
 
 Origins map (M10):
 - Tool tests live under `test/tool/` (`world_map_encoder_test.dart`: projection, simplify, anchor, encode →

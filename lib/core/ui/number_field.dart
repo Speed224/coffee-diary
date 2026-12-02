@@ -46,7 +46,7 @@ class NumberField extends StatelessWidget {
   /// Hint shown while empty.
   final String? hintText;
 
-  /// Helper line under the field.
+  /// Helper text under the field (wraps up to three lines).
   final String? helperText;
 
   /// Extra check on the trimmed text, run after the built-in ones pass (also
@@ -93,6 +93,7 @@ class NumberField extends StatelessWidget {
         suffixText: suffixText,
         hintText: hintText,
         helperText: helperText,
+        helperMaxLines: 3,
       ),
     );
   }

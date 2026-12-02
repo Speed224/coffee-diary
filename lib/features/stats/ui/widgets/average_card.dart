@@ -9,7 +9,6 @@ import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
 import '../../data/stats_models.dart';
-import '../../data/stats_period.dart';
 import '../../data/stats_repository.dart';
 import '../keep_last.dart';
 import '../stats_format.dart';
@@ -20,11 +19,11 @@ import 'stats_card.dart';
 /// Best rated: average score per coffee, method, origin or roaster, best
 /// first; top five, then "Show all" (ST6).
 class AverageCard extends ConsumerStatefulWidget {
-  /// Creates the card for [range].
-  const AverageCard({required this.range, super.key});
+  /// Creates the card for [query].
+  const AverageCard({required this.query, super.key});
 
-  /// The chosen period's buckets.
-  final StatsRange range;
+  /// The chosen period's range and filters.
+  final StatsQuery query;
 
   @override
   ConsumerState<AverageCard> createState() => _AverageCardState();
@@ -34,7 +33,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
   static const _topCount = 5;
 
   bool _expanded = false;
-  final _rows = KeepLast<List<GroupStat>, StatsRange>();
+  final _rows = KeepLast<List<GroupStat>, StatsQuery>();
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +47,11 @@ class _AverageCardState extends ConsumerState<AverageCard> {
       ref.watch(
         groupStatsProvider((
           group: group,
-          range: widget.range,
-          filter: StatsFilter.none,
+          range: widget.query.range,
+          filter: widget.query.filter,
         )),
       ),
-      widget.range,
+      widget.query,
     );
     String nameOf(GroupStat s) =>
         groupLabel(l10n, group, s, methods: methods, origins: origins);

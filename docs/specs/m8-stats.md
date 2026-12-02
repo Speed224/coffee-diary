@@ -21,14 +21,14 @@ Each item is a **Coordinator decision — validate at final test**.
 | # | Decision |
 |---|---|
 | ST1 | **Stats is a 4th tab**: Diary · Stock · **Stats** · Settings. No FAB on it (nothing to add). Not inside Diary: that would need inner top tabs or an app-bar action, both out of thumb reach, and would mix a list with a FAB and read-only charts. |
-| ST2 | **Period bar at the bottom of the tab** (thumb zone, just above the navigation bar), full width: **12 weeks** (one bar per week) · **12 months** (per month, default) · **All** (per month; per year when the history is longer than 24 months). Full width, so handedness does not apply. The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
+| ST2 | **Filters bar at the bottom of the tab** (thumb zone; one "period · Filters" button opening `StatsFiltersSheet`, which also filters by method, roaster and process; supersedes the original full-width period bar). Period: **12 weeks** (one bar per week) · **12 months** (per month, default) · **All** (per month; per year when the history is longer than 24 months). The bar follows handedness. The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
 | ST3 | **Calendar:** periods follow the phone's local calendar; weeks start on the language's first day of the week (Monday in Italian, Sunday in US English). The current week/month is included even though it is not over. |
 | ST4 | **Summary tiles** at the top: Brews · Coffee used · Average score ("12 rated") · Cost (only when at least one brew in the period used a bag with a price). |
 | ST5 | **Consumption card:** bar chart, switch **Grams / Brews** (default Grams). Tapping a bar shows its value under the title ("Week of 3 Nov: 120 g · 8 brews"); the latest bar is selected at first. |
 | ST6 | **Average score card** — "best rated" is this card: groups **Coffee** (default) · **Method** · **Origin** · **Roaster**, best average first (ties: more ratings first, then name). Each row: name, a bar out of 10, the average with one decimal, "N rated". Top 5, then "Show all (N)". Only rated brews count. Brews without a bag → "No bag"; coffee without origin/roaster → "Not set". A coffee row opens the coffee. Roasters are grouped ignoring upper/lower case (ASCII only: SQLite `LOWER()` does not fold accented letters). |
 | ST7 | **Brew time card:** one row per method with timed brews in the period (most timed brews first): median (big), "middle half 2:10–3:20", "N brews", and a small bar showing min–max with the middle half and the median. Each row has its own scale (an espresso and a cold brew can't share one axis). |
 | ST8 | **Spending card:** "Coffee brewed" = sum of dose × bag price ÷ bag weight over brews with a priced bag, with "0.62 per brew" and "31 of 40 brews have a priced bag" when not all do; "Bags bought" = count and total price of bags bought in the period (purchase date, else the day the bag was added). **No currency symbol** (prices are plain numbers, F2). No prices at all → one hint "Add a price to your bags to see costs." |
-| ST9 | **Empty states:** no brews at all → empty state "No statistics yet / Log a brew to see your statistics." (no period bar). A period with no brews → "No brews in this period" with the period bar still there. A card without data (no ratings, no timed brews) shows a one-line hint instead of its content. |
+| ST9 | **Empty states:** no brews at all → empty state "No statistics yet / Log a brew to see your statistics." (no filters bar). A period with no brews → "No brews in this period" with the filters bar still there. A card without data (no ratings, no timed brews) shows a one-line hint instead of its content. |
 | ST10 | **Units:** under 1,000 g in grams ("850 g", "18.5 g"); from 1,000 g in kilograms with one decimal ("1.2 kg"). Scores with one decimal. Times as `m:ss` / `h:mm:ss`. Numbers and dates in the app language's format. |
 | ST11 | **Live:** saving, editing or deleting a brew, rating or bag updates the tab without leaving it. |
 | ST12 | **Not in M8:** diary filters/search move to after M10 (M4 §6, M5 §6); custom date ranges; comparisons between periods; per-attribute averages. |
@@ -200,13 +200,10 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   (`min == max` → full box + centered tick). Wrapped in `ExcludeSemantics`.
 
 ### 3.2 Feature widgets — `lib/features/stats/ui/widgets/` (Dario layout, Sergio wiring)
-- **D1:** the bar is split in two. `period_bar.dart` (kit, Dario): `PeriodBar<T>({required List<T> values,
-  required T selected, required String Function(T) labelOf, required ValueChanged<T> onChanged})` — pure,
-  no provider: full-width `SegmentedButton<T>` (48 dp, no selected icon) on `surfaceContainer` with a top
-  hairline, padding `Spacing.m` horizontal / `Spacing.s` vertical. `stats_period_bar.dart` (**S2**, Sergio):
-  `StatsPeriodBar()` (ConsumerWidget, ≤ 30 lines) = `PeriodBar<StatsPeriod>(values: StatsPeriod.values,
-  labelOf: l10n.statsPeriod(name), …)` bound to `statsPeriodProvider`. M10 reuses `StatsPeriodBar` on the map
-  page (unchanged contract for M10).
+- **D1 (superseded):** the original `PeriodBar<T>` / `StatsPeriodBar` are gone. `stats_filters.dart` holds
+  `StatsFiltersBar({withMetric})` (button) and `StatsFiltersSheet({withMetric})` (period, method, roaster, process via
+  `ChoicePickerField`; "Colour by" with `withMetric`, map only), bound to `statsPeriodProvider` and
+  `statsFilterProvider`. The origins map (M10) reuses both.
 - `stats_card.dart`: `StatsCard({required String title, String? subtitle, Widget? header, required Widget child, String? emptyHint})`
   — Card (16 dp), title `titleMedium` with `Semantics(header: true)`, optional subtitle (`bodySmall`,
   `onSurfaceVariant`), optional `header` (chips), then `child`, or `emptyHint` text when given.
@@ -236,9 +233,9 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
 ### 3.3 Screen — `lib/features/stats/ui/stats_screen.dart` (Sergio)
-`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, bottomNavigationBar: StatsPeriodBar())`.
+`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, bottomNavigationBar: StatsFiltersBar())`.
 - `firstBrewAtProvider` null → `EmptyState(icon: Icons.insights_outlined, statsEmptyTitle, statsEmptyMessage)`
-  and no period bar. Loading → centered progress; error → `commonLoadError`.
+  and no filters bar. Loading → centered progress; error → `commonLoadError`.
 - Otherwise a `ListView` (padding `Spacing.m`, gaps `Spacing.m`): `SummaryTiles` → `ConsumptionCard` →
   [M10 inserts `OriginsCard` here] → `AverageCard` → `BrewTimeCard` → `SpendingCard`. Totals with 0 brews →
   only `statsPeriodEmpty` text (ST9).
@@ -290,7 +287,7 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
   `stats_models.dart`, `stats_repository.dart`, `stats_providers.dart`. AC: unit tests of T1 green; no
   Flutter import in `data/` except drift; `flutter analyze` clean.
 - **D1 Dario — kit + strings.** §3.1, the layout parts of §3.2, `stats_format.dart`, §4 strings EN + IT,
-  DESIGN.md (tab, period bar, chart roles, semantics). AC: `BarChart`/`RangeBar`/`StatsCard`/`PeriodBar`/
+  DESIGN.md (tab, filters bar, chart roles, semantics). AC: `BarChart`/`RangeBar`/`StatsCard`/`StatsFiltersBar`/
   `SummaryTiles`/`RankingRow` widget tests in light + dark; no hex in `features/stats/`. **Done (808b72f)**;
   deviations recorded inline above (marked D1).
 - **T1 Tommaso — data tests** (start after S1): `test/features/stats/data/`
@@ -307,7 +304,7 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
     brew and after a rating; `EXPLAIN QUERY PLAN` uses `brews_brewed_at`; 10,000-brew batch fixture < 1 s.
   - `rank_by_average_test`, `stats_format_test` (EN/IT: `850 g`, `1,2 kg` in IT, kg threshold, score `8,4`).
   - migration test v6 → v7 (generated) and `exportSteps` keys `1..6`; round trip unchanged.
-- **S2 Sergio — screen.** §3.2 wiring (incl. `StatsPeriodBar` wrapper and `bucketAxisLabel`/`bucketLabel`/
+- **S2 Sergio — screen.** §3.2 wiring (incl. the period bar, later `StatsFiltersBar`, and `bucketAxisLabel`/`bucketLabel`/
   `groupLabel` in `stats_format.dart`, unit-tested EN/IT), §3.3, §3.4. AC: the screen file ≤ 300 lines; cards ≤ 150 lines; no
   stats SQL outside the repository; no `switch` on `StatsGroup` outside `StatsGroup`/`groupLabel`.
 - **T2 Tommaso — widget tests** (`test/features/stats/ui/`, `usePhoneView` 360×640, EN and IT):
@@ -324,12 +321,12 @@ ST12 items; per-attribute averages; flavor-tag frequencies; "brew again" from st
   owner at the final test, M11 §9 G, K): with an imported 2,000+-brew test backup made by `test/helpers/stats_bulk.dart`
   (`seedBulkBrews`) and `test/tool/stats_backup_test.dart` (`STATS_BACKUP_OUT=... STATS_BACKUP_BREWS=2500`), the tab opens in < 1 s and switching period feels instant (profile build on the Android
   emulator; a real mid-range phone at the final test); TalkBack/VoiceOver read tiles, bars and rows; dark
-  mode; Italian (weeks start Monday, `1,2 kg`); text size large; one hand reaches the period bar.
+  mode; Italian (weeks start Monday, `1,2 kg`); text size large; one hand reaches the filters bar.
 
 ## 8. What M10 (origins map) gets from M8
 `StatsRepository.watchGroups(StatsGroup.origin | coffee, range, originId:)` with `GroupStat.coffees`,
 `statsPeriodProvider` and
-`StatsPeriodBar` (over the pure `PeriodBar<T>`), `StatsCard`, `RankingRow`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
+`StatsFiltersBar` (was `StatsPeriodBar`), `StatsCard`, `RankingRow`, `ChartStyle`, `stats_format.dart`, the `/stats` branch (map page = a top-level
 route `/stats/origins`), and the insertion point after `ConsumptionCard`.
 
 ## 9. Doc updates to apply (on the M8 branch)
@@ -346,7 +343,7 @@ change (speed rules unaffected; no new agent, file or golden rule).
     `ChartStyle` (ADR-0026)".
   - Export: example `schemaVersion: 7`; "M8 adds no field (index only; `exportSteps[6]` identity)".
 - **DESIGN.md** (Dario, in D1): bottom navigation Diary · Stock · Stats · Settings, Stats has no FAB;
-  full-width period bar at the bottom of the Stats tab (and the map page); chart color roles (`secondary`
+  filters bar at the bottom of the Stats tab (and the map page); chart color roles (`secondary`
   bars, `tertiary` selection, `surfaceContainerHighest` track); kg from 1,000 g; `StatsCard`.
 - **CONVENTIONS.md** (Rita): Data — "Time ranges in SQL: compute local edges in Dart, bind UTC
   `Variable<DateTime>`; never `localtime` in SQL"; "Custom SQL only in repositories, tested on the

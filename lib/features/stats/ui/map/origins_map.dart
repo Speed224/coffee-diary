@@ -26,8 +26,8 @@ const double mapDotTouch = 2;
 
 /// The country tapped at grid point (x, y) when one grid unit is [pxPerUnit]
 /// dp, with [classes] the shaded countries (ADR-0028 order in
-/// [WorldMap.hitTest]); only a country with data answers, the rest of the
-/// map is not tappable.
+/// [WorldMap.hitTest]); every country answers, those with data first; null
+/// on the sea.
 String? originsMapHit(
   WorldMap map,
   Map<String, int> classes,
@@ -35,7 +35,7 @@ String? originsMapHit(
   double y,
   double pxPerUnit,
 ) {
-  final iso = map.hitTest(
+  return map.hitTest(
     x,
     y,
     dots: WorldMapPainter.dotsAt(map, classes, pxPerUnit),
@@ -43,11 +43,10 @@ String? originsMapHit(
     dotRadius: (mapDotRadius + mapDotTouch) / pxPerUnit,
     dotSlop: (mapDotRadius + mapDotSlop) / pxPerUnit,
   );
-  return classes.containsKey(iso) ? iso : null;
 }
 
-/// The origins map: countries with data in their shade (1..5 in [shades]),
-/// the rest flat land.
+/// The origins map: countries with data in their shade (1..5 in [shades])
+/// and a solid border, the rest flat land with a hairline border.
 ///
 /// Static and width-fitted in the stats card (`interactive: false`, the card
 /// carries one label). On the map page (`interactive: true`) it fills its
@@ -82,7 +81,7 @@ class OriginsMap extends ConsumerStatefulWidget {
   /// Short line under the interactive map; null for none.
   final String? hint;
 
-  /// Called with the ISO code of a tapped country with data.
+  /// Called with the ISO code of a tapped country (with data or not).
   final ValueChanged<String>? onCountryTap;
 
   /// Screen reader label of a country with data.

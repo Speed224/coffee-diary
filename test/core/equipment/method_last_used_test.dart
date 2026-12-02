@@ -15,6 +15,7 @@ BrewMethod _m(String id, {String? key, String? name}) => BrewMethod(
   fields: const {BrewField.dose},
   ratioBasis: RatioBasis.water,
   archived: false,
+  sortOrder: 0,
   createdAt: fixtureTime,
   updatedAt: fixtureTime,
 );

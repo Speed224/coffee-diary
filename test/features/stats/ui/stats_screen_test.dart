@@ -2,7 +2,8 @@
 library;
 
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
-import 'package:coffee_diary/features/stats/ui/widgets/stats_period_bar.dart';
+import 'package:coffee_diary/features/stats/ui/widgets/brew_time_card.dart';
+import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/summary_tiles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +17,30 @@ void main() {
     expect(find.byType(SummaryTiles), findsOneWidget);
     expect(find.text('Coffee used'), findsOneWidget);
     expect(find.text('Consumption'), findsOneWidget);
-    expect(find.byType(StatsPeriodBar), findsOneWidget);
+    expect(find.text('12 months · Filters'), findsOneWidget);
+    expect(find.byType(StatsFiltersBar), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('the cards follow a method filter', (t) async {
+    await openStats(t);
+    final card = find.byType(BrewTimeCard);
+    await scrollStatsTo(t, card);
+    expect(
+      find.descendant(of: card, matching: find.text('Espresso')),
+      findsOneWidget,
+    );
+    await applyFilter(t, 'Method', 'V60');
+    expect(find.text('12 months · 1 filter'), findsOneWidget);
+    await scrollStatsTo(t, card);
+    expect(
+      find.descendant(of: card, matching: find.text('Espresso')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('V60')),
+      findsOneWidget,
+    );
   });
 
   group('chart semantics', () {
@@ -25,12 +48,10 @@ void main() {
       final handle = t.ensureSemantics();
       await openStats(t);
       expect(barLabels(t), hasLength(12)); // months12 is the default
-      await t.tap(find.text('12 weeks'));
-      await t.pumpAndSettle();
+      await applyFilter(t, 'Period', '12 weeks');
       expect(barLabels(t), hasLength(12));
       expect(barLabels(t).last, startsWith('Week of'));
-      await t.tap(find.text('All'));
-      await t.pumpAndSettle();
+      await applyFilter(t, 'Period', 'All');
       expect(barLabels(t), hasLength(11)); // Jan - Nov 2026, by month
       handle.dispose();
     });

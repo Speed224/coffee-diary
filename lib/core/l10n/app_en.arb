@@ -205,10 +205,6 @@
   "@stockAddCoffee": {
     "description": "Label of the main action on the Stock tab."
   },
-  "stockFilterInStock": "In stock",
-  "@stockFilterInStock": {
-    "description": "Stock filter: coffees with at least one active bag."
-  },
   "stockFilterAll": "All",
   "@stockFilterAll": {
     "description": "Stock filter: every coffee."
@@ -2146,9 +2142,9 @@
       }
     }
   },
-  "mapNoBrewsFrom": "No brews from {country} in this period",
+  "mapNoBrewsFrom": "{country}: no brews",
   "@mapNoBrewsFrom": {
-    "description": "SnackBar when a coffee country has no brews in the period.",
+    "description": "SnackBar when a tapped country has no brews matching the period and filters.",
     "placeholders": {
       "country": {
         "type": "String"
@@ -2318,9 +2314,9 @@
   "@mapZoomOut": {
     "description": "Tooltip of the − button on the origins map."
   },
-  "mapTapHint": "Tap a coloured country",
+  "mapTapHint": "Tap a country",
   "@mapTapHint": {
-    "description": "Hint under the origins map: only countries with data are tappable."
+    "description": "Hint under the origins map: every country is tappable."
   },
   "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
   "@mapFiltersButton": {
@@ -2395,5 +2391,108 @@
         "example": "8.4"
       }
     }
+  },
+  "statsFiltersTitle": "Stats filters",
+  "@statsFiltersTitle": {
+    "description": "Title of the Stats tab filters sheet (period, method, roaster, process)."
+  },
+  "mapCountry": "{iso, select, AE{United Arab Emirates} AF{Afghanistan} AL{Albania} AM{Armenia} AR{Argentina} AT{Austria} AZ{Azerbaijan} BA{Bosnia and Herzegovina} BD{Bangladesh} BE{Belgium} BF{Burkina Faso} BG{Bulgaria} BJ{Benin} BN{Brunei} BS{Bahamas} BT{Bhutan} BW{Botswana} BY{Belarus} BZ{Belize} CA{Canada} CF{Central African Republic} CG{Congo} CH{Switzerland} CL{Chile} CY{Cyprus} CZ{Czechia} DE{Germany} DJ{Djibouti} DK{Denmark} DZ{Algeria} EE{Estonia} EG{Egypt} EH{Western Sahara} ER{Eritrea} ES{Spain} FI{Finland} FJ{Fiji} FK{Falkland Islands} FR{France} GA{Gabon} GB{United Kingdom} GE{Georgia} GH{Ghana} GL{Greenland} GM{Gambia} GN{Guinea} GQ{Equatorial Guinea} GR{Greece} GW{Guinea-Bissau} GY{Guyana} HR{Croatia} HU{Hungary} IE{Ireland} IL{Israel} IQ{Iraq} IR{Iran} IS{Iceland} IT{Italy} JO{Jordan} JP{Japan} KG{Kyrgyzstan} KH{Cambodia} KP{North Korea} KR{South Korea} KW{Kuwait} KZ{Kazakhstan} LB{Lebanon} LK{Sri Lanka} LR{Liberia} LS{Lesotho} LT{Lithuania} LU{Luxembourg} LV{Latvia} LY{Libya} MA{Morocco} MD{Moldova} ME{Montenegro} MK{North Macedonia} ML{Mali} MN{Mongolia} MR{Mauritania} MY{Malaysia} MZ{Mozambique} NA{Namibia} NC{New Caledonia} NE{Niger} NG{Nigeria} NL{Netherlands} NO{Norway} NZ{New Zealand} OM{Oman} PK{Pakistan} PL{Poland} PS{Palestine} PT{Portugal} PY{Paraguay} QA{Qatar} RO{Romania} RS{Serbia} RU{Russia} SA{Saudi Arabia} SB{Solomon Islands} SD{Sudan} SE{Sweden} SI{Slovenia} SK{Slovakia} SL{Sierra Leone} SN{Senegal} SO{Somalia} SR{Suriname} SS{South Sudan} SY{Syria} SZ{Eswatini} TD{Chad} TF{French Southern Territories} TG{Togo} TJ{Tajikistan} TM{Turkmenistan} TN{Tunisia} TR{Turkey} TT{Trinidad and Tobago} UA{Ukraine} UY{Uruguay} UZ{Uzbekistan} VU{Vanuatu} XK{Kosovo} ZA{South Africa} other{}}",
+  "@mapCountry": {
+    "description": "Name of a map country that is not a built-in coffee origin, by ISO code (coffee origins use catalogOrigin).",
+    "placeholders": {
+      "iso": {
+        "type": "String"
+      }
+    }
+  },
+  "commonMoveUp": "Move up",
+  "@commonMoveUp": {
+    "description": "Row menu and screen reader action: move the item one place up in a user-ordered list."
+  },
+  "commonMoveDown": "Move down",
+  "@commonMoveDown": {
+    "description": "Row menu and screen reader action: move the item one place down in a user-ordered list."
+  },
+  "stockSortTooltip": "Sort",
+  "@stockSortTooltip": {
+    "description": "Tooltip of the icon-only sort button in the Stock app bar."
+  },
+  "stockSortTitle": "Sort",
+  "@stockSortTitle": {
+    "description": "Title of the Stock sort sheet."
+  },
+  "stockSortBy": "Sort by",
+  "@stockSortBy": {
+    "description": "Caption of the sort key chips in the Stock sort sheet."
+  },
+  "stockSortKey": "{key, select, name{Name} roaster{Roaster} purchaseDate{Purchase date} roastDate{Roast date} gramsLeft{Grams left} other{}}",
+  "@stockSortKey": {
+    "description": "Stock sort key chip.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "stockSortOrder": "Order",
+  "@stockSortOrder": {
+    "description": "Caption of the direction chips in the Stock sort sheet."
+  },
+  "stockSortAscending": "Ascending",
+  "@stockSortAscending": {
+    "description": "Sort direction chip: ascending (A to Z, oldest first, fewest grams first)."
+  },
+  "stockSortDescending": "Descending",
+  "@stockSortDescending": {
+    "description": "Sort direction chip: descending."
+  },
+  "stockFiltersTooltip": "Filters",
+  "@stockFiltersTooltip": {
+    "description": "Tooltip of the icon-only filter button in the Stock app bar."
+  },
+  "stockFiltersTitle": "Stock filters",
+  "@stockFiltersTitle": {
+    "description": "Title of the Stock filters sheet."
+  },
+  "stockFilterShow": "Show",
+  "@stockFilterShow": {
+    "description": "Caption of the bag state chips (in stock / all / archived) in the Stock filters sheet."
+  },
+  "stockFilterStatus": "{status, select, inStock{In stock} all{All} archived{Archived} other{}}",
+  "@stockFilterStatus": {
+    "description": "Bag state chip of the Stock filters: coffees with an active bag, every coffee, coffees with only archived bags.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "stockFilterLowOnly": "Low stock only",
+  "@stockFilterLowOnly": {
+    "description": "Switch in the Stock filters: only coffees with a bag below its low-stock threshold."
+  },
+  "stockFiltersEmpty": "No coffees match these filters",
+  "@stockFiltersEmpty": {
+    "description": "Stock empty state when the filters hide every coffee."
+  },
+  "coffeeInUseError": "You can’t delete “{name}”: {count, plural, =1{1 brew uses it} other{{count} brews use it}}. Delete those brews first, or archive its bags to take it out of Stock.",
+  "@coffeeInUseError": {
+    "description": "SnackBar when deleting a coffee that brews use.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lotPriceNeedsWeight": "Enter the weight to calculate it",
+  "@lotPriceNeedsWeight": {
+    "description": "Helper under the price or price-per-kg field while the bag weight is empty."
+  },
+  "ratingDetailsHint": "Optional: also score aroma, acidity, body, sweetness and aftertaste. Tap a score again to clear it.",
+  "@ratingDetailsHint": {
+    "description": "One-line hint under the Taste details header of the rating screen: the attribute scores are optional and a second tap clears one."
   }
 }

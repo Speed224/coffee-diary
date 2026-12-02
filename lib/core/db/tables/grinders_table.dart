@@ -28,6 +28,10 @@ class Grinders extends Table with EntityColumns {
   /// Highest motor speed in revolutions per minute.
   IntColumn get rpmMax => integer().nullable()();
 
+  /// Position in the user's order (ascending, 0 first; ADR-0038). Ties fall
+  /// back to the default order (`equipment_order.dart`).
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
   /// Hidden from pickers when true.
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
 }

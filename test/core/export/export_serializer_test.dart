@@ -134,6 +134,7 @@ void main() {
       fields: BrewField.values.toSet(),
       ratioBasis: RatioBasis.beverage,
       archived: true,
+      sortOrder: 4,
       createdAt: t1,
       updatedAt: t2,
     );
@@ -146,6 +147,7 @@ void main() {
     expect(back.ratioBasis, RatioBasis.beverage);
     expect(back.name, 'Kalita');
     expect(back.archived, isTrue);
+    expect(back.sortOrder, 4);
     expect(back.createdAt, t1);
     // A future/unknown field name in an imported file is dropped, not fatal.
     final future = wire(json)..['fields'] = ['dose', 'steepTime'];
@@ -163,6 +165,7 @@ void main() {
         fields: m.fields,
         ratioBasis: m.ratioBasis,
         archived: false,
+        sortOrder: m.index,
         createdAt: t1,
         updatedAt: t2,
       );

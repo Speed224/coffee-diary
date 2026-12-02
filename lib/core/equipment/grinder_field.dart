@@ -6,8 +6,8 @@ import '../l10n/l10n.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import 'brew_field.dart';
+import 'equipment_order.dart';
 import 'equipment_providers.dart';
-import 'grinder_labels.dart';
 import 'grinders_repository.dart';
 import 'method_labels.dart';
 

@@ -25,7 +25,10 @@ void main() {
     final s2 = s.copyWith(locale: null, ratingReminderMinutes: 0);
     await repo.save(s2);
     expect(await repo.load(), s2);
-    expect(await db.select(db.settingsTable).get(), hasLength(9));
+    expect(
+      await db.select(db.settingsTable).get(),
+      hasLength(s.toJson().length),
+    );
   });
 
   group('settingsProvider', () {

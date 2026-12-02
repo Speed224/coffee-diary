@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/app_settings.dart';
 import '../settings/settings_providers.dart';
+import 'safe_bottom.dart';
 import 'tokens.dart';
 
 /// Physical placement of primary actions for each [Handedness].
@@ -85,18 +86,23 @@ class HandedActionArea extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SafeArea(
-    child: Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: Spacing.m,
-        vertical: dense ? Spacing.s : Spacing.m,
-      ),
-      child: Align(
-        // Full width (so alignment works) but only the child's height: an
-        // Align without a heightFactor expands to all available height, which
-        // fills a bottomNavigationBar slot and leaves the body 0 height.
-        heightFactor: 1,
-        alignment: ref.watch(handednessProvider).alignment,
-        child: child,
+    bottom: false,
+    // Clear of the system inset and of rounded corners (none inside a sheet,
+    // whose SafeBottom already cleared them).
+    child: SafeBottom(
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: Spacing.m,
+          vertical: dense ? Spacing.s : Spacing.m,
+        ),
+        child: Align(
+          // Full width (so alignment works) but only the child's height: an
+          // Align without a heightFactor expands to all available height,
+          // which fills a bottomNavigationBar slot and leaves the body 0 high.
+          heightFactor: 1,
+          alignment: ref.watch(handednessProvider).alignment,
+          child: child,
+        ),
       ),
     ),
   );

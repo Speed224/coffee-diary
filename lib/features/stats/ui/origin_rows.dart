@@ -52,6 +52,15 @@ import 'stats_providers.dart';
   );
 }
 
+/// Name of the map country [iso]: the coffee origin label, else the
+/// other-country name, else the code itself.
+String mapCountryName(AppLocalizations l10n, String iso) {
+  final origin = l10n.catalogOrigin(iso);
+  if (origin.isNotEmpty) return origin;
+  final other = l10n.mapCountry(iso);
+  return other.isEmpty ? iso : other;
+}
+
 /// The [metric] value of [row] as shown in the map list and semantics
 /// ("12 brews", "250 g", "3 coffees", "8.4"); "Not rated yet" without a score.
 String mapMetricText(AppLocalizations l10n, MapMetric metric, GroupStat row) =>

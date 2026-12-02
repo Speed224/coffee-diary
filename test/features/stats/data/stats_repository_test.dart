@@ -123,6 +123,16 @@ void main() {
         )
         .first;
     expect(narrowed.map((g) => g.key).toSet(), {a});
+
+    // Every query takes the same filter.
+    const v60Rossi = StatsFilter(methodId: 'method:v60', roaster: 'rossi');
+    final totals = await repo.watchTotals(range, filter: v60Rossi).first;
+    final buckets = await repo.watchConsumption(range, filter: v60Rossi).first;
+    expect(buckets.map((b) => b.brews).reduce((x, y) => x + y), totals.brews);
+    final bags = await repo
+        .watchBagsBought(range, filter: const StatsFilter(roaster: 'nobody'))
+        .first;
+    expect(bags.count, 0);
   });
 
   test('consumption: every bucket, ascending, zeros included', () async {
@@ -178,27 +188,25 @@ void main() {
         for (final g in StatsGroup.values) {
           await r.watchGroups(g, big).first;
         }
-        await r
-            .watchGroups(
-              StatsGroup.origin,
-              big,
-              filter: const StatsFilter(
-                originId: 'origin:ET',
-                methodId: 'method:v60',
-                roaster: 'rossi',
-                processId: 'process:washed',
-              ),
-            )
-            .first;
-        await r.watchConsumption(big).first;
-        await r.watchBrewTimes(big).first;
-        await r.watchBagsBought(big).first;
+        const all = StatsFilter(
+          originId: 'origin:ET',
+          methodId: 'method:v60',
+          roaster: 'rossi',
+          processId: 'process:washed',
+        );
+        await r.watchGroups(StatsGroup.origin, big, filter: all).first;
+        await r.watchTotals(big, filter: all).first;
+        for (final f in [StatsFilter.none, all]) {
+          await r.watchConsumption(big, filter: f).first;
+          await r.watchBrewTimes(big, filter: f).first;
+          await r.watchBagsBought(big, filter: f).first;
+        }
         final onBrews = log
             .where(
               (e) => e.sql.contains('brews') && !e.sql.startsWith('EXPLAIN'),
             )
             .toList();
-        // first-brew, totals, 4 groups + origin filter, consumption, times.
+        // first-brew, totals x2, 4 groups + filter, consumption x2, times x2.
         expect(onBrews.length, greaterThanOrEqualTo(8));
         for (final e in onBrews) {
           final rows = await spy

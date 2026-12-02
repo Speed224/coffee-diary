@@ -9,7 +9,6 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../../data/stats_models.dart';
-import '../../data/stats_period.dart';
 import '../charts/chart_style.dart';
 import '../charts/range_bar.dart';
 import '../keep_last.dart';
@@ -21,25 +20,25 @@ String _time(int ms) => formatBrewDuration(Duration(milliseconds: ms));
 /// Brew time per method: median, middle half and a min-max range bar, most
 /// timed brews first (ST7). Each row has its own scale.
 class BrewTimeCard extends ConsumerStatefulWidget {
-  /// Creates the card for [range].
-  const BrewTimeCard({required this.range, super.key});
+  /// Creates the card for [query].
+  const BrewTimeCard({required this.query, super.key});
 
-  /// The chosen period's buckets.
-  final StatsRange range;
+  /// The chosen period's range and filters.
+  final StatsQuery query;
 
   @override
   ConsumerState<BrewTimeCard> createState() => _BrewTimeCardState();
 }
 
 class _BrewTimeCardState extends ConsumerState<BrewTimeCard> {
-  final _stats = KeepLast<List<TimeStat>, StatsRange>();
+  final _stats = KeepLast<List<TimeStat>, StatsQuery>();
 
   @override
   Widget build(BuildContext context) {
-    final range = widget.range;
+    final query = widget.query;
     final l10n = context.l10n;
     final methods = ref.watch(brewMethodsProvider).value;
-    final times = ref.watch(brewTimesProvider(range));
+    final times = ref.watch(brewTimesProvider(query));
     if (times.hasError || ref.watch(brewMethodsProvider).hasError) {
       return StatsCard(
         title: l10n.statsBrewTimeTitle,
@@ -47,7 +46,7 @@ class _BrewTimeCardState extends ConsumerState<BrewTimeCard> {
         child: const SizedBox(),
       );
     }
-    final stats = _stats(times, range);
+    final stats = _stats(times, query);
     if (methods == null || stats == null) {
       return StatsCard(title: l10n.statsBrewTimeTitle, child: const SizedBox());
     }
