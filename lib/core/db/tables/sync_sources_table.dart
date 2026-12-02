@@ -17,4 +17,9 @@ class SyncSources extends Table with EntityColumns {
 
   /// The last run that read this source's manifest.
   DateTimeColumn get lastSyncedAt => dateTime().nullable()();
+
+  /// Removed by the user but kept for its released records, so adding the
+  /// same address again never re-adds rows the user deleted (v15). Hidden
+  /// from lists and never synced.
+  BoolColumn get removed => boolean().withDefault(const Constant(false))();
 }

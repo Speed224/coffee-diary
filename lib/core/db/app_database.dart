@@ -70,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 14;
+  static const int latestSchemaVersion = 15;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -189,6 +189,9 @@ class AppDatabase extends _$AppDatabase {
         await m.create(schema.syncRecordsSource);
         await seedDefaultSource();
         await _dropUntouchedLegacyPresets();
+      },
+      from14To15: (m, schema) async {
+        await m.addColumn(schema.syncSources, schema.syncSources.removed);
       },
     ),
     beforeOpen: (details) async {

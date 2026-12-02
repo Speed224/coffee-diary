@@ -26,9 +26,24 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   11: _same, // v12 added coffees.altitudeMinM/MaxM (null in v11, ADR-0042)
   12: _v12To13,
   13: _v13To14,
+  14: _v14To15,
 };
 
 JsonMap _same(JsonMap json) => json;
+
+/// Mirrors the DB step `from14To15`: every source of a v14 file is listed
+/// (`removed: false`).
+JsonMap _v14To15(JsonMap json) {
+  final sources = json['syncSources'];
+  if (sources is! List) return json;
+  return {
+    ...json,
+    'syncSources': [
+      for (final s in sources)
+        if (s is Map) {...s.cast<String, Object?>(), 'removed': false} else s,
+    ],
+  };
+}
 
 /// Mirrors the DB step `from3To4`: a brew without a method gets the built-in
 /// V60, a brew without pour marks gets none.

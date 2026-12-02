@@ -42,11 +42,12 @@ class SyncRepository {
   final AppDatabase _db;
   final DateTime Function() _now;
 
-  /// Streams the sources: the default first, then by name.
-  Stream<List<SyncSource>> watchSources() => _db
-      .select(_db.syncSources)
-      .watch()
-      .map(
+  /// Streams the listed sources (not removed): the default first, then by
+  /// name.
+  Stream<List<SyncSource>> watchSources() =>
+      (_db.select(
+        _db.syncSources,
+      )..where((s) => s.removed.equals(false))).watch().map(
         (list) => list
           ..sort((a, b) {
             if (a.id == defaultSourceId) return -1;
@@ -60,30 +61,82 @@ class SyncRepository {
     _db.syncSources,
   )..where((s) => s.id.equals(id))).watchSingleOrNull();
 
-  /// Throws [DuplicateNameException] when another source has [url].
+  /// The sources at [url], removed ones included.
+  Future<List<SyncSource>> _at(String url) =>
+      (_db.select(_db.syncSources)..where((s) => s.baseUrl.equals(url))).get();
+
+  /// Throws [DuplicateNameException] when another listed source has [url].
   Future<void> _checkUnique(String url, {String? exceptId}) async {
-    final same = await (_db.select(
-      _db.syncSources,
-    )..where((s) => s.baseUrl.equals(url))).get();
-    if (same.any((s) => s.id != exceptId)) {
+    if ((await _at(url)).any((s) => !s.removed && s.id != exceptId)) {
       throw const DuplicateNameException();
     }
   }
 
-  /// Adds a source. Throws [ArgumentError] for a blank name,
+  /// Lists a removed source again, with its released records.
+  Future<void> _revive(String id, {String? name}) =>
+      (_db.update(_db.syncSources)..where((s) => s.id.equals(id))).write(
+        SyncSourcesCompanion(
+          name: name == null ? const Value.absent() : Value(name),
+          enabled: const Value(true),
+          removed: const Value(false),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+
+  /// Moves the released records of every removed source at [url] to source
+  /// [intoId] and deletes those sources: a record the user deleted stays
+  /// deleted whichever source reads that address.
+  Future<void> _adoptRemoved(String url, String intoId) async {
+    for (final old in await _at(url)) {
+      if (!old.removed || old.id == intoId) continue;
+      final released =
+          await (_db.select(_db.syncRecords)..where(
+                (r) =>
+                    r.sourceId.equals(old.id) &
+                    r.state.equalsValue(SyncState.released),
+              ))
+              .get();
+      for (final r in released) {
+        await _db
+            .into(_db.syncRecords)
+            .insertOnConflictUpdate(
+              r.copyWith(
+                id: syncLocalId(intoId, r.target, r.recordId),
+                sourceId: intoId,
+              ),
+            );
+      }
+      await (_db.delete(
+        _db.syncSources,
+      )..where((s) => s.id.equals(old.id))).go();
+    }
+  }
+
+  /// Adds a source; an address the user removed before comes back with its
+  /// released records. Throws [ArgumentError] for a blank name,
   /// [FormatException] for an address that is not https and
   /// [DuplicateNameException] for an address already listed.
   Future<SyncSource> addSource({required String name, required String url}) =>
       _db.transaction(() async {
+        final baseUrl = normalizeSourceUrl(url);
+        final cleanName = requireName(name);
+        await _checkUnique(baseUrl);
+        final removed = (await _at(baseUrl)).firstOrNull;
+        if (removed != null) {
+          await _revive(removed.id, name: cleanName);
+          return (await (_db.select(
+            _db.syncSources,
+          )..where((s) => s.id.equals(removed.id))).getSingle());
+        }
         final source = SyncSource(
           id: newId(),
           createdAt: _now().toUtc(),
           updatedAt: _now().toUtc(),
-          name: requireName(name),
-          baseUrl: normalizeSourceUrl(url),
+          name: cleanName,
+          baseUrl: baseUrl,
           enabled: true,
+          removed: false,
         );
-        await _checkUnique(source.baseUrl);
         await _db.into(_db.syncSources).insert(source);
         return source;
       });
@@ -97,6 +150,7 @@ class SyncRepository {
   }) => _db.transaction(() async {
     final baseUrl = normalizeSourceUrl(url);
     await _checkUnique(baseUrl, exceptId: id);
+    await _adoptRemoved(baseUrl, id);
     final changed =
         await (_db.update(
           _db.syncSources,
@@ -133,12 +187,73 @@ class SyncRepository {
         .map((rows) => {for (final r in rows) r.read(source)!: r.read(count)!});
   }
 
-  /// Removes a source and its provenance; its rows stay as the user's.
-  Future<void> removeSource(String id) =>
-      (_db.delete(_db.syncSources)..where((s) => s.id.equals(id))).go();
+  /// Removes a source: its linked rows stay as the user's. Its released
+  /// records, and the linked ones whose row the user deleted (released now),
+  /// are kept on a hidden `removed` row while there are any, so adding the
+  /// address again never re-adds them.
+  Future<void> removeSource(String id) => _db.transaction(() async {
+    final linked =
+        await (_db.select(_db.syncRecords)..where(
+              (r) =>
+                  r.sourceId.equals(id) & r.state.equalsValue(SyncState.linked),
+            ))
+            .get();
+    for (final r in linked) {
+      final row = _db.syncRecords.id.equals(r.id);
+      if (await _rowExists(r.target, r.id)) {
+        await (_db.delete(_db.syncRecords)..where((_) => row)).go();
+      } else {
+        await (_db.update(_db.syncRecords)..where((_) => row)).write(
+          SyncRecordsCompanion(
+            state: const Value(SyncState.released),
+            baseline: const Value(null),
+            goneUpstream: const Value(false),
+            updatedAt: Value(_now().toUtc()),
+          ),
+        );
+      }
+    }
+    final kept = await (_db.select(
+      _db.syncRecords,
+    )..where((r) => r.sourceId.equals(id))).get();
+    final source = _db.syncSources.id.equals(id);
+    if (kept.isEmpty) {
+      await (_db.delete(_db.syncSources)..where((_) => source)).go();
+    } else {
+      await (_db.update(_db.syncSources)..where((_) => source)).write(
+        SyncSourcesCompanion(
+          removed: const Value(true),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+    }
+  });
 
-  /// Adds the default source back (no-op when it exists).
-  Future<void> addDefaultSource() => _db.seedDefaultSource();
+  /// Whether the local row [rowId] of target [targetKey] exists.
+  Future<bool> _rowExists(String targetKey, String rowId) async {
+    final table = exportTableOf(syncTargetOf(targetKey).tableKey);
+    final id = table.primaryKey(_db).single as GeneratedColumn<String>;
+    final t = table.table(_db);
+    return await (_db.selectOnly(t)
+              ..addColumns([id])
+              ..where(id.equals(rowId)))
+            .getSingleOrNull() !=
+        null;
+  }
+
+  /// Adds the default source back (no-op when it is listed), with the
+  /// released records of a removed source at its address.
+  Future<void> addDefaultSource() => _db.transaction(() async {
+    final old = await (_db.select(
+      _db.syncSources,
+    )..where((s) => s.id.equals(defaultSourceId))).getSingleOrNull();
+    if (old != null) {
+      if (old.removed) await _revive(old.id);
+      return;
+    }
+    await _db.seedDefaultSource();
+    await _adoptRemoved(defaultSourceUrl, defaultSourceId);
+  });
 
   /// Streams the tags of [targetKey]'s rows that are still their source's
   /// (linked, present, not edited), by local row id. Every other

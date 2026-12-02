@@ -147,6 +147,17 @@ the record comes back it is updated and the flag clears.
 - A device that edits a synced record and another that syncs an update to it resolve by the usual merge rule
   (newer `updatedAt` per row); the provenance row travels with its record because both are written together.
 
+## Amendment 2026-12-03: removing a source keeps the deletions (schema v15)
+Rita's rc.11 review: removing a source cascaded its `sync_records`, released ones included, so removing the
+default source and adding it back re-added every record the user had deleted. Now `SyncRepository.removeSource`
+deletes only the linked records whose row still exists (those rows stay as the user's, as the dialog says),
+releases the linked ones whose row is gone, and keeps the source as a hidden row (`sync_sources.removed`, v15)
+while it holds released records; with none it is deleted outright. Removed sources are not listed, not synced
+and do not block their address. Adding the address again (`addSource`, `addDefaultSource`) lists the same row
+again, so its released records apply; another source edited to that address adopts them
+(`_adoptRemoved`). The flag is exported (`exportSteps[14]` sets `false` on v14 files); a local reset deletes
+everything as before. Tests: `sync_repository_test.dart`, `migration_v14_v15_test.dart`, fixture `v14.json`.
+
 ## Notes
 - 2026-12-02, S0 spike (Sergio): `IoHttpsFetcher` (`dart:io` `HttpClient`, manual redirects) on the macOS Dart VM
   read a public `raw.githubusercontent.com` file (6.9 KB, ~300 ms), followed `github.com/.../raw/...` → raw (one

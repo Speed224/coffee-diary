@@ -323,6 +323,18 @@ void main() {
     expect(await merged.select(merged.syncSources).get(), isEmpty);
   });
 
+  test('v14: every source is listed (removed: false)', () async {
+    final (_, plan) = await readFixture('v14.json');
+    expect(plan.sourceSchemaVersion, 14);
+    final sources = plan.rows['syncSources']!.cast<SyncSource>();
+    expect(sources.map((s) => (s.id, s.removed)), [
+      (defaultSourceId, false),
+      ('source-1', false),
+    ]);
+    expect(plan.count('syncRecords'), 1);
+    expect(exportSteps[14]!({'x': 1}), {'x': 1});
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());

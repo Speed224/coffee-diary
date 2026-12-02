@@ -128,7 +128,7 @@ no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee alt
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
-| `sync_sources` | name, baseUrl (normalized `https://…/`), enabled, lastSyncedAt (nullable). Default row `coffee-diary` seeded once (onCreate, v13 → v14, local reset, replace of a pre-v14 file). ADR-0043 |
+| `sync_sources` | name, baseUrl (normalized `https://…/`), enabled, lastSyncedAt (nullable), removed (v15, default false: removed by the user but kept, hidden and never synced, while it holds released records; adding its address again lists it again). Default row `coffee-diary` seeded once (onCreate, v13 → v14, local reset, replace of a pre-v14 file). ADR-0043 |
 | `sync_records` | id = `<sourceId>:<target>:<recordId>` (= the local row's id while linked), sourceId → sync_sources (cascade), target (`SyncTarget.key`), recordId, state (`linked` \| `released`), baseline (canonical content as sync last wrote it; null when released), goneUpstream. Index `sync_records_source`. Released rows = the dismissed list. ADR-0043 |
 
 ### Rules
@@ -344,6 +344,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   them back; fixture `v13.json`). A **replace** of a pre-v14 file seeds the default source afterwards; a merge
   never adds sources. Import checks: `checkSyncSource` (name, normalized HTTPS URL), `checkSyncRecord` (target
   known, id shape, baseline iff linked); a linked record's local row is not checked (a missing row = deleted).
+- v15 adds `syncSources[].removed` (ADR-0043 amendment 2026-12-03); `exportSteps[14]` sets it `false` on every
+  source of a v14 file (fixture `v14.json`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on

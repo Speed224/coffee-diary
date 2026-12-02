@@ -178,7 +178,7 @@ class SyncEngine {
     final now = _now().toUtc();
     final sources = await (_db.select(
       _db.syncSources,
-    )..where((s) => s.enabled.equals(true))).get();
+    )..where((s) => s.enabled.equals(true) & s.removed.equals(false))).get();
     sources.sort((a, b) {
       if (a.id == defaultSourceId) return -1;
       if (b.id == defaultSourceId) return 1;
