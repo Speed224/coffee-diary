@@ -16,7 +16,9 @@ Duration _s(int seconds) => Duration(seconds: seconds);
 
 void main() {
   group('opening the form', () {
-    for (final h in Handedness.values) {
+    // The two sides; the centred anchors are the kit's (handed_test) and the
+    // shell's (app_shell_test) business.
+    for (final h in [Handedness.left, Handedness.right]) {
       testWidgets('New brew from the Diary FAB, handedness ${h.name}', (
         tester,
       ) async {

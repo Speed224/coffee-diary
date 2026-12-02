@@ -274,7 +274,9 @@ void main() {
   group('bottom bar insets', () {
     // A gesture-nav phone with a status bar: rc.6 handed the bar the shell's
     // MediaQuery, whose top inset the bar's SafeArea added (an empty band).
-    for (final h in Handedness.values) {
+    // One edge and one centred mode: the two code paths (right and
+    // centre-right only mirror them).
+    for (final h in [Handedness.left, Handedness.centerLeft]) {
       testWidgets('${h.name}: as tall as a plain NavigationBar', (
         tester,
       ) async {
@@ -414,18 +416,7 @@ void main() {
   });
 
   group('empty states', () {
-    testWidgets('English', (tester) async {
-      await pumpCoffeeDiary(tester);
-      expect(find.text('No brews yet'), findsOneWidget);
-      expect(find.text('Your first cup will show up here.'), findsOneWidget);
-      await _tapNav(tester, 'Stock');
-      expect(find.text('No coffees yet'), findsOneWidget);
-      expect(
-        find.text('Add a coffee and its first bag to see what is left.'),
-        findsOneWidget,
-      );
-    });
-
+    // One locale (TESTING "one combination"): Italian also proves the keys.
     testWidgets('Italian', (tester) async {
       await pumpCoffeeDiary(tester, settings: _it);
       expect(find.text('Ancora nessuna estrazione'), findsOneWidget);
