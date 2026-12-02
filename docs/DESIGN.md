@@ -349,9 +349,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   values, bags, online sources) it has none (round-2 record menus). Every action runs the same way: optional confirm, then `on InUseException` shows
   `inUseMessage` and `on Exception` shows `commonSaveError`, as a SnackBar on the page itself (never from
   inside a sheet). Actions need no try/catch of their own.
-  `archiveAction(archived, l10n, onToggle)` (`core/equipment/ordered_sections.dart`) is the one "keep it but hide
+  `archiveAction(archived, l10n, onToggle)` (`core/ui/record_actions.dart`) is the one "keep it but hide
   it from pickers" action: Archive / Unarchive with the archive icons, for grinders, waters and brew methods
-  (built-in ones too); archived rows sit in an "Archived" section (R8 consistency, replaces the methods' Hide/Show).
+  (built-in ones too) and bags (their own labels via `archiveLabel` / `unarchiveLabel`); archived rows sit in an "Archived" section (R8 consistency, replaces the methods' Hide/Show).
 - `name_form_page.dart` (`NameFormPage`): a `FormPage` (`guardDiscard`) with a required name, an optional
   `nameError(trimmed)` check, optional notes, `children` between name and notes and an optional
   `FormPageController` (chip fields call `markDirty`); `onSave(name, notes)` gets the trimmed name and null for

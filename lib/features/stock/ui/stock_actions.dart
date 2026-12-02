@@ -65,10 +65,12 @@ List<EntityAction> lotActions(BuildContext context, WidgetRef ref, Lot lot) {
   final l10n = context.l10n;
   final repo = ref.read(lotsRepositoryProvider);
   return [
-    EntityAction(
-      icon: lot.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-      label: lot.archived ? l10n.lotUnarchive : l10n.lotArchive,
-      onSelected: (_) => repo.setArchived(lot.id, !lot.archived),
+    archiveAction(
+      archived: lot.archived,
+      l10n: l10n,
+      archiveLabel: l10n.lotArchive,
+      unarchiveLabel: l10n.lotUnarchive,
+      onToggle: () => repo.setArchived(lot.id, !lot.archived),
     ),
     EntityAction(
       icon: Icons.delete_outline,

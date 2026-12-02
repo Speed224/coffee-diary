@@ -7,7 +7,6 @@ import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
-import '../../../core/equipment/ordered_sections.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
