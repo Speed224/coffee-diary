@@ -1,14 +1,13 @@
-import '../db/built_ins.dart';
-import '../utils/fold.dart';
-import 'water_params.dart';
+import '../equipment/water_params.dart';
+import 'built_ins.dart';
 
-// The preset waters (ADR-0040). Pure Dart: the DB seeder, the form hint and
-// the tests read it. The rows are ordinary waters once seeded.
+// FROZEN: the preset waters of ADR-0040, used only by the v10 → v11 seed, the
+// v13 → v14 step that removes the untouched, unused ones and `exportSteps[13]`
+// (ADR-0043). Never edit: an edit would turn untouched presets into "edited"
+// ones. The live list is `data/waters.json`.
 
-/// The bottled waters every install starts with (ADR-0040, owner table
-/// 2026-12-02). Values are the bottle labels as of 2026; they change with
-/// each analysis. Declaration order is the seed order.
-enum PresetWater {
+/// The waters v11–v13 seeded (ADR-0040). Declaration order is the seed order.
+enum LegacyPresetWater {
   /// Levissima.
   levissima('Levissima', {
     WaterParam.tds: 88,
@@ -127,7 +126,7 @@ enum PresetWater {
     WaterParam.conductivity: 2200,
   });
 
-  const PresetWater(this.label, this.analysis);
+  const LegacyPresetWater(this.label, this.analysis);
 
   /// Stored as the name; brand names are not translated.
   final String label;
@@ -137,26 +136,49 @@ enum PresetWater {
   final WaterValues analysis;
 }
 
-const String _namespace = 'water';
+/// `water:<enum name>` (ADR-0008 id shape).
+String legacyPresetWaterId(LegacyPresetWater p) => builtInId('water', p.name);
 
-/// The first schema version that seeds the presets: from it on, a backup
-/// carries the presets the user kept (ADR-0040).
-const int presetWatersSchemaVersion = 11;
+/// The v11–v13 `waters` value columns: param, JSON key, SQL name (frozen).
+const List<(WaterParam, String, String)> legacyWaterColumns = [
+  (WaterParam.tds, 'tdsMgL', 'tds_mg_l'),
+  (WaterParam.calcium, 'calciumMgL', 'calcium_mg_l'),
+  (WaterParam.magnesium, 'magnesiumMgL', 'magnesium_mg_l'),
+  (WaterParam.bicarbonate, 'bicarbonateMgL', 'bicarbonate_mg_l'),
+  (WaterParam.ph, 'ph', 'ph'),
+  (WaterParam.conductivity, 'conductivityUsCm', 'conductivity_us_cm'),
+  (WaterParam.sodium, 'sodiumMgL', 'sodium_mg_l'),
+  (WaterParam.potassium, 'potassiumMgL', 'potassium_mg_l'),
+  (WaterParam.chloride, 'chlorideMgL', 'chloride_mg_l'),
+  (WaterParam.sulfate, 'sulfateMgL', 'sulfate_mg_l'),
+  (WaterParam.nitrate, 'nitrateMgL', 'nitrate_mg_l'),
+];
 
-/// `water:<enum name>` (ADR-0008 id shape; ordinary rows, ADR-0040).
-String presetWaterId(PresetWater p) => builtInId(_namespace, p.name);
+/// The preset seeded with [id], or null.
+LegacyPresetWater? legacyPresetOf(String id) {
+  for (final p in LegacyPresetWater.values) {
+    if (legacyPresetWaterId(p) == id) return p;
+  }
+  return null;
+}
 
-final Set<String> _presetIds = {
-  for (final p in PresetWater.values) presetWaterId(p),
-};
-
-/// True for an id that was seeded from [PresetWater] (shows the "check your
-/// bottle" hint).
-bool isPresetWaterId(String id) => _presetIds.contains(id);
-
-final RegExp _spaces = RegExp(r'\s+');
-
-/// The key used to compare water names: trimmed, inner spaces collapsed and
-/// folded with [foldForSearch] (case, accents, ’ ‘ ` ´ written as ').
-String waterNameKey(String name) =>
-    foldForSearch(name.trim()).replaceAll(_spaces, ' ');
+/// Whether [row] (a water's export JSON keys; absent = null) still holds
+/// exactly what its preset seeded, sort order aside, and is not archived:
+/// the untouched test of the v13 → v14 step and `exportSteps[13]`.
+bool isUntouchedLegacyPreset(Map<String, Object?> row) {
+  final p = legacyPresetOf('${row['id']}');
+  if (p == null ||
+      row['name'] != p.label ||
+      row['brand'] != null ||
+      (row['kind'] ?? WaterKind.bottled.name) != WaterKind.bottled.name ||
+      row['notes'] != null ||
+      (row['archived'] == true || row['archived'] == 1)) {
+    return false;
+  }
+  for (final (param, json, _) in legacyWaterColumns) {
+    final value = row[json];
+    final want = p.analysis[param];
+    if (value is! num? || value?.toDouble() != want) return false;
+  }
+  return true;
+}

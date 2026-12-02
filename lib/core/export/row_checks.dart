@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../brew/brew_timing.dart';
 import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
@@ -10,6 +12,8 @@ import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/altitude.dart';
 import '../stock/lot_rules.dart';
+import '../sync/sync_ids.dart';
+import '../sync/sync_targets.dart';
 import '../utils/text.dart';
 
 // Row-level import rules, one per table (ADR-0020). Each calls the same pure
@@ -85,3 +89,47 @@ void checkBrew(Brew row) {
 /// A rating's scores must be in 1..10.
 void checkRatingRow(Rating row) =>
     checkRating(RatingEntry(rating: row, flavors: const []).toDraft());
+
+/// A sync source needs a name and a normalized https address (ADR-0043).
+void checkSyncSource(SyncSource row) {
+  requireName(row.name);
+  final String normalized;
+  try {
+    normalized = normalizeSourceUrl(row.baseUrl);
+  } on FormatException {
+    throw ArgumentError.value(row.baseUrl, 'baseUrl', 'not an https address');
+  }
+  if (normalized != row.baseUrl) {
+    throw ArgumentError.value(row.baseUrl, 'baseUrl', 'not normalized');
+  }
+}
+
+/// A sync record has a known target, a record id of the dataset shape, the
+/// id built from both, and a baseline (a JSON object) exactly when linked.
+/// Its local row is not checked: a missing row means "deleted" (ADR-0043).
+void checkSyncRecord(SyncRecord row) {
+  if (syncTargetOrNull(row.target) == null) {
+    throw ArgumentError.value(row.target, 'target', 'unknown');
+  }
+  if (!syncRecordIdPattern.hasMatch(row.recordId) ||
+      row.id != syncLocalId(row.sourceId, row.target, row.recordId)) {
+    throw ArgumentError.value(row.id, 'id', 'not a sync record id');
+  }
+  final baseline = row.baseline;
+  switch (row.state) {
+    case SyncState.linked:
+      final Object? decoded;
+      try {
+        decoded = baseline == null ? null : jsonDecode(baseline);
+      } on FormatException {
+        throw ArgumentError.value(baseline, 'baseline', 'not JSON');
+      }
+      if (decoded is! Map) {
+        throw ArgumentError.value(baseline, 'baseline', 'not an object');
+      }
+    case SyncState.released:
+      if (baseline != null) {
+        throw ArgumentError.value(baseline, 'baseline', 'set on released');
+      }
+  }
+}

@@ -11,6 +11,8 @@ import 'package:coffee_diary/core/export/export_migrations.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
+import 'package:coffee_diary/core/sync/sync_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -245,12 +247,6 @@ void main() {
     );
     expect((plan.rows['brews']!.single as Brew).waterId, 'water-1');
     expect(exportSteps[10]!({'x': 1}), {'x': 1});
-    // A replace leaves only the file's waters, even on a device with presets.
-    final db = createTestDb(presetWaters: true);
-    expect(await db.select(db.waters).get(), hasLength(12));
-    await replaceWith(db, fixture('v10.json').readAsStringSync());
-    final stored = await db.select(db.waters).get();
-    expect(stored.map((w) => w.id).toSet(), {'water-1', 'water-2'});
   });
 
   test('v11: coffees get no altitude, conductivity is kept', () async {
@@ -264,6 +260,39 @@ void main() {
     final waters = plan.rows['waters']!.cast<Water>();
     expect(waters.map((w) => w.conductivityUsCm), [520.5, null]);
     expect(exportSteps[11]!({'x': 1}), {'x': 1});
+  });
+
+  test('v13: untouched unused presets are dropped; a replace seeds the '
+      'default source, a merge does not', () async {
+    final (_, plan) = await readFixture('v13.json');
+    expect(plan.sourceSchemaVersion, 13);
+    expect(plan.rows['waters']!.map((w) => (w as Water).id), [
+      'water-1',
+      'water:panna', // edited
+      'water:fiuggi', // used by brew-1
+      'water:boario', // archived
+    ]);
+    expect(plan.count('syncSources'), 0);
+
+    final replaced = createTestDb();
+    await SyncRepository(replaced).removeSource(defaultSourceId);
+    await replaceWith(replaced, fixture('v13.json').readAsStringSync());
+    expect(
+      (await replaced.select(replaced.syncSources).get()).map((s) => s.id),
+      [defaultSourceId],
+    );
+    // A current file is the truth: a removed default source stays removed.
+    await SyncRepository(replaced).removeSource(defaultSourceId);
+    await replaceWith(replaced, await exportText(replaced));
+    expect(await replaced.select(replaced.syncSources).get(), isEmpty);
+
+    final merged = createTestDb();
+    await SyncRepository(merged).removeSource(defaultSourceId);
+    await Importer(
+      merged,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.merge);
+    expect(await merged.select(merged.syncSources).get(), isEmpty);
   });
 
   test('the user order survives export and replace import', () async {
@@ -296,6 +325,7 @@ void main() {
     'v9',
     'v10',
     'v11',
+    'v13',
   ]) {
     test(
       '$name can be replace-imported and re-exports as the current version',

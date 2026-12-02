@@ -12,6 +12,10 @@ const String defaultSourceName = 'Coffee Diary';
 const String defaultSourceUrl =
     'https://raw.githubusercontent.com/Speed224/coffee-diary/main/data/';
 
+/// The first schema version with sync sources: a replace import of an older
+/// file seeds the default source (ADR-0043).
+const int syncSourcesSchemaVersion = 14;
+
 /// A record id in a dataset: lower-case letters, digits and `-`.
 final RegExp syncRecordIdPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,62}$');
 

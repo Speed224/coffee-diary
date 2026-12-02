@@ -1,7 +1,7 @@
 @Timeout(Duration(seconds: 20))
 library;
 
-import 'package:coffee_diary/core/equipment/preset_waters.dart';
+import 'package:coffee_diary/core/equipment/waters_repository.dart';
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/brew_time_card.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
@@ -76,9 +76,13 @@ void main() {
     );
   });
 
-  testWidgets('the water filter shows once a brew has a water, not for the '
-      'seeded presets alone', (t) async {
-    final db = await openStats(t, db: createTestDb(presetWaters: true));
+  testWidgets('the water filter shows once a brew has a water, not for an '
+      'unused water alone', (t) async {
+    final source = createTestDb();
+    final waterId = (await WatersRepository(
+      source,
+    ).create(const WaterDraft(name: 'Panna'))).id;
+    final db = await openStats(t, db: source);
     await t.tap(find.byType(StatsFiltersButton));
     await t.pumpAndSettle();
     final water = find.descendant(
@@ -86,8 +90,7 @@ void main() {
       matching: find.text('Brew water'),
     );
     expect(water, findsNothing);
-    await Fixtures(db)
-        .brew(null, 15, waterId: presetWaterId(PresetWater.panna));
+    await Fixtures(db).brew(null, 15, waterId: waterId);
     await t.pumpAndSettle();
     expect(water, findsOneWidget);
   });

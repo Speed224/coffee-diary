@@ -271,6 +271,18 @@ final List<ExportTable> exportTables = [
       onlyKind: CatalogKind.flavor,
     ),
   ),
+  ExportTable<SyncSource>(
+    key: 'syncSources',
+    table: (db) => db.syncSources,
+    fromJson: (j) => SyncSource.fromJson(j, serializer: exportSerializer),
+    check: checkSyncSource,
+  ),
+  ExportTable<SyncRecord>(
+    key: 'syncRecords',
+    table: (db) => db.syncRecords,
+    fromJson: (j) => SyncRecord.fromJson(j, serializer: exportSerializer),
+    check: checkSyncRecord,
+  ),
 ];
 
 /// Deletes every exported row (children first) and the settings rows: where
@@ -307,4 +319,5 @@ const Map<String, Map<String, String>> exportReferences = {
   },
   'ratings': {'brewId': 'brews'},
   'ratingFlavorTags': {'brewId': 'ratings', 'itemId': 'catalogItems'},
+  'syncRecords': {'sourceId': 'syncSources'},
 };

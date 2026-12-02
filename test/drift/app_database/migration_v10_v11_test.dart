@@ -1,21 +1,15 @@
-import 'dart:io';
-
 import 'package:coffee_diary/core/db/app_database.dart';
-import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:coffee_diary/core/equipment/equipment_order.dart';
-import 'package:coffee_diary/core/equipment/preset_waters.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
-import 'package:coffee_diary/core/equipment/water_values.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
-import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/temp_dir.dart';
 import 'generated/schema.dart';
 
 // Hand-written companion of the generated migration tests: v10 -> v11 adds
-// `waters.conductivity_us_cm` and seeds the preset waters once (ADR-0040).
+// `waters.conductivity_us_cm` and seeded the preset waters (ADR-0040), which
+// v13 -> v14 removes again when untouched and unused (ADR-0043).
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late SchemaVerifier verifier;
@@ -23,22 +17,7 @@ void main() {
 
   const t = '2026-03-01T12:00:00.000Z';
 
-  /// Checks that the [presets] rows match the owner table, in order.
-  void expectPresets(List<Water> rows, List<PresetWater> presets, int first) {
-    expect(rows.map((w) => w.id), [for (final p in presets) presetWaterId(p)]);
-    for (final (i, w) in rows.indexed) {
-      final p = presets[i];
-      expect(
-        (w.name, w.brand, w.kind, w.notes, w.archived),
-        (p.label, null, WaterKind.bottled, null, false),
-      );
-      expect(w.sortOrder, first + i, reason: p.name);
-      expect((w.createdAt, w.updatedAt), (builtInTimestamp, builtInTimestamp));
-      expect(w.values, p.analysis, reason: p.name);
-    }
-  }
-
-  test('v10 waters survive, presets follow them minus same names', () async {
+  test('v10 waters survive; the v11 presets are gone again at v14', () async {
     final schema = await verifier.schemaAt(10);
     final raw = schema.rawDatabase;
     void water(String id, String name, int order, {bool archived = false}) =>
@@ -86,34 +65,10 @@ void main() {
       );
       expect(w.createdAt, DateTime.parse(t));
     }
-    expectPresets(all.skip(3).toList(), [
-      for (final p in PresetWater.values)
-        if (p != PresetWater.levissima && p != PresetWater.santAnna) p,
-    ], 3);
+    // v11 seeded the presets after them; v14 removed them again (untouched
+    // and unused, ADR-0043).
+    expect(all, hasLength(3));
     final brew = await db.select(db.brews).getSingle();
     expect(brew.waterId, 'w-casa');
-  });
-
-  test('a new database seeds the presets once; a delete stays', () async {
-    final file = File('${createTestDir().path}/app.sqlite');
-    Future<List<Water>> open(Future<void> Function(AppDatabase)? act) async {
-      final db = AppDatabase(NativeDatabase(file));
-      try {
-        await act?.call(db);
-        return sortByUserOrder(await db.select(db.waters).get());
-      } finally {
-        await db.close();
-      }
-    }
-
-    expectPresets(await open(null), PresetWater.values, 0);
-    expect(await open(null), hasLength(12));
-    final left = await open(
-      (db) => (db.delete(
-        db.waters,
-      )..where((w) => w.id.equals(presetWaterId(PresetWater.panna)))).go(),
-    );
-    expect(left, hasLength(11));
-    expect(await open(null), hasLength(11));
   });
 }

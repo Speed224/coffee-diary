@@ -1,6 +1,10 @@
-import 'package:coffee_diary/core/equipment/preset_waters.dart';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coffee_diary/core/db/legacy_preset_waters.dart';
 import 'package:coffee_diary/core/equipment/water_judgement.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _h = WaterMetric.hardness, _a = WaterMetric.alkalinity;
@@ -11,23 +15,23 @@ const _no = WaterVerdict.notRecommended;
 
 void main() {
   // Spec r5 §2.6.3: rounded H / A / T and the owner's verdict per preset.
-  final table = <PresetWater, (int?, int?, int, WaterVerdict, int)>{
-    PresetWater.levissima: (65, 48, 88, _exc, 68),
-    PresetWater.panna: (108, 88, 143, _good, 113),
-    PresetWater.fiuggi: (95, null, 150, _good, 105),
-    PresetWater.puraDiRoccia: (33, 26, 53, _light, 34),
-    PresetWater.sanBernardo: (32, 30, 36, _light, 29),
-    PresetWater.santAnna: (null, 10, 22, _blend, 13),
-    PresetWater.lauretana: (4, 4, 14, _blend, 8),
-    PresetWater.rocchetta: (156, 152, 176, _no, 162),
-    PresetWater.sanBenedetto: (242, 246, 273, _no, 210),
-    PresetWater.consilia: (251, 189, 289, _no, 227),
-    PresetWater.boario: (464, 246, 565, _no, 373),
-    PresetWater.fonteEssenziale: (1706, 212, 2430, _no, 1100),
+  final table = <LegacyPresetWater, (int?, int?, int, WaterVerdict, int)>{
+    LegacyPresetWater.levissima: (65, 48, 88, _exc, 68),
+    LegacyPresetWater.panna: (108, 88, 143, _good, 113),
+    LegacyPresetWater.fiuggi: (95, null, 150, _good, 105),
+    LegacyPresetWater.puraDiRoccia: (33, 26, 53, _light, 34),
+    LegacyPresetWater.sanBernardo: (32, 30, 36, _light, 29),
+    LegacyPresetWater.santAnna: (null, 10, 22, _blend, 13),
+    LegacyPresetWater.lauretana: (4, 4, 14, _blend, 8),
+    LegacyPresetWater.rocchetta: (156, 152, 176, _no, 162),
+    LegacyPresetWater.sanBenedetto: (242, 246, 273, _no, 210),
+    LegacyPresetWater.consilia: (251, 189, 289, _no, 227),
+    LegacyPresetWater.boario: (464, 246, 565, _no, 373),
+    LegacyPresetWater.fonteEssenziale: (1706, 212, 2430, _no, 1100),
   };
 
   test('the owner table: measures, verdicts and meter estimates', () {
-    expect(table.keys, PresetWater.values);
+    expect(table.keys, LegacyPresetWater.values);
     for (final MapEntry(key: p, value: (h, a, t, verdict, meter))
         in table.entries) {
       final j = judgeWater(p.analysis);
@@ -37,18 +41,20 @@ void main() {
     }
   });
 
-  test('preset data: valid values, unique ids and name keys', () {
-    for (final p in PresetWater.values) {
+  test('data/waters.json carries the ADR-0040 values, in order', () {
+    final records =
+        (jsonDecode(File('data/waters.json').readAsStringSync())
+                as Map)['records']
+            as List;
+    expect(records, hasLength(LegacyPresetWater.values.length));
+    for (final (i, p) in LegacyPresetWater.values.indexed) {
+      final r = (records[i] as Map).cast<String, Object?>();
       checkWaterValues(p.analysis);
-      expect(p.analysis.keys, isNot(contains(WaterParam.ph)));
-      expect(isPresetWaterId(presetWaterId(p)), isTrue);
+      expect(r['name'], p.label);
+      for (final (param, key, _) in legacyWaterColumns) {
+        expect((r[key] as num?)?.toDouble(), p.analysis[param], reason: key);
+      }
     }
-    final ids = PresetWater.values.map(presetWaterId).toSet();
-    expect(ids, hasLength(12));
-    expect(ids, contains('water:levissima'));
-    final keys = PresetWater.values.map((p) => waterNameKey(p.label)).toSet();
-    expect(keys, hasLength(12));
-    expect(isPresetWaterId('water-1'), isFalse);
   });
 
   test('fewer than two measures is not enough data', () {
@@ -78,8 +84,8 @@ void main() {
   test('meter estimate and name keys', () {
     expect(waterTdsMeterEstimate({WaterParam.conductivity: 135}), 67.5);
     expect(waterTdsMeterEstimate({WaterParam.tds: 135}), isNull);
-    expect(waterNameKey(' Sant’Anna '), waterNameKey("sant'anna"));
-    expect(waterNameKey('Pura  di\tRoccia'), 'pura di roccia');
-    expect(waterNameKey('Levìssima'), waterNameKey('LEVISSIMA'));
+    expect(syncNameKey(' Sant’Anna '), syncNameKey("sant'anna"));
+    expect(syncNameKey('Pura  di\tRoccia'), 'pura di roccia');
+    expect(syncNameKey('Levìssima'), syncNameKey('LEVISSIMA'));
   });
 }

@@ -9,6 +9,7 @@ import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +48,7 @@ void main() {
   );
 
   setUp(() async {
-    db = createTestDb(presetWaters: true);
+    db = createTestDb();
     tt = TestTransfer(db);
     store = MemoryBackupStateStore(
       BackupState(location: _loc, auto: true, lastSuccessAt: _lastBackup),
@@ -87,10 +88,15 @@ void main() {
       await fill();
       await reset().run();
 
-      final fresh = createTestDb(presetWaters: true);
+      final fresh = createTestDb();
       expect(await exportText(db), await exportText(fresh));
       expect(await db.select(db.coffees).get(), isEmpty);
-      expect(await db.select(db.waters).get(), isNotEmpty);
+      // A fresh install (ADR-0043): no waters, the default source only.
+      expect(await db.select(db.waters).get(), isEmpty);
+      expect((await db.select(db.syncSources).get()).map((s) => s.id), [
+        defaultSourceId,
+      ]);
+      expect(await db.select(db.syncRecords).get(), isEmpty);
       expect(await db.select(db.settingsTable).get(), isEmpty);
       expect(tt.published.last, const AppSettings());
       expect(tt.cancelled, 1);

@@ -3,6 +3,7 @@ import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
+import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:drift/drift.dart';
 
 import 'fixtures.dart';
@@ -323,6 +324,44 @@ extension FixturesEverything on Fixtures {
           );
     }
     await rating(brewBare, 4, createdAt: t3);
+
+    // Sync (ADR-0043): a second source, off, and a linked (gone upstream)
+    // and a released record; the default source is seeded.
+    await db
+        .into(db.syncSources)
+        .insert(
+          SyncSourcesCompanion.insert(
+            id: 'source-friends',
+            createdAt: t3,
+            updatedAt: t3,
+            name: 'Friends',
+            baseUrl: 'https://example.com/coffee/',
+            enabled: const Value(false),
+            lastSyncedAt: Value(t3),
+          ),
+        );
+    for (final (recordId, target, state) in [
+      ('evian', 'waters', SyncState.linked),
+      ('sudan-rume', 'catalog.variety', SyncState.released),
+    ]) {
+      await db
+          .into(db.syncRecords)
+          .insert(
+            SyncRecordsCompanion.insert(
+              id: syncLocalId('source-friends', target, recordId),
+              createdAt: t3,
+              updatedAt: t3,
+              sourceId: 'source-friends',
+              target: target,
+              recordId: recordId,
+              state: state,
+              baseline: Value(
+                state == SyncState.linked ? '{"name":"Evian"}' : null,
+              ),
+              goneUpstream: Value(state == SyncState.linked),
+            ),
+          );
+    }
 
     return EverythingIds(
       coffeeFull: 'coffee-full',

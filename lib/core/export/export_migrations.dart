@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
+import '../db/legacy_preset_waters.dart';
 import '../equipment/equipment_order.dart';
 
 /// A decoded `data.json` object.
@@ -23,6 +24,8 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // to old files (ADR-0040).
   10: _same,
   11: _same, // v12 added coffees.altitudeMinM/MaxM (null in v11, ADR-0042)
+  12: _same, // PLACEHOLDER for the brew timer's v13 step (feat/r8-timer)
+  13: _v13To14,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -79,6 +82,30 @@ JsonMap _v8To9(JsonMap json) {
       'grinders': [
         for (final g in grinders) {...g, 'sortOrder': grinderAt['${g['id']}']},
       ],
+  };
+}
+
+/// Mirrors the DB step `from13To14` (ADR-0043): drops the preset waters of
+/// ADR-0040 that are untouched and used by no brew of the file, so a merge
+/// cannot bring them back. Adds no source and no sync records.
+JsonMap _v13To14(JsonMap json) {
+  final waters = json['waters'];
+  if (waters is! List) return json;
+  final brews = json['brews'];
+  final used = {
+    if (brews is List)
+      for (final b in brews)
+        if (b is Map && b['waterId'] is String) b['waterId'],
+  };
+  return {
+    ...json,
+    'waters': [
+      for (final w in waters)
+        if (w is! Map ||
+            used.contains(w['id']) ||
+            !isUntouchedLegacyPreset(w.cast<String, Object?>()))
+          w,
+    ],
   };
 }
 
