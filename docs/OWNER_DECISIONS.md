@@ -87,7 +87,10 @@ this file is the checklist. When the owner decides something new, add a line her
 - A record you EDIT is yours forever. A record you only USE stays the source's until sync would change it: then it
   is frozen and becomes yours, so history never changes. Untouched, unused records get updates. Records you delete
   are never re-added.
-- Every record shows a small source tag (source name or "Yours") when you select it — always.
+- Every record shows a small source tag (source name or "Yours", IT "Personale") when you select it — always, in
+  pickers and lists, in the StatusChip style.
+- "Sync online" is a small icon-only app-bar button with a tooltip in each section; manual only. Nothing syncs on
+  its own and the app works fully without it.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
