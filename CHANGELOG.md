@@ -5,6 +5,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.7] - 2026-12-03
+
+### Added
+- Map: every country has a border, and tapping any country shows its brews (or "no brews").
+- Map: neutral Filters button.
+- Stats now uses the map's filters (period, method, roaster, process), replacing the period bar.
+- Stock can be sorted by name, roaster, purchase date, roast date or grams left, ascending or descending.
+- Stock advanced filters: status, origin, roaster, process, roast level and low stock.
+- Stock sort and filters are remembered and included in exports with your settings.
+- Settings: reorder brew methods and grinders by dragging or with Move up / Move down.
+
+### Changed
+- Buttons at the bottom respect rounded screens with a safe margin.
+- Floating buttons show only an icon.
+- With centre handedness, the "+" and camera buttons sit on one row.
+- Long-press and 3-dot menus open above the buttons and close when you switch tabs.
+- Clearer message when deleting a coffee that is used in brews.
+- Price per kg shows the hint "Enter the weight to calculate it" until a weight is entered.
+- Share card: the theme switch moved to the bottom.
+- Share card appears as soon as the photo has loaded.
+- Brew timer: the main button turns green while the next mark ends the bloom.
+- Rating: taste details are always visible, with a hint.
+- Settings and exports include the brew method and grinder order (database v9).
+
+### Fixed
+- Extra blank band below the navigation bar is removed on every tab.
+
 ## [1.0.0-rc.6] - 2026-12-02
 
 ### Added

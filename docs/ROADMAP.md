@@ -27,6 +27,8 @@ variable ([docs/RELEASING.md](RELEASING.md) §1–2), push tag `v1.0.0-rc.1`, ru
 Store contact address and privacy page publishing are not blocking `rc.1` (RELEASING §6).
 F2 (Google Drive backup, owner feedback round 2, spec `docs/specs/f2-drive-backup.md`, ADR-0037) ☑: Android Drive backup through the Drive API, offline-first. See CHANGELOG.
 
+Owner feedback round 3 (rc.7, 2026-12-03) ☑: map borders and filters, Stats filters, layout and FAB fixes, Stock sort and filters, equipment reorder, database v9 (ADR-0038). See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

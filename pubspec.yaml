@@ -1,7 +1,7 @@
 name: coffee_diary
 description: "Offline-first app to log, rate and track coffees and brews."
 publish_to: 'none'
-version: 1.0.0-rc.6+7
+version: 1.0.0-rc.7+8
 
 environment:
   sdk: ^3.14.0
