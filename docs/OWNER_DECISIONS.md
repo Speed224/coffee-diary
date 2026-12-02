@@ -6,13 +6,16 @@ this file is the checklist. When the owner decides something new, add a line her
 
 ## Buttons and actions
 - **Save** is a floppy-disk icon (`saveIcon`), no text; **add** is `+` (`addIcon`), no text. Name in tooltip +
-  semantics (R6).
+  semantics (R6). Every other button keeps its text (Fill, Continue, Merge, Clear filters, Rate, ...) (R6).
 - **A screen whose bottom area would hold only Save has no bar**: Save is a floating button placed by handedness,
   like the other FABs (R7, replaces the R4 "framed save bar" for the single-Save case). A bar is used only when it
-  holds several actions (e.g. the brew timer).
+  holds several actions (e.g. the brew timer). Kit: `FormPage` / `IconFab.save`; never per screen.
 - FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
   column (R3, R5).
 - Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.
+- The bottom navigation follows handedness too: right reverses the order, the centred modes pack it in the middle
+  (R5). Switching tabs shows, hides and moves the FABs with no animation.
+- A rated brew edits its rating from an edit icon at the end of the "Rating" header, not a FAB (R4).
 - Filter / sort controls are small: icon-only buttons, a floating filter button that is grey with no filter and
   coloured with a count when filters are on. Nothing takes a full-width row just for filters (R4).
 - Filter colours are neutral/primary, never reddish (R3).
@@ -21,6 +24,7 @@ this file is the checklist. When the owner decides something new, add a line her
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
 - Bottom sheets and bottom content keep a safe margin above the system inset on rounded screens (R3).
 - Snackbars dismiss themselves (R2).
+- Multi-choice sheets apply on dismiss (tap outside, swipe, Back); no Done button (F1).
 - Explanations go behind a small "?" that opens a sheet (R5).
 
 ## Forms and keyboard
