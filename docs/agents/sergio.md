@@ -278,3 +278,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Dialogs that must close "themselves": push your own `DialogRoute` and `removeRoute` it, never `pop()` (the top route may be another page).
 - State kept "until the data reflects it" compares row ids, never list identity (providers rebuild new lists).
 - When editing a test by replace, re-read it: a replacement that included an existing line duplicated `openMenu()`.
+## 2026-12-02 (owner feedback 4: periods, floating filters button, collapsing map)
+- Periods are data: `StatsPeriod(bucket, count)` + one `_lastBuckets` (bucket start, `_shift` by k) for every period and `all`; a new period is one enum line. Add the largest bucket list (1m = 30 VALUES rows) to the query-plan test.
+- `pkill -f flutter_tester` inside a bash command kills the shell itself (its own command line matches): use `pkill -f '[f]lutter_tester'`. Run a suspect widget test alone with `timeout 90 ... --plain-name`; a failing map test hung the whole file for minutes.
+- A resizing interactive map: keep its `TransformationController` (subclass with `placed`/last viewport) on the page and re-centre on the old centre scene point when the viewport changes; setting it inside the `LayoutBuilder` builder is fine (listeners are descendants).
+- Collapsing header without slivers: an `AnimationController` (0 expanded, 1 collapsed) driven by the list's `ScrollUpdateNotification.scrollDelta` and `animateTo(0)` on `Listener.onPointerDown`; it keeps the list position, unlike a pinned `SliverPersistentHeader`.
+- Keep screens under 300 lines by moving layout mechanics into a feature widget (`CollapsingMap(header, map, list)`); `anchorOf` taps on a zoomed map may land off-viewport: select first, then zoom.

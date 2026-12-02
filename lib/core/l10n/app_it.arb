@@ -323,7 +323,7 @@
   "scanNewValue": "Nuovo valore",
   "navStats": "Statistiche",
   "statsTitle": "Statistiche",
-  "statsPeriod": "{period, select, weeks12{12 settimane} months12{12 mesi} all{Tutto} other{}}",
+  "statsPeriod": "{period, select, d1{1g} d3{3g} d7{7g} m1{1m} m3{3m} m6{6m} m9{9m} m12{12m} all{Tutto} other{}}",
   "statsEmptyTitle": "Ancora nessuna statistica",
   "statsEmptyMessage": "Registra un’estrazione per vedere le statistiche.",
   "statsPeriodEmpty": "Nessuna estrazione in questo periodo",

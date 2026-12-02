@@ -87,27 +87,31 @@ Offset barCenter(WidgetTester tester, int i) {
   return tester.getTopLeft(find.byType(BarChart)) + nodes[i].rect.center;
 }
 
-/// Picks [option] in the filter field [field] of the open filters sheet.
+/// Picks [option] in the filter field [field] of the open filters sheet: a
+/// chip of the period row, or an option of a picker field.
 Future<void> pickFilter(WidgetTester t, String field, String option) async {
-  await t.tap(
-    find.descendant(
-      of: find.byType(StatsFiltersSheet),
-      matching: find.text(field),
-    ),
+  final sheet = find.byType(StatsFiltersSheet);
+  final chip = find.descendant(
+    of: sheet,
+    matching: find.widgetWithText(ChoiceChip, option),
   );
+  if (chip.evaluate().isNotEmpty) {
+    await t.ensureVisible(chip);
+    await t.pumpAndSettle();
+    await t.tap(chip);
+    await t.pumpAndSettle();
+    return;
+  }
+  await t.tap(find.descendant(of: sheet, matching: find.text(field)));
   await t.pumpAndSettle();
   await t.tap(find.text(option).last);
   await t.pumpAndSettle();
 }
 
-/// Opens the "period · Filters" sheet, picks [option] in [field], closes it.
+/// Opens the filters sheet from the floating button, picks [option] in
+/// [field], closes it.
 Future<void> applyFilter(WidgetTester t, String field, String option) async {
-  await t.tap(
-    find.descendant(
-      of: find.byType(StatsFiltersBar),
-      matching: find.byType(OutlinedButton),
-    ),
-  );
+  await t.tap(find.byType(StatsFiltersButton));
   await t.pumpAndSettle();
   await pickFilter(t, field, option);
   await t.tap(find.text('OK'));

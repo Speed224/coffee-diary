@@ -10,7 +10,7 @@ final bool _hasDst =
         DateTime(2026, 10, 24, 12).timeZoneOffset;
 
 StatsRange _weeks(DateTime now, int first) =>
-    statsRange(StatsPeriod.weeks12, now: now, firstDayOfWeek: first)!;
+    statsRange(StatsPeriod.m3, now: now, firstDayOfWeek: first)!;
 
 void main() {
   void expectMidnights(StatsRange r) {
@@ -29,7 +29,7 @@ void main() {
         r.edges[i + 1].difference(r.edges[i]).inHours,
         _hasDst ? 167 : 168,
       );
-      expect(r.length, 12);
+      expect(r.length, 13);
     }, skip: _hasDst ? false : 'machine time zone has no DST');
   });
 

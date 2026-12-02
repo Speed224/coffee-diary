@@ -196,6 +196,13 @@ void main() {
         );
         await r.watchGroups(StatsGroup.origin, big, filter: all).first;
         await r.watchTotals(big, filter: all).first;
+        // 1m: the most buckets (30 days) a period gives.
+        final days = statsRange(
+          StatsPeriod.m1,
+          now: DateTime(2026, 6, 15),
+          firstDayOfWeek: 1,
+        )!;
+        await r.watchConsumption(days).first;
         for (final f in [StatsFilter.none, all]) {
           await r.watchConsumption(big, filter: f).first;
           await r.watchBrewTimes(big, filter: f).first;
@@ -206,8 +213,8 @@ void main() {
               (e) => e.sql.contains('brews') && !e.sql.startsWith('EXPLAIN'),
             )
             .toList();
-        // first-brew, totals x2, 4 groups + filter, consumption x2, times x2.
-        expect(onBrews.length, greaterThanOrEqualTo(8));
+        // first-brew, totals x2, 4 groups + filter, consumption x3, times x2.
+        expect(onBrews.length, greaterThanOrEqualTo(9));
         for (final e in onBrews) {
           final rows = await spy
               .customSelect(

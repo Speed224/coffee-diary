@@ -11,18 +11,34 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/stats_ui.dart';
 
 void main() {
-  testWidgets('shows tiles and cards, 4 destinations, no FAB', (t) async {
+  testWidgets('shows tiles and cards, 4 destinations, only the small '
+      'filters FAB, grey and unlabelled on the right', (t) async {
     await openStats(t);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.byType(SummaryTiles), findsOneWidget);
     expect(find.text('Coffee used'), findsOneWidget);
     expect(find.text('Consumption'), findsOneWidget);
-    expect(find.text('12 months · Filters'), findsOneWidget);
-    expect(find.byType(StatsFiltersBar), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byTooltip('12m · Filters'), findsOneWidget);
+    final fab = t.widget<FloatingActionButton>(
+      find.byType(FloatingActionButton),
+    );
+    final scheme = Theme.of(t.element(find.byType(StatsScreen))).colorScheme;
+    expect(fab.backgroundColor, scheme.surfaceContainerHighest);
+    expect(
+      find.descendant(
+        of: find.byType(StatsFiltersButton),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
+    );
+    final rect = t.getRect(find.byType(FloatingActionButton));
+    expect(rect.right, greaterThan(300)); // right-handed by default
+    expect(rect.bottom, lessThan(t.getRect(find.byType(NavigationBar)).top));
   });
 
-  testWidgets('the cards follow a method filter', (t) async {
+  testWidgets('the cards follow a method filter; the button turns coloured '
+      'with a count', (t) async {
     await openStats(t);
     final card = find.byType(BrewTimeCard);
     await scrollStatsTo(t, card);
@@ -31,7 +47,21 @@ void main() {
       findsOneWidget,
     );
     await applyFilter(t, 'Method', 'V60');
-    expect(find.text('12 months · 1 filter'), findsOneWidget);
+    expect(find.byTooltip('12m · 1 filter'), findsOneWidget);
+    final scheme = Theme.of(t.element(find.byType(StatsScreen))).colorScheme;
+    expect(
+      t
+          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+          .backgroundColor,
+      scheme.primaryContainer,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(StatsFiltersButton),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
     await scrollStatsTo(t, card);
     expect(
       find.descendant(of: card, matching: find.text('Espresso')),
@@ -44,12 +74,17 @@ void main() {
   });
 
   group('chart semantics', () {
-    testWidgets('12 bars for 12 weeks and 12 months, n for All', (t) async {
+    testWidgets('bars per period: days, weeks, months; a period counts as '
+        'a filter', (t) async {
       final handle = t.ensureSemantics();
       await openStats(t);
-      expect(barLabels(t), hasLength(12)); // months12 is the default
-      await applyFilter(t, 'Period', '12 weeks');
-      expect(barLabels(t), hasLength(12));
+      expect(barLabels(t), hasLength(12)); // 12m is the default
+      await applyFilter(t, 'Period', '1m');
+      expect(barLabels(t), hasLength(30));
+      expect(barLabels(t).last, startsWith('Wed, Nov 25'));
+      expect(find.byTooltip('1m · 1 filter'), findsOneWidget);
+      await applyFilter(t, 'Period', '3m');
+      expect(barLabels(t), hasLength(13));
       expect(barLabels(t).last, startsWith('Week of'));
       await applyFilter(t, 'Period', 'All');
       expect(barLabels(t), hasLength(11)); // Jan - Nov 2026, by month

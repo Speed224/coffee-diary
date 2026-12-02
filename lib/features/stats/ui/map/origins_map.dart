@@ -45,6 +45,21 @@ String? originsMapHit(
   );
 }
 
+/// The zoom and pan of an interactive [OriginsMap], and whether its first
+/// view was placed on the data.
+///
+/// Owned by the page, above the map, so a resize (the collapsing map) or a
+/// remount keeps what the user zoomed into: on a new frame size the map keeps
+/// the scene point at the centre and the zoom, and never places itself again.
+class MapViewController extends TransformationController {
+  bool _placed = false;
+  Size? _viewport;
+  double? _fit;
+
+  /// The zoom over the covering fit (1 = no zoom).
+  double get zoom => value.getMaxScaleOnAxis();
+}
+
 /// The origins map: countries with data in their shade (1..5 in [shades])
 /// and a solid border, the rest flat land with a hairline border.
 ///
@@ -63,8 +78,12 @@ class OriginsMap extends ConsumerStatefulWidget {
     this.interactive = false,
     this.hint,
     this.onCountryTap,
+    this.controller,
     super.key,
   });
+
+  /// The view of the interactive map; null for one owned by the map.
+  final MapViewController? controller;
 
   /// The decoded world map.
   final WorldMap map;
@@ -92,14 +111,16 @@ class OriginsMap extends ConsumerStatefulWidget {
 }
 
 class _OriginsMapState extends ConsumerState<OriginsMap> {
-  final TransformationController _controller = TransformationController();
-  bool _placed = false;
+  MapViewController? _own;
 
-  double get _zoom => _controller.value.getMaxScaleOnAxis();
+  MapViewController get _controller =>
+      widget.controller ?? (_own ??= MapViewController());
+
+  double get _zoom => _controller.zoom;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _own?.dispose();
     super.dispose();
   }
 
@@ -139,11 +160,32 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
     _show((s * factor).clamp(1.0, mapMaxZoom), focus, viewport, child);
   }
 
+  /// Places the view for a frame of [viewport]: the first time on the data
+  /// ([_place]), after a resize on the scene point that was at the centre,
+  /// at the same zoom.
+  void _layout(Size viewport, Size child, double fit) {
+    final c = _controller;
+    final oldViewport = c._viewport, oldFit = c._fit;
+    c
+      .._viewport = viewport
+      .._fit = fit;
+    if (!c._placed) {
+      _place(viewport, child, fit);
+    } else if (oldViewport != null &&
+        oldFit != null &&
+        oldViewport != viewport) {
+      final s = _zoom;
+      final t = c.value.getTranslation();
+      final centre = oldViewport.center(Offset.zero);
+      final focus = Offset((centre.dx - t.x) / s, (centre.dy - t.y) / s);
+      _show(s, focus / oldFit * fit, viewport, child);
+    }
+  }
+
   /// Centres the first view on the countries with data (the map is wider or
-  /// taller than its frame). Runs before the viewer exists, so nothing
-  /// listens to the controller yet.
+  /// taller than its frame).
   void _place(Size viewport, Size child, double fit) {
-    _placed = true;
+    _controller._placed = true;
     final map = widget.map;
     final boxes = [for (final iso in widget.shades.keys) ?map.byIso(iso)];
     final focus = boxes.isEmpty
@@ -216,7 +258,7 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
                     viewport.height / map.height,
                   );
                   final child = Size(map.width * fit, map.height * fit);
-                  if (!_placed) _place(viewport, child, fit);
+                  _layout(viewport, child, fit);
                   return Stack(
                     children: [
                       RepaintBoundary(
