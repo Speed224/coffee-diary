@@ -104,6 +104,7 @@ class LabelParser {
       preselected: _preselect(grouped, filled),
       lines: [for (final l in lines) l.ocr.text],
       bag: readBagFacts(pages, today ?? DateTime.now()),
+      altitude: readAltitude(pages),
     );
   }
 

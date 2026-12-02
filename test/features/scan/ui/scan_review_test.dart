@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
+import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/features/scan/data/scan_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +80,7 @@ void main() {
       expect(prefill.texts[ScanField.roaster], 'Hazel & Pine Coffee Roasters');
       expect(prefill.texts[ScanField.name], 'Gatomba Hill');
       expect(prefill.texts[ScanField.region], 'Nyeri');
+      expect(prefill.altitude, const Altitude(1800, 1800));
       expect(prefill.itemIds[CatalogKind.origin], hasLength(1));
       expect(prefill.itemIds[CatalogKind.variety], hasLength(2));
       expect(prefill.notes, isNull);

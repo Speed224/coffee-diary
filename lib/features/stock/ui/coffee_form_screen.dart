@@ -203,6 +203,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
         filled: _filled,
         newCoffee: widget.view == null,
         bagFilled: _bagFilled,
+        altitudeFilled: _altitude.value != null,
       ),
     );
     if (!mounted) return;
@@ -250,6 +251,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
             break;
         }
       }
+      if (prefill.altitude case final altitude?) _altitude.value = altitude;
       _ids = mergeItemIds(_ids, prefill);
       _notes.text = appendNotes(_notes.text, prefill.notes);
     });

@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/stock/altitude.dart';
+import '../../../core/stock/altitude_label.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/photo_thumb.dart';
@@ -137,6 +139,44 @@ class ScanBagRow extends StatelessWidget {
               '${NumberFormat('0.00', locale).format(bag.price)}',
       },
       multiple: true,
+    );
+  }
+}
+
+/// The coffee's altitude read (one chip, ADR-0042).
+class ScanAltitudeRow extends StatelessWidget {
+  /// Shows [altitude], picked when [selected].
+  const ScanAltitudeRow({
+    required this.altitude,
+    required this.selected,
+    required this.onChanged,
+    this.replaces = false,
+    super.key,
+  });
+
+  /// The value read.
+  final Altitude altitude;
+
+  /// Whether it goes into the form.
+  final bool selected;
+
+  /// Called with the new choice.
+  final ValueChanged<bool> onChanged;
+
+  /// Whether the form already has an altitude ("Replaces" hint).
+  final bool replaces;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ChipsField<Altitude>(
+      label: l10n.fieldAltitude,
+      options: [altitude],
+      selected: {if (selected) altitude},
+      onChanged: (on) => onChanged(on.isNotEmpty),
+      labelOf: (a) => altitudeLabel(l10n, a),
+      allowNone: true,
+      helperText: replaces ? l10n.scanReplaces : null,
     );
   }
 }

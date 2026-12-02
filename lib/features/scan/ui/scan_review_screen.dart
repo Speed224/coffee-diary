@@ -54,6 +54,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   /// The user's own choices of bag facts; the rest is on unless filled.
   final Map<BagFact, bool> _bagToggled = {};
+
+  /// The user's choice of the altitude; null follows the form.
+  bool? _altitudeToggled;
+
+  bool get _altitudeOn => _altitudeToggled ?? !widget.request.altitudeFilled;
   (LabelScan, List<CoffeeView>, List<CoffeeMatch>)? _matchCache;
 
   @override
@@ -127,6 +132,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         ],
         notes: _addToNotes ? scan.lines.join('\n') : null,
         bag: widget.request.newCoffee ? scan.bag.only(_bagOn) : null,
+        altitude: _altitudeOn ? scan.altitude : null,
       );
       if (mounted) router.pop(prefill);
     } on Exception {
@@ -213,6 +219,15 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             const SizedBox(height: Spacing.m),
             _row(l10n, items, field, scan),
           ],
+        if (scan.altitude case final altitude?) ...[
+          const SizedBox(height: Spacing.m),
+          ScanAltitudeRow(
+            altitude: altitude,
+            selected: _altitudeOn,
+            replaces: widget.request.altitudeFilled,
+            onChanged: (on) => setState(() => _altitudeToggled = on),
+          ),
+        ],
         if (widget.request.newCoffee && scan.bag.present.isNotEmpty) ...[
           const SizedBox(height: Spacing.m),
           ScanBagRow(
@@ -237,6 +252,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   bool _hasContent(LabelScan scan) =>
       scan.suggestions.isNotEmpty ||
+      scan.altitude != null ||
       (widget.request.newCoffee && scan.bag.present.isNotEmpty);
 
   @override

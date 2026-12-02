@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/features/scan/data/coffee_match.dart';
 import 'package:coffee_diary/features/scan/data/label_bag_facts.dart';
 import 'package:coffee_diary/features/scan/data/label_lexicon.dart';
@@ -37,8 +38,33 @@ final _rows = <(List<String>, DateTime?, int?, double?)>[
   (['1850 masl'], null, null, null),
 ];
 
+/// Label lines → the altitude read (ADR-0042).
+final _altitudes = <(List<String>, Altitude?)>[
+  (['Altitude: 1900 m'], const Altitude(1900, 1900)),
+  (['Altitudine 1.800 - 2.100 m s.l.m.'], const Altitude(1800, 2100)),
+  (['1,800–2,100 MASL'], const Altitude(1800, 2100)),
+  (['Altura: 1600 a 1800 msnm'], const Altitude(1600, 1800)),
+  (['Höhe 1700/1900'], const Altitude(1700, 1900)),
+  (['Grown at 1800 to 2000 m.a.s.l.'], const Altitude(1800, 2000)),
+  (['Elevation: 5,900 ft'], const Altitude(1800, 1800)),
+  (['Altitude', '1850 metri'], const Altitude(1850, 1850)),
+  (['Altitude: N/A'], null),
+  (['Altitude 9000 m'], null), // above 6000 m
+  (['250 g', 'Lot 2024', 'Harvest 2025'], null), // numbers, no unit or heading
+];
+
 void main() {
   late LabelLexicon lexicon;
+
+  test('altitude table', () {
+    for (final (lines, expected) in _altitudes) {
+      expect(
+        readAltitude([pageOf(lines)]),
+        expected,
+        reason: lines.join(' | '),
+      );
+    }
+  });
 
   setUpAll(() => lexicon = testLexicon());
 
