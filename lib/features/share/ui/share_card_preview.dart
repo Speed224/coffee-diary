@@ -189,6 +189,56 @@ class _PreviewState extends ConsumerState<_Preview> {
     });
   }
 
+  /// Photo and Notes switches with the card theme toggle on the hand's side.
+  Widget _controls({required bool photoSwitch}) {
+    final l10n = context.l10n;
+    final options = _options!;
+    final data = widget.data;
+    final dark = options.brightness == Brightness.dark;
+    final left = ref.watch(handednessProvider) == Handedness.left;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
+      child: Row(
+        // The hand does not mirror in RTL: the toggle sits on its edge.
+        textDirection: left ? TextDirection.ltr : TextDirection.rtl,
+        children: [
+          IconButton(
+            isSelected: dark,
+            icon: const Icon(Icons.light_mode_outlined),
+            selectedIcon: const Icon(Icons.dark_mode_outlined),
+            tooltip: l10n.shareCardDark,
+            onPressed: () => setState(
+              () => _options = options.copyWith(
+                brightness: dark ? Brightness.light : Brightness.dark,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (photoSwitch)
+                  SwitchListTile(
+                    title: Text(l10n.shareCardPhoto),
+                    value: options.photo,
+                    onChanged: (v) =>
+                        setState(() => _options = options.copyWith(photo: v)),
+                  ),
+                if (data.hasNotes)
+                  SwitchListTile(
+                    title: Text(l10n.shareCardNotes),
+                    value: options.notes,
+                    onChanged: (v) =>
+                        setState(() => _options = options.copyWith(notes: v)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -214,24 +264,8 @@ class _PreviewState extends ConsumerState<_Preview> {
       );
       _card = next;
     }
-    final dark = options.brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.shareCardTitle),
-        actions: [
-          IconButton(
-            isSelected: dark,
-            icon: const Icon(Icons.light_mode_outlined),
-            selectedIcon: const Icon(Icons.dark_mode_outlined),
-            tooltip: l10n.shareCardDark,
-            onPressed: () => setState(
-              () => _options = options.copyWith(
-                brightness: dark ? Brightness.light : Brightness.dark,
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l10n.shareCardTitle)),
       body: Column(
         children: [
           Expanded(
@@ -262,20 +296,7 @@ class _PreviewState extends ConsumerState<_Preview> {
               ),
             ),
           ),
-          if (showPhotoSwitch)
-            SwitchListTile(
-              title: Text(l10n.shareCardPhoto),
-              value: options.photo,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(photo: v)),
-            ),
-          if (data.hasNotes)
-            SwitchListTile(
-              title: Text(l10n.shareCardNotes),
-              value: options.notes,
-              onChanged: (v) =>
-                  setState(() => _options = options.copyWith(notes: v)),
-            ),
+          _controls(photoSwitch: showPhotoSwitch),
           ValueListenableBuilder(
             valueListenable: _settled,
             builder: (context, settled, _) {

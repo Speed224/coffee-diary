@@ -106,6 +106,15 @@ void main() {
       tester.getTopLeft(find.byTooltip('Save')).dx,
       lessThan(tester.getTopLeft(find.byTooltip('Share…')).dx),
     );
+    // The theme toggle is down with the switches, on the hand's edge.
+    expect(
+      tester.getCenter(find.byTooltip('Dark card')).dy,
+      greaterThan(tester.getCenter(find.byType(ShareCard)).dy),
+    );
+    expect(
+      tester.getCenter(find.widgetWithText(SwitchListTile, 'Notes')).dx,
+      lessThan(tester.getCenter(find.byTooltip('Dark card')).dx),
+    );
 
     await tester.tap(find.byTooltip('Share…'));
     await untilIdle(tester);
@@ -214,6 +223,11 @@ void main() {
     expect(
       tester.getTopLeft(find.byTooltip('Share…')).dx,
       lessThan(tester.getTopLeft(find.byTooltip('Save')).dx),
+    );
+    // The theme toggle moves to the left edge too.
+    expect(
+      tester.getCenter(find.byTooltip('Dark card')).dx,
+      lessThan(tester.getCenter(find.byType(ShareCard)).dx),
     );
   });
 
