@@ -261,7 +261,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     setState(() => _recipeId = picked.value.id);
     _values.load(picked.value.values);
     // The plan fills the grams only while none are typed (ADR-0047).
-    if (_grams.isBlank) _grams.loadPlan(picked.value.pourPlan);
+    if (_gramsUntouched) _loadPlan(picked.value.pourPlan);
     _page.markDirty();
   }
 
@@ -271,7 +271,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     if (event == TimerEvent.started) _startedAt = _timer.startedAt;
     if (_timer.status == TimerStatus.idle) _startedAt = null;
     // A reset clears the grams too; the linked recipe's plan comes back.
-    if (event == TimerEvent.reset) _grams.loadPlan(_linkedPlan);
+    if (event == TimerEvent.reset) _loadPlan(_linkedPlan);
     _page.markDirty();
     unawaited(_giveFeedback(event));
   }
@@ -283,6 +283,19 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     } on Exception catch (e) {
       debugPrint('Timer feedback failed: $e');
     }
+  }
+
+  /// The last plan the form loaded into the grams; null before any.
+  PourPlan? _loadedPlan;
+
+  /// Whether the grams hold nothing the user typed: blank, or still the
+  /// plan the form loaded (like [PourWaterLink]'s own value).
+  bool get _gramsUntouched =>
+      _grams.isBlank || (_loadedPlan != null && _grams.toPlan() == _loadedPlan);
+
+  void _loadPlan(PourPlan plan) {
+    _loadedPlan = plan;
+    _grams.loadPlan(plan);
   }
 
   /// The pour plan of the linked recipe; empty without one.

@@ -121,6 +121,39 @@ void main() {
     expect([for (final p in brew.pours) p.grams], [100]);
   });
 
+  testWidgets('recipe A then B loads B\'s plan; typed grams win', (
+    tester,
+  ) async {
+    final rig = await BrewRig.pump(
+      tester,
+      seed: (fx) async {
+        await fx.recipe(
+          'method:v60',
+          name: 'Plan A',
+          dose: 15,
+          plan: const PourPlan(bloomGrams: 40, pours: [100, 100]),
+        );
+        await fx.recipe(
+          'method:v60',
+          name: 'Plan B',
+          dose: 15,
+          plan: const PourPlan(bloomGrams: 50, pours: [120, 80]),
+        );
+      },
+    );
+    await rig.openNewBrew();
+    await rig.pick('Recipe', 'Plan A');
+    await rig.pick('Recipe', 'Plan B');
+    await rig.runV60();
+    await tester.pumpAndSettle();
+    List<String> grams() => [for (var i = 0; i < 3; i++) gramsText(tester, i)];
+    expect(grams(), ['50', '120', '80']);
+
+    await typeGrams(tester, 1, '125');
+    await rig.pick('Recipe', 'Plan A');
+    expect(grams(), ['50', '125', '80'], reason: 'typed grams win');
+  });
+
   testWidgets('an empty cup gets an estimate (2 g/g, then the user\'s own '
       'average); the detail shows what the grounds kept', (tester) async {
     final rig = await BrewRig.pump(tester);
