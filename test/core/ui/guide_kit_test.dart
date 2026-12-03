@@ -35,13 +35,16 @@ void main() {
     expect((taps, deletes), (1, 1));
   });
 
-  testWidgets('GuideNowCard and GuideNextPill show every line', (tester) async {
+  testWidgets('GuideStepCard: the now card shows every line, one live node', (
+    tester,
+  ) async {
     await pumpKit(
       tester,
       const Material(
         child: Column(
           children: [
-            GuideNowCard(
+            GuideStepCard(level: GuideLevel.past, main: 'Blooming · 45 g'),
+            GuideStepCard(
               title: 'Now · pour 1 of 2',
               main: 'Pour 105 g',
               until: 'until 1:05',
@@ -49,22 +52,39 @@ void main() {
               estimate: '≈ 37 g poured',
               total: 'total ≈ 82 / 250 g',
             ),
-            GuideNextPill(label: 'Wait until 1:15 · then pour 2 · 100 g'),
+            GuideStepCard(
+              level: GuideLevel.near,
+              main: 'Pour 2 · 100 g',
+              detail: 'Wait until 1:15',
+            ),
+            GuideStepCard(level: GuideLevel.far, main: 'Swirl'),
           ],
         ),
       ),
     );
     for (final s in [
+      'Blooming · 45 g',
       'Now · pour 1 of 2',
       'Pour 105 g',
       'until 1:05',
       '≈ 37 g poured',
       'total ≈ 82 / 250 g',
-      'Wait until 1:15 · then pour 2 · 100 g',
+      'Pour 2 · 100 g',
+      'Wait until 1:15',
+      'Swirl',
     ]) {
       expect(find.text(s), findsOneWidget);
     }
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // Narrower and smaller away from the current step; only now is live.
+    double width(String t) => tester
+        .getSize(
+          find.ancestor(of: find.text(t), matching: find.byType(Opacity)).first,
+        )
+        .width;
+    expect(width('Pour 2 · 100 g'), greaterThan(width('Swirl')));
+    final live = tester.getSemantics(find.text('Pour 105 g'));
+    expect(live.label, contains('Now · pour 1 of 2'));
   });
 
   testWidgets('every step kind has an icon and an English name', (

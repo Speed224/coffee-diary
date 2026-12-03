@@ -468,11 +468,19 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     merged button node ("Pour 1, 0:45 to 1:05, 105 grams"), `error` is a red line under it. The caller puts the rows,
     the icon-only `+` (tooltip "Add step", in `HandedAlign`) and the planned total / end rows in a `TimesBlock`
     (`title: Steps`, `poursLabel: false`); no new frame.
-  - `guide_cards.dart`: `GuideNowCard(title, main, until?, progress?, estimate?, total?, semanticsLabel?)` is the
-    highlighted card (`surfaceContainerHighest`, 1.5 dp `primary` outline): small title ("Now · pour 1 of 2"), big
-    `headlineSmall` instruction ("Pour 105 g"), "until 1:05", progress bar, `titleLarge` estimate ("≈ 37 g poured") and a
-    small muted total line. Only title + main form the live-region node; estimate, total and bar move and are not
-    announced. `GuideNextPill(label)` is a neutral `StatusChip` (`maxLines: 2`, skip icon) with the whole sentence.
+  - `guide_cards.dart`: `GuideStepCard(level, main, title?, detail?, icon?, until?, progress?, estimate?, total?,
+    semanticsLabel?)` is the one step card in four `GuideLevel`s (R13, owner 2026-12-03). `now` is the highlighted card
+    (`surfaceContainerHighest`, 1.5 dp `primary` outline): small title ("Now · pour 1 of 2"), big `headlineSmall`
+    instruction ("Pour 105 g"), "until 1:05", progress bar, `titleLarge` estimate and a small muted total line; only
+    title + main form the live-region node. `past`, `near` and `far` are one compact line (icon, `main`, optional
+    `detail` such as "Wait until 1:15" / "Attendi fino a 1:15"): width 88 / 92 / 82 % of the column, opacity
+    .62 / .9 / .62, text `bodyMedium` / `titleMedium` / `bodyLarge`; past has no fill and a check, the others a
+    `surfaceContainerHighest` fill with an `outlineVariant` border. Compact levels are readable but not announced.
+  - Guided brew view: big elapsed time, timeline strip, then one stack: past (the step just done), now, near, far
+    (a second far when the screen is 760 dp or taller). Each compact place is a slot with a reserved minimum
+    height and a 220 ms fade, so the now card never moves when a step is missing (start, end) and the bar controls
+    never jump. `FormPage(centered: true)` centers the whole stack vertically when it is shorter than the page;
+    at 360x640 it fits without scrolling. `GuideProgress.previous` / `.upcoming` hold the data (pure Dart).
   - The guided bar reuses the timer buttons: icon-only big Pause, Next step (`skip_next`, tooltip "Next step") and
     Undo, by handedness; the elapsed time and the timeline strip stay in the view, not the bar. The recipe lists show
     "Guided"/"Guidata" as a `StatusChip` beside the source tag. Strings: `recipeGuided*`, `recipeStep*`, `guide*`

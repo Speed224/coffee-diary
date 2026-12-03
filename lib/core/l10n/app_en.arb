@@ -3457,15 +3457,6 @@
       }
     }
   },
-  "recipeStepKindInline": "{kind, select, bloom{blooming} pour{pour} swirl{swirl} stir{stir} press{press} invert{flip} steep{steep} drawdownEnd{drawdown ends} note{note} other{}}",
-  "@recipeStepKindInline": {
-    "description": "Label of a recipe step kind in lower case, inside a sentence (next pill), by RecipeStepKind name.",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
   "recipeStepStart": "Start",
   "@recipeStepStart": {
     "description": "Step sheet: start time field."
@@ -3555,15 +3546,6 @@
       }
     }
   },
-  "guidePourN": "pour {n}",
-  "@guidePourN": {
-    "description": "Lower case pour name inside the next pill.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "guidePour": "Pour {grams}",
   "@guidePour": {
     "description": "Now card main line during a pour; grams preformatted with the unit.",
@@ -3615,28 +3597,16 @@
       }
     }
   },
-  "guideNextWait": "Wait until {time} · then {step}",
-  "@guideNextWait": {
-    "description": "Next pill when a gap comes before the next step.",
+  "guideNextEnds": "Drawdown ends {time}",
+  "guideWaitUntil": "Wait until {time}",
+  "@guideWaitUntil": {
+    "description": "Detail line of a step that starts after a gap.",
     "placeholders": {
       "time": {
         "type": "String"
-      },
-      "step": {
-        "type": "String"
       }
     }
   },
-  "guideNextThen": "Then {step}",
-  "@guideNextThen": {
-    "description": "Next pill when the next step follows at once.",
-    "placeholders": {
-      "step": {
-        "type": "String"
-      }
-    }
-  },
-  "guideNextEnds": "Drawdown ends {time}",
   "@guideNextEnds": {
     "description": "Next pill before the planned end.",
     "placeholders": {

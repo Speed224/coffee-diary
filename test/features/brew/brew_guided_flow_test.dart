@@ -58,7 +58,13 @@ void main() {
     expect(find.text('until 1:05'), findsOneWidget);
     expect(find.textContaining('g poured'), findsOneWidget);
     expect(find.textContaining('/ 250 g'), findsOneWidget);
-    expect(find.text('Wait until 1:15 · then pour 2 · 100 g'), findsOneWidget);
+    // Above: the swirl just done; below: pour 2 (after a wait), the next swirl.
+    expect(find.text('Swirl'), findsNWidgets(2));
+    expect(find.text('Pour 2 · 100 g'), findsOneWidget);
+    expect(find.text('Wait until 1:15'), findsOneWidget);
+    // 360x640: the whole stack fits without scrolling.
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scroll.position.maxScrollExtent, 0);
 
     // Next ends the pour now and moves the rest 10 s earlier.
     await rig.tapTimer('Next step', after: Duration.zero);

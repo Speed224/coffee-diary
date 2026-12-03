@@ -117,7 +117,6 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
     final estimate = p.pouredEstimate;
     final running = p.runningTotal;
     final planTotal = p.planTotal;
-    final nextLabel = _nextLabel(context, p.next);
 
     final strip = guidedStripTiming(
       g,
@@ -157,29 +156,55 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
             _time(g.endMs + t.guideShiftMs),
           ),
         ),
-        GuideNowCard(
-          title: l10n.guideNow(phaseName),
-          main: main,
-          until: until,
-          progress: over ? null : p.progress,
-          estimate: estimate == null
-              ? null
-              : l10n.guidePoured(grams(estimate.roundToDouble())),
-          total: running == null || planTotal == null
-              ? null
-              : l10n.guideTotal(
-                  formatFieldDecimal(
-                    Localizations.localeOf(context).toString(),
-                    running.round(),
-                  ),
-                  grams(planTotal),
-                ),
-          semanticsLabel: l10n.guideSummary(
-            phaseName,
-            until == null ? main : '$main $until',
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Spacing.s,
+          children: [
+            _Slot(
+              minHeight: _pastHeight,
+              child: p.previous == null
+                  ? null
+                  : GuideStepCard(
+                      key: ValueKey(p.previous),
+                      level: GuideLevel.past,
+                      main: _stepLine(
+                        context,
+                        p.previous!.step,
+                        p.previous!.pour,
+                      ),
+                    ),
+            ),
+            GuideStepCard(
+              title: l10n.guideNow(phaseName),
+              main: main,
+              until: until,
+              progress: over ? null : p.progress,
+              estimate: estimate == null
+                  ? null
+                  : l10n.guidePoured(grams(estimate.roundToDouble())),
+              total: running == null || planTotal == null
+                  ? null
+                  : l10n.guideTotal(
+                      formatFieldDecimal(
+                        Localizations.localeOf(context).toString(),
+                        running.round(),
+                      ),
+                      grams(planTotal),
+                    ),
+              semanticsLabel: l10n.guideSummary(
+                phaseName,
+                until == null ? main : '$main $until',
+              ),
+            ),
+            for (final (i, level) in _futureLevels(context).indexed)
+              _Slot(
+                minHeight: level == GuideLevel.near ? _nearHeight : _farHeight,
+                child: i >= p.upcoming.length
+                    ? null
+                    : _future(context, p.upcoming[i], level),
+              ),
+          ],
         ),
-        ?(nextLabel == null ? null : GuideNextPill(label: nextLabel)),
       ],
     );
   }
@@ -220,24 +245,62 @@ String _mainLine(BuildContext context, GuideProgress p) {
   };
 }
 
-/// The sentence of the next pill; null when nothing is left.
-String? _nextLabel(BuildContext context, GuideNext? next) {
-  if (next == null) return null;
+/// Reserved heights of the compact slots: the stack does not jump when a
+/// step is missing (start, end) and the now card keeps its place.
+/// Fade between two steps in a slot.
+const Duration _fade = Duration(milliseconds: 220);
+
+const double _pastHeight = 36;
+const double _nearHeight = 56;
+const double _farHeight = 44;
+
+/// The levels of the steps to come: the more room, the more of them.
+List<GuideLevel> _futureLevels(BuildContext context) => [
+  GuideLevel.near,
+  GuideLevel.far,
+  if (MediaQuery.sizeOf(context).height >= 760) GuideLevel.far,
+];
+
+/// A step done or to come on one line: "Pour 2 · 100 g", "Swirl", a note.
+String _stepLine(BuildContext context, RecipeStep step, int? pour) {
   final l10n = context.l10n;
-  final step = next.step;
-  if (step.kind == RecipeStepKind.drawdownEnd) {
-    return l10n.guideNextEnds(_time(next.atMs));
-  }
+  final grams = step.grams == null ? null : l10n.unitGramsDecimal(step.grams!);
   final name = switch (step.kind) {
-    RecipeStepKind.pour =>
-      step.grams == null
-          ? l10n.guidePourN(next.pour ?? 1)
-          : '${l10n.guidePourN(next.pour ?? 1)} · '
-                '${l10n.unitGramsDecimal(step.grams!)}',
-    RecipeStepKind.note => _stepName(context, step),
-    _ => l10n.recipeStepKindInline(step.kind.name),
+    RecipeStepKind.pour => l10n.pourGramsNumbered(pour ?? 1),
+    _ => _stepName(context, step),
   };
-  return next.waitsBefore
-      ? l10n.guideNextWait(_time(next.atMs), name)
-      : l10n.guideNextThen(name);
+  return grams == null ? name : '$name · $grams';
+}
+
+/// A step to come at [level]; "Wait until 1:15" goes on its second line.
+Widget _future(BuildContext context, GuideNext next, GuideLevel level) {
+  final l10n = context.l10n;
+  final ends = next.step.kind == RecipeStepKind.drawdownEnd;
+  return GuideStepCard(
+    key: ValueKey(next),
+    level: level,
+    main: ends
+        ? l10n.guideNextEnds(_time(next.atMs))
+        : _stepLine(context, next.step, next.pour),
+    detail: next.waitsBefore && !ends
+        ? l10n.guideWaitUntil(_time(next.atMs))
+        : null,
+  );
+}
+
+/// A place of the stack with a reserved [minHeight]; a new [child] fades in.
+class _Slot extends StatelessWidget {
+  const _Slot({required this.minHeight, this.child});
+
+  final double minHeight;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: minHeight),
+    child: AnimatedSwitcher(
+      duration: _fade,
+      child: child ?? const SizedBox.shrink(),
+    ),
+  );
 }
