@@ -203,6 +203,20 @@ void main() {
       ]),
     );
     expect((plan.rows['recipes']!.single as Recipe).plan.isGuided, isTrue);
+    final unsorted = await read(
+      v17([
+        {'kind': 'swirl', 'startMs': 10000},
+        {'kind': 'bloom', 'startMs': 0, 'endMs': 10000, 'grams': 45},
+      ]),
+    );
+    expect(
+      [
+        for (final s in (unsorted.rows['recipes']!.single as Recipe).steps!)
+          s.kind.name,
+      ],
+      ['bloom', 'swirl'],
+      reason: 'a guided plan is stored sorted by time',
+    );
     for (final bad in <Object?>[
       'x',
       [
