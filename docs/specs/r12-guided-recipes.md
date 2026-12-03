@@ -312,21 +312,22 @@ Blooming water, `_startPour` with its auto-close of the bloom, `_closePour`), at
   `HandedActionPair.more`). The bar's ticker calls `timer.tick()` and passes the events to `onEvent`.
   Paused/compact rules unchanged.
 - `GuidedBrewView` (`features/brew/ui/widgets/guided_brew_view.dart`), top to bottom:
-  1. big elapsed time (`FittedBox.scaleDown`), with "+0:12 over the plan" under it in phase `over`;
+  1. big elapsed time (`FittedBox.scaleDown`); fixed at the top (R14);
   2. the timeline strip (`BrewTimeline`) over the planned timing (recorded marks + pending planned steps,
      shifted) with the now cursor; actions as small ticks if cheap (optional);
-  3. one **stack of steps** (`GuideStepCard`, R13; owner 2026-12-03 "current step in the middle, the past smaller
-     above, the future smaller and smaller below"): past (the step just done, one faded line), the **now card**,
-     then near and far future cards (one near on a phone under 700 dp tall, near + far from 700 dp, near + two far
-     from 780 dp). The now card: title "Now · pour 1 of 2" / "Adesso · versata 1 di 2" (Blooming:
-     "Now · Blooming"; wait: "Now · Wait"; drawdown: "Now · Drawdown"); main line "Pour 105 g" / "Wait" /
-     the action label or note text; "until 1:05"; a progress bar; "≈ 37 g poured"; secondary small line
-     "total ≈ 82 / 250 g"; phase `over`: main "Pause when it stops dripping". It has the same height in every phase
-     (empty lines keep their place). Past and future cards show "Pour 2 · 100 g", "Swirl", a note or "Drawdown ends
-     3:00"; the wait before a step is its second line, "Wait until 1:15" / "Attendi fino a 1:15". Slots keep a
-     minimum height (a step missing at the start or end does not move the now card) and fade in 220 ms. The
-     whole stack is vertically centered when shorter than the page (`FormPage.centered`). `GuideProgress.previous`
-     and `.upcoming` (pure Dart) feed it; `waitsBefore` compares a step's start with the end of the step before;
+  3. one **list of steps** around the now card (`GuideStepCard`; R13 owner 2026-12-03, R14 owner 2026-12-04 "timer
+     on top, more cards of steps done and to do, reduced size as now"): above the **now card** every step done
+     (`GuideProgress.done`, newest nearest, one faded line each), below it every step to come
+     (`GuideProgress.upcoming`: `near` then `far`). The view fills the height between the strip and the controls
+     (`FormPage.expand`, no scroll); the now card sits between two `Expanded` halves (2 : 3), so it never moves; as
+     many cards show as fit, the last one cut off and fading at the edge. The now card: title "Now · pour 1 of 2" /
+     "Adesso · versata 1 di 2" (Blooming: "Now · Blooming"; wait: "Now · Wait"; drawdown: "Now · Drawdown") with
+     "until 1:05" at the right of the title line; main line "Pour 105 g" / "Wait" / the action label or note text; a
+     progress bar; "≈ 37 g poured" with the small "total ≈ 82 / 250 g" beside it; phase `over`: main "Pause when it
+     stops dripping" and "+0:12 over the plan" in the until place (not in the live label). It has one height in every
+     phase (empty lines keep their place). Past and future cards show "Pour 2 · 100 g", "Swirl", a note or "Drawdown
+     ends 3:00"; the wait before a step is its second line, "Wait until 1:15" / "Attendi fino a 1:15".
+     `waitsBefore` compares a step's start with the end of the step before;
   It redraws with its own ticker only when a shown value changes (seconds, whole grams); it never calls
   `tick()`.
 

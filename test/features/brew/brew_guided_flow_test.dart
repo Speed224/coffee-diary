@@ -1,10 +1,14 @@
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
+import 'package:coffee_diary/core/ui/guide_cards.dart';
 import 'package:coffee_diary/core/ui/pour_grams_field.dart';
+import 'package:coffee_diary/features/brew/ui/widgets/brew_timeline.dart';
+import 'package:coffee_diary/features/brew/ui/widgets/guided_brew_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/brew_ui.dart';
+import '../../helpers/real_font.dart';
 
 RecipeStep _w(RecipeStepKind k, int start, int end, double grams) =>
     RecipeStep(k, startMs: start * 1000, endMs: end * 1000, grams: grams);
@@ -25,6 +29,8 @@ final _classic = RecipePlan([
 // says what to pour, Next shifts the plan, Pause hands the form back with
 // the planned times and grams (ADR-0049, spec r12 §4.6).
 void main() {
+  setUpAll(loadRoboto);
+
   testWidgets('pick a guided recipe, run it, Next, Pause, Save', (
     tester,
   ) async {
@@ -46,24 +52,32 @@ void main() {
       }
     }
 
-    // The now card and the big time keep their place in every phase, and the
-    // stack fits the 360x640 phone without scrolling.
+    // The big time, the strip and the now card keep their place in every
+    // phase on the 360x640 phone, and nothing overflows. Returns how many
+    // cards are fully visible above and below the now card.
     final places = <Offset>[];
-    void place() {
-      places.add(
-        tester.getTopLeft(
-          find.ancestor(
-            of: find.textContaining('Now ·'),
-            matching: find.byType(Card),
-          ),
-        ),
+    (int, int) place() {
+      final now = find.ancestor(
+        of: find.textContaining('Now ·'),
+        matching: find.byType(Card),
       );
-      places.add(tester.getTopLeft(find.byType(FittedBox).first));
-      final scroll = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
-      expect(scroll.position.maxScrollExtent, 0);
+      places
+        ..add(tester.getTopLeft(now))
+        ..add(tester.getTopLeft(find.byType(FittedBox).first))
+        ..add(tester.getTopLeft(find.byType(BrewTimeline)));
       expect(tester.takeException(), isNull);
+      final top = tester.getBottomLeft(find.byType(BrewTimeline)).dy;
+      final bottom = tester.getBottomLeft(find.byType(GuidedBrewView)).dy;
+      final nowRect = tester.getRect(now);
+      var above = 0;
+      var below = 0;
+      for (final e in find.byType(GuideStepCard).evaluate()) {
+        final r = tester.getRect(find.byWidget(e.widget));
+        if (e.widget == tester.widget(now.first)) continue;
+        if (r.bottom <= nowRect.top && r.top >= top) above++;
+        if (r.top >= nowRect.bottom && r.bottom <= bottom) below++;
+      }
+      return (above, below);
     }
 
     await rig.tapTimer('Start timer', after: Duration.zero);
@@ -80,11 +94,16 @@ void main() {
     expect(find.text('until 1:05'), findsOneWidget);
     expect(find.textContaining('g poured'), findsOneWidget);
     expect(find.textContaining('/ 250 g'), findsOneWidget);
-    // Above: the swirl just done; below: pour 2 (after a wait), the next swirl.
-    expect(find.text('Swirl'), findsOneWidget);
+    // Above: the swirl and the Blooming done; below: pour 2 (after a wait),
+    // the next swirl, the end.
+    expect(find.text('Swirl'), findsNWidgets(2));
+    expect(find.text('Blooming · 45 g'), findsOneWidget);
     expect(find.text('Pour 2 · 100 g'), findsOneWidget);
     expect(find.text('Wait until 1:15'), findsOneWidget);
-    place();
+    // Mid-run: two steps done above and two to come below.
+    final (above, below) = place();
+    expect(above, greaterThanOrEqualTo(2));
+    expect(below, greaterThanOrEqualTo(2));
 
     // Next ends the pour now and moves the rest 10 s earlier.
     await rig.tapTimer('Next step', after: Duration.zero);
@@ -92,7 +111,7 @@ void main() {
     expect(find.text('Now · Wait'), findsOneWidget);
     expect(find.text('until 1:05'), findsOneWidget);
     place();
-    expect(places.toSet().length, 2);
+    expect(places.toSet().length, 3);
 
     await rig.tapTimer('Pause', after: const Duration(seconds: 11));
     // Paused: the normal form is back, with the planned grams by order.

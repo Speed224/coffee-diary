@@ -96,37 +96,47 @@ class GuideStepCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.s,
           children: [
-            Semantics(
-              container: true,
-              liveRegion: true,
-              label: semanticsLabel ?? (title == null ? main : '$title. $main'),
-              excludeSemantics: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Spacing.xs,
-                children: [
-                  if (title != null)
-                    Text(
-                      title!,
-                      style: text.labelLarge?.copyWith(color: scheme.primary),
-                    ),
-                  Text(
-                    main,
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             // Every line keeps its place when empty, so the card has one height
             // in every phase and nothing around it jumps.
-            _Reserved(
-              show: until != null,
-              child: Text(
-                until ?? ' ',
-                style: text.titleMedium?.copyWith(fontFeatures: figures),
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Spacing.s,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    liveRegion: true,
+                    label:
+                        semanticsLabel ??
+                        (title == null ? main : '$title. $main'),
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Spacing.xs,
+                      children: [
+                        if (title != null)
+                          Text(
+                            title!,
+                            style: text.labelLarge?.copyWith(
+                              color: scheme.primary,
+                            ),
+                          ),
+                        Text(
+                          main,
+                          style: text.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (until != null)
+                  Text(
+                    until!,
+                    style: text.titleMedium?.copyWith(fontFeatures: figures),
+                  ),
+              ],
             ),
             ExcludeSemantics(
               child: _Reserved(
@@ -142,20 +152,25 @@ class GuideStepCard extends StatelessWidget {
               ),
             ),
             _Reserved(
-              show: estimate != null,
-              child: Text(
-                estimate ?? ' ',
-                style: text.titleLarge?.copyWith(fontFeatures: figures),
-              ),
-            ),
-            _Reserved(
-              show: total != null,
-              child: Text(
-                total ?? ' ',
-                style: text.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: figures,
-                ),
+              show: estimate != null || total != null,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: Spacing.m,
+                children: [
+                  Text(
+                    estimate ?? ' ',
+                    style: text.titleLarge?.copyWith(fontFeatures: figures),
+                  ),
+                  if (total != null)
+                    Text(
+                      total!,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: figures,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -213,7 +228,7 @@ class GuideStepCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.m,
-                vertical: Spacing.s,
+                vertical: Spacing.xs + 1,
               ),
               child: Row(
                 spacing: Spacing.s,
