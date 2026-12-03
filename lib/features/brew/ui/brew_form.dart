@@ -34,6 +34,7 @@ import 'timer/timer_feedback.dart';
 import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_recipe_field.dart';
 import 'widgets/brew_timer_bar.dart';
+import 'widgets/guided_brew_view.dart';
 
 /// The brew form itself; [BrewFormScreen] picks its starting values.
 class BrewForm extends ConsumerStatefulWidget {
@@ -110,11 +111,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         .read(brewMethodsProvider)
         .requireValue
         .firstWhere((m) => m.id == _methodId);
+    // The guide is attached before the listener: no rebuild during build.
     _timerOrNull = BrewTimer(
       clock: ref.read(brewClockProvider),
       phases: TimerPhases.of(method) | _storedPhases,
       initial: _stored?.timing ?? const BrewTiming(),
-    )..addListener(_timerChanged);
+    )..guide = _linkedRecipe?.plan.only(method.fields);
+    _timer.addListener(_timerChanged);
     _linkOrNull = BrewFormGrams(
       locale: locale,
       timer: _timer,
@@ -176,6 +179,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       _recipeId = null;
     });
     _timer.phases = TimerPhases.of(method) | _storedPhases;
+    _syncGuide();
     _page.markDirty();
   }
 
@@ -184,6 +188,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _values.load(recipe.values);
     // The plan fills the grams only while none are typed (ADR-0047).
     _link.offerPlan(recipe.plan);
+    _syncGuide();
     _page.markDirty();
   }
 
@@ -193,7 +198,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     if (event == TimerEvent.started) _startedAt = _timer.startedAt;
     if (_timer.status == TimerStatus.idle) _startedAt = null;
     // A reset clears the grams too; the linked recipe's plan comes back.
-    if (event == TimerEvent.reset) _link.loadPlan(_linkedPlan);
+    if (event == TimerEvent.reset) {
+      _link.loadPlan(_linkedPlan);
+      _syncGuide();
+    }
     _page.markDirty();
     unawaited(_giveFeedback(event));
   }
@@ -207,13 +215,26 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     }
   }
 
-  /// The pour plan of the linked recipe; empty without one.
-  RecipePlan get _linkedPlan =>
+  Recipe? get _linkedRecipe =>
       (ref.read(recipesProvider).value ?? const <Recipe>[])
           .where((r) => r.id == _recipeId)
-          .firstOrNull
-          ?.plan ??
-      const RecipePlan();
+          .firstOrNull;
+
+  /// The plan of the linked recipe; empty without one.
+  RecipePlan get _linkedPlan => _linkedRecipe?.plan ?? const RecipePlan();
+
+  /// Hands the linked recipe's plan, cut to the method's water steps, to the
+  /// timer: a guided one drives the next Start; changing it while paused
+  /// after a guided run makes the rest of the run manual (GR11). A running
+  /// timer keeps its plan.
+  void _syncGuide() {
+    if (_timer.status == TimerStatus.running) return;
+    final method = ref
+        .read(brewMethodsProvider)
+        .requireValue
+        .firstWhere((m) => m.id == _methodId);
+    _timer.guide = _linkedRecipe?.plan.only(method.fields);
+  }
 
   Future<void> _editTimes() async {
     if (_timer.status == TimerStatus.running) return;
@@ -227,6 +248,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     if (result == null || !mounted) return;
     _timer.load(result);
     _grams.load(result);
+    _syncGuide();
     if (result.isEmpty) {
       _startedAt = null;
       unawaited(_feedback.release());
@@ -275,6 +297,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final recipes = ref.watch(recipesProvider).value ?? const [];
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
     final diary = ref.watch(diaryProvider).value ?? const <BrewEntry>[];
+    // A recipe that arrives or changes (sync) re-reads its plan.
+    ref.listen(recipesProvider, (_, _) => _syncGuide());
+    final guiding = _timer.guided && _timer.status == TimerStatus.running;
     _retention = averageRetention([
       for (final e in diary)
         if (e.brew.id != _stored?.id) e.brew,
@@ -290,64 +315,69 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         onEvent: _onEvent,
         onEditTimes: _editTimes,
       ),
-      children: [
-        MethodField(
-          selectedId: _methodId,
-          enabled: _timer.status != TimerStatus.running,
-          onChanged: (id) {
-            final next = methods.where((m) => m.id == id).firstOrNull;
-            if (next != null) _setMethod(next);
-          },
-        ),
-        ListenableBuilder(
-          listenable: _values,
-          builder: (context, _) => LotField(
-            selectedId: _lotId,
-            dose: _values.toValues().doseGrams,
-            counted: _stored?.lotId == _lotId ? _stored?.doseGrams ?? 0 : 0,
-            onChanged: (id) {
-              setState(() => _lotId = id);
-              _page.markDirty();
-            },
-          ),
-        ),
-        if (hasRecipes || _recipeId != null)
-          BrewRecipeField(
-            methodId: _methodId,
-            recipeId: _recipeId,
-            onPicked: _pickRecipe,
-            onCleared: () {
-              setState(() => _recipeId = null);
-              _page.markDirty();
-            },
-          ),
-        if (_link.pausedMarks case final marks?)
-          BrewPoursBlock(timing: marks, grams: _grams),
-        if (method != null)
-          ListenableBuilder(
-            listenable: _grams,
-            builder: (context, _) => BrewValuesFields(
-              method: method,
-              controller: _values,
-              extraFields: _stored?.values.present ?? const {},
-              helperOf: _helperOf,
-            ),
-          ),
-        WaterField(
-          selectedId: _waterId,
-          onChanged: (id) {
-            setState(() => _waterId = id);
-            _page.markDirty();
-          },
-        ),
-        TextFormField(
-          controller: _notes,
-          textCapitalization: TextCapitalization.sentences,
-          minLines: 1,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: l10n.fieldNotes),
-        ),
-      ],
+      children: guiding
+          ? [GuidedBrewView(timer: _timer)]
+          : [
+              MethodField(
+                selectedId: _methodId,
+                enabled: _timer.status != TimerStatus.running,
+                onChanged: (id) {
+                  final next = methods.where((m) => m.id == id).firstOrNull;
+                  if (next != null) _setMethod(next);
+                },
+              ),
+              ListenableBuilder(
+                listenable: _values,
+                builder: (context, _) => LotField(
+                  selectedId: _lotId,
+                  dose: _values.toValues().doseGrams,
+                  counted: _stored?.lotId == _lotId
+                      ? _stored?.doseGrams ?? 0
+                      : 0,
+                  onChanged: (id) {
+                    setState(() => _lotId = id);
+                    _page.markDirty();
+                  },
+                ),
+              ),
+              if (hasRecipes || _recipeId != null)
+                BrewRecipeField(
+                  methodId: _methodId,
+                  recipeId: _recipeId,
+                  onPicked: _pickRecipe,
+                  onCleared: () {
+                    setState(() => _recipeId = null);
+                    _syncGuide();
+                    _page.markDirty();
+                  },
+                ),
+              if (_link.pausedMarks case final marks?)
+                BrewPoursBlock(timing: marks, grams: _grams),
+              if (method != null)
+                ListenableBuilder(
+                  listenable: _grams,
+                  builder: (context, _) => BrewValuesFields(
+                    method: method,
+                    controller: _values,
+                    extraFields: _stored?.values.present ?? const {},
+                    helperOf: _helperOf,
+                  ),
+                ),
+              WaterField(
+                selectedId: _waterId,
+                onChanged: (id) {
+                  setState(() => _waterId = id);
+                  _page.markDirty();
+                },
+              ),
+              TextFormField(
+                controller: _notes,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 1,
+                maxLines: 4,
+                decoration: InputDecoration(labelText: l10n.fieldNotes),
+              ),
+            ],
     );
   }
 }
