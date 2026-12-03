@@ -29,6 +29,15 @@ void main() {
       final scan = parseWith(lexicon, [pageOf(lines)]);
       expect(_picked(scan, field), want, reason: lines.join(' / '));
     }
+    // A coffee named like a country does not become every Kenya's name.
+    final country = parseWith(testLexicon(names: ['Kenya']), [
+      pageOf(['Gatomba Hill', 'Kenya']),
+    ]);
+    expect(
+      [for (final s in country.of(ScanField.name)) s.text],
+      ['Gatomba Hill'],
+    );
+    expect(_picked(country, ScanField.origin), 'origin:KE');
   });
 
   test('the "already have" card tolerates OCR errors', () {

@@ -170,6 +170,13 @@ class LabelParser {
           if (e.field == ctx) e,
       ];
     }
+    // A coffee named like a catalog value ("Kenya") is that value here.
+    if (entries.any((e) => e.field.kind != null)) {
+      entries = [
+        for (final e in entries)
+          if (e.field != ScanField.name) e,
+      ];
+    }
     if (ctx == null) {
       final won = {for (final e in entries) ...?lexicon.outranks[e.field]};
       final rest = [

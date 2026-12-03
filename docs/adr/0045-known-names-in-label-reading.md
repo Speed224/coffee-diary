@@ -34,6 +34,7 @@ used an unbounded similarity. Water labels proposed values only, never which wat
   label once confusions are folded (4+ letters) matches as one edit; the fuzzy step compares folded text with
   transpositions. A known roaster or name proposes its stored spelling as a normal chip (`ScanScores.known`),
   so "Dar1 Coffee" proposes "Dari Coffee". The user still confirms; a filled form field is never preselected.
+  A coffee named like a catalog value ("Kenya") is not proposed as the name where that value is read.
   The parser joins letter-spaced runs before reading lines.
 - **"Already have" card.** `matchCoffees` scores name and roaster with `bestWindow` (weights and the 0.85
   threshold unchanged; a match inside a longer line still counts ×0.7).
