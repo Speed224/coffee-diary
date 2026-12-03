@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/equipment/method_icon.dart';
 import 'package:coffee_diary/core/equipment/method_icon_view.dart';
+import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/sync/sync_targets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,36 @@ void main() {
     });
   });
 
+  group('methodEmoji edge cases', () {
+    test('a flag needs exactly two regional indicators', () {
+      expect(methodEmoji('\u{1F1EE}'), isNull);
+      expect(methodEmoji('\u{1F1EE}\u{1F1F9}'), '🇮🇹');
+    });
+
+    test('a keycap needs a base of 0-9, # or *', () {
+      expect(methodEmoji('#\u{FE0F}\u{20E3}'), isNotNull);
+      expect(methodEmoji('*\u{20E3}'), isNotNull);
+      expect(methodEmoji('a\u{20E3}'), isNull);
+      expect(methodEmoji('\u{20E3}'), isNull);
+      expect(methodEmoji('☕\u{20E3}'), isNull);
+    });
+
+    test('(c), (tm) and !! are emoji only with VS16', () {
+      for (final c in ['\u{A9}', '\u{2122}', '\u{203C}']) {
+        expect(methodEmoji(c), isNull, reason: c);
+        expect(methodEmoji('$c\u{FE0F}'), '$c\u{FE0F}', reason: c);
+      }
+    });
+
+    test('combining marks and lone modifiers are not emoji', () {
+      expect(methodEmoji('☕\u{301}'), isNull);
+      expect(methodEmoji('☕\u{20DD}'), isNull);
+      expect(methodEmoji('\u{1F3FD}'), isNull);
+      expect(methodEmoji('\u{FE0F}'), isNull);
+      expect(methodEmoji('👍\u{1F3FD}'), isNotNull);
+    });
+  });
+
   group('MethodIconValue.parse', () {
     test('library names keep their icon; unknown and null fall back', () {
       expect(MethodIconValue.parse('kettle'), MethodIcon.kettle);
@@ -86,6 +117,19 @@ void main() {
         hasLength(MethodIcon.values.length),
       );
     });
+  });
+
+  test('every library icon has a name in English and Italian', () async {
+    for (final locale in ['en', 'it']) {
+      final l10n = await AppLocalizations.delegate.load(Locale(locale));
+      for (final icon in MethodIcon.values) {
+        expect(
+          l10n.methodIconName(icon.name),
+          isNotEmpty,
+          reason: '$locale ${icon.name}',
+        );
+      }
+    }
   });
 
   group('import and sync', () {

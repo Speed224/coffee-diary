@@ -521,3 +521,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
   `columnNormalizers` entry (canonicalize) since import and sync both run `normalizeRow`, never as a rejection.
 - A test route opened with `goTo(route)` has no list behind it after Save; `goTo` the list to assert there. Kill a
   background `flutter test` that stops printing: it is a failing widget test hanging on teardown.
+## 2026-12-03 (R11 rc.14 review minors)
+- Emoji validation by structure, not one regex: flag = exactly 2 regional indicators, keycap = `[0-9#*]` + optional VS16 + 20E3, else only pictographs/skin tones/ZWJ/VS16/tags (any other combining mark rejects), and ©®‼⁉™ℹ need VS16.
+- A TextInputFormatter must return `newValue` itself when the text is unchanged (keeps composing and selection), like FilteringTextInputFormatter.
+- Italian: "emoji" is feminine ("un'emoji", "una sola emoji"). Remove unused widget flags and their asserts in the same change.
+- Use the `BrewMethodConfig.methodIcon` extension, never `MethodIconValue.parse(x.icon)` at call sites. Generated l10n is untracked: run `flutter gen-l10n` after ARB edits.

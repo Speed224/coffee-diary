@@ -9,7 +9,6 @@ Future<void> _pump(
   required Set<String> selected,
   required List<Set<String>> log,
   bool multiple = false,
-  bool iconOnly = false,
   Set<String> locked = const {},
   IconData Function(String)? iconOf,
 }) async {
@@ -23,7 +22,6 @@ Future<void> _pump(
           options: const ['a', 'b', 'c'],
           selected: current,
           multiple: multiple,
-          iconOnly: iconOnly,
           locked: locked,
           iconOf: iconOf,
           helperText: 'Helper',

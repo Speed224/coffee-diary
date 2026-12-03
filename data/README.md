@@ -18,7 +18,7 @@ Targets (schema 1 unless noted; required fields in bold):
 |---|---|
 | `waters` | **name**, brand, kind (`bottled`, `tap`, `filtered`, `recipe`), tdsMgL, calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL, notes |
 | `grinders` | **name**, notes, clickMin, clickMax, clickStep, rpmMin, rpmMax |
-| `methods` | **name**, **icon** (a method icon name), **fields** (brew field names), **ratioBasis** (`water`, `beverage`) |
+| `methods` | **name**, **icon** (a method icon library name or `emoji:<one emoji>`; unknown values are kept and shown as the cup, ADR-0048), **fields** (brew field names), **ratioBasis** (`water`, `beverage`) |
 | `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes; schema 2 adds bloomPourGrams (bloom water, g; method with bloom) and pourGrams (array of grams per pour in order, ≤ 30; method with pours), 0–5000 g with at most 1 decimal (ADR-0047) |
 | `catalog.origin`, `catalog.process`, `catalog.roastLevel`, `catalog.variety`, `catalog.flavor` | **label** |
 

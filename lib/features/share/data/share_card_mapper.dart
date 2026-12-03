@@ -8,6 +8,7 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/country_flag.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
+import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/method_icon.dart';
 import '../../../core/equipment/method_labels.dart';
@@ -53,7 +54,7 @@ ShareCardData brewCardData(
   ];
   final scores = rating?.scores.entries ?? const [];
   return ShareCardData(
-    icon: MethodIconValue.parse(brew.method.icon),
+    icon: brew.method.methodIcon,
     eyebrow: coffee == null ? date : '$method · $date',
     title: brewTitle(l10n, brew),
     subtitle: blankToNull(coffee?.coffee.roaster),

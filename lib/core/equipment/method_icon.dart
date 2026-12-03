@@ -162,15 +162,38 @@ const String methodEmojiPrefix = 'emoji:';
 /// Longest emoji accepted, in UTF-16 code units (a family ZWJ sequence is 11).
 const int maxMethodEmojiLength = 16;
 
-// An emoji has a pictographic code point, a regional indicator (flags) or the
-// keycap mark (keycap digits); plain letters, digits and punctuation have none.
-final RegExp _emojiMark = RegExp(
-  // The analyzer's regexp check does not know Unicode property escapes; the
-  // Dart runtime does (method_icon_test.dart).
+// The analyzer's regexp check does not know Unicode property escapes; the Dart
+// runtime does (method_icon_test.dart), hence the ignores.
+//
+// A pictographic emoji: pictographs, skin tones, ZWJ, VS16 and tag characters
+// (subdivision flags) only, with at least one pictograph. Any other combining
+// mark in the cluster (accents, stray marks) makes it text, not an emoji.
+final RegExp _pictographic = RegExp(
   // ignore: valid_regexps
-  r'\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{20E3}',
+  r'^(?=.*\p{Extended_Pictographic})'
+  r'(?:\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}\u{200D}\u{FE0F}\u{E0020}-\u{E007F}])+$',
   unicode: true,
 );
+
+/// A flag: exactly two regional indicators.
+final RegExp _flag = RegExp(
+  // ignore: valid_regexps
+  r'^\p{Regional_Indicator}{2}$',
+  unicode: true,
+);
+
+/// A keycap: `[0-9#*]`, an optional VS16, then U+20E3.
+final RegExp _keycap = RegExp(r'^[0-9#*]\u{FE0F}?\u{20E3}$', unicode: true);
+
+/// Pictographs that are text by default and an emoji only with VS16.
+const Set<int> _textDefault = {
+  0xA9, // ©
+  0xAE, // ®
+  0x203C, // ‼
+  0x2049, // ⁉
+  0x2122, // ™
+  0x2139, // ℹ
+};
 
 /// The validation shared by the method form, import and sync (ADR-0048):
 /// [input] trimmed when it is exactly one user-perceived character (a grapheme
@@ -180,7 +203,11 @@ String? methodEmoji(String input) {
   final text = input.trim();
   if (text.isEmpty || text.length > maxMethodEmojiLength) return null;
   if (text.characters.length != 1) return null;
-  return _emojiMark.hasMatch(text) ? text : null;
+  if (_flag.hasMatch(text) || _keycap.hasMatch(text)) return text;
+  if (!_pictographic.hasMatch(text)) return null;
+  final first = text.runes.first;
+  if (_textDefault.contains(first) && !text.contains('\u{FE0F}')) return null;
+  return text;
 }
 
 /// Import and sync normalizer of `brew_methods.icon`: a valid emoji value is

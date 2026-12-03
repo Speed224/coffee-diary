@@ -97,6 +97,16 @@ void main() {
 
   group('DurationInputFormatter', () {
     const formatter = DurationInputFormatter();
+    test('unchanged text keeps composing and selection', () {
+      const typed = TextEditingValue(
+        text: '1:23',
+        selection: TextSelection.collapsed(offset: 2),
+        composing: TextRange(start: 0, end: 4),
+      );
+      final out = formatter.formatEditUpdate(const TextEditingValue(), typed);
+      expect(out, same(typed));
+    });
+
     TextEditingValue value(String text) => TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

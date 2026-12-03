@@ -649,6 +649,6 @@
   "brewYieldEstimate": "≈ {grams}",
   "methodIconChoose": "Scegli icona",
   "methodIconEmoji": "Emoji",
-  "methodIconEmojiHint": "Scrivi o incolla un emoji",
-  "methodIconEmojiInvalid": "Usa un solo emoji"
+  "methodIconEmojiHint": "Scrivi o incolla un'emoji",
+  "methodIconEmojiInvalid": "Usa una sola emoji"
 }

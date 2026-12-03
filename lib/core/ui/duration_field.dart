@@ -81,6 +81,9 @@ class DurationInputFormatter extends TextInputFormatter {
     }
     final value = parseBrewDuration(result);
     if (value != null && value > maxBrewTime) return oldValue;
+    // Unchanged text keeps the composing range and selection (like the SDK's
+    // FilteringTextInputFormatter).
+    if (result == newValue.text) return newValue;
     return TextEditingValue(
       text: result,
       selection: TextSelection.collapsed(offset: result.length),
