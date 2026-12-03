@@ -230,7 +230,16 @@ Future<({JsonMap json, int version, Map<String, int>? photos})> loadBackupJson(
   if (version > AppDatabase.latestSchemaVersion) {
     throw ImportException(ImportProblem.newerVersion, version: version);
   }
-  return (json: migrateExport(json, version), version: version, photos: photos);
+  try {
+    return (
+      json: migrateExport(json, version),
+      version: version,
+      photos: photos,
+    );
+  } on FormatException {
+    // A step met a value it cannot convert (e.g. a malformed recipe plan).
+    throw const ImportException(ImportProblem.invalidData);
+  }
 }
 
 Future<bool> _isZip(File file) async {

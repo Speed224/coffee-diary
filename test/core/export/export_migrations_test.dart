@@ -1,18 +1,23 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:coffee_diary/core/brew/brew_timing.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/built_ins.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/equipment_order.dart';
 import 'package:coffee_diary/core/equipment/grinders_repository.dart';
 import 'package:coffee_diary/core/equipment/methods_repository.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
+import 'package:coffee_diary/core/export/export_tables.dart';
 import 'package:coffee_diary/core/export/import_normalizer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/sync/sync_content.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:coffee_diary/core/sync/sync_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -360,7 +365,54 @@ void main() {
     ]);
     expect(brew.bloomPourGrams, isNull);
     final recipe = plan.rows['recipes']!.single as Recipe;
-    expect((recipe.bloomPourGrams, recipe.pourGrams), (null, null));
+    expect(recipe.steps, isNull);
+  });
+
+  test('v16: the plan columns become steps, rows and sync baselines '
+      '(ADR-0049)', () async {
+    final (db, plan) = await readFixture('v16.json');
+    expect(plan.sourceSchemaVersion, 16);
+    final recipes = {
+      for (final r in plan.rows['recipes']!.cast<Recipe>()) r.id: r,
+    };
+    expect(recipes['recipe-1']!.steps, isNull);
+    expect(recipes['recipe-2']!.plan, legacyRecipePlan(40.5, [100, 110.5]));
+    expect(recipes['recipe-3']!.plan, legacyRecipePlan(null, [120, 130]));
+    expect(recipes['recipe-2']!.updatedAt, recipes['recipe-1']!.updatedAt);
+    final baseline = plan.rows['syncRecords']!
+        .cast<SyncRecord>()
+        .singleWhere((r) => r.target == 'recipes')
+        .baseline!;
+    final content = jsonDecode(baseline) as Map<String, Object?>;
+    expect(content.keys, isNot(contains('pourGrams')));
+    expect(content['steps'], [
+      {'kind': 'bloom', 'grams': 40.0},
+      {'kind': 'pour', 'grams': 100.0},
+      {'kind': 'pour', 'grams': 110.0},
+    ]);
+    // A linked recipe's baseline equals its row's content: not "edited".
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    final linked = recipes['source-1:recipes:v60-plan']!;
+    final now = syncContent(exportTableOf('recipes'), linked);
+    expect(
+      SyncContentEquality(db, exportTableOf('recipes'))(now, baseline),
+      isTrue,
+    );
+    // A row with both shapes is invalid data.
+    expect(
+      () => exportSteps[16]!({
+        'recipes': [
+          {
+            'steps': <Object>[],
+            'pourGrams': <num>[1],
+          },
+        ],
+      }),
+      throwsFormatException,
+    );
   });
 
   test('the user order survives export and replace import', () async {

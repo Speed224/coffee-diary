@@ -161,9 +161,9 @@ void main() {
     expect(brew.timing.bloomPourGrams, 40.5);
     expect([for (final p in brew.pours) p.grams], [100, 109.5]);
     final recipe = plan.rows['recipes']!.single as Recipe;
-    expect(recipe.pourPlan.pours, [100, 110.5]);
+    expect(recipe.plan.pourGrams, [100, 110.5]);
     final noPours = await read(v16((_, r) => r['pourGrams'] = <num>[]));
-    expect((noPours.rows['recipes']!.single as Recipe).pourGrams, isNull);
+    expect((noPours.rows['recipes']!.single as Recipe).steps, isNull);
     for (final (table, change) in <(String, void Function(Json, Json))>[
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 5000.1),
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 10.25),
@@ -175,6 +175,44 @@ void main() {
     ]) {
       final e = await refused(v16(change));
       expect((e.problem, e.table), (ImportProblem.invalidData, table));
+    }
+  });
+
+  test('v17 steps: a guided plan imports, malformed ones are refused '
+      '(ADR-0049)', () async {
+    Json v17(Object? steps) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v15.json').readAsStringSync(),
+      ) as Json..['schemaVersion'] = 17;
+      final recipe = rowsOf(json, 'recipes').single
+        ..remove('bloomPourGrams')
+        ..remove('pourGrams')
+        ..['steps'] = steps;
+      expect(recipe['steps'], steps);
+      return json;
+    }
+
+    final plan = await read(
+      v17([
+        {'kind': 'bloom', 'startMs': 0, 'endMs': 10000, 'grams': 45},
+        {'kind': 'swirl', 'startMs': 10000},
+      ]),
+    );
+    expect((plan.rows['recipes']!.single as Recipe).plan.isGuided, isTrue);
+    for (final bad in <Object?>[
+      'x',
+      [
+        {'kind': 'dance'},
+      ],
+      [
+        {'kind': 'pour', 'startMs': 0},
+      ],
+      [
+        {'kind': 'swirl', 'startMs': 0, 'grams': 5},
+      ],
+    ]) {
+      final e = await refused(v17(bad));
+      expect((e.problem, e.table), (ImportProblem.invalidData, 'recipes'));
     }
   });
 

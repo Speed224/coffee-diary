@@ -198,8 +198,8 @@ Object? _withAlwaysOn(Object? value) => value is List
       ]
     : value;
 
-/// An empty list is no list: a recipe's `pourGrams: []` is stored as null,
-/// as the repository does (ADR-0047); used by import and sync.
+/// An empty list is no list: a recipe's `steps: []` is stored as null,
+/// as the repository does (ADR-0049); used by import and sync.
 Object? _emptyToNull(Object? value) =>
     value is List && value.isEmpty ? null : value;
 
@@ -254,7 +254,7 @@ final List<ExportTable> exportTables = [
     table: (db) => db.recipes,
     fromJson: (j) => Recipe.fromJson(j, serializer: exportSerializer),
     check: checkRecipe,
-    columnNormalizers: {'pourGrams': _emptyToNull},
+    columnNormalizers: {'steps': _emptyToNull},
   ),
   ExportTable<Brew>(
     key: 'brews',
