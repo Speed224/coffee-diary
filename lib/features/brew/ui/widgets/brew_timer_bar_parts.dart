@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
 
 /// The segments of the marks of [t] so far; recompute with the shown second.
@@ -28,6 +29,13 @@ String? timerCaption(
   if (marked) return null;
   if (t.status == TimerStatus.running) {
     return t.bloomOpen ? l10n.timerPhaseBloom : l10n.timerPhaseBrewing;
+  }
+  final guide = t.guide;
+  if (guide != null && t.status == TimerStatus.idle) {
+    return l10n.guideCaption(
+      guide.plan.steps.length,
+      formatBrewDuration(Duration(milliseconds: guide.endMs)),
+    );
   }
   return l10n.timerTapToEdit;
 }

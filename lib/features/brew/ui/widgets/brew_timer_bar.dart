@@ -26,6 +26,11 @@ import 'timer_action_button.dart';
 ///   while paused Resume, Undo and Reset timer (with a confirm). At most four
 ///   buttons in all.
 ///
+/// A guided run (ADR-0049) keeps only the control row (big Pause, Next step,
+/// Undo): the guide view shows the time and the steps. Its ticker calls
+/// `BrewTimer.tick` and passes the cues to [onEvent]. Before Start the
+/// caption says "Guided · 6 steps · 3:00".
+///
 /// It knows no repository: [save] is the form's save (null while saving)
 /// and [onEvent] receives every accepted tap.
 ///
@@ -103,6 +108,9 @@ class _BrewTimerBarState extends State<BrewTimerBar>
   }
 
   void _onTick(Duration _) {
+    // The guide fires its steps here; the form gives the cues.
+    widget.timer.tick().forEach(widget.onEvent);
+    if (!mounted) return;
     final seconds = widget.timer.elapsed().inSeconds;
     if (seconds != _shownSeconds) setState(() => _shownSeconds = seconds);
   }
@@ -133,7 +141,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
         );
     return switch (t.nextAction) {
       TimerAction.start => next(
-        t.phases.bloom ? Icons.local_florist : Icons.play_arrow,
+        t.nextIsBloom ? Icons.local_florist : Icons.play_arrow,
         l10n.timerStart,
       ),
       TimerAction.endPour => next(Icons.format_color_reset, l10n.timerEndPour),
@@ -167,13 +175,21 @@ class _BrewTimerBarState extends State<BrewTimerBar>
       case TimerStatus.idle:
         return [if (!compact) _saveSpec(l10n)];
       case TimerStatus.running:
-        final skip = t.canSkipToPour;
+        final skipPour = t.canSkipToPour;
+        final skipStep = t.canSkipStep;
+        final skip = skipPour || skipStep;
         return [
-          if (skip)
+          if (skipPour)
             spec(
               Icons.water_drop,
               l10n.timerStartPour,
               () => _emit(t.startPour()),
+            ),
+          if (skipStep)
+            spec(
+              Icons.skip_next,
+              l10n.timerNextStep,
+              () => _emit(t.skipStep()),
             ),
           if (t.showsPause)
             spec(Icons.pause, l10n.timerPause, () => _emit(t.pause())),
@@ -291,6 +307,21 @@ class _BrewTimerBarState extends State<BrewTimerBar>
       for (final spec in _smalls(l10n, compact: false))
         timerActionButton(context, spec, big: false),
     ];
+    final controls = HandedActionArea(
+      child: HandedActionPair(
+        primary: timerActionButton(
+          context,
+          _big(l10n),
+          big: true,
+          bloom: timer.nextIsBloom,
+        ),
+        secondary: smalls.firstOrNull,
+        more: smalls.skip(1).toList(),
+      ),
+    );
+    // A guided run shows time, strip and steps in the guide view: only the
+    // controls stay here.
+    if (running && timer.guided) return ActionBarFrame(child: controls);
     final display = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -323,18 +354,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
                 ? display
                 : _editTimes(l10n, display, minWidth: Sizes.timerMinWidth),
           ),
-          HandedActionArea(
-            child: HandedActionPair(
-              primary: timerActionButton(
-                context,
-                _big(l10n),
-                big: true,
-                bloom: timer.nextIsBloom,
-              ),
-              secondary: smalls.firstOrNull,
-              more: smalls.skip(1).toList(),
-            ),
-          ),
+          controls,
         ],
       ),
     );
