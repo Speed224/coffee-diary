@@ -52,8 +52,9 @@ abstract final class ScanScores {
   /// Score of a "Region: x" / "Farm: x" line.
   static const keyValue = 0.7;
 
-  /// Score of a roaster already in the user's coffees.
-  static const knownRoaster = 0.9;
+  /// Score of a roaster or coffee name already in the user's coffees
+  /// (ADR-0045); less per edit, as a catalog value.
+  static const known = 0.9;
 
   /// Score of "Roasted by: x".
   static const roasterBy = 0.75;

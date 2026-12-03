@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import '../../../core/platform/ocr_page.dart';
+import 'known_names.dart';
 import 'label_bag_facts.dart';
 import 'label_guesses.dart';
 import 'label_layout.dart';
@@ -49,10 +50,11 @@ class LabelParser {
   /// Reads [pages]; `pages[0]` is the front. [filled] fields get no
   /// preselection; [today] (default now) bounds the roast date.
   LabelScan parse(
-    List<OcrPage> pages, {
+    List<OcrPage> raw, {
     Set<ScanField> filled = const {},
     DateTime? today,
   }) {
+    final pages = [for (final p in raw) _joinSpaced(p)];
     final lines = [
       for (var p = 0; p < pages.length; p++)
         ...prepareLines(p, pages[p], lexicon),
@@ -168,6 +170,13 @@ class LabelParser {
           if (e.field == ctx) e,
       ];
     }
+    // A coffee named like a catalog value ("Kenya") is that value here.
+    if (entries.any((e) => e.field.kind != null)) {
+      entries = [
+        for (final e in entries)
+          if (e.field != ScanField.name) e,
+      ];
+    }
     if (ctx == null) {
       final won = {for (final e in entries) ...?lexicon.outranks[e.field]};
       final rest = [
@@ -188,9 +197,10 @@ class LabelParser {
     final out = <ScanSuggestion>[];
     for (final e in entries) {
       var s = base;
-      final isRoaster = e.field == ScanField.roaster;
-      if (isRoaster) {
-        s = ScanScores.knownRoaster - (ScanScores.exact - base);
+      // A known roaster or coffee name: its stored spelling (ADR-0045).
+      final known = e.field.kind == null;
+      if (known) {
+        s = ScanScores.known - (ScanScores.exact - base);
       } else {
         final same = ctx == e.field;
         if (same || (ctx == null && e.hasKeyword)) {
@@ -219,8 +229,8 @@ class LabelParser {
       out.add(
         ScanSuggestion(
           field: e.field,
-          text: isRoaster ? e.itemId : e.label,
-          itemId: isRoaster ? null : e.itemId,
+          text: known ? e.itemId : e.label,
+          itemId: known ? null : e.itemId,
           score: s.clamp(0.0, 1.0),
         ),
       );
@@ -312,4 +322,9 @@ class LabelParser {
   }
 
   static Set<String> _words(String text) => tokens(foldText(text)).toSet();
+
+  /// [page] with letter-spaced runs joined ("D A R I" -> "DARI").
+  static OcrPage _joinSpaced(OcrPage page) => OcrPage([
+    for (final l in page.lines) l.withText(joinSpacedLetters(l.text)),
+  ]);
 }

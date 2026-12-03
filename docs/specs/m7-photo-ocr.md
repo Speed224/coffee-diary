@@ -717,3 +717,20 @@ bag" when the label is a coffee already in the diary, and the roast date / weigh
   photo is saved with the bag (`CoffeesRepository.addBag`, only if the coffee still has no photo) or deleted
   on discard; Save lands on the coffee detail. `CoffeePrefill.bag` → the new-coffee form's first bag.
   Nothing is saved without Save; discard rules unchanged.
+
+## 13. Owner request 2026-12-03: known names, tolerant to OCR errors (R9, ADR-0045)
+OCR improvement level 1 (logos and images out of scope).
+- **Matching** (`known_names.dart`): OCR confusions folded on both sides (`rn`→m, `vv`→w, `cl`→d, 0→o,
+  1/i→l, 5→s, 8→b), spaces ignored, Damerau edits on folded text within `ocrMaxEdits` (under 4 letters exact,
+  4–5 confusions only, 1 edit from 6, 2 from 11); windows of 1–4 tokens; letter-spaced runs ("D A R I")
+  joined first (the parser joins them on every line).
+- **Bag labels:** the lexicon also holds the user's coffee names; a known roaster or name proposes its stored
+  spelling as a chip (`ScanScores.known`, less per edit); a confusion-only span of a catalog label (4+ letters)
+  matches as one edit. The "already have" card scores with `bestWindow` (weights unchanged).
+- **Water labels** (`water_match.dart`): the user's waters (archived and synced too) by name, or the mean of
+  name and brand; from 0.85 up the review proposes Name/Brand chips (preselected for one match when the form
+  field is empty) and, on a new water, the shared match card: **Update this water** pops
+  `WaterPrefill(waterId:)` and the new-water form gives way (`pushReplacement`) to that water's edit form,
+  prefilled with the chosen values and notes; **New water** hides the card.
+- No storage, no schema change, no dependency. Tests: `known_names_test`, `known_names_scan_test`,
+  `water_match_test`, `water_match_flow_test`.

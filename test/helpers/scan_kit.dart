@@ -42,14 +42,17 @@ List<AppLocalizations> allL10ns() => [
     lookupAppLocalizations(Locale(locale.languageCode)),
 ];
 
-/// A lexicon over the built-ins (plus [custom] items and [roasters]).
+/// A lexicon over the built-ins (plus [custom] items, [roasters] and coffee
+/// [names]).
 LabelLexicon testLexicon({
   List<CatalogItem> custom = const [],
   List<String> roasters = const [],
+  List<String> names = const [],
 }) => buildLabelLexicon(
   items: [...builtInItems(), ...custom],
   l10ns: allL10ns(),
   roasters: roasters,
+  names: names,
 );
 
 /// Reads `test/fixtures/ocr/<name>.json` (a list of pages).

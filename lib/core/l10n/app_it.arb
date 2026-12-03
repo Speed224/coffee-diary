@@ -635,5 +635,9 @@
   "validationTimeBeforeBloomEnd": "Deve essere prima della fine del blooming",
   "validationTimeAfterStart": "Deve essere dopo l’inizio",
   "validationPourOverlap": "Si sovrappone a un’altra versata",
-  "unitMinutes": "{minutes} min"
+  "unitMinutes": "{minutes} min",
+  "scanWaterMatchOne": "Hai già «{name}». Aggiorni i suoi valori?",
+  "scanWaterMatchSeveral": "Potrebbe essere un’acqua che hai già. La aggiorni?",
+  "scanUpdateWater": "Aggiorna quest’acqua",
+  "scanNewWater": "Nuova acqua"
 }

@@ -3339,5 +3339,26 @@
         "type": "int"
       }
     }
+  },
+  "scanWaterMatchOne": "You already have “{name}”. Update it with these values?",
+  "@scanWaterMatchOne": {
+    "description": "Water label review: the label is a water the user already has.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanWaterMatchSeveral": "This may be a water you already have. Update it?",
+  "@scanWaterMatchSeveral": {
+    "description": "Water label review: several saved waters are close."
+  },
+  "scanUpdateWater": "Update this water",
+  "@scanUpdateWater": {
+    "description": "Water label review: open the known water's form with the values read."
+  },
+  "scanNewWater": "New water",
+  "@scanNewWater": {
+    "description": "Water label review: the label is not that water; hides the card."
   }
 }

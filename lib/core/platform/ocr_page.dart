@@ -43,6 +43,16 @@ class OcrLine {
   /// Engine confidence 0–1, when the engine reports one.
   final double? confidence;
 
+  /// The same box with [text] (a normalized reading of it).
+  OcrLine withText(String text) => OcrLine(
+    text: text,
+    left: left,
+    top: top,
+    width: width,
+    height: height,
+    confidence: confidence,
+  );
+
   /// JSON form (inverse of [OcrLine.fromJson]).
   Map<String, Object?> toJson() => {
     'text': text,
