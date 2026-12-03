@@ -60,6 +60,17 @@ void main() {
     expect(const RecipePlan().total, isNull);
   });
 
+  test('a note counts characters, not UTF-16 units', () {
+    RecipePlan note(String t) =>
+        RecipePlan([RecipeStep(RecipeStepKind.note, startMs: 0, text: t)]);
+    expect(checkRecipePlan(note('☕' * maxStepTextLength)), isNotNull);
+    expect(
+      () => checkRecipePlan(note('☕' * (maxStepTextLength + 1))),
+      throwsArgumentError,
+    );
+    expect(checkRecipePlan(note('👍🏽' * maxStepTextLength)), isNotNull);
+  });
+
   test('checkRecipePlan refuses', () {
     final long = 'x' * (maxStepTextLength + 1);
     final cases = <String, RecipePlan>{
