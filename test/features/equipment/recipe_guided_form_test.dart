@@ -71,7 +71,15 @@ void main() {
 
     // Blooming 0:00-0:10 with 45 g, typed in its sheet.
     await tapAndSettle(tester, find.text('Blooming'));
-    await typeInto(tester, 'Grams', '45');
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextFormField),
+          )
+          .last,
+      '45',
+    );
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.text('45 g'), findsOneWidget);
