@@ -497,6 +497,7 @@
   "waterReading": "{param} {value}",
   "waterScanValues": "Valori letti",
   "fieldBrewWater": "Acqua usata",
+  "statsFilterWater": "Acqua",
   "shareCardWater": "Acqua",
   "unitMicroSiemensPerCm": "µS/cm",
   "unitMicroSiemensValue": "{value} µS/cm",

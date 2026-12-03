@@ -77,22 +77,24 @@ void main() {
   });
 
   testWidgets('the water filter shows once a brew has a water, not for an '
-      'unused water alone', (t) async {
+      'unused water alone; IT labels it "Acqua" (R9)', (t) async {
     final source = createTestDb();
     final waterId = (await WatersRepository(
       source,
     ).create(const WaterDraft(name: 'Panna'))).id;
-    final db = await openStats(t, db: source);
+    final db = await openStats(t, db: source, locale: const Locale('it'));
     await t.tap(find.byType(StatsFiltersButton));
     await t.pumpAndSettle();
-    final water = find.descendant(
+    Finder inSheet(String text) => find.descendant(
       of: find.byType(StatsFiltersSheet),
-      matching: find.text('Brew water'),
+      matching: find.text(text),
     );
-    expect(water, findsNothing);
+    expect(inSheet('Acqua'), findsNothing);
     await Fixtures(db).brew(null, 15, waterId: waterId);
     await t.pumpAndSettle();
-    expect(water, findsOneWidget);
+    expect(inSheet('Acqua'), findsOneWidget);
+    // The brew form's "Acqua usata" stays on the form only.
+    expect(inSheet('Acqua usata'), findsNothing);
   });
 
   group('chart semantics', () {

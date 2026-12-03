@@ -165,7 +165,7 @@ class StatsFiltersSheet extends ConsumerWidget {
           if ((ref.watch(anyBrewWaterProvider).value ?? false) ||
               f.waterId != null)
             ChoicePickerField<String?>(
-              label: l10n.fieldBrewWater,
+              label: l10n.statsFilterWater,
               options: [null, for (final w in sortedWaters) w.id],
               selected: f.waterId,
               labelOf: (k) => all(waterById[k]?.name),

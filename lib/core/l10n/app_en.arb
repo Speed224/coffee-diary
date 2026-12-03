@@ -2606,6 +2606,10 @@
   "@fieldBrewWater": {
     "description": "Field label: the water a brew used."
   },
+  "statsFilterWater": "Water",
+  "@statsFilterWater": {
+    "description": "Stats and map filter label: the water the brews used (the brew form says \"Brew water\")."
+  },
   "shareCardWater": "Water",
   "@shareCardWater": {
     "description": "Share card switch: show the water line."
