@@ -173,7 +173,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     in a `FloatingActionScaffold`, owner, round 7: no bar for a single action; the water review too);
     empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
     Scrollable at 360×640 with 12 flavor chips.
-  - **Known names (R9, ADR-0045):** a roaster or coffee name the user already has, read with OCR typos, shows
+  - **Known names (R9, ADR-0046):** a roaster or coffee name the user already has, read with OCR typos, shows
     as a normal chip with the stored spelling. The water review adds a Name and a Brand chip row when the label
     is a known water, and on a new water the same match card as coffees (`ScanMatchCard<T>`, one widget): the
     title "You already have “X”. Update it with these values?", **Update this water** (edit icon, hand side)

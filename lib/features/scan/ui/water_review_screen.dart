@@ -24,7 +24,7 @@ import 'scan_review_parts.dart';
 
 /// "Check the label" for a water: one chip per value read, the name and
 /// brand of a known water found in the text, and on a new water "Update this
-/// water" (ADR-0045); pops a [WaterPrefill] (Fill, Update) or null (Close, or
+/// water" (ADR-0046); pops a [WaterPrefill] (Fill, Update) or null (Close, or
 /// nothing read). Never saves.
 class WaterReviewScreen extends ConsumerStatefulWidget {
   /// Opens the review for [request].

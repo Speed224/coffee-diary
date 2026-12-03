@@ -718,7 +718,7 @@ bag" when the label is a coffee already in the diary, and the roast date / weigh
   on discard; Save lands on the coffee detail. `CoffeePrefill.bag` → the new-coffee form's first bag.
   Nothing is saved without Save; discard rules unchanged.
 
-## 13. Owner request 2026-12-03: known names, tolerant to OCR errors (R9, ADR-0045)
+## 13. Owner request 2026-12-03: known names, tolerant to OCR errors (R9, ADR-0046)
 OCR improvement level 1 (logos and images out of scope).
 - **Matching** (`known_names.dart`): OCR confusions folded on both sides (`rn`→m, `vv`→w, `cl`→d, 0→o,
   1/i→l, 5→s, 8→b), spaces ignored, Damerau edits on folded text within `ocrMaxEdits` (under 4 letters exact,

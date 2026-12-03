@@ -132,7 +132,7 @@ abstract final class AppRoutes {
   static const String waterNew = '/equipment/waters/new';
 
   /// Edit form of water [id] (`extra`: an optional `WaterPrefill`, the values
-  /// read from a label, ADR-0045).
+  /// read from a label, ADR-0046).
   static String waterEdit(String id) => '/equipment/waters/$id/edit';
 
   /// List of recipes.

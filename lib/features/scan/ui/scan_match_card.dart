@@ -34,7 +34,7 @@ KnownWater knownWater(Water w) =>
 /// (nothing picked until the user taps one). The accept action (Add bag,
 /// Update this water) sits on the hand's side; the dismiss action ("It's a
 /// different coffee", "New water") hides the card. One card for coffees and
-/// waters (ADR-0045).
+/// waters (ADR-0046).
 class ScanMatchCard<T> extends StatefulWidget {
   /// Shows [matches] (best first, at least one).
   const ScanMatchCard({

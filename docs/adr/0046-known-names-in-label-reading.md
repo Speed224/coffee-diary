@@ -1,4 +1,4 @@
-# ADR-0045: Known names in label reading, tolerant to OCR errors
+# ADR-0046: Known names in label reading, tolerant to OCR errors
 
 - Status: Accepted · 2026-12-03 (R9, rc.12). No schema change, no dependency.
 - Builds on ADR-0024 (label reading as data: lexicon, parser, review), ADR-0039/0040 (water labels) and the
