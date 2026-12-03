@@ -190,9 +190,15 @@ SyncDataset parseDataset(
   final allowed = {'id', ...target.fields};
   final ids = <String>{};
   final records = <Map<String, Object?>>[];
-  for (final (i, raw) in list.indexed) {
-    if (raw is! Map<String, Object?>) {
+  for (final (i, original) in list.indexed) {
+    if (original is! Map<String, Object?>) {
       throw SyncFormatException('$where#$i', 'not an object');
+    }
+    final Map<String, Object?> raw;
+    try {
+      raw = target.upgrade?.call(original, entry.schemaVersion) ?? original;
+    } on FormatException catch (e) {
+      throw SyncFormatException('$where#$i', e.message);
     }
     final id = raw['id'];
     if (id is! String || !syncRecordIdPattern.hasMatch(id) || !ids.add(id)) {

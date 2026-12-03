@@ -19,7 +19,7 @@ Targets (schema 1 unless noted; required fields in bold):
 | `waters` | **name**, brand, kind (`bottled`, `tap`, `filtered`, `recipe`), tdsMgL, calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL, notes |
 | `grinders` | **name**, notes, clickMin, clickMax, clickStep, rpmMin, rpmMax |
 | `methods` | **name**, **icon** (a method icon library name or `emoji:<one emoji>`; unknown values are kept and shown as the cup, ADR-0048), **fields** (brew field names), **ratioBasis** (`water`, `beverage`) |
-| `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes; schema 2 adds bloomPourGrams (bloom water, g; method with bloom) and pourGrams (array of grams per pour in order, ≤ 30; method with pours), 0–5000 g with at most 1 decimal (ADR-0047) |
+| `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes; schema 3 adds steps (array of `{kind, startMs, endMs, grams, text}`, ms from the start; kinds `bloom`, `pour`, `swirl`, `stir`, `press`, `invert`, `steep`, `drawdownEnd`, `note`; with times it is a guided recipe, without times only `bloom`/`pour` steps with grams; rules in ADR-0049). Water steps need a method with bloom / pours, grams 0–5000 with at most 1 decimal; ≤ 60 steps, ≤ 30 pours, notes ≤ 80 characters. Schema 2 records with bloomPourGrams and pourGrams are still read (converted to steps) |
 | `catalog.origin`, `catalog.process`, `catalog.roastLevel`, `catalog.variety`, `catalog.flavor` | **label** |
 
 Examples:
@@ -29,7 +29,7 @@ Examples:
 {"id": "comandante-c40", "name": "Comandante C40", "clickMin": 0, "clickMax": 40, "clickStep": 1}
 {"id": "kalita-wave", "name": "Kalita Wave", "icon": "pourOver", "fields": ["dose", "water", "temperature"], "ratioBasis": "water"}
 {"id": "v60-4-6", "methodId": "method:v60", "name": "4:6", "doseGrams": 20, "waterGrams": 300, "waterTempC": 93}
-{"id": "v60-plan", "methodId": "method:v60", "name": "Three pours", "doseGrams": 15, "bloomPourGrams": 40, "pourGrams": [70, 70, 70]}
+{"id": "v60-classic-2-pours", "methodId": "method:v60", "name": "Classic, 2 pours", "doseGrams": 15, "waterGrams": 250, "steps": [{"kind": "bloom", "startMs": 0, "endMs": 10000, "grams": 45}, {"kind": "pour", "startMs": 45000, "endMs": 65000, "grams": 105}, {"kind": "drawdownEnd", "startMs": 180000}]}
 {"id": "sudan-rume", "label": "Sudan Rume"}
 ```
 
