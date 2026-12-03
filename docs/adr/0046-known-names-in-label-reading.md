@@ -25,7 +25,9 @@ used an unbounded similarity. Water labels proposed values only, never which wat
   `nameSimilarity` = 1 when equal (spaces ignored), 0.98 when only confusions differ, else
   `1 − edits/length` with optimal-string-alignment Damerau edits (`boundedDistance(transpositions: true)`) on
   folded text, within `ocrMaxEdits`: names under 4 letters must match exactly, 4–5 letters tolerate
-  confusions only, then 1 edit from 6 letters and 2 from 11 (the parser's `maxEdits`). `bestWindow` scores a
+  confusions only, and only when the read token looks misread (a digit or `rn`/`vv`/`cl`): a plain word is
+  itself ("Ball" is not "Bali", "Dara" not "Clara"; `confusionAllowed`, Rita rc.12); then 1 edit from 6
+  letters and 2 from 11 (the parser's `maxEdits`). `bestWindow` scores a
   name against token windows of 1–4 tokens (or one more than the name); `joinSpacedLetters` joins runs of 3+
   single letters before matching.
 - **Bag labels.** The lexicon is the known-names index: catalog values (built-in, synced and custom, every
@@ -33,7 +35,9 @@ used an unbounded similarity. Water labels proposed values only, never which wat
   coffees too). It is built when a review opens (as before); nothing is stored. A span that equals a known
   label once confusions are folded (4+ letters) matches as one edit; the fuzzy step compares folded text with
   transpositions. A known roaster or name proposes its stored spelling as a normal chip (`ScanScores.known`),
-  so "Dar1 Coffee" proposes "Dari Coffee". The user still confirms; a filled form field is never preselected.
+  so "Dar1 Coffee" proposes "Dari Coffee". A known coffee name that is only part of a longer line ("House
+  of coffee") or follows another field's heading ("Region: Cali") scores `ScanScores.knownPart` (0.5):
+  offered, never preselected (Rita rc.12). The user still confirms; a filled form field is never preselected.
   A coffee named like a catalog value ("Kenya") is not proposed as the name where that value is read.
   The parser joins letter-spaced runs before reading lines.
 - **"Already have" card.** `matchCoffees` scores name and roaster with `bestWindow` (weights and the 0.85
@@ -41,8 +45,9 @@ used an unbounded similarity. Water labels proposed values only, never which wat
 - **Water labels.** `matchWaters` (`water_match.dart`) scores the user's waters (synced and archived too) by
   name, and by name and brand when it has one (the mean, so a "Naturale" of another brand does not match).
   From 0.85 up the review proposes the name and brand chips, and on a new water shows the shared match card:
-  "Update this water" (the form gives way to that water's edit form, prefilled with the chosen values) or
-  "New water" (hides the card). The card is one widget for coffees and waters (`ScanMatchCard<T>`).
+  "Update this water", a labelled tonal button (the form gives way to that water's edit form, prefilled with
+  the chosen values and keeping what was typed in the new form) or "It's a different water" (hides the
+  card). The card is one widget for coffees and waters (`ScanMatchCard<T>`).
 
 ## Consequences
 - More catalog spans match (confusion-only forms of 4–5 letter labels); these score as one edit, below exact.
