@@ -1,9 +1,11 @@
+import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/brew/pour_grams_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/brew_ui.dart';
+import '../../helpers/equipment_ui.dart';
 
 // Grams per pour on the brew form (ADR-0047): the recipe plan pre-fills them,
 // the water follows their sum while empty or filled by the form, and a
@@ -74,5 +76,49 @@ void main() {
     expect(brew.waterGrams, 295);
     expect(brew.bloomPourGrams, 40);
     expect([for (final p in brew.pours) p.grams], [90, 105, 60]);
+  });
+
+  testWidgets('an empty cup gets an estimate (2 g/g, then the user\'s own '
+      'average); the detail shows what the grounds kept', (tester) async {
+    final rig = await BrewRig.pump(tester);
+    await rig.openNewBrew();
+    await rig.type('Dose', '18');
+    await rig.type('Water grams', '260');
+    expect(find.text('≈ 224 g'), findsOneWidget);
+    await rig.type('Coffee in cup', '225');
+    expect(find.textContaining('≈'), findsNothing);
+    await rig.save();
+    await goTo(tester, AppRoutes.brew((await rig.onlyBrew()).id));
+    expect(
+      find.text('Retained by the grounds: 35 g (1.9 g per g)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('three earlier brews of the method set the estimate', (
+    tester,
+  ) async {
+    final rig = await BrewRig.pump(
+      tester,
+      seed: (fx) async {
+        for (final cup in [210.0, 215.0, 220.0]) {
+          await fx.brew(null, 18, water: 260, beverage: cup);
+        }
+        // Another method does not count.
+        await fx.brew(
+          null,
+          18,
+          methodId: 'method:chemex',
+          water: 260,
+          beverage: 100,
+        );
+      },
+    );
+    await rig.openNewBrew();
+    await rig.pick('Method', 'V60');
+    await rig.type('Dose', '20');
+    await rig.type('Water grams', '300');
+    // Average 2.5 g/g: 300 − 2.5 × 20.
+    expect(find.text('≈ 250 g'), findsOneWidget);
   });
 }

@@ -11,6 +11,7 @@ import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/brew/pour_grams.dart' show PourPlan;
 import '../../../core/brew/pour_grams_fields.dart';
+import '../../../core/brew/retention.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values.dart';
@@ -195,11 +196,30 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     }
   }
 
+  /// Under the water: the "Pours add up to" hint; under an empty yield: the
+  /// estimate from the water, the dose and [_retention] (ADR-0047).
   String? _helperOf(BrewField field, BrewValues values) {
+    final l10n = context.l10n;
     final marks = _pausedMarks;
-    if (field != BrewField.water || marks == null) return null;
-    return _pourWater.hint(context.l10n, marks, _grams, values.waterGrams);
+    if (field == BrewField.water && marks != null) {
+      return _pourWater.hint(l10n, marks, _grams, values.waterGrams);
+    }
+    if (field != BrewField.beverage || values.beverageGrams != null) {
+      return null;
+    }
+    final estimate = estimateYield(
+      water: values.waterGrams,
+      dose: values.doseGrams,
+      perGram: _retention,
+    );
+    return estimate == null
+        ? null
+        : l10n.brewYieldEstimate(l10n.unitGramsDecimal(estimate));
   }
+
+  /// The user's average retention on this method (other brews), set in
+  /// build from the diary; null below [minRetentionBrews] brews.
+  double? _retention;
 
   /// The grinder picker is not a form field, so flag its edits here.
   void _grinderChanged() {
@@ -344,6 +364,11 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     // Loaded here so the recipe sheet has the source tags at once.
     ref.watch(sourceTagsProvider('recipes'));
     final hasRecipes = recipes.any((r) => r.methodId == _methodId);
+    final diary = ref.watch(diaryProvider).value ?? const <BrewEntry>[];
+    _retention = averageRetention([
+      for (final e in diary)
+        if (e.brew.id != _stored?.id) e.brew,
+    ], _methodId);
     return FormPage(
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
