@@ -8,7 +8,10 @@ import 'tokens.dart';
 /// divider, then the emphasized total.
 ///
 /// The slots take widgets so the same block holds read-only [TimesRow]s (brew
-/// detail) and editable fields (edit-times page). Every slot is optional.
+/// detail) and editable fields (edit-times page, the grams of the pours on the
+/// brew and recipe forms, ADR-0047). Every slot is optional; [title] and
+/// [icon] default to "Times" with a timer, and [poursLabel] (default true)
+/// shows the "Pours" caption over the pours.
 class TimesBlock extends StatelessWidget {
   /// Creates the block.
   const TimesBlock({
@@ -16,8 +19,20 @@ class TimesBlock extends StatelessWidget {
     this.pours = const [],
     this.poursFooter,
     this.total,
+    this.title,
+    this.icon = Icons.timer_outlined,
+    this.poursLabel = true,
     super.key,
   });
+
+  /// Heading; "Times" when null.
+  final String? title;
+
+  /// Icon before the heading.
+  final IconData icon;
+
+  /// Whether the "Pours" caption heads the pours group.
+  final bool poursLabel;
 
   /// First row (bloom).
   final Widget? bloom;
@@ -48,15 +63,15 @@ class TimesBlock extends StatelessWidget {
             Row(
               spacing: Spacing.s,
               children: [
-                Icon(Icons.timer_outlined, size: 20, color: scheme.primary),
+                Icon(icon, size: 20, color: scheme.primary),
                 Text(
-                  l10n.brewTimesBlockTitle,
+                  title ?? l10n.brewTimesBlockTitle,
                   style: theme.textTheme.titleMedium,
                 ),
               ],
             ),
             ?bloom,
-            if (showPours)
+            if (showPours && poursLabel)
               Text(
                 l10n.brewPours,
                 style: theme.textTheme.labelLarge?.copyWith(

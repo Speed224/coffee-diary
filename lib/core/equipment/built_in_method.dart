@@ -9,6 +9,7 @@ enum BuiltInMethod {
   v60(MethodIcon.pourOver, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -20,6 +21,7 @@ enum BuiltInMethod {
   chemex(MethodIcon.pourOver, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -40,6 +42,7 @@ enum BuiltInMethod {
   aeropress(MethodIcon.press, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -50,6 +53,7 @@ enum BuiltInMethod {
   frenchPress(MethodIcon.press, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -59,6 +63,7 @@ enum BuiltInMethod {
   moka(MethodIcon.kettle, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.grinder,
     BrewField.grindSetting,
   }, RatioBasis.water),
@@ -67,6 +72,7 @@ enum BuiltInMethod {
   siphon(MethodIcon.siphon, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -76,6 +82,7 @@ enum BuiltInMethod {
   hoop(MethodIcon.drop, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.temperature,
     BrewField.grinder,
     BrewField.grindSetting,
@@ -85,6 +92,7 @@ enum BuiltInMethod {
   coldBrew(MethodIcon.cold, {
     BrewField.dose,
     BrewField.water,
+    BrewField.beverage,
     BrewField.grinder,
     BrewField.grindSetting,
   }, RatioBasis.water);

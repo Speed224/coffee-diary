@@ -119,6 +119,7 @@ void main() {
         'temperature',
         'totalTime',
         'bloomPourEnd',
+        'bloomPourGrams',
         'bloomEnd',
         'pours',
         'drawdown',
@@ -160,7 +161,8 @@ void main() {
       totalTimeMs: 185999,
       bloomPourEndMs: 12000,
       bloomEndMs: 40500,
-      pours: const [PourInterval(45000, 65500), PourInterval(75000)],
+      bloomPourGrams: 40.5,
+      pours: const [PourInterval(45000, 65500, 100), PourInterval(75000)],
       notes: 'Line one\nline, two',
     );
     await f.rating(
@@ -190,7 +192,8 @@ void main() {
     expect(row['Total time (s)'], '185');
     expect(row['Blooming end (s)'], '40');
     expect(row['Blooming water end (s)'], '12');
-    expect(row['Pours'], '0:45–1:05; 1:15');
+    expect(row['Blooming water (g)'], '40.5');
+    expect(row['Pours'], '0:45–1:05 · 100 g; 1:15');
     // The last pour's end is unknown: no drawdown.
     expect(row['Drawdown (s)'], '');
     expect(row['Brew notes'], 'Line one\nline, two');

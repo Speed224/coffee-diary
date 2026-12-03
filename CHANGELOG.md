@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.13] - 2026-12-03
+
+### Added
+- Grams of water per pour: entered after the brew in the pours list and on Edit times, with the blooming water too; the brew detail shows them next to each pour (ADR-0047).
+- Recipes plan their pours in grams (blooming water plus each pour, drag to reorder, planned total); picking a recipe pre-fills the brew's pour grams.
+- Total water is filled from the pours when it is empty, and a hint shows when the pours add up to something else; a typed value is never overwritten.
+- The brew detail shows the water retained by the grounds ("Retained by the grounds: 35 g (2.1 g per g)"); an empty "Coffee in cup" shows an estimate from your own brews (or 2 g per g of coffee).
+- Database schema v16.
+
+### Changed
+- "Yield" is now "Coffee in cup" / "Caffè in tazza" and is available on every brew method.
+- Reset timer also brings the pours' grams back to the recipe plan.
+
 ## [1.0.0-rc.12] - 2026-12-03
 
 ### Added

@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/brew/pour_grams.dart';
+import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values.dart';
 import '../../../core/equipment/brew_values_fields.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -11,6 +14,7 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/recipes_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/form_page.dart';
+import 'recipe_pour_plan.dart';
 
 /// Creates a recipe (optionally on [methodId]), or edits recipe [recipeId].
 class RecipeFormScreen extends ConsumerWidget {
@@ -60,16 +64,22 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
   // Created once in didChangeDependencies, where the locale is available.
   BrewValuesController? _valuesOrNull;
   BrewValuesController get _values => _valuesOrNull!;
+  PourGramsController? _planOrNull;
+  PourGramsController get _plan => _planOrNull!;
   late String _methodId = widget.initialMethodId;
   late String? _grinderId = widget.recipe?.grinderId;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _valuesOrNull ??= BrewValuesController(
-      locale: Localizations.localeOf(context).toString(),
+    if (_valuesOrNull != null) return;
+    final locale = Localizations.localeOf(context).toString();
+    _valuesOrNull = BrewValuesController(
+      locale: locale,
       initial: widget.recipe?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
+    _planOrNull = PourGramsController(locale: locale)
+      ..loadPlan(widget.recipe?.pourPlan ?? const PourPlan());
   }
 
   @override
@@ -77,6 +87,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
     _name.dispose();
     _notes.dispose();
     _valuesOrNull?.dispose();
+    _planOrNull?.dispose();
     super.dispose();
   }
 
@@ -93,6 +104,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       name: _name.text.trim(),
       values: _values.toValues(),
       notes: _notes.text,
+      plan: _plan.toPlan(),
     );
     final repo = ref.read(recipesRepositoryProvider);
     final recipe = widget.recipe;
@@ -133,6 +145,13 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
         ),
         if (method != null)
           BrewValuesFields(method: method, controller: _values),
+        if (method != null && (method.hasBloom || method.hasPours))
+          RecipePourPlan(
+            controller: _plan,
+            bloom: method.hasBloom,
+            pours: method.hasPours,
+            onEdited: _page.markDirty,
+          ),
         TextFormField(
           controller: _notes,
           textCapitalization: TextCapitalization.sentences,

@@ -71,7 +71,11 @@ class Brews extends Table with EntityColumns {
   /// When the bloom ended, in milliseconds from the start.
   IntColumn get bloomEndMs => integer().nullable()();
 
-  /// The pours as start-end intervals, sorted by start (ADR-0044).
+  /// Grams of the bloom water (ADR-0047); needs a bloom.
+  RealColumn get bloomPourGrams => real().nullable()();
+
+  /// The pours as start-end intervals with optional grams, sorted by start
+  /// (ADR-0044, ADR-0047).
   TextColumn get pours => text()
       .map(const PourIntervalsConverter())
       .withDefault(const Constant('[]'))();

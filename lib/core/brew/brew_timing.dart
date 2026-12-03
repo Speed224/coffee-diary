@@ -4,6 +4,7 @@ import '../db/app_database.dart';
 import '../equipment/brew_method_config.dart';
 import '../equipment/brew_values.dart';
 import '../utils/durations.dart';
+import 'pour_grams.dart';
 import 'pour_interval.dart';
 
 export 'pour_interval.dart';
@@ -46,6 +47,7 @@ class TimerPhases {
 /// The bloom pour runs from 0 to [bloomPourEndMs], the bloom from 0 to
 /// [bloomEndMs]; each pour is a [PourInterval]. Derived values (durations,
 /// gaps, drawdown) are null when an end they need is unknown, never zero.
+/// The grams of the bloom water and of each pour ride along (ADR-0047).
 class BrewTiming {
   /// Creates a timing; every part is optional until checked.
   const BrewTiming({
@@ -53,6 +55,7 @@ class BrewTiming {
     this.bloomPourEndMs,
     this.bloomEndMs,
     this.pours = const [],
+    this.bloomPourGrams,
   });
 
   /// Total brew time (the elapsed time at the final pause).
@@ -67,12 +70,34 @@ class BrewTiming {
   /// The pours in start order (as [checkBrewTiming] returns them).
   final List<PourInterval> pours;
 
+  /// Grams of the bloom water (ADR-0047); needs a bloom.
+  final double? bloomPourGrams;
+
   /// True when nothing is set.
   bool get isEmpty =>
       totalMs == null &&
       bloomPourEndMs == null &&
       bloomEndMs == null &&
-      pours.isEmpty;
+      pours.isEmpty &&
+      bloomPourGrams == null;
+
+  /// Whether the bloom or a pour has grams.
+  bool get hasGrams =>
+      bloomPourGrams != null || pours.any((p) => p.grams != null);
+
+  /// This timing with [bloom] grams and the pours' grams by order from
+  /// [pours] (a missing or null entry clears that pour's grams).
+  BrewTiming withGrams({double? bloom, List<double?> pours = const []}) =>
+      BrewTiming(
+        totalMs: totalMs,
+        bloomPourEndMs: bloomPourEndMs,
+        bloomEndMs: bloomEndMs,
+        pours: [
+          for (final (i, p) in this.pours.indexed)
+            p.withGrams(i < pours.length ? pours[i] : null),
+        ],
+        bloomPourGrams: bloom,
+      );
 
   /// The phases that have a mark.
   TimerPhases get present => TimerPhases(
@@ -86,6 +111,7 @@ class BrewTiming {
     bloomPourEndMs: p.bloom ? bloomPourEndMs : null,
     bloomEndMs: p.bloom ? bloomEndMs : null,
     pours: p.pours ? pours : const [],
+    bloomPourGrams: p.bloom ? bloomPourGrams : null,
   );
 
   /// How long the bloom lasted: from the start to its end.
@@ -118,6 +144,7 @@ class BrewTiming {
       other.totalMs == totalMs &&
       other.bloomPourEndMs == bloomPourEndMs &&
       other.bloomEndMs == bloomEndMs &&
+      other.bloomPourGrams == bloomPourGrams &&
       _samePours(other.pours, pours);
 
   static bool _samePours(List<PourInterval> a, List<PourInterval> b) {
@@ -129,13 +156,18 @@ class BrewTiming {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(totalMs, bloomPourEndMs, bloomEndMs, Object.hashAll(pours));
+  int get hashCode => Object.hash(
+    totalMs,
+    bloomPourEndMs,
+    bloomEndMs,
+    bloomPourGrams,
+    Object.hashAll(pours),
+  );
 
   @override
   String toString() =>
       'BrewTiming($totalMs, bloomPour: $bloomPourEndMs, bloom: $bloomEndMs, '
-      '$pours)';
+      'bloomGrams: $bloomPourGrams, $pours)';
 }
 
 /// Sorts the pours of [t] by start and enforces the ADR-0044 invariants.
@@ -146,6 +178,8 @@ class BrewTiming {
 /// - Pours: at most [maxPours], distinct starts, `bloomEnd ≤ start < total`,
 ///   `start < end ≤ total`, and none starts before the previous one ends
 ///   (touching is fine: an auto-closed pour ends where the next starts).
+/// - Grams (ADR-0047): each through [checkPourGrams]; bloom grams need a
+///   bloom end.
 ///
 /// Throws [ArgumentError] for marks without a total, a bloom pour end
 /// without a bloom end, duplicate starts or too many pours, and [RangeError]
@@ -156,11 +190,22 @@ BrewTiming checkBrewTiming(BrewTiming t) {
   final total = t.totalMs;
   final bloomPour = t.bloomPourEndMs;
   final bloom = t.bloomEndMs;
+  final bloomGrams = t.bloomPourGrams;
   if (total == null) {
-    if (bloomPour != null || bloom != null || pours.isNotEmpty) {
+    if (bloomPour != null ||
+        bloom != null ||
+        pours.isNotEmpty ||
+        bloomGrams != null) {
       throw ArgumentError.notNull('totalMs');
     }
     return const BrewTiming();
+  }
+  if (bloomGrams != null) {
+    if (bloom == null) throw ArgumentError.notNull('bloomEndMs');
+    checkPourGrams(bloomGrams, 'bloomPourGrams');
+  }
+  for (final p in pours) {
+    if (p.grams case final g?) checkPourGrams(g, 'pours');
   }
   if (pours.length > maxPours) {
     throw ArgumentError.value(pours.length, 'pours', 'too many pours');
@@ -199,6 +244,7 @@ BrewTiming checkBrewTiming(BrewTiming t) {
     bloomPourEndMs: bloomPour,
     bloomEndMs: bloom,
     pours: pours,
+    bloomPourGrams: bloomGrams,
   );
 }
 
@@ -363,5 +409,6 @@ extension BrewRow on Brew {
     bloomPourEndMs: bloomPourEndMs,
     bloomEndMs: bloomEndMs,
     pours: pours,
+    bloomPourGrams: bloomPourGrams,
   );
 }

@@ -6,9 +6,11 @@ import '../brew/pour_interval.dart';
 
 /// Stores the pours of a brew as JSON text, sorted by start (ADR-0044).
 ///
-/// SQL and export share one form: a list of `{"startMs": int, "endMs": int?}`
-/// (`[]` = none). Reading drops items without an int `startMs`, reads an
-/// empty or broken text as none, and sorts.
+/// SQL and export share one form: a list of
+/// `{"startMs": int, "endMs": int?, "grams": num?}` (`[]` = none); `grams` is
+/// the water of that pour and is left out when unknown (ADR-0047). Reading
+/// drops items without an int `startMs`, reads an empty or broken text as
+/// none, and sorts.
 class PourIntervalsConverter extends TypeConverter<List<PourInterval>, String>
     with JsonTypeConverter2<List<PourInterval>, String, List<Object?>> {
   /// Creates the converter.

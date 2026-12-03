@@ -42,14 +42,14 @@ void main() {
       final c = BrewValuesController(locale: 'en');
       await _pump(tester, db, await _builtIn(db, 'espresso'), c);
       expect(_text('Dose'), findsOneWidget);
-      expect(_text('Yield'), findsOneWidget);
+      expect(_text('Coffee in cup'), findsOneWidget);
       expect(_text('Water temperature'), findsOneWidget);
       expect(find.widgetWithText(InputDecorator, 'Grinder'), findsOneWidget);
       expect(_text('Grind setting'), findsOneWidget);
       expect(_text('Water grams'), findsNothing);
       final tops = [
         _top(tester, _text('Dose')),
-        _top(tester, _text('Yield')),
+        _top(tester, _text('Coffee in cup')),
         _top(tester, _text('Water temperature')),
         _top(tester, find.widgetWithText(InputDecorator, 'Grinder')),
         _top(tester, _text('Grind setting')),

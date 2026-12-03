@@ -12,14 +12,14 @@ Sync. The app ships no preset data; this folder is where lists that age (waters,
   `records`. Each record has a stable `id` plus the target's fields, named as in the app's backup (`data.json`).
   An unknown field, a missing required field or a value outside the app's limits makes the whole file invalid.
 
-Targets (schema 1; required fields in bold):
+Targets (schema 1 unless noted; required fields in bold):
 
 | target | fields |
 |---|---|
 | `waters` | **name**, brand, kind (`bottled`, `tap`, `filtered`, `recipe`), tdsMgL, calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL, notes |
 | `grinders` | **name**, notes, clickMin, clickMax, clickStep, rpmMin, rpmMax |
 | `methods` | **name**, **icon** (a method icon name), **fields** (brew field names), **ratioBasis** (`water`, `beverage`) |
-| `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes |
+| `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes; schema 2 adds bloomPourGrams (bloom water, g; method with bloom) and pourGrams (array of grams per pour in order, ≤ 30; method with pours), 0–5000 g with at most 1 decimal (ADR-0047) |
 | `catalog.origin`, `catalog.process`, `catalog.roastLevel`, `catalog.variety`, `catalog.flavor` | **label** |
 
 Examples:
@@ -29,6 +29,7 @@ Examples:
 {"id": "comandante-c40", "name": "Comandante C40", "clickMin": 0, "clickMax": 40, "clickStep": 1}
 {"id": "kalita-wave", "name": "Kalita Wave", "icon": "pourOver", "fields": ["dose", "water", "temperature"], "ratioBasis": "water"}
 {"id": "v60-4-6", "methodId": "method:v60", "name": "4:6", "doseGrams": 20, "waterGrams": 300, "waterTempC": 93}
+{"id": "v60-plan", "methodId": "method:v60", "name": "Three pours", "doseGrams": 15, "bloomPourGrams": 40, "pourGrams": [70, 70, 70]}
 {"id": "sudan-rume", "label": "Sudan Rume"}
 ```
 

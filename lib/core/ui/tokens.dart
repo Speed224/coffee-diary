@@ -72,6 +72,10 @@ abstract final class Sizes {
   /// narrower one puts the tag under the label.
   static const double taggedLabelRow = 160;
 
+  /// Width of a grams field beside a pour's times (ADR-0047): "5000.5 g"
+  /// with its label.
+  static const double pourGramsField = 104;
+
   /// Diameter of the icon circle on the share card.
   static const double shareCardIcon = 32;
 

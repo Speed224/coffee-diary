@@ -80,9 +80,18 @@ stock of coffee bags that decreases as brews are logged.
   - P8: Built-in defaults: V60/Chemex water + temperature + grinder + setting + bloom + pours;
     Espresso yield + temperature + grinder + setting (ratio from yield); AeroPress as V60 without pours;
     French Press, Siphon, Hoop water + temperature + grinder + setting; Moka and Cold Brew water +
-    grinder + setting.
-  - P9: Recipes store dose, water, yield, temperature, grinder, grind setting, notes (no bloom/pour
-    targets yet); values for fields the method doesn't show are dropped on save.
+    grinder + setting. **R10 (ADR-0047):** every built-in also has the yield, "Coffee in cup" / "Caffè in
+    tazza" (optional, filled after the brew); the ratio basis is unchanged. Existing installs gain it on
+    every built-in except espresso (which already had it; if the user removed it there, it stays removed).
+  - P9: Recipes store dose, water, yield, temperature, grinder, grind setting, notes and (R10, ADR-0047) a
+    pour plan: the bloom water grams and the grams of each pour in order (no planned times); values for
+    fields the method doesn't show are dropped on save.
+  - P9b (R10, ADR-0047): each pour of a brew and the bloom water have optional grams (the water of that
+    pour, not the scale reading), entered after the timer on the brew form or on the edit-times page. A
+    linked recipe pre-fills them by order while none are typed. When every part has grams, an empty water
+    is filled with their sum; a different water only gets the hint "Pours add up to 240 g". The detail
+    shows what the grounds retained (water − cup, and per gram of dose) and the form estimates an empty cup
+    as water − 2 g × dose, or with the user's own average retention after 3 brews of that method.
   - P10: Deleting a custom method deletes its recipes (confirm with count). A grinder used by a recipe
     can't be deleted (archive it). From M4, a method or grinder used by brews can't be deleted (hide/archive).
   - P11: Recipes have no archive; delete is always allowed.

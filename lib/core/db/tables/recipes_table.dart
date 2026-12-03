@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../pour_grams_converter.dart';
 import 'brew_methods_table.dart';
 import 'entity_columns.dart';
 import 'grinders_table.dart';
@@ -46,4 +47,12 @@ class Recipes extends Table with EntityColumns {
 
   /// Free notes.
   TextColumn get notes => text().nullable()();
+
+  /// Planned grams of the bloom water (ADR-0047).
+  RealColumn get bloomPourGrams => real().nullable()();
+
+  /// Planned grams of each pour in order, JSON numbers; null = no plan
+  /// (ADR-0047).
+  TextColumn get pourGrams =>
+      text().map(const PourGramsConverter()).nullable()();
 }

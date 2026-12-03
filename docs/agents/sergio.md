@@ -457,3 +457,30 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Rita: a derived list computed in `build` from a provider is cached on the identity of its inputs (`_matchCache = (scan, waters, found)`), as on the coffee review.
 - Proving a widget test fails on old code by reverting lib can hang (10 min default timeout) instead of failing: run that check with `timeout 100` and kill the leftover `flutter_tester`. Android launcher short labels: ≤ 10 characters (`shortcutShortLabel` gets its own string); verify with `aapt2 dump resources` on the debug APK.
 - Full suite after rc.12 fixes: 830 passed, 1 skipped, ~51 s.
+## 2026-12-03 (R10 pour grams, recipe plan, Coffee in cup, ADR-0047, schema v16)
+- Method fields are persisted per row: a new built-in default needs a step. When the field was never offered by
+  default, its absence is not a user choice, so add it to every built-in that lacked it (not only untouched rows);
+  freeze the key list on `AppDatabase` and share it with the export step.
+- A new optional item key inside a JSON column (`grams` in `pours`) is left out when null: old rows and files read
+  the same and need no SQL rewrite. On a synced table, nullable columns with no default keep `SyncContentEquality`
+  stable; bump the sync target's record `schemaVersion` when its fields grow.
+- Dart records compare lists by identity: `expect((a, list), (1, [2]))` fails with identical output; compare list
+  fields separately. A failing widget test can then hang ~100 s on teardown: always run with `timeout`.
+- Keep extra form state beside the state machine (grams beside the timer): a controller that grows with the pours and
+  never shrinks on Undo, merged into the timing only on save and when opening the edit page.
+- A `TimesRow` (label + one-line time) next to a fixed-width field overflows in Ahem phone tests; stack the time
+  under the label so it wraps.
+- Full suite after R10: 850 passed, 1 skipped, ~51 s.
+## 2026-12-03 (Rita R10 review fixes: water at pause, recipe switch, form split)
+- Rita (blocking): a derived value linked to two sources (water = sum of pour grams on the timer's pours) must
+  re-run on changes of BOTH: listen to the timer too (pause, undo, reset, edited times), not only the grams. A value
+  the form filled itself follows and is emptied again when the rule no longer gives one (`BrewFormGrams`).
+- Rita (blocking): "fill only while blank" breaks on the second fill: remember what the form loaded
+  (`_loadedPlan`, like `_filled`) and treat a value still equal to it as blank, so recipe A -> B loads B.
+- Rita: a `TextEditingController` notifies on focus and selection; never wire a controller listener to
+  `markDirty`. Mark dirty from the structural actions (add/remove/move); typing reaches `Form.onChanged`.
+- Rita: an `ExcludeSemantics` drag handle with no other way to reorder is an a11y hole. `ReorderHandle` (core/ui)
+  gives Move up / Move down as custom semantics actions; test with `ensureSemantics`, `getSemantics(...).owner!
+  .performAction(id, SemanticsAction.customAction, actionId)` and dispose the handle in the body, not a tearDown.
+- Normalise "empty = none" in the export table's `columnNormalizers` (import and sync both run `normalizeRow`), not
+  only in the repository. Full suite after the fixes: 857 passed, 1 skipped, ~53 s.

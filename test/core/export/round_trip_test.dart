@@ -19,7 +19,13 @@ void main() {
     await Fixtures(source).everything();
     final first = await exportText(source, settings: nonDefaultSettings);
     expect(first, contains('Kivu Washed'));
-    expect(first, contains('"pours":[{"startMs":40000,"endMs":65000},'));
+    expect(
+      first,
+      contains(
+        '"bloomPourGrams":40.5,"pours":[{"startMs":40000,"endMs":65000,'
+        '"grams":70.0},',
+      ),
+    );
     expect(first, contains('"bloomPourEndMs":10000'));
 
     final target = createTestDb();

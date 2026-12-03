@@ -107,11 +107,13 @@ void main() {
     expect(brew.lotId, 'lot-1');
     expect(plan.count('grinders'), 1);
     expect(plan.count('recipes'), 1);
-    // The dose is always on, so the method keeps it (and the fields it had).
+    // The dose is always on, so the method keeps it (and the fields it had);
+    // the v15 step adds the yield to the built-in V60 (ADR-0047).
     final method = plan.rows['brewMethods']!.single as BrewMethod;
     expect(method.fields, {
       BrewField.dose,
       BrewField.water,
+      BrewField.beverage,
       BrewField.temperature,
     });
     expect(plan.count('ratings'), 0);
@@ -333,6 +335,32 @@ void main() {
     ]);
     expect(plan.count('syncRecords'), 1);
     expect(exportSteps[14]!({'x': 1}), {'x': 1});
+  });
+
+  test('v15: built-ins gain the yield (not espresso); no grams', () async {
+    final (_, plan) = await readFixture('v15.json');
+    expect(plan.sourceSchemaVersion, 15);
+    final methods = {
+      for (final m in plan.rows['brewMethods']!.cast<BrewMethod>()) m.id: m,
+    };
+    expect(methods['method:v60']!.fields, contains(BrewField.beverage));
+    expect(methods['method:v60']!.updatedAt, DateTime.utc(2026, 5));
+    expect(
+      methods['method:espresso']!.fields,
+      isNot(contains(BrewField.beverage)),
+    );
+    expect(
+      methods['method-custom']!.fields,
+      isNot(contains(BrewField.beverage)),
+    );
+    final brew = plan.rows['brews']!.cast<Brew>().last;
+    expect(brew.pours, const [
+      PourInterval(45000, 65000),
+      PourInterval(75000, 95000),
+    ]);
+    expect(brew.bloomPourGrams, isNull);
+    final recipe = plan.rows['recipes']!.single as Recipe;
+    expect((recipe.bloomPourGrams, recipe.pourGrams), (null, null));
   });
 
   test('the user order survives export and replace import', () async {

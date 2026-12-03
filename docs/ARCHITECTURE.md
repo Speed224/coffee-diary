@@ -116,8 +116,10 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **14** (R8: sync sources and records,
-no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042; v11 = water conductivity, ADR-0040).
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **16** (R10: grams per pour, bloom water
+grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
+sources and records, no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042;
+v11 = water conductivity, ADR-0040).
 
 | Table | Key fields |
 |---|---|
@@ -128,8 +130,8 @@ no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee alt
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
-| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, bloomPourGrams (real?, v16), pourGrams (v16: JSON text `[100, 110.5]` via `PourGramsConverter`, nullable: null = no plan, ≤ 30; ADR-0047) |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -148,7 +150,7 @@ no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee alt
 - **Optional text** is trimmed; blank is stored as `null`. `price` is a plain number (no currency).
 - A lot or coffee referenced by brews cannot be deleted (`StockInUseException`); archive instead.
 - **Method behaviour is data** (ADR-0011). `BrewField` enum (`dose, water, beverage, temperature,
-  grinder, grindSetting, bloom, pours`; `beverage` = UI "Yield") drives which fields the brew form and
+  grinder, grindSetting, bloom, pours`; `beverage` = UI "Coffee in cup", R10) drives which fields the brew form and
   recipe form show and which timer phases exist. `dose` is always on (stock needs it); `bloom` and
   `pours` are timer phases — there is no `hasBloom` column. Ranges and decimals live on the enum and are checked
   by `checkBrewValues` (too many decimals is rejected, never rounded). There are **no** `if (method == espresso)` branches anywhere.
@@ -200,9 +202,15 @@ no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee alt
   row (`totalTimeMs`, `bloomPourEndMs`, `bloomEndMs`, `pours` as start–end intervals; no marks table).
   `checkBrewTiming` (`core/brew/brew_timing.dart`) is the only place the invariants live (total ≤ 48 h,
   `bloomPourEnd ≤ bloomEnd ≤ total`, pours sorted, `bloomEnd ≤ start < end ≤ total`, non-overlapping, ≤ 30,
-  any mark needs a total). Pour durations, gaps, bloom, drawdown are derived getters on `BrewTiming` (null
+  any mark needs a total; v16: pour and bloom water grams 0–5000 g, ≤ 1 decimal via `checkPourGrams`
+  (`core/brew/pour_grams.dart`), bloom grams need a bloom end). Pour durations, gaps, bloom, drawdown are derived getters on `BrewTiming` (null
   when an end is unknown). The timer runs, pauses (paused time not counted), undoes and resets; elapsed of a
   running span = max(monotonic, wall clock).
+- **Pour grams** (ADR-0047): the grams of each pour and of the bloom water ride on the timing (`PourInterval.grams`,
+  `BrewTiming.bloomPourGrams`); the recipe plan is `PourPlan` (`core/brew/pour_grams.dart`, `checkPourPlan`, dropped
+  per method like values). The water rule (`adviseWater`, pure): all parts with grams and water empty → fill with the
+  sum; different → hint; never an overwrite. Retained water and the yield estimate (`core/brew/retention.dart`) are
+  derived, never stored; no rule compares the yield with the water.
 - **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
   update keeps the method's fields and phases plus every one the brew already has a value for.
 - `brewedAt` = when the timer was started, else when the brew is saved (not editable in M4).
@@ -283,7 +291,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":14,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":16,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -351,6 +359,12 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   known, id shape, baseline iff linked); a linked record's local row is not checked (a missing row = deleted).
 - v15 adds `syncSources[].removed` (ADR-0043 amendment 2026-12-03); `exportSteps[14]` sets it `false` on every
   source of a v14 file (fixture `v14.json`).
+- v16 (R10, ADR-0047) adds `brews.bloomPourGrams`, `grams` inside `brews.pours` items (left out when none),
+  `recipes.bloomPourGrams` and `recipes.pourGrams` (array of numbers or null). `exportSteps[15]` adds `beverage` to
+  the `fields` of the built-in methods that had no yield by default (all but espresso; stamps unchanged), mirroring
+  the DB step (which also bumps `updatedAt`); the new keys are absent (none) in v15 (fixture `v15.json`). Import runs
+  `checkBrewTiming` (grams) and `checkRecipe` (`checkPourPlan`). The `recipes` sync target is record schema 2 with
+  `bloomPourGrams` and `pourGrams` (`data/README.md`).
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
@@ -365,7 +379,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   (numeric, up to 2 decimals) and `grindRpm` (numeric) right after `grindSetting`, plus (R4) `brewWater` (the
   water's name) right after `grindRpm`, plus (v12) `altitudeMin` / `altitudeMax` (numeric, metres) right after
   `variety`. v13: `bloomPourEnd` (s) before `bloomEnd`; `pours` is text `0:45–1:05; 1:15–1:40` (a pour with an
-  unknown end shows its start only); derived `drawdown` (s) after it.
+  unknown end shows its start only); derived `drawdown` (s) after it. v16: `bloomPourGrams` ("Blooming water (g)")
+  after `bloomPourEnd`; a pour with grams reads `0:45–1:05 · 100 g`; the yield header is "Coffee in cup (g)".
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.

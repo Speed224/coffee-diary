@@ -37,7 +37,7 @@ List<BrewMethod> sortMethods(
   });
 }
 
-/// Localized name of a value or timer phase (the UI says "Yield" for beverage).
+/// Localized name of a value or timer phase (the UI says "Coffee in cup" for beverage).
 String brewFieldLabel(AppLocalizations l10n, BrewField field) =>
     l10n.brewField(field.name);
 

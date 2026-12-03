@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
@@ -90,6 +91,50 @@ void main() {
         throwsArgumentError,
       );
       expect(await db.select(db.recipes).get(), isEmpty);
+    });
+  });
+
+  group('pour plan (ADR-0047)', () {
+    test('is stored on V60, dropped where the method lacks it, checked', () async {
+      const plan = PourPlan(bloomGrams: 40, pours: [100, 110.5]);
+      const values = BrewValues(doseGrams: 15);
+      final id = await repo.create(
+        const RecipeDraft(
+          methodId: 'method:v60',
+          name: 'Three',
+          values: values,
+          plan: plan,
+        ),
+      );
+      final r = await get(id);
+      expect(r.pourPlan, plan);
+      expect(r.pourPlan.total, 250.5);
+
+      // Espresso has neither bloom nor pours; an empty list is stored as null.
+      await repo.update(
+        id,
+        const RecipeDraft(
+          methodId: 'method:espresso',
+          name: 'Three',
+          values: values,
+          plan: plan,
+        ),
+      );
+      final e = await get(id);
+      expect((e.bloomPourGrams, e.pourGrams), (null, null));
+
+      await expectLater(
+        repo.update(
+          id,
+          const RecipeDraft(
+            methodId: 'method:v60',
+            name: 'Three',
+            values: values,
+            plan: PourPlan(pours: [100.25]),
+          ),
+        ),
+        throwsArgumentError,
+      );
     });
   });
 

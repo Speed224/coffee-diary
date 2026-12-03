@@ -1,10 +1,13 @@
 import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/reorder_handle.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,14 +90,14 @@ void main() {
       expect(_chip<FilterChip>('Pours'), findsOneWidget);
 
       await tapAndSettle(tester, _chip<FilterChip>('Pours'));
-      await tapAndSettle(tester, _chip<FilterChip>('Yield'));
+      await tapAndSettle(tester, _chip<FilterChip>('Coffee in cup'));
       await tapAndSettle(tester, find.byTooltip('Kettle'));
       await tapSave(tester);
 
       final saved = await _builtIn(db, BuiltInMethod.v60);
       expect(saved.name, isNull);
       expect(saved.icon, 'kettle');
-      expect(saved.fields, contains(BrewField.beverage));
+      expect(saved.fields, isNot(contains(BrewField.beverage)));
       expect(saved.fields, isNot(contains(BrewField.pours)));
       expect(saved.fields, contains(BrewField.dose));
       expect(find.text('Brew methods'), findsWidgets);
@@ -142,9 +145,9 @@ void main() {
 
       await tapAndSettle(tester, find.byTooltip('Add recipe'));
       expect(find.text('New recipe'), findsOneWidget);
-      // First active method in order is V60: it has water and no yield.
+      // First active method in order is V60: water and the yield (R10).
       expect(fieldOf('Water grams'), findsOneWidget);
-      expect(fieldOf('Yield'), findsNothing);
+      expect(fieldOf('Coffee in cup'), findsOneWidget);
 
       await tapPicker(tester, 'Method');
       await tapAndSettle(
@@ -152,11 +155,11 @@ void main() {
         find.widgetWithText(RadioListTile<BrewMethod>, 'Espresso'),
       );
       expect(fieldOf('Water grams'), findsNothing);
-      expect(fieldOf('Yield'), findsOneWidget);
+      expect(fieldOf('Coffee in cup'), findsOneWidget);
 
       await typeInto(tester, 'Name', 'Morning shot');
       await typeInto(tester, 'Dose', '18');
-      await typeInto(tester, 'Yield', '36');
+      await typeInto(tester, 'Coffee in cup', '36');
       await typeInto(tester, 'Water temperature', '93');
       await typeInto(tester, 'Grind setting', '15');
       await tapPicker(tester, 'Grinder');
@@ -183,6 +186,95 @@ void main() {
       expect(recipe.beverageGrams, 36);
       expect(recipe.waterTempC, 93);
     });
+  });
+
+  testWidgets('V60 recipe plans the bloom water and ordered pours with the '
+      'total (ADR-0047)', (tester) async {
+    final db = await _open(tester, route: AppRoutes.recipes);
+    await tapAndSettle(tester, find.byTooltip('Add recipe'));
+    await typeInto(tester, 'Name', 'Three pours');
+    await typeInto(tester, 'Dose', '15');
+    await typeInto(tester, 'Blooming water', '40');
+    final add = find.byTooltip('Add pour');
+    for (var i = 0; i < 3; i++) {
+      await tester.ensureVisible(add);
+      await tapAndSettle(tester, add);
+    }
+    await typeInto(tester, 'Pour 1', '100');
+    await typeInto(tester, 'Pour 2', '50');
+    await typeInto(tester, 'Pour 3', '110');
+    expect(find.text('300 g'), findsOneWidget); // planned total
+    // Remove the 50 g pour, then drag the last one to the top.
+    await tester.ensureVisible(find.byTooltip('Delete').at(1));
+    await tapAndSettle(tester, find.byTooltip('Delete').at(1));
+    expect(find.text('250 g'), findsOneWidget);
+    final handle = find.byIcon(Icons.drag_handle);
+    await tester.timedDrag(
+      handle.at(1),
+      Offset(0, -tester.getSize(handle.first).height * 2),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+
+    await tapSave(tester);
+    final recipe = (await db.select(db.recipes).get()).single;
+    expect(recipe.bloomPourGrams, 40);
+    expect(recipe.pourGrams, [110, 100]);
+  });
+
+  testWidgets('recipe plan: focus is no edit; adding a pour asks before '
+      'leaving', (tester) async {
+    final db = createTestDb();
+    final id = await Fixtures(db).recipe(
+      'method:v60',
+      name: 'Plan',
+      plan: const PourPlan(bloomGrams: 40, pours: [100]),
+    );
+    await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
+    await tester.tap(fieldOf('Pour 1'));
+    await tester.pump();
+    await goBack(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await goTo(tester, AppRoutes.recipeEdit(id));
+    await tester.ensureVisible(find.byTooltip('Add pour'));
+    await tapAndSettle(tester, find.byTooltip('Add pour'));
+    await goBack(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('recipe plan: screen readers move a pour with Move down', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final db = createTestDb();
+    final id = await Fixtures(db).recipe(
+      'method:v60',
+      name: 'Plan',
+      plan: const PourPlan(pours: [100, 50]),
+    );
+    await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
+    final handle = find.byType(ReorderHandle);
+    final first = tester.getSemantics(handle.first);
+    expect(first.label, 'Pour 1');
+    expect(
+      [for (final a in first.getSemanticsData().customSemanticsActionIds!) a],
+      [
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move down'),
+        ),
+      ],
+      reason: 'the first pour only moves down',
+    );
+    first.owner!.performAction(
+      first.id,
+      SemanticsAction.customAction,
+      first.getSemanticsData().customSemanticsActionIds!.single,
+    );
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    expect((await db.select(db.recipes).getSingle()).pourGrams, [50, 100]);
+    semantics.dispose();
   });
 
   group('catalog values', () {

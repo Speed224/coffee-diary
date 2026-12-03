@@ -6,20 +6,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/equipment_ui.dart';
 import '../../../helpers/pump_app.dart';
 
-Future<void> _pump(WidgetTester tester, {BrewTiming? initial}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  BrewTiming? initial,
+  void Function(BrewTiming? result)? onResult,
+}) async {
   usePhoneView(tester);
   await pumpApp(
     tester,
     Builder(
       builder: (context) => TextButton(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<BrewTiming>(
-            builder: (_) => BrewTimesPage(
-              initial: initial ?? const BrewTiming(),
-              phases: const TimerPhases(bloom: true, pours: true),
+        onPressed: () async {
+          final result = await Navigator.of(context).push(
+            MaterialPageRoute<BrewTiming>(
+              builder: (_) => BrewTimesPage(
+                initial: initial ?? const BrewTiming(),
+                phases: const TimerPhases(bloom: true, pours: true),
+              ),
             ),
-          ),
-        ),
+          );
+          onResult?.call(result);
+        },
         child: const Text('open'),
       ),
     ),
@@ -28,6 +35,29 @@ Future<void> _pump(WidgetTester tester, {BrewTiming? initial}) async {
 }
 
 void main() {
+  testWidgets('grams of the bloom water and each pour edit and travel with '
+      'their pour (ADR-0047)', (tester) async {
+    BrewTiming? result;
+    await _pump(
+      tester,
+      initial: const BrewTiming(
+        totalMs: 140000,
+        bloomPourEndMs: 10000,
+        bloomEndMs: 35000,
+        bloomPourGrams: 40,
+        pours: [PourInterval(40000, 65000, 100), PourInterval(75000, 100000)],
+      ),
+      onResult: (r) => result = r,
+    );
+    final grams = find.widgetWithText(TextFormField, 'Grams');
+    expect(grams, findsNWidgets(3));
+    await tester.enterText(grams.at(2), '120.5');
+    await tester.tap(saveButton());
+    await tester.pumpAndSettle();
+    expect(result?.bloomPourGrams, 40);
+    expect([for (final p in result!.pours) p.grams], [100, 120.5]);
+  });
+
   testWidgets('two fields per pour with durations, the drawdown, and the '
       'interval rules on Save', (tester) async {
     await _pump(

@@ -309,7 +309,10 @@ void main() {
       await rig.pick('Method', 'Espresso');
       // Espresso lacks water and temperature, yet they stay editable.
       expect(find.widgetWithText(TextFormField, 'Water grams'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Yield'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextFormField, 'Coffee in cup'),
+        findsOneWidget,
+      );
       await rig.save();
 
       final brew = (await rig.brews()).single;

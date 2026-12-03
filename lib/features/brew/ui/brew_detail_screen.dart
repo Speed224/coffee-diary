@@ -8,6 +8,7 @@ import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/brew/retention.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/method_labels.dart';
@@ -107,6 +108,11 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   final ratio = brewEntryRatio(e);
   final coffee = e.coffee;
   final cost = brewCost(brew.doseGrams, e.lot?.price, e.lot?.weightGrams);
+  final retained = retainedWater(
+    water: brew.waterGrams,
+    beverage: brew.beverageGrams,
+    dose: brew.doseGrams,
+  );
   return [
     ListTile(
       title: Text(
@@ -130,6 +136,15 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         _tile(brewFieldLabel(l10n, f), text),
     if (ratio != null)
       ListTile(title: Text(l10n.brewRatioLabel(brewRatioText(l10n, ratio)))),
+    if (retained != null)
+      ListTile(
+        title: Text(
+          l10n.brewRetained(
+            l10n.unitGramsDecimal(retained.grams),
+            NumberFormat('0.0', locale).format(retained.perGram),
+          ),
+        ),
+      ),
     if (cost != null) _tile(l10n.brewCostLabel, formatAmount(locale, cost)),
     if (e.water case final w?)
       _tile(
@@ -143,9 +158,12 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   ];
 }
 
+String? _joinedOrNull(List<String> parts) =>
+    parts.isEmpty ? null : parts.join(' · ');
+
 /// The marks of [timing] in the shared times block: the bloom (with its
-/// water), each pour as an interval with its duration and the wait before
-/// it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
+/// water and its grams), each pour as an interval with its grams (ADR-0047),
+/// its duration and the wait before it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
 Widget _timesBlock(BuildContext context, BrewTiming timing) {
   final l10n = context.l10n;
   final bloom = timing.bloomMs;
@@ -157,10 +175,11 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
   String? pourSplit(int i) {
     final gap = i == 0 ? null : gaps[i - 1];
     final parts = [
+      if (timing.pours[i].grams case final g?) l10n.unitGramsDecimal(g),
       if (durations[i] case final d?) l10n.brewSplit(_time(d)),
       if (gap != null && gap > 0) l10n.brewGapAt(_time(gap)),
     ];
-    return parts.isEmpty ? null : parts.join(' · ');
+    return _joinedOrNull(parts);
   }
 
   return Padding(
@@ -171,9 +190,12 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewBloom,
               time: _time(bloom),
-              split: bloomPour == null
-                  ? null
-                  : l10n.brewBloomWaterUntil(_time(bloomPour)),
+              split: _joinedOrNull([
+                if (bloomPour != null)
+                  l10n.brewBloomWaterUntil(_time(bloomPour)),
+                if (timing.bloomPourGrams case final g?)
+                  l10n.unitGramsDecimal(g),
+              ]),
               icon: Icons.local_florist_outlined,
               tint: Theme.of(context).colorScheme.tertiary,
             ),

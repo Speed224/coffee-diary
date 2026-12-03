@@ -72,6 +72,13 @@ String? _kind(BrewCsvRow r, AppLocalizations l10n, CatalogKind kind) =>
 
 String? _grams(double? v) => v == null ? null : csvNumber(v);
 
+/// A pour as `0:45–1:05 · 100 g` (grams only when entered, ADR-0047).
+String _pour(PourInterval p, AppLocalizations l10n) => switch (p.grams) {
+  final g? =>
+    '${formatPourInterval(p)} · ${csvNumber(g)} ${l10n.unitGramsSuffix}',
+  null => formatPourInterval(p),
+};
+
 String? _metres(int? v) => v == null ? null : csvNumber(v, decimals: 0);
 
 String? _seconds(int? ms) =>
@@ -144,14 +151,18 @@ final List<CsvColumn> brewCsvColumns = [
     numeric: true,
   ),
   CsvColumn(
+    'bloomPourGrams',
+    (r, l) => _grams(r.entry.brew.bloomPourGrams),
+    numeric: true,
+  ),
+  CsvColumn(
     'bloomEnd',
     (r, l) => _seconds(r.entry.brew.bloomEndMs),
     numeric: true,
   ),
   CsvColumn(
     'pours',
-    (r, l) =>
-        _joined([for (final p in r.entry.brew.pours) formatPourInterval(p)]),
+    (r, l) => _joined([for (final p in r.entry.brew.pours) _pour(p, l)]),
   ),
   CsvColumn(
     'drawdown',
