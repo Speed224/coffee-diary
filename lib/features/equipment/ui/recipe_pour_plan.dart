@@ -17,6 +17,7 @@ class RecipePourPlan extends StatelessWidget {
     required this.controller,
     required this.bloom,
     required this.pours,
+    this.onEdited,
     super.key,
   });
 
@@ -28,6 +29,15 @@ class RecipePourPlan extends StatelessWidget {
 
   /// Whether the method has pours.
   final bool pours;
+
+  /// Called after a pour is added, removed or moved (typing reaches the
+  /// form through `Form.onChanged`; focus and selection are no edit).
+  final VoidCallback? onEdited;
+
+  void _edit(VoidCallback change) {
+    change();
+    onEdited?.call();
+  }
 
   Widget _row(AppLocalizations l10n, int i, PourGramsEntry e) => Row(
     key: e.key,
@@ -52,7 +62,7 @@ class RecipePourPlan extends StatelessWidget {
       IconButton(
         tooltip: l10n.commonDelete,
         icon: const Icon(Icons.remove_circle_outline),
-        onPressed: () => controller.removeAt(i),
+        onPressed: () => _edit(() => controller.removeAt(i)),
       ),
     ],
   );
@@ -84,7 +94,8 @@ class RecipePourPlan extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 buildDefaultDragHandles: false,
-                onReorderItem: controller.move,
+                onReorderItem: (from, to) =>
+                    _edit(() => controller.move(from, to)),
                 children: [
                   for (final (i, e) in entries.indexed)
                     Padding(
@@ -99,7 +110,7 @@ class RecipePourPlan extends StatelessWidget {
               ? Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: IconButton(
-                    onPressed: controller.add,
+                    onPressed: () => _edit(controller.add),
                     icon: const Icon(addIcon),
                     tooltip: l10n.brewAddPour,
                   ),

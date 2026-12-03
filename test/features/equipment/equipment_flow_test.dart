@@ -1,4 +1,5 @@
 import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -217,6 +218,27 @@ void main() {
     final recipe = (await db.select(db.recipes).get()).single;
     expect(recipe.bloomPourGrams, 40);
     expect(recipe.pourGrams, [110, 100]);
+  });
+
+  testWidgets('recipe plan: focus is no edit; adding a pour asks before '
+      'leaving', (tester) async {
+    final db = createTestDb();
+    final id = await Fixtures(db).recipe(
+      'method:v60',
+      name: 'Plan',
+      plan: const PourPlan(bloomGrams: 40, pours: [100]),
+    );
+    await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
+    await tester.tap(fieldOf('Pour 1'));
+    await tester.pump();
+    await goBack(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await goTo(tester, AppRoutes.recipeEdit(id));
+    await tester.ensureVisible(find.byTooltip('Add pour'));
+    await tapAndSettle(tester, find.byTooltip('Add pour'));
+    await goBack(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   group('catalog values', () {

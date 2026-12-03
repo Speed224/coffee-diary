@@ -79,8 +79,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       initial: widget.recipe?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
     _planOrNull = PourGramsController(locale: locale)
-      ..loadPlan(widget.recipe?.pourPlan ?? const PourPlan())
-      ..addListener(_page.markDirty);
+      ..loadPlan(widget.recipe?.pourPlan ?? const PourPlan());
   }
 
   @override
@@ -151,6 +150,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
             controller: _plan,
             bloom: method.hasBloom,
             pours: method.hasPours,
+            onEdited: _page.markDirty,
           ),
         TextFormField(
           controller: _notes,
