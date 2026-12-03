@@ -1,28 +1,35 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/brew_timing.dart';
+import '../../../core/brew/pour_grams_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
+import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
+import '../../../core/utils/numbers.dart';
 
 /// One pour being edited; the key keeps its fields while others go.
 class _Pour {
-  _Pour(PourInterval? initial)
+  _Pour(PourInterval? initial, String Function(double?) format)
     : start = DurationController(initial: _ms(initial?.startMs)),
-      end = DurationController(initial: _ms(initial?.endMs));
+      end = DurationController(initial: _ms(initial?.endMs)),
+      grams = TextEditingController(text: format(initial?.grams));
 
   final DurationController start;
   final DurationController end;
+  final TextEditingController grams;
   final Key key = UniqueKey();
 
   void dispose() {
     start.dispose();
     end.dispose();
+    grams.dispose();
   }
 }
 
@@ -30,7 +37,8 @@ Duration? _ms(int? ms) => ms == null ? null : Duration(milliseconds: ms);
 
 /// Edits the times of a brew by hand (also the manual entry, spec m4 §3.4):
 /// the bloom water end and the bloom end, a start and an end per pour, and
-/// the total (ADR-0044).
+/// the total (ADR-0044), with the grams of the bloom water and of each pour
+/// (ADR-0047).
 ///
 /// Pop result: the checked [BrewTiming] (pours sorted), or an empty one for
 /// "Clear times"; null when the page is left without saving.
@@ -55,13 +63,26 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
     initial: _ms(_initial.bloomPourEndMs),
   );
   late final _bloom = DurationController(initial: _ms(_initial.bloomEndMs));
-  late final List<_Pour> _pours = [for (final p in _initial.pours) _Pour(p)];
+  late final _bloomGrams = TextEditingController(
+    text: _format(_initial.bloomPourGrams),
+  );
+  late final List<_Pour> _pours = [
+    for (final p in _initial.pours) _Pour(p, _format),
+  ];
+
+  String _format(double? g) => g == null
+      ? ''
+      : NumberFormat(
+          '0.#',
+          Localizations.localeOf(context).toString(),
+        ).format(g);
 
   @override
   void dispose() {
     _total.dispose();
     _bloomPour.dispose();
     _bloom.dispose();
+    _bloomGrams.dispose();
     for (final p in _pours) {
       p.dispose();
     }
@@ -100,7 +121,9 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
 
   String? _checkBloom(AppLocalizations l10n, Duration? d) {
     if (d == null) {
-      return _bloomPour.duration == null ? null : l10n.validationRequired;
+      final needed =
+          _bloomPour.duration != null || _bloomGrams.text.trim().isNotEmpty;
+      return needed ? l10n.validationRequired : null;
     }
     return _checkTime(l10n, d);
   }
@@ -143,11 +166,16 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
       totalMs: _total.duration?.inMilliseconds,
       bloomPourEndMs: bloom ? _bloomPour.duration?.inMilliseconds : null,
       bloomEndMs: bloom ? _bloom.duration?.inMilliseconds : null,
+      bloomPourGrams: bloom ? parseDecimal(_bloomGrams.text) : null,
       pours: [
         if (widget.phases.pours)
           for (final p in _pours)
             if (p.start.duration case final d?)
-              PourInterval(d.inMilliseconds, p.end.duration?.inMilliseconds),
+              PourInterval(
+                d.inMilliseconds,
+                p.end.duration?.inMilliseconds,
+                parseDecimal(p.grams.text),
+              ),
       ]..sort((a, b) => a.startMs.compareTo(b.startMs)),
     );
   }
@@ -157,7 +185,7 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
   }
 
   void _addPour() {
-    setState(() => _pours.add(_Pour(null)));
+    setState(() => _pours.add(_Pour(null, _format)));
     _page.markDirty();
   }
 
@@ -183,6 +211,7 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
             _total,
             _bloomPour,
             _bloom,
+            _bloomGrams,
             for (final p in _pours) ...[p.start, p.end],
           ]),
           builder: (context, _) => _fields(l10n, phases),
@@ -208,12 +237,24 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
           ? Column(
               spacing: Spacing.s,
               children: [
-                DurationField(
-                  label: l10n.brewBloomPour,
-                  controller: _bloomPour,
-                  icon: Icons.water_drop_outlined,
-                  accent: true,
-                  validator: (d) => _checkBloomPour(l10n, d),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Spacing.s,
+                  children: [
+                    Expanded(
+                      child: DurationField(
+                        label: l10n.brewBloomPour,
+                        controller: _bloomPour,
+                        icon: Icons.water_drop_outlined,
+                        accent: true,
+                        validator: (d) => _checkBloomPour(l10n, d),
+                      ),
+                    ),
+                    SizedBox(
+                      width: Sizes.pourGramsField,
+                      child: PourGramsField(controller: _bloomGrams),
+                    ),
+                  ],
                 ),
                 DurationField(
                   label: l10n.brewBloom,
@@ -234,21 +275,30 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
                   spacing: Spacing.s,
                   children: [
                     Expanded(
-                      child: DurationField(
-                        label: l10n.brewPourStart(i + 1),
-                        controller: pour.start,
-                        required: true,
-                        validator: (d) => _checkStart(l10n, pour, d),
-                      ),
-                    ),
-                    Expanded(
-                      child: DurationField(
-                        label: l10n.brewPourEnd,
-                        controller: pour.end,
-                        helperText: helper(
-                          _durationOf(pour.start.duration, pour.end.duration),
-                        ),
-                        validator: (d) => _checkEnd(l10n, pour, d),
+                      child: Column(
+                        spacing: Spacing.s,
+                        children: [
+                          FieldPair(
+                            DurationField(
+                              label: l10n.brewPourStart(i + 1),
+                              controller: pour.start,
+                              required: true,
+                              validator: (d) => _checkStart(l10n, pour, d),
+                            ),
+                            DurationField(
+                              label: l10n.brewPourEnd,
+                              controller: pour.end,
+                              helperText: helper(
+                                _durationOf(
+                                  pour.start.duration,
+                                  pour.end.duration,
+                                ),
+                              ),
+                              validator: (d) => _checkEnd(l10n, pour, d),
+                            ),
+                          ),
+                          PourGramsField(controller: pour.grams),
+                        ],
                       ),
                     ),
                     IconButton(

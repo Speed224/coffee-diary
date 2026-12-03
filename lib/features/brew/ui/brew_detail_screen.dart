@@ -143,9 +143,12 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   ];
 }
 
+String? _joinedOrNull(List<String> parts) =>
+    parts.isEmpty ? null : parts.join(' · ');
+
 /// The marks of [timing] in the shared times block: the bloom (with its
-/// water), each pour as an interval with its duration and the wait before
-/// it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
+/// water and its grams), each pour as an interval with its grams (ADR-0047),
+/// its duration and the wait before it, and the total with the drawdown (ADR-0044). Unknown ends show nothing.
 Widget _timesBlock(BuildContext context, BrewTiming timing) {
   final l10n = context.l10n;
   final bloom = timing.bloomMs;
@@ -157,10 +160,11 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
   String? pourSplit(int i) {
     final gap = i == 0 ? null : gaps[i - 1];
     final parts = [
+      if (timing.pours[i].grams case final g?) l10n.unitGramsDecimal(g),
       if (durations[i] case final d?) l10n.brewSplit(_time(d)),
       if (gap != null && gap > 0) l10n.brewGapAt(_time(gap)),
     ];
-    return parts.isEmpty ? null : parts.join(' · ');
+    return _joinedOrNull(parts);
   }
 
   return Padding(
@@ -171,9 +175,12 @@ Widget _timesBlock(BuildContext context, BrewTiming timing) {
           : TimesRow(
               label: l10n.brewBloom,
               time: _time(bloom),
-              split: bloomPour == null
-                  ? null
-                  : l10n.brewBloomWaterUntil(_time(bloomPour)),
+              split: _joinedOrNull([
+                if (bloomPour != null)
+                  l10n.brewBloomWaterUntil(_time(bloomPour)),
+                if (timing.bloomPourGrams case final g?)
+                  l10n.unitGramsDecimal(g),
+              ]),
               icon: Icons.local_florist_outlined,
               tint: Theme.of(context).colorScheme.tertiary,
             ),

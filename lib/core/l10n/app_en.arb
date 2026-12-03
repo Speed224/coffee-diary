@@ -3360,5 +3360,56 @@
   "scanDifferentWater": "It’s a different water",
   "@scanDifferentWater": {
     "description": "Water label review: the label is not that water; hides the card and keeps the new water."
+  },
+  "pourGramsLabel": "Grams",
+  "@pourGramsLabel": {
+    "description": "Grams of water of one pour (or the bloom water) field label (ADR-0047)."
+  },
+  "pourGramsNumbered": "Pour {n}",
+  "@pourGramsNumbered": {
+    "description": "Recipe form: field label of the planned grams of pour n.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "brewPoursAddUp": "Pours add up to {grams}",
+  "@brewPoursAddUp": {
+    "description": "Hint under the water grams field when the pours' grams differ from it; grams is formatted with the unit.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "brewPouredTotal": "Total poured",
+  "@brewPouredTotal": {
+    "description": "Brew form pours block: the sum of the grams of the bloom water and every pour."
+  },
+  "recipePlannedTotal": "Planned total",
+  "@recipePlannedTotal": {
+    "description": "Recipe form pours block: the sum of the planned grams."
+  },
+  "brewRetained": "Retained by the grounds: {grams} ({perGram} g per g)",
+  "@brewRetained": {
+    "description": "Brew detail: water minus coffee in cup, and per gram of dose; values preformatted.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "perGram": {
+        "type": "String"
+      }
+    }
+  },
+  "brewYieldEstimate": "≈ {grams}",
+  "@brewYieldEstimate": {
+    "description": "Helper under an empty Coffee in cup field: estimated yield, formatted with the unit.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
   }
 }

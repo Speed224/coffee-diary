@@ -185,6 +185,40 @@ void main() {
     });
   });
 
+  testWidgets('V60 recipe plans the bloom water and ordered pours with the '
+      'total (ADR-0047)', (tester) async {
+    final db = await _open(tester, route: AppRoutes.recipes);
+    await tapAndSettle(tester, find.byTooltip('Add recipe'));
+    await typeInto(tester, 'Name', 'Three pours');
+    await typeInto(tester, 'Dose', '15');
+    await typeInto(tester, 'Blooming water', '40');
+    final add = find.byTooltip('Add pour');
+    for (var i = 0; i < 3; i++) {
+      await tester.ensureVisible(add);
+      await tapAndSettle(tester, add);
+    }
+    await typeInto(tester, 'Pour 1', '100');
+    await typeInto(tester, 'Pour 2', '50');
+    await typeInto(tester, 'Pour 3', '110');
+    expect(find.text('300 g'), findsOneWidget); // planned total
+    // Remove the 50 g pour, then drag the last one to the top.
+    await tester.ensureVisible(find.byTooltip('Delete').at(1));
+    await tapAndSettle(tester, find.byTooltip('Delete').at(1));
+    expect(find.text('250 g'), findsOneWidget);
+    final handle = find.byIcon(Icons.drag_handle);
+    await tester.timedDrag(
+      handle.at(1),
+      Offset(0, -tester.getSize(handle.first).height * 2),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+
+    await tapSave(tester);
+    final recipe = (await db.select(db.recipes).get()).single;
+    expect(recipe.bloomPourGrams, 40);
+    expect(recipe.pourGrams, [110, 100]);
+  });
+
   group('catalog values', () {
     Future<AppDatabase> openProcesses(
       WidgetTester tester, {

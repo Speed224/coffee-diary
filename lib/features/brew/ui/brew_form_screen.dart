@@ -9,7 +9,10 @@ import '../../../core/brew/brew_defaults.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/brew/pour_grams.dart' show PourPlan;
+import '../../../core/brew/pour_grams_fields.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values.dart';
 import '../../../core/equipment/brew_values_fields.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -35,6 +38,7 @@ import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
 import 'timer/timer_feedback.dart';
+import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_timer_bar.dart';
 
 /// Logs a new brew, or edits brew [brewId] (spec m4 §3.3).
@@ -118,6 +122,9 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   BrewValuesController get _values => _valuesOrNull!;
   BrewTimer? _timerOrNull;
   BrewTimer get _timer => _timerOrNull!;
+  PourGramsController? _gramsOrNull;
+  PourGramsController get _grams => _gramsOrNull!;
+  final _pourWater = PourWaterLink();
   late String _methodId = widget.initialMethodId;
   late String? _lotId = widget.initialLotId;
   late String? _waterId = widget.initialWaterId;
@@ -144,10 +151,14 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_valuesOrNull != null) return;
+    final locale = Localizations.localeOf(context).toString();
     _valuesOrNull = BrewValuesController(
-      locale: Localizations.localeOf(context).toString(),
+      locale: locale,
       initial: _stored?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
+    _gramsOrNull = PourGramsController(locale: locale)
+      ..load(_stored?.timing ?? const BrewTiming())
+      ..addListener(_gramsChanged);
     final method = ref
         .read(brewMethodsProvider)
         .requireValue
@@ -166,11 +177,28 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     _notes.dispose();
     _valuesOrNull?.dispose();
     _timerOrNull?.dispose();
+    _gramsOrNull?.dispose();
     super.dispose();
   }
 
   void _timerChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// The marks the pours block shows: paused or loaded times only.
+  BrewTiming? get _pausedMarks =>
+      _timer.status == TimerStatus.paused ? _timer.marks : null;
+
+  void _gramsChanged() {
+    if (_pausedMarks case final marks?) {
+      _pourWater.fill(marks, _grams, _values.textOf(BrewField.water));
+    }
+  }
+
+  String? _helperOf(BrewField field, BrewValues values) {
+    final marks = _pausedMarks;
+    if (field != BrewField.water || marks == null) return null;
+    return _pourWater.hint(context.l10n, marks, _grams, values.waterGrams);
   }
 
   /// The grinder picker is not a form field, so flag its edits here.
@@ -203,6 +231,8 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     if (picked == null || !mounted) return;
     setState(() => _recipeId = picked.value.id);
     _values.load(picked.value.values);
+    // The plan fills the grams only while none are typed (ADR-0047).
+    if (_grams.isBlank) _grams.loadPlan(picked.value.pourPlan);
     _page.markDirty();
   }
 
@@ -211,6 +241,8 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     // forgets it (an undo of a later tap keeps it).
     if (event == TimerEvent.started) _startedAt = _timer.startedAt;
     if (_timer.status == TimerStatus.idle) _startedAt = null;
+    // A reset clears the grams too; the linked recipe's plan comes back.
+    if (event == TimerEvent.reset) _grams.loadPlan(_linkedPlan);
     _page.markDirty();
     unawaited(_giveFeedback(event));
   }
@@ -224,17 +256,26 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     }
   }
 
+  /// The pour plan of the linked recipe; empty without one.
+  PourPlan get _linkedPlan =>
+      (ref.read(recipesProvider).value ?? const <Recipe>[])
+          .where((r) => r.id == _recipeId)
+          .firstOrNull
+          ?.pourPlan ??
+      const PourPlan();
+
   Future<void> _editTimes() async {
     if (_timer.status == TimerStatus.running) return;
+    final initial = _grams.applyTo(_timer.toTiming());
     final result = await Navigator.of(context).push<BrewTiming>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            BrewTimesPage(initial: _timer.toTiming(), phases: _timer.phases),
+        builder: (_) => BrewTimesPage(initial: initial, phases: _timer.phases),
       ),
     );
     if (result == null || !mounted) return;
     _timer.load(result);
+    _grams.load(result);
     if (result.isEmpty) {
       _startedAt = null;
       unawaited(_feedback.release());
@@ -250,7 +291,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
       lotId: _lotId,
       recipeId: _recipeId,
       values: _values.toValues(),
-      timing: _timer.toTiming(),
+      timing: _grams.applyTo(_timer.toTiming()),
       notes: _notes.text,
       waterId: _waterId,
     );
@@ -336,11 +377,17 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
           ),
         ),
         if (hasRecipes || _recipeId != null) _recipeField(l10n, recipes),
+        if (_pausedMarks case final marks?)
+          BrewPoursBlock(timing: marks, grams: _grams),
         if (method != null)
-          BrewValuesFields(
-            method: method,
-            controller: _values,
-            extraFields: _stored?.values.present ?? const {},
+          ListenableBuilder(
+            listenable: _grams,
+            builder: (context, _) => BrewValuesFields(
+              method: method,
+              controller: _values,
+              extraFields: _stored?.values.present ?? const {},
+              helperOf: _helperOf,
+            ),
           ),
         WaterField(
           selectedId: _waterId,

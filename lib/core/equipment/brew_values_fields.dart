@@ -137,6 +137,7 @@ class BrewValuesFields extends StatelessWidget {
     required this.method,
     required this.controller,
     this.extraFields = const {},
+    this.helperOf,
     super.key,
   });
 
@@ -149,7 +150,11 @@ class BrewValuesFields extends StatelessWidget {
   /// Fields shown even when the method does not list them (stored values).
   final Set<BrewField> extraFields;
 
-  Widget _field(BuildContext context, BrewField field) {
+  /// Helper text under a numeric field from the typed values (e.g. the
+  /// "Pours add up to" hint, the yield estimate); null for none.
+  final String? Function(BrewField field, BrewValues values)? helperOf;
+
+  Widget _field(BuildContext context, BrewField field, BrewValues values) {
     final l10n = context.l10n;
     final label = brewFieldLabel(l10n, field);
     Widget number(String suffix) => NumberField(
@@ -160,6 +165,7 @@ class BrewValuesFields extends StatelessWidget {
       max: field.max,
       required: field.alwaysOn,
       suffixText: suffix,
+      helperText: helperOf?.call(field, values),
     );
     return switch (field.input) {
       BrewInput.grams => number(l10n.unitGramsSuffix),
@@ -183,16 +189,17 @@ class BrewValuesFields extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final values = controller.toValues();
         final basis = effectiveRatioBasis(method.fields, method.ratioBasis);
         final ratio = method.fields.contains(basis.field)
-            ? brewRatio(controller.toValues(), basis)
+            ? brewRatio(values, basis)
             : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
           children: [
             for (final f in method.valueFieldsWith(extraFields))
-              _field(context, f),
+              _field(context, f, values),
             if (ratio != null)
               Text(
                 l10n.brewRatioLabel(brewRatioText(l10n, ratio)),

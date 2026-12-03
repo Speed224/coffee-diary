@@ -639,5 +639,12 @@
   "scanWaterMatchOne": "Hai già «{name}». Aggiorni i suoi valori?",
   "scanWaterMatchSeveral": "Potrebbe essere un’acqua che hai già. La aggiorni?",
   "scanUpdateWater": "Aggiorna quest’acqua",
-  "scanDifferentWater": "È un’altra acqua"
+  "scanDifferentWater": "È un’altra acqua",
+  "pourGramsLabel": "Grammi",
+  "pourGramsNumbered": "Versata {n}",
+  "brewPoursAddUp": "Le versate sommano {grams}",
+  "brewPouredTotal": "Totale versato",
+  "recipePlannedTotal": "Totale previsto",
+  "brewRetained": "Trattenuta dal caffè: {grams} ({perGram} g/g)",
+  "brewYieldEstimate": "≈ {grams}"
 }
