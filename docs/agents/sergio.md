@@ -526,3 +526,20 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A TextInputFormatter must return `newValue` itself when the text is unchanged (keeps composing and selection), like FilteringTextInputFormatter.
 - Italian: "emoji" is feminine ("un'emoji", "una sola emoji"). Remove unused widget flags and their asserts in the same change.
 - Use the `BrewMethodConfig.methodIcon` extension, never `MethodIconValue.parse(x.icon)` at call sites. Generated l10n is untracked: run `flutter gen-l10n` after ARB edits.
+## 2026-12-03 (Play listing: screenshots, Play Console guide)
+- Store screenshots: `flutter drive --target=tool/store/screenshots.dart` on an emulator + host `adb screencap`, synced
+  over logcat (`CD_STORE …`) and `run-as touch` flag files; `WidgetsApp.debugAllowBannerOverride = false` hides the
+  ribbon. `flutter drive` hangs after a failed test and uninstalls the app at the end: the script kills it on
+  "Test failed" and must `pkill` its own `adb logcat` (a grandchild that `kill $watcher` misses).
+- In a live binding wrap file/DB work in `tester.runAsync`; `scrollUntilVisible` with `find.byType(Scrollable).first`
+  can pick an offstage shell tab: drag the visible screen instead, then `Scrollable.ensureVisible`.
+- Play wants 24-bit PNG without alpha; `screencap -p` is RGBA. Raw `screencap` (12/16-byte header) + a stdlib
+  Python encoder gives lossless RGB.
+- Store images and listing texts must show no third-party brands: synced waters are real brands (renamed "Water A"
+  in the shots), no named flavor wheel, generic brew categories in the text (coordinator).
+- A fresh worktree has no generated code: run `dart run build_runner build` and `flutter gen-l10n` before analyze;
+  stop the Gradle/Kotlin daemons and the adb server you started (`./gradlew --stop`, `adb kill-server`).
+
+## 2026-12-03 (store docs)
+- Portfolio privacy page (src/pages/coffee-diary/privacy.astro) mirrors docs/store/privacy-policy.html: update both together; merge to master deploys it.
+- Play signing decision: owner's own release key via PEPK (same key as upload key); target audience 13+. Documented in docs/store/PLAY_CONSOLE.md.

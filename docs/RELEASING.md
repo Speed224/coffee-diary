@@ -132,6 +132,7 @@ If a release fails: fix it in a new PR and tag the next build number. Do not mov
 - Publish `docs/store/privacy-policy.html` at `https://speed224.dev/coffee-diary/privacy`.
 - Play and App Store texts live in `fastlane/metadata/`. Re-check the Data safety and privacy answers in
   [docs/specs/m11-release.md](specs/m11-release.md) §6.3 before each submission.
+- Google Play step by step (in Italian, every Console answer): [docs/store/PLAY_CONSOLE.md](store/PLAY_CONSOLE.md).
 
 ## 7. If the repository goes public
 
@@ -142,3 +143,24 @@ If a release fails: fix it in a new PR and tag the next build number. Do not mov
   private paths, vault ids, account details): none found; only placeholders (`op://<vault>`, `/Users/<you>`) and
   the app's public contact address remain.
 - Run a secret scan of the whole history and review `docs/agents/*` before switching (M11 Q1).
+
+## 8. Store screenshots
+
+Phone screenshots for Play (`fastlane/metadata/android/{en-US,it-IT}/images/phoneScreenshots/1..8.png`,
+1080×2400): Diary, brew detail (timeline and pour grams), brew form with the timer running, Stock, Stats
+(dark theme), Origins map, Waters, share card. Rerun them when these screens change:
+
+```bash
+tool/store/capture_screenshots.sh
+```
+
+- Emulator only: it uses a running emulator, else boots the AVD `coffee_pixel` (override with `AVD=<name>`)
+  headless and shuts it down at the end. It never talks to a physical phone.
+- It builds the large demo backup (`DEMO_PROFILE=large`, `test/tool/demo_data_test.dart`), runs
+  `tool/store/screenshots.dart` with `flutter drive` (the real app on an in-memory database, the backup
+  imported like a user would, no debug banner) and takes each image with `adb screencap` while the status bar
+  is in demo mode (9:30, full battery and Wi-Fi, no notifications).
+- Store polish lives only in the script: plain region names for the demo coffees, generic water names
+  ("Water A", "Acqua A": the synced waters are real brands), one V60 with pour grams as the newest brew.
+- The app and the script talk over logcat (`CD_STORE …` lines) and flag files written with `run-as`; logs go
+  to `build/store/`. Look at a few images before committing them.
