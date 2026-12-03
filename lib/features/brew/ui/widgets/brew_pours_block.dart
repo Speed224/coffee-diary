@@ -25,29 +25,33 @@ import '../../../../core/utils/durations.dart';
 }
 
 /// Links the brew form's water field to the pours' grams (ADR-0047): fills
-/// an empty water (or one still holding what it filled) with the sum once
-/// every part has grams, and gives the "Pours add up to" hint otherwise. It
-/// never overwrites a value the user typed.
+/// an empty water with the sum once every part has grams, and gives the
+/// "Pours add up to" hint otherwise. A water the link filled follows the
+/// pours (and is cleared again when they no longer add up); it never
+/// overwrites a value the user typed.
 class PourWaterLink {
   /// The water text this link filled; while the field holds it, it follows
   /// the pours.
   String? _filled;
 
-  /// Fills [water] from [grams] on [marks] when the rule says so.
+  /// Fills [water] from [grams] on [marks] when the rule says so; empties a
+  /// water it filled itself when the rule no longer gives a sum.
   void fill(
     BrewTiming marks,
     PourGramsController grams,
     TextEditingController water,
   ) {
     final text = water.text.trim();
-    if (text.isNotEmpty && text != _filled) return;
+    final own = _filled != null && text == _filled;
+    if (text.isNotEmpty && !own) return;
     final advice = brewWaterAdvice(marks, grams);
     final sum = advice.sum;
-    if (advice.advice != WaterAdvice.fill || sum == null) return;
-    final formatted = NumberFormat('0.#', grams.locale).format(sum);
-    if (formatted == text) return;
-    _filled = formatted;
-    water.text = formatted;
+    final next = advice.advice == WaterAdvice.fill && sum != null
+        ? NumberFormat('0.#', grams.locale).format(sum)
+        : '';
+    if (next == text) return;
+    _filled = next.isEmpty ? null : next;
+    water.text = next;
   }
 
   /// The hint under the water field when it differs from the sum.

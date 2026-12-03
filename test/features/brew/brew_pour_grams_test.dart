@@ -78,6 +78,49 @@ void main() {
     expect([for (final p in brew.pours) p.grams], [90, 105, 60]);
   });
 
+  /// A V60 brew on a 40 + 100 + 100 plan, paused after two pours.
+  Future<BrewRig> pausedOnPlan(WidgetTester tester) async {
+    final rig = await BrewRig.pump(
+      tester,
+      seed: (fx) => fx.recipe(
+        'method:v60',
+        name: 'Two pours',
+        dose: 15,
+        plan: const PourPlan(bloomGrams: 40, pours: [100, 100]),
+      ),
+    );
+    await rig.openNewBrew();
+    await rig.pick('Recipe', 'Two pours');
+    await rig.runV60();
+    await tester.pumpAndSettle();
+    return rig;
+  }
+
+  testWidgets('plan covers every pour: water filled at pause', (tester) async {
+    final rig = await pausedOnPlan(tester);
+    expect(find.text('240 g'), findsOneWidget, reason: 'total poured');
+    expect(rig.fieldText('Water grams'), '240');
+    await rig.save();
+    expect((await rig.onlyBrew()).waterGrams, 240);
+  });
+
+  testWidgets('undo a pour: the self-filled water follows', (tester) async {
+    final rig = await pausedOnPlan(tester);
+    // Undo the pause and the second pour, pause again: 40 + 100.
+    for (var i = 0; i < 3; i++) {
+      await rig.tapTimer('Undo last tap');
+    }
+    await rig.tapTimer('Pause');
+    await tester.pumpAndSettle();
+    expect(find.byType(PourGramsField), findsNWidgets(2));
+    expect(rig.fieldText('Water grams'), '140');
+
+    await rig.save();
+    final brew = await rig.onlyBrew();
+    expect(brew.waterGrams, 140);
+    expect([for (final p in brew.pours) p.grams], [100]);
+  });
+
   testWidgets('an empty cup gets an estimate (2 g/g, then the user\'s own '
       'average); the detail shows what the grounds kept', (tester) async {
     final rig = await BrewRig.pump(tester);

@@ -159,7 +159,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
     )..addListener(_grinderChanged);
     _gramsOrNull = PourGramsController(locale: locale)
       ..load(_stored?.timing ?? const BrewTiming())
-      ..addListener(_gramsChanged);
+      ..addListener(_linkWater);
     final method = ref
         .read(brewMethodsProvider)
         .requireValue
@@ -183,6 +183,7 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   }
 
   void _timerChanged() {
+    _linkWater();
     if (mounted) setState(() {});
   }
 
@@ -190,10 +191,18 @@ class _BrewFormState extends ConsumerState<_BrewForm> {
   BrewTiming? get _pausedMarks =>
       _timer.status == TimerStatus.paused ? _timer.marks : null;
 
-  void _gramsChanged() {
-    if (_pausedMarks case final marks?) {
-      _pourWater.fill(marks, _grams, _values.textOf(BrewField.water));
-    }
+  /// Runs the water link on the pours the form shows: paused or loaded
+  /// marks, none when idle (reset, cleared times); skipped while running.
+  /// Called on every grams and timer change (pause, undo, reset, edited
+  /// times), so a water the form filled follows the pours (ADR-0047).
+  void _linkWater() {
+    final marks = switch (_timer.status) {
+      TimerStatus.paused => _timer.marks,
+      TimerStatus.idle => const BrewTiming(),
+      _ => null,
+    };
+    if (marks == null) return;
+    _pourWater.fill(marks, _grams, _values.textOf(BrewField.water));
   }
 
   /// Under the water: the "Pours add up to" hint; under an empty yield: the
