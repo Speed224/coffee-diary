@@ -1,11 +1,9 @@
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
-import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/features/equipment/ui/recipe_plan_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/equipment_ui.dart';
 import '../../helpers/pump_app.dart';
