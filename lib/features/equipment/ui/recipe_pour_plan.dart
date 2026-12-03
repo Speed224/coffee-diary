@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/brew/pour_grams.dart';
 import '../../../core/brew/recipe_plan.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/pour_grams_field.dart';
 import '../../../core/ui/reorder_handle.dart';
@@ -108,8 +109,7 @@ class RecipePourPlan extends StatelessWidget {
               ),
           ],
           poursFooter: pours && entries.length < maxPlannedPours
-              ? Align(
-                  alignment: AlignmentDirectional.centerStart,
+              ? HandedAlign(
                   child: IconButton(
                     onPressed: () =>
                         _edit(() => controller.add(RecipeStepKind.pour)),
