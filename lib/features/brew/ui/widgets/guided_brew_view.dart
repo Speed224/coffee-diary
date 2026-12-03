@@ -98,10 +98,6 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
     if (_key(read.$1, read.$2) != _shown) setState(() {});
   }
 
-  /// The label of a fixed action, or the text of a note.
-  static String _stepName(BuildContext context, RecipeStep s) =>
-      s.kind == RecipeStepKind.note ? s.text ?? '' : s.kind.label(context);
-
   @override
   Widget build(BuildContext context) {
     final read = _read();
@@ -112,58 +108,16 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
     final theme = Theme.of(context);
     final t = widget.timer;
     final g = t.guide!;
-    String time(int v) =>
-        formatBrewDuration(Duration(milliseconds: v < 0 ? 0 : v));
     String grams(double v) => l10n.unitGramsDecimal(v);
 
-    // The heading of the phase, e.g. "pour 1 of 2".
-    final phaseName = switch (p.phase) {
-      GuidePhase.bloomWater ||
-      GuidePhase.bloomRest => RecipeStepKind.bloom.label(context),
-      GuidePhase.pour => l10n.guidePourOf(p.pourNumber ?? 1, p.pourCount),
-      GuidePhase.wait => l10n.guideWait,
-      GuidePhase.drawdown || GuidePhase.over => l10n.guideDrawdown,
-    };
-    final pouring =
-        p.phase == GuidePhase.bloomWater || p.phase == GuidePhase.pour;
-    final action = p.action;
-    final main = action != null
-        ? _stepName(context, action)
-        : switch (p.phase) {
-            _ when pouring =>
-              p.stepGrams == null
-                  ? l10n.guidePourNoGrams
-                  : l10n.guidePour(grams(p.stepGrams!)),
-            GuidePhase.bloomRest || GuidePhase.wait => l10n.guideWait,
-            GuidePhase.drawdown => l10n.guideDrawdown,
-            _ => l10n.guideDone,
-          };
+    final phaseName = _phaseName(context, p);
+    final main = _mainLine(context, p);
     final over = p.phase == GuidePhase.over;
-    final until = over ? null : l10n.guideUntil(time(p.untilMs));
+    final until = over ? null : l10n.guideUntil(_time(p.untilMs));
     final estimate = p.pouredEstimate;
     final running = p.runningTotal;
     final planTotal = p.planTotal;
-
-    final next = p.next;
-    String? nextLabel;
-    if (next != null) {
-      final step = next.step;
-      if (step.kind == RecipeStepKind.drawdownEnd) {
-        nextLabel = l10n.guideNextEnds(time(next.atMs));
-      } else {
-        final name = switch (step.kind) {
-          RecipeStepKind.pour =>
-            step.grams == null
-                ? l10n.guidePourN(next.pour ?? 1)
-                : '${l10n.guidePourN(next.pour ?? 1)} · ${grams(step.grams!)}',
-          RecipeStepKind.note => _stepName(context, step),
-          _ => _stepName(context, step).toLowerCase(),
-        };
-        nextLabel = next.waitsBefore
-            ? l10n.guideNextWait(time(next.atMs), name)
-            : l10n.guideNextThen(name);
-      }
-    }
+    final nextLabel = _nextLabel(context, p.next);
 
     final strip = guidedStripTiming(
       g,
@@ -187,7 +141,7 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
         ),
         if (over && p.overMs >= 1000)
           Text(
-            l10n.guideOver(time(p.overMs)),
+            l10n.guideOver(_time(p.overMs)),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.tertiary,
@@ -200,7 +154,7 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
           nowMs: ms,
           semanticsLabel: l10n.guideTimelineSummary(
             g.plan.steps.length,
-            time(g.endMs + t.guideShiftMs),
+            _time(g.endMs + t.guideShiftMs),
           ),
         ),
         GuideNowCard(
@@ -229,4 +183,61 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
       ],
     );
   }
+}
+
+String _time(int v) =>
+    formatBrewDuration(Duration(milliseconds: v < 0 ? 0 : v));
+
+/// The label of a fixed action, or the text of a note.
+String _stepName(BuildContext context, RecipeStep s) =>
+    s.kind == RecipeStepKind.note ? s.text ?? '' : s.kind.label(context);
+
+/// The heading of the phase, e.g. "pour 1 of 2".
+String _phaseName(BuildContext context, GuideProgress p) {
+  final l10n = context.l10n;
+  return switch (p.phase) {
+    GuidePhase.bloomWater ||
+    GuidePhase.bloomRest => RecipeStepKind.bloom.label(context),
+    GuidePhase.pour => l10n.guidePourOf(p.pourNumber ?? 1, p.pourCount),
+    GuidePhase.wait => l10n.guideWait,
+    GuidePhase.drawdown || GuidePhase.over => l10n.guideDrawdown,
+  };
+}
+
+/// The instruction of the now card: a fresh action or note, else by phase.
+String _mainLine(BuildContext context, GuideProgress p) {
+  final l10n = context.l10n;
+  final action = p.action;
+  if (action != null) return _stepName(context, action);
+  return switch (p.phase) {
+    GuidePhase.bloomWater || GuidePhase.pour =>
+      p.stepGrams == null
+          ? l10n.guidePourNoGrams
+          : l10n.guidePour(l10n.unitGramsDecimal(p.stepGrams!)),
+    GuidePhase.bloomRest || GuidePhase.wait => l10n.guideWait,
+    GuidePhase.drawdown => l10n.guideDrawdown,
+    GuidePhase.over => l10n.guideDone,
+  };
+}
+
+/// The sentence of the next pill; null when nothing is left.
+String? _nextLabel(BuildContext context, GuideNext? next) {
+  if (next == null) return null;
+  final l10n = context.l10n;
+  final step = next.step;
+  if (step.kind == RecipeStepKind.drawdownEnd) {
+    return l10n.guideNextEnds(_time(next.atMs));
+  }
+  final name = switch (step.kind) {
+    RecipeStepKind.pour =>
+      step.grams == null
+          ? l10n.guidePourN(next.pour ?? 1)
+          : '${l10n.guidePourN(next.pour ?? 1)} · '
+                '${l10n.unitGramsDecimal(step.grams!)}',
+    RecipeStepKind.note => _stepName(context, step),
+    _ => l10n.recipeStepKindInline(step.kind.name),
+  };
+  return next.waitsBefore
+      ? l10n.guideNextWait(_time(next.atMs), name)
+      : l10n.guideNextThen(name);
 }

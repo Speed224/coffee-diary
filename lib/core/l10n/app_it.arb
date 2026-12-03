@@ -657,6 +657,7 @@
   "recipeSteps": "Passi",
   "recipeAddStep": "Aggiungi passo",
   "recipeStepKind": "{kind, select, bloom{Blooming} pour{Versata} swirl{Ruota} stir{Mescola} press{Premi} invert{Capovolgi} steep{Lascia in infusione} drawdownEnd{Fine percolazione} note{Nota} other{}}",
+  "recipeStepKindInline": "{kind, select, bloom{blooming} pour{versata} swirl{ruota} stir{mescola} press{premi} invert{capovolgi} steep{lascia in infusione} drawdownEnd{fine percolazione} note{nota} other{}}",
   "recipeStepStart": "Inizio",
   "recipeStepEnd": "Fine",
   "recipeStepTime": "Tempo",
@@ -680,11 +681,11 @@
   "guideUntil": "fino a {time}",
   "guidePoured": "≈ {grams} versati",
   "guideTotal": "totale ≈ {poured} / {total}",
-  "guideNextWait": "Pausa fino a {time} · poi {step}",
+  "guideNextWait": "Attendi fino a {time} · poi {step}",
   "guideNextThen": "Poi {step}",
   "guideNextEnds": "Fine percolazione {time}",
   "guideDone": "Metti in pausa quando smette di gocciolare",
   "guideOver": "+{time} oltre il previsto",
   "guideSummary": "Adesso: {step}. {action}",
-  "guideTimelineSummary": "Piano: {count} passi, finisce a {time}"
+  "guideTimelineSummary": "{count, plural, =1{Piano: 1 passo, finisce a {time}} other{Piano: {count} passi, finisce a {time}}}"
 }

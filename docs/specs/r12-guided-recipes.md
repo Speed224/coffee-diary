@@ -312,7 +312,7 @@ Blooming water, `_startPour` with its auto-close of the bloom, `_closePour`), at
      "Now · Blooming"; wait: "Now · Wait"; drawdown: "Now · Drawdown"); main line "Pour 105 g" / "Wait" /
      the action label or note text; "until 1:05"; a progress bar; "≈ 37 g poured"; secondary small line
      "total ≈ 82 / 250 g"; phase `over`: main "Pause when it stops dripping";
-  4. the **next pill** (`GuideNextPill`): "Wait until 1:15 · then pour 2 · 100 g" (IT "Pausa fino a 1:15 · poi
+  4. the **next pill** (`GuideNextPill`): "Wait until 1:15 · then pour 2 · 100 g" (IT "Attendi fino a 1:15 · poi
      versata 2 · 100 g"), or "Then pour 2 · 100 g" when it follows at once, or "Drawdown ends 3:00"; none in
      `over`.
   It redraws with its own ticker only when a shown value changes (seconds, whole grams); it never calls
@@ -375,7 +375,7 @@ field; numbers with `unitGramsDecimal` and `formatBrewDuration`.
 | `guideUntil` | until {time} | fino a {time} |
 | `guidePoured` | ≈ {grams} poured | ≈ {grams} versati |
 | `guideTotal` | total ≈ {poured} / {total} | totale ≈ {poured} / {total} |
-| `guideNextWait` | Wait until {time} · then {step} | Pausa fino a {time} · poi {step} |
+| `guideNextWait` | Wait until {time} · then {step} | Attendi fino a {time} · poi {step} |
 | `guideNextThen` | Then {step} | Poi {step} |
 | `guideDone` | Pause when it stops dripping | Metti in pausa quando smette di gocciolare |
 | `guideOver` | +{time} over the plan | +{time} oltre il previsto |

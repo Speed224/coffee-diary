@@ -476,7 +476,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   - The guided bar reuses the timer buttons: icon-only big Pause, Next step (`skip_next`, tooltip "Next step") and
     Undo, by handedness; the elapsed time and the timeline strip stay in the view, not the bar. The recipe lists show
     "Guided"/"Guidata" as a `StatusChip` beside the source tag. Strings: `recipeGuided*`, `recipeStep*`, `guide*`
-    (Italian: Versa/Versata, Pausa fino a, Percolazione, "Blooming" as the owner says it).
+    (Italian: Versa/Versata, Attendi fino a, Percolazione, "Blooming" as the owner says it).
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;

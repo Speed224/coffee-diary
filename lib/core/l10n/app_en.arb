@@ -3457,6 +3457,15 @@
       }
     }
   },
+  "recipeStepKindInline": "{kind, select, bloom{blooming} pour{pour} swirl{swirl} stir{stir} press{press} invert{flip} steep{steep} drawdownEnd{drawdown ends} note{note} other{}}",
+  "@recipeStepKindInline": {
+    "description": "Label of a recipe step kind in lower case, inside a sentence (next pill), by RecipeStepKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "recipeStepStart": "Start",
   "@recipeStepStart": {
     "description": "Step sheet: start time field."
@@ -3661,7 +3670,7 @@
       }
     }
   },
-  "guideTimelineSummary": "Plan: {count} steps, ends at {time}",
+  "guideTimelineSummary": "{count, plural, =1{Plan: 1 step, ends at {time}} other{Plan: {count} steps, ends at {time}}}",
   "@guideTimelineSummary": {
     "description": "Screen reader summary of the guided timeline strip.",
     "placeholders": {
