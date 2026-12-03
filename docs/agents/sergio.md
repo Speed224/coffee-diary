@@ -539,3 +539,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
   in the shots), no named flavor wheel, generic brew categories in the text (coordinator).
 - A fresh worktree has no generated code: run `dart run build_runner build` and `flutter gen-l10n` before analyze;
   stop the Gradle/Kotlin daemons and the adb server you started (`./gradlew --stop`, `adb kill-server`).
+
+## 2026-12-03 (store docs)
+- Portfolio privacy page (src/pages/coffee-diary/privacy.astro) mirrors docs/store/privacy-policy.html: update both together; merge to master deploys it.
+- Play signing decision: owner's own release key via PEPK (same key as upload key); target audience 13+. Documented in docs/store/PLAY_CONSOLE.md.
