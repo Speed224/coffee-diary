@@ -1,4 +1,5 @@
 import '../../../core/equipment/water_params.dart';
+import 'scan_models.dart';
 
 /// What the water review reads: the photos and the values the form already
 /// has (their chips start off).
@@ -58,6 +59,15 @@ class WaterPrefill {
   /// instead of the form that opened the review.
   final String? waterId;
 
-  /// The values and notes only, for the form of [waterId].
-  WaterPrefill get valuesOnly => WaterPrefill(values: values, notes: notes);
+  /// For the form of [waterId]: the values and notes only, carrying what the
+  /// user had [typed] in the form that opened the review. A typed value
+  /// stays unless the user turned that value's chip on (filled values start
+  /// off); the [typedNotes] come before the label text.
+  WaterPrefill carrying(WaterValues typed, String typedNotes) {
+    final text = appendNotes(typedNotes, notes);
+    return WaterPrefill(
+      values: {...typed, ...values},
+      notes: text.isEmpty ? null : text,
+    );
+  }
 }

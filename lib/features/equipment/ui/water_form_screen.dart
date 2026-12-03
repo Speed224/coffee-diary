@@ -153,11 +153,13 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
       );
       if (prefill == null || !mounted) return;
       if (prefill.waterId case final id? when id != widget.id) {
-        // "Update this water": its form takes the values instead.
+        // "Update this water": its form takes the values instead, with
+        // what was typed here.
         unawaited(
-          GoRouter.of(
-            context,
-          ).pushReplacement(AppRoutes.waterEdit(id), extra: prefill.valuesOnly),
+          GoRouter.of(context).pushReplacement(
+            AppRoutes.waterEdit(id),
+            extra: prefill.carrying(_typed, _notes.text),
+          ),
         );
         return;
       }
