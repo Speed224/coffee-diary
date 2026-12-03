@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.15] - 2026-12-03
+
+### Added
+- Guided recipes: a "Guided" switch in the recipe form plans each step's time and grams. The brew timer then shows "Pour 105 g" with an estimate of the water poured so far, records the times for you and gives a cue before each step.
+- Guided brews have Next step, Pause and Undo; the rest of the plan moves with them.
+- Recipe steps: blooming and pours, fixed actions with icons (swirl, stir, press, flip, steep, drawdown ends) and free-text notes of up to 80 characters.
+- Guided recipes are marked with a "Guided" chip.
+- Three guided recipes in the sync dataset: V60 "Classic, 2 pours", V60 "4:6" and Chemex "Classic, 3 pours".
+
+### Changed
+- A recipe's pour plan is one step list: database v17 and export v17. Existing grams-only plans convert automatically.
+
 ## [1.0.0-rc.14] - 2026-12-03
 
 ### Added
