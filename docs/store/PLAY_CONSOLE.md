@@ -162,11 +162,15 @@ Gli screenshot si rigenerano con `tool/store/capture_screenshots.sh` (vedi `docs
 (quella in 1Password, usata dalla CI e dagli APK di GitHub), caricata con lo strumento PEPK. Non si fa
 generare una chiave a Google.
 
-Al primo caricamento di un AAB, nella pagina **Test e rilascio → Configurazione → Integrità dell'app →
-Firma dell'app** (o nella procedura guidata della prima release):
+**Fallo prima di caricare il primo AAB.** Quando crei l'app, la Console prepara già da sola una chiave
+generata da Google: nella pagina della prima release il riquadro dei miglioramenti dice "Le release sono
+firmate da Google Play" e in **Protetto con Play → Firma dell'app** la chiave risulta "In uso" con 0%
+installazioni. Va sostituita finché non c'è nessuna release caricata (fatto il 2026-12-03):
 
-1. Scegli **"Usa una chiave diversa" → "Esporta e carica una chiave da un keystore Java"** ("Export and
-   upload a key from a Java keystore"). Non scegliere "Lascia che Google gestisca".
+1. In **Firma dell'app** premi **"Cambia chiave"** e conferma l'avviso (le conseguenze elencate valgono
+   solo se qualcuno ha già installato l'app o se c'erano versioni caricate). Nelle **Preferenze di firma
+   dell'app** scegli **"Esporta e carica una chiave dal keystore Java"**. Non lasciare "Consenti a Google
+   di gestire e proteggere la tua chiave".
 2. Dalla stessa pagina scarica la **chiave pubblica di cifratura di Google** (`encryption_public_key.pem`)
    e **`pepk.jar`** (link nella Console). Mettili in una cartella temporanea.
 3. Prendi il keystore da 1Password in una cartella temporanea, **fuori dal repository**, come nella ricetta
@@ -190,12 +194,15 @@ Firma dell'app** (o nella procedura guidata della prima release):
    ```
    PEPK chiede la password del keystore e quella della chiave: leggile da 1Password (voce "Coffee Diary -
    Android release key") e digitale al prompt. Non scriverle in file, script, shell history o chat.
-5. **Carica `output.zip`** nella Console e conferma.
+5. **Carica `output.zip`** ("Carica file ZIP generato") e premi **Salva**. Dopo qualche secondo la pagina
+   mostra la nuova chiave "In uso": controlla che il fingerprint SHA-256 sia
+   `EF:ED:42:FF:…:BA:5B:1E:4F`, lo stesso degli APK di GitHub. La chiave generata da Google finisce in
+   "Chiavi di firma dell'app precedenti" con 0% installazioni.
 6. **Cancella subito** la cartella temporanea (keystore, `output.zip`, chiave pubblica, `pepk.jar`):
    `cd ~ && rm -rf "$T"`. La chiave resta **solo in 1Password**.
-7. Quando la Console chiede la **chiave di caricamento** ("upload key"), scegli di **usare la stessa
-   chiave** (la tua chiave di rilascio): l'AAB di GitHub è già firmato con lei, quindi lo carichi così
-   com'è. La chiave di firma e quella di caricamento coincidono.
+7. **Chiave di caricamento** ("upload key"): salta il passo facoltativo "crea una nuova chiave di
+   caricamento". Così la chiave di caricamento resta la stessa chiave di rilascio: l'AAB di GitHub è già
+   firmato con lei e lo carichi così com'è.
 
 Conseguenze:
 
@@ -216,13 +223,20 @@ Per un account personale creato dopo novembre 2023 Play chiede **almeno 12 teste
 consecutivi** in un test chiuso prima di poter chiedere la produzione.
 
 1. **Test e rilascio → Test → Test chiuso** → usa il canale "Closed testing - Alpha" o creane uno.
-2. **Tester → Crea elenco email**: nome per esempio "Amici caffè", aggiungi gli indirizzi Gmail (account
-   Google) dei tester. Metti **15–20 persone**: se qualcuno abbandona prima dei 14 giorni resti sopra 12.
-   Imposta come feedback l'email `info@speed224.dev`.
-3. **Paesi/regioni**: Italia più i paesi dove vivono i tester.
-4. **Crea release** → carica `google-play-coffee-diary-<versione>.aab` dalla release GitHub → nome della
-   release (per esempio `1.0.0-rc.14`) → note di rilascio dai file
-   `fastlane/metadata/android/{en-US,it-IT}/changelogs/<versionCode>.txt`, nel formato:
+2. **Tester → Crea una mailing list**: l'elenco si chiama "Tester Coffee Diary" e vale per tutte le app
+   dell'account. Aggiungi gli indirizzi Gmail (account Google) dei tester: servono un telefono **Android 8 o
+   più recente** e un account Google. Metti **15–20 persone** oltre a te: se qualcuno abbandona prima dei
+   14 giorni resti sopra 12. Imposta come feedback l'email `info@speed224.dev`. Si può inviare la prima
+   revisione anche con il solo tuo indirizzo e aggiungere gli altri dopo: modificare l'elenco non richiede
+   una nuova revisione.
+3. **Paesi/regioni**: Italia più i paesi dove vivono i tester (chi vive in un paese non incluso non può
+   installare).
+4. **Crea release** → carica `google-play-coffee-diary-<versione>.aab` dalla release GitHub. Il file pesa
+   circa 80 MB, quindi caricalo tu con **Carica**: gli strumenti dell'assistente nel browser arrivano solo a
+   10 MB. Prima di caricarlo controlla lo SHA-256 con `SHA256SUMS.txt` della stessa release. Poi nome della
+   release (per esempio `1.0.0-rc.14`) → note di rilascio. Per la prima release scrivi una nota di benvenuto
+   per i tester ("prima versione di prova, manda i feedback a info@speed224.dev"); per le successive usa i
+   file `fastlane/metadata/android/{en-US,it-IT}/changelogs/<versionCode>.txt`, nel formato:
    ```
    <en-US>
    testo inglese
@@ -231,8 +245,13 @@ consecutivi** in un test chiuso prima di poter chiedere la produzione.
    testo italiano
    </it-IT>
    ```
-5. Invia per la revisione (**Pubblica la panoramica** / "Publishing overview" → Invia modifiche). La prima
-   revisione può richiedere alcuni giorni.
+5. **Salva** la release (passaggio "Visualizza l'anteprima e conferma": controlla che non ci siano errori
+   o avvisi), poi vai in **Panoramica della pubblicazione**. Lì la Console esegue i **controlli rapidi**
+   (fino a circa 15 minuti); quando dice "Ora le modifiche possono essere inviate per la revisione" premi
+   **Invia N modifiche per la revisione**. Il primo invio comprende anche scheda dello Store, impostazioni e
+   tutte le dichiarazioni (il 2026-12-03 erano 15 modifiche). La revisione richiede di solito fino a 7
+   giorni. Con la "Pubblicazione gestita" disattivata, appena approvato il test diventa visibile ai soli
+   tester dell'elenco.
 6. Dopo l'approvazione copia il **link di partecipazione** ("Join on Android" / "Join on the web") dalla
    scheda Tester e mandalo ai tester: ognuno apre il link con l'account Google in elenco, accetta e installa
    da Play. Conta l'**iscrizione** per 14 giorni di fila: chiedi di tenerla attiva e di usare l'app
