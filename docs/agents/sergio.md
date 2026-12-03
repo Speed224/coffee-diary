@@ -457,3 +457,17 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Rita: a derived list computed in `build` from a provider is cached on the identity of its inputs (`_matchCache = (scan, waters, found)`), as on the coffee review.
 - Proving a widget test fails on old code by reverting lib can hang (10 min default timeout) instead of failing: run that check with `timeout 100` and kill the leftover `flutter_tester`. Android launcher short labels: ≤ 10 characters (`shortcutShortLabel` gets its own string); verify with `aapt2 dump resources` on the debug APK.
 - Full suite after rc.12 fixes: 830 passed, 1 skipped, ~51 s.
+## 2026-12-03 (R10 pour grams, recipe plan, Coffee in cup, ADR-0047, schema v16)
+- Method fields are persisted per row: a new built-in default needs a step. When the field was never offered by
+  default, its absence is not a user choice, so add it to every built-in that lacked it (not only untouched rows);
+  freeze the key list on `AppDatabase` and share it with the export step.
+- A new optional item key inside a JSON column (`grams` in `pours`) is left out when null: old rows and files read
+  the same and need no SQL rewrite. On a synced table, nullable columns with no default keep `SyncContentEquality`
+  stable; bump the sync target's record `schemaVersion` when its fields grow.
+- Dart records compare lists by identity: `expect((a, list), (1, [2]))` fails with identical output; compare list
+  fields separately. A failing widget test can then hang ~100 s on teardown: always run with `timeout`.
+- Keep extra form state beside the state machine (grams beside the timer): a controller that grows with the pours and
+  never shrinks on Undo, merged into the timing only on save and when opening the edit page.
+- A `TimesRow` (label + one-line time) next to a fixed-width field overflows in Ahem phone tests; stack the time
+  under the label so it wraps.
+- Full suite after R10: 850 passed, 1 skipped, ~51 s.
