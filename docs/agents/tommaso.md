@@ -202,3 +202,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `DEMO_PROFILE=large` (helper `test/tool/demo_data_large.dart`) plans brews in memory first (error-diffused daily counts for an exact total, weekly/seasonal weights), then inserts bags with `archived = remaining == 0`.
 - A bag every 13 days left 22 brews without stock; every 10 days gives none. Assert `unstocked == 0` when tuning volumes.
 - Drift `Expression<bool>` has no `&` without importing drift.dart; filter custom origins in Dart instead.
+
+## 2026-12-03 (R12 guided recipes tests)
+- A new guided Pour defaults to 0:00-0:20, so "end before start" needs End `000` (0:00), not `001`; the same error text appears in the sheet and under the row, so scope finders with `find.descendant(of: find.byType(BottomSheet), ...)`.
+- A Note row has no text label until typed: open it with `find.byIcon(RecipeStepKind.note.icon)` (import `recipe_step_icon.dart`).
+- Full suite on 2026-12-03: 935 tests, 59 s, none over 5 s (count `testDone` events without hidden/loading); well above the ~500 owner target, a prune pass is due.
+- R12 left the ADR-0047 legacy pour list tests in `equipment_flow_test.dart` and `pour_grams_test.dart` on purpose: that editor still exists when Guided is off.
