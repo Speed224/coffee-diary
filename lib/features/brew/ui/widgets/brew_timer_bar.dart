@@ -219,9 +219,16 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
     final hasMarks = timerCaption(l10n, t, segments) == null;
+    // Both factors: a loaded brew (paused, nothing to resume or undo) has no
+    // compact button, so this cell is the whole bar; a Center without a
+    // heightFactor took every dp above the keyboard and left the form 0 high
+    // (owner, rc.13).
     final timeCell = running
         ? time
-        : _editTimes(l10n, Center(widthFactor: 1, child: time));
+        : _editTimes(
+            l10n,
+            Center(widthFactor: 1, heightFactor: 1, child: time),
+          );
     // Typing hides Save (FormPage rule): only timer controls stay.
     final big = t.nextAction == null
         ? null

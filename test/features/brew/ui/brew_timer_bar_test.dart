@@ -16,9 +16,11 @@ const _bloomPours = TimerPhases(bloom: true, pours: true);
 
 /// A real timer on a fake clock, hosted in a bar that records its callbacks.
 class _Harness {
-  _Harness({TimerPhases phases = const TimerPhases()})
-    : clock = FakeBrewClock() {
-    timer = BrewTimer(clock: clock, phases: phases);
+  _Harness({
+    TimerPhases phases = const TimerPhases(),
+    BrewTiming initial = const BrewTiming(),
+  }) : clock = FakeBrewClock() {
+    timer = BrewTimer(clock: clock, phases: phases, initial: initial);
   }
 
   final FakeBrewClock clock;
@@ -236,4 +238,34 @@ void main() {
     await h.tap(tester, 'Pausa');
     check(['Salva', 'Riprendi', 'Annulla ultimo tocco', 'Azzera timer']);
   });
+
+  // Owner, rc.13: a loaded brew has no compact button, and the time alone
+  // filled the space above the keyboard (the form went blank).
+  for (final (name, initial) in [
+    ('new', const BrewTiming()),
+    ('loaded, total only', const BrewTiming(totalMs: 196000)),
+    (
+      'loaded, bloom and pours',
+      const BrewTiming(
+        totalMs: 196000,
+        bloomPourEndMs: 10000,
+        bloomPourGrams: 40,
+        bloomEndMs: 40000,
+        pours: [PourInterval(45000, 70000, 110)],
+      ),
+    ),
+  ]) {
+    testWidgets('keyboard open, $name: the compact bar keeps its budget', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      final h = _Harness(phases: _bloomPours, initial: initial);
+      await h.pump(tester, locale: 'it');
+      final bar = tester.getRect(find.byType(BrewTimerBar));
+      expect(tester.takeException(), isNull);
+      expect(bar.height, lessThanOrEqualTo(80));
+    });
+  }
 }

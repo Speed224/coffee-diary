@@ -1,9 +1,12 @@
+import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/features/brew/ui/widgets/brew_timer_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/brew_ui.dart';
+import '../../helpers/equipment_ui.dart';
+import '../../helpers/pump_app.dart';
 
 const _keyboard = 300.0;
 const _screen = Size(360, 640);
@@ -84,4 +87,74 @@ void main() {
   }
 
   // Rita F1: h:mm:ss time must not squeeze the secondary or the pill.
+
+  // Owner, rc.13: editing a timed brew and tapping "Caffè in tazza" left a
+  // blank page with only "3:16". A loaded (paused, not live) timer has no
+  // compact button, so the time cell alone was the bar and its Center took
+  // every dp above the keyboard; the body got 0 height.
+  const owner = Size(412, 915);
+  const ownerKeyboard = 330.0;
+  for (final (h, pours) in [
+    (Handedness.right, true),
+    (Handedness.left, true),
+    (Handedness.right, false),
+  ]) {
+    testWidgets('edit a timed brew, keyboard on the yield: form stays '
+        '(it, $h, pours: $pours)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        settings: AppSettings(locale: const Locale('it'), handedness: h),
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await fx.brew(
+            lot,
+            16,
+            water: 260,
+            beverage: 220,
+            brewedAt: DateTime.now(),
+            totalTimeMs: 196000,
+            bloomPourEndMs: pours ? 10000 : null,
+            bloomPourGrams: pours ? 40 : null,
+            bloomEndMs: pours ? 40000 : null,
+            pours: pours
+                ? const [
+                    PourInterval(45000, 70000, 110),
+                    PourInterval(90000, 115000, 110),
+                  ]
+                : const [],
+          );
+        },
+      );
+      useTallView(tester, size: owner);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Kenya');
+      await appBarAction(tester, 'Modifica');
+      expect(find.text('Modifica estrazione'), findsOneWidget);
+
+      final yieldField = fieldOf('Caffè in tazza');
+      await tester.ensureVisible(yieldField);
+      await tester.pumpAndSettle();
+      await tester.showKeyboard(yieldField);
+      tester.view.viewInsets = const FakeViewPadding(bottom: ownerKeyboard);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // The compact bar keeps its 72 dp budget, right above the keyboard.
+      final bar = tester.getRect(find.byType(BrewTimerBar));
+      expect(bar.height, lessThanOrEqualTo(80));
+      expect(bar.bottom, lessThanOrEqualTo(owner.height - ownerKeyboard));
+      expect(find.text('3:16'), findsOneWidget);
+      // App bar and the focused field are on screen, above the bar.
+      final appBar = tester.getRect(find.byType(AppBar));
+      expect(appBar.height, greaterThan(0));
+      expect(find.text('Modifica estrazione').hitTestable(), findsOneWidget);
+      await tester.ensureVisible(yieldField);
+      await tester.pumpAndSettle();
+      final field = tester.getRect(yieldField);
+      expect(field.top, greaterThanOrEqualTo(appBar.bottom));
+      expect(field.bottom, lessThanOrEqualTo(bar.top));
+      expect(yieldField.hitTestable(), findsOneWidget);
+    });
+  }
 }
