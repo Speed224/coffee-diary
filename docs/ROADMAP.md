@@ -41,6 +41,8 @@ Owner feedback round 12 (rc.15, 2026-12-03) ☑: guided recipes with planned tim
 
 Owner feedback round 13 (rc.16, 2026-12-03) ☑: guided recipe steps reorder by drag or Move up/down, guided brew screen stacks past, current and future steps, fix for waits after an action inside a pour. See CHANGELOG.
 
+Owner feedback round 14 (rc.17, 2026-12-04) ☑: guided brew screen keeps the timer on top and lists every step done and to come, more compact current card, "over the plan" inside the card, fixes for duplicate-time steps and end-of-plan overflow. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions
