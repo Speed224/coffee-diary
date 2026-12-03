@@ -275,13 +275,13 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
         _PhotoAction.read => l10n.photoReadLabel,
         _PhotoAction.remove => l10n.photoRemove,
       },
-      iconOf: (a) => switch (a) {
+      leadingOf: (a) => Icon(switch (a) {
         _PhotoAction.view => Icons.fullscreen,
         _PhotoAction.take => Icons.photo_camera_outlined,
         _PhotoAction.choose => Icons.photo_library_outlined,
         _PhotoAction.read => Icons.document_scanner_outlined,
         _PhotoAction.remove => Icons.delete_outline,
-      },
+      }),
     );
     if (picked == null || !mounted) return;
     switch (picked.value) {

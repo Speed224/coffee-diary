@@ -95,7 +95,7 @@ class SourcesScreen extends ConsumerWidget {
                       subtitle:
                           '${sourceDisplayUrl(s.baseUrl)}\n'
                           '${s.enabled ? sourceLastSyncText(l10n, locale, s) : l10n.sourceOff}',
-                      icon: Icons.cloud_download_outlined,
+                      leading: const Icon(Icons.cloud_download_outlined),
                       trailing: Switch(
                         value: s.enabled,
                         onChanged: (on) => repo.setEnabled(s.id, on),

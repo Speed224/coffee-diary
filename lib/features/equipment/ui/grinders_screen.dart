@@ -37,7 +37,7 @@ class GrindersScreen extends ConsumerWidget {
                 title: g.name,
                 subtitle:
                     grinderScaleSummary(l10n, g) ?? g.notes?.split('\n').first,
-                icon: grinderIcon,
+                leading: const Icon(grinderIcon),
                 tag: tag(g.id),
                 onTap: () => context.push(AppRoutes.grinderEdit(g.id)),
                 actions: actions,

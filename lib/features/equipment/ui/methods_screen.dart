@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/equipment_providers.dart';
+import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
@@ -35,7 +36,7 @@ class MethodsScreen extends ConsumerWidget {
       }
       EntityRow row(BrewMethod m) => EntityRow(
         id: m.id,
-        icon: methodIconData(m.methodIcon),
+        leading: MethodIconView(m.methodIcon),
         title: methodLabel(l10n, m),
         tag: m.isBuiltIn ? null : tag(m.id),
         subtitle: l10n.methodRecipeCount(counts[m.id] ?? 0),

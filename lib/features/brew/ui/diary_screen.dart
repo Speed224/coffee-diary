@@ -7,7 +7,7 @@ import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/equipment/brew_method_config.dart';
-import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/icon_action_button.dart';
@@ -24,7 +24,7 @@ class DiaryScreen extends ConsumerWidget {
     final id = e.brew.id;
     return EntityRow(
       id: id,
-      icon: methodIconData(e.method.methodIcon),
+      leading: MethodIconView(e.method.methodIcon),
       title: brewTitle(l10n, e),
       subtitle: brewSubtitle(l10n, locale, e),
       // The water name ends it: one line, so rows keep one height.

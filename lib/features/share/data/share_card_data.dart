@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/equipment/method_icon.dart';
+
 /// Everything a share card shows, already localized; built by the mappers and
 /// drawn by `ShareCard`.
 @immutable
@@ -20,8 +22,8 @@ class ShareCardData {
     this.water,
   });
 
-  /// Method icon (brew) or the cup (coffee).
-  final IconData icon;
+  /// Method icon (brew, maybe an emoji) or the mug (coffee).
+  final MethodIconValue icon;
 
   /// `V60 · 30 Nov 2026` or the roaster.
   final String? eyebrow;

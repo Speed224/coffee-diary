@@ -12,6 +12,7 @@ class PickerField extends StatelessWidget {
     this.value,
     this.onClear,
     this.helperText,
+    this.prefix,
     this.enabled = true,
     super.key,
   });
@@ -31,6 +32,9 @@ class PickerField extends StatelessWidget {
   /// Optional helper line under the field.
   final String? helperText;
 
+  /// Optional widget before the value (the chosen method icon).
+  final Widget? prefix;
+
   /// When false the field looks disabled and ignores taps (and the clear button is hidden).
   final bool enabled;
 
@@ -47,6 +51,7 @@ class PickerField extends StatelessWidget {
           enabled: enabled,
           labelText: label,
           helperText: helperText,
+          prefixIcon: prefix,
           suffixIcon: clear
               ? IconButton(
                   icon: const Icon(Icons.close),

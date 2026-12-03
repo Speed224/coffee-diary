@@ -18,7 +18,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.initial,
     required this.multi,
     required this.labelOf,
-    required this.iconOf,
+    required this.leadingOf,
     required this.searchable,
     required this.onCreate,
     required this.groupOf,
@@ -32,7 +32,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final List<T> initial;
   final bool multi;
   final String Function(T) labelOf;
-  final IconData Function(T)? iconOf;
+  final Widget Function(T)? leadingOf;
   final String? Function(T)? subtitleOf;
   final bool searchable;
   final Future<T> Function(String)? onCreate;
@@ -156,11 +156,11 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         if (needle.isEmpty || foldedContains(widget.labelOf(o), needle)) o,
     ];
     // With icons the icon leads and the control moves to the trailing side.
-    final iconOf = widget.iconOf;
-    final affinity = iconOf == null
+    final leadingOf = widget.leadingOf;
+    final affinity = leadingOf == null
         ? ListTileControlAffinity.platform
         : ListTileControlAffinity.trailing;
-    Widget? leading(T o) => iconOf == null ? null : Icon(iconOf(o));
+    Widget? leading(T o) => leadingOf?.call(o);
     final subtitleOf = widget.subtitleOf;
     Widget title(T o) =>
         TaggedLabel(label: widget.labelOf(o), tag: widget.tagOf?.call(o));
