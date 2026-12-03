@@ -1,6 +1,7 @@
 # ADR-0047: Grams per pour, the recipe pour plan, and "Coffee in cup" on every method
 
-- Status: Accepted · 2026-12-03 (R10, schema **v16**).
+- Status: Accepted · 2026-12-03 (R10, schema **v16**). §3 (the recipe pour plan columns) superseded 2026-12-03 by
+  ADR-0049 (one `recipes.steps` list, schema v17).
 - Amends ADR-0044 (a pour now carries optional grams; recipes now plan pours) and, for this one default
   change, the ADR-0011 rule for migrating built-in method defaults. Builds on ADR-0010/0020 (export, import) and
   ADR-0043 (recipes are a synced dataset).

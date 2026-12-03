@@ -4,6 +4,7 @@
   branch merges first.
 - Amended 2026-12-03 by ADR-0047 (schema v16): a pour carries optional `grams`, the bloom water has grams, and
   recipes plan the grams of their pours.
+- Amended 2026-12-03 by ADR-0049: a guided mode (auto marks from a recipe plan, Next step, Pause as a hold).
 - Amends ADR-0013 (timing storage, Stop/Resume) and ADR-0034 (which cue each event plays). Builds on
   ADR-0010/0020 (export, import) and ADR-0011 (timer phases are method data).
 - Owner decisions: OWNER_DECISIONS "Brew timer (R8)".
