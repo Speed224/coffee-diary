@@ -560,3 +560,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Never notify a ChangeNotifier from `didChangeDependencies` before its listener is attached (or from `build`): set the guide first, then `addListener`; later syncs come from `ref.listen` callbacks.
 - `git commit -- <paths>` skips untracked files: `git add` a new file first or the whole commit fails (BSD `sed -i ''` needs the empty arg too).
 - Full area after S3: `flutter test test/features/brew test/core/brew` 130 passed.
+## 2026-12-03 (R13: reorder guided steps)
+- Moves in a time-sorted list = permute the sorted start slots (each step keeps its own length); a Blooming has a fixed start so it keeps its time and a rule error appears instead of a silent fix.
+- Shared drag list lives in core/ui/reorder_list.dart (used by pours and guided steps); `StepRow.leading` takes the handle.
+- A test for "rule broke" must really break one: a step tied with the Blooming at 0 sorts after it and is valid.

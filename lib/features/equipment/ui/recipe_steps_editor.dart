@@ -6,6 +6,8 @@ import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/recipe_step_icon.dart';
+import '../../../core/ui/reorder_handle.dart';
+import '../../../core/ui/reorder_list.dart';
 import '../../../core/ui/step_row.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/utils/durations.dart';
@@ -13,7 +15,8 @@ import 'recipe_plan_controller.dart';
 import 'recipe_step_sheet.dart';
 
 /// The "Steps" section of a guided recipe (ADR-0049): one [StepRow] per step
-/// sorted by time, the `+` that adds a step, then the planned total and the
+/// sorted by time (drag or Move up / Move down moves a step between time
+/// slots), the `+` that adds a step, then the planned total and the
 /// planned end. Tapping a row opens its sheet; rule violations show under the
 /// row and block Save.
 class RecipeStepsEditor extends StatelessWidget {
@@ -62,8 +65,15 @@ class RecipeStepsEditor extends StatelessWidget {
     await showRecipeStepSheet(context, entry: entry, onEdited: onEdited);
   }
 
+  void _move(int from, int to) {
+    controller.moveStep(from, to);
+    onEdited?.call();
+  }
+
   Widget _row(
     BuildContext context,
+    int i,
+    int count,
     RecipeStepEntry e,
     int? pourNumber,
     RecipeStepProblem? problem,
@@ -85,7 +95,12 @@ class RecipeStepsEditor extends StatelessWidget {
         ? l10n.recipeStepWindow(_time(start), _time(end))
         : _time(start);
     return StepRow(
-      key: e.key,
+      leading: ReorderHandle(
+        index: i,
+        label: label.isEmpty ? e.kind.label(context) : label,
+        onMoveUp: i > 0 ? () => _move(i, i - 1) : null,
+        onMoveDown: i < count - 1 ? () => _move(i, i + 1) : null,
+      ),
       icon: e.kind.icon,
       time: time,
       label: label,
@@ -114,6 +129,10 @@ class RecipeStepsEditor extends StatelessWidget {
         final entries = controller.stepEntries;
         final problems = controller.problems();
         var pourNumber = 0;
+        final numbers = {
+          for (final e in entries)
+            if (e.kind == RecipeStepKind.pour) e: ++pourNumber,
+        };
         final total = controller.toPlan().total;
         final end = controller.plannedEndMs;
         final canAdd = controller.addable().isNotEmpty;
@@ -134,12 +153,19 @@ class RecipeStepsEditor extends StatelessWidget {
               validator: (_) => controller.problems().isEmpty ? null : '',
               builder: (_) => const SizedBox.shrink(),
             ),
-            for (final e in entries)
-              _row(
-                context,
-                e,
-                e.kind == RecipeStepKind.pour ? ++pourNumber : null,
-                problems[e],
+            if (entries.isNotEmpty)
+              ReorderList<RecipeStepEntry>(
+                items: entries,
+                keyOf: (e) => e.key,
+                onMove: _move,
+                itemBuilder: (context, i, e) => _row(
+                  context,
+                  i,
+                  entries.length,
+                  e,
+                  e.kind == RecipeStepKind.pour ? numbers[e] : null,
+                  problems[e],
+                ),
               ),
           ],
           poursFooter: canAdd

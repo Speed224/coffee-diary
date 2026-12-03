@@ -22,6 +22,7 @@ class StepRow extends StatelessWidget {
     required this.onDelete,
     this.grams,
     this.error,
+    this.leading,
     super.key,
   });
 
@@ -43,6 +44,9 @@ class StepRow extends StatelessWidget {
   /// Merged screen reader text of the row.
   final String semanticsLabel;
 
+  /// Shown before the icon (the drag handle of a reorderable list).
+  final Widget? leading;
+
   /// Opens the step sheet.
   final VoidCallback onTap;
 
@@ -62,6 +66,7 @@ class StepRow extends StatelessWidget {
       children: [
         Row(
           children: [
+            ?leading,
             Expanded(
               child: Semantics(
                 button: true,

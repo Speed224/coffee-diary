@@ -124,6 +124,10 @@ this file is the checklist. When the owner decides something new, add a line her
 - Steps: Blooming, Pour, fixed actions with icon + EN/IT label (Swirl, Stir, Press, Flip, Steep, Drawdown ends /
   Ruota, Mescola, Premi, Capovolgi, Lascia in infusione, Fine percolazione) and a free-text Note (not translated).
   Editor rows `icon · time or window · label · grams`, sorted by time, `+` to add, floating floppy Save.
+- Reorder (R13, "permetti l'ordinamento dei passi"; coordinator decision, to validate with the owner): guided
+  steps have the same drag handle + Move up / Move down as the grams-only plan. A move goes between **time slots**:
+  start times keep their sorted positions, each step takes the start of the slot it lands in and keeps its own
+  length; grams and text follow. A resulting rule break shows in the row errors and blocks Save (no silent fix).
 - No scale: the guide says "Pour 105 g" / "Versa 105 g" and a live estimate "≈ 37 g poured", linear over the pour
   window; the running planned total ("total ≈ 82 / 250 g") is a small secondary line.
 - Times are recorded from the plan, no taps; pours get their planned grams; it saves like any brew (Coffee in cup

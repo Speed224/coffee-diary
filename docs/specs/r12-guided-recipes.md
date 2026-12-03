@@ -219,6 +219,13 @@ form keeps `PourGramsController`: it holds grams beside the timer, a different j
 - The `+` sheet never offers a kind the method or the plan cannot take; an invalid plan cannot be saved.
 - Every new control is reachable by a screen reader with a label (rows: "Pour 1, 0:45 to 1:05, 105 grams").
 
+### 3.x R13 — reorder guided steps (to validate with the owner)
+Each guided row starts with the shared `ReorderHandle` (drag, or Move up / Move down for screen readers), in a
+shared `ReorderList` also used by the grams-only pours. `RecipePlanController.moveStep(from, to)` keeps the sorted
+start times as slots: a timed step takes the start of the slot it lands in and keeps its own window length (actions
+have no end); grams and text move with it. A Blooming always starts at 0 so it keeps its time; blank-time steps get
+none. Rule breaks (overlap, after Drawdown ends...) show in the existing row errors and block Save.
+
 ## 4. Brew form and guided timer (Sergio S3; kit and strings Dario D1)
 
 ### 4.1 Pure guide — `lib/core/brew/guided_plan.dart` (new, pure Dart)
