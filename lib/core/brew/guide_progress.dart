@@ -250,7 +250,10 @@ GuideProgress guideProgress(
         (j) =>
             events[j].kind == GuideEventKind.pourEnd && events[j].step == index,
       );
-      previousEnd = close.isEmpty ? at(i) : at(close.first);
+      previousEnd = math.max(
+        previousEnd,
+        close.isEmpty ? at(i) : at(close.first),
+      );
     }
   }
 
