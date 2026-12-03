@@ -137,7 +137,7 @@ class LabelParser {
       final spans = matchSpans(lexicon, words);
       final used = <int>{};
       for (final span in spans) {
-        final kept = _score(span, ctx, negative, lowOcr);
+        final kept = _score(span, ctx, negative, lowOcr, words.length);
         if (kept.isEmpty) continue;
         for (var i = span.start; i < span.end; i++) {
           used.add(i);
@@ -162,6 +162,7 @@ class LabelParser {
     ScanField? ctx,
     bool negative,
     bool lowOcr,
+    int pieceLength,
   ) {
     var entries = span.entries;
     if (ctx != null && entries.any((e) => e.field == ctx)) {
@@ -197,10 +198,18 @@ class LabelParser {
     final out = <ScanSuggestion>[];
     for (final e in entries) {
       var s = base;
-      // A known roaster or coffee name: its stored spelling (ADR-0045).
+      // A known roaster or coffee name: its stored spelling (ADR-0046). A
+      // coffee name inside a longer line or under another field's heading
+      // is more likely an ordinary word ("House of coffee", "Region: Cali").
       final known = e.field.kind == null;
       if (known) {
-        s = ScanScores.known - (ScanScores.exact - base);
+        final part =
+            e.field == ScanField.name &&
+            (span.start > 0 ||
+                span.end < pieceLength ||
+                (ctx != null && ctx != ScanField.name));
+        final top = part ? ScanScores.knownPart : ScanScores.known;
+        s = top - (ScanScores.exact - base);
       } else {
         final same = ctx == e.field;
         if (same || (ctx == null && e.hasKeyword)) {

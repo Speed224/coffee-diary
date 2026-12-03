@@ -1,5 +1,8 @@
 import 'package:coffee_diary/features/scan/data/coffee_match.dart';
+import 'package:coffee_diary/features/scan/data/known_names.dart';
 import 'package:coffee_diary/features/scan/data/scan_models.dart';
+import 'package:coffee_diary/features/scan/data/text_fold.dart';
+import 'package:coffee_diary/features/scan/data/water_match.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/scan_kit.dart';
@@ -56,5 +59,63 @@ void main() {
       [coffee],
     );
     expect(other, isEmpty);
+  });
+
+  test('ordinary words are not short known names misread', () {
+    // A plain word matches a 4–5 letter name through confusions only never.
+    const words = {('Bali', 'Ball'), ('Mali', 'Mall'), ('Clara', 'Dara')};
+    for (final (name, word) in words) {
+      expect(
+        nameSimilarity(foldText(name), foldText(word)),
+        isNull,
+        reason: '$name / $word',
+      );
+    }
+    // A digit or a letter pair is still a misreading.
+    expect(nameSimilarity('bali', '8ali'), KnownScores.confusion);
+    expect(nameSimilarity('dara', 'clara'), KnownScores.confusion);
+
+    final lexicon = testLexicon(names: ['Bali', 'Mali', 'Clara']);
+    for (final line in ['Ball', 'Mall', 'Dara']) {
+      final scan = parseWith(lexicon, [
+        pageOf(['Gatomba Hill', line]),
+      ]);
+      expect(
+        [for (final s in scan.of(ScanField.name)) s.text],
+        isNot(anyOf(contains('Bali'), contains('Mali'), contains('Clara'))),
+        reason: line,
+      );
+    }
+    final waters = matchWaters(
+      ['Dara', 'Acqua minerale naturale'],
+      const [KnownWater(id: 'clara', name: 'Clara')],
+    );
+    expect(waters, isEmpty);
+  });
+
+  test('a generic known name does not beat the real one', () {
+    // Inside a longer line: offered, never preselected.
+    final house = testLexicon(names: ['House']);
+    final coffee = parseWith(house, [
+      pageOf(['House of coffee', 'Gatomba Hill', 'Kenya']),
+    ]);
+    expect(_picked(coffee, ScanField.name), contains('Gatomba Hill'));
+    final blend = parseWith(house, [
+      pageOf(['Gatomba Hill', 'House blend']),
+    ]);
+    expect(_picked(blend, ScanField.name), 'Gatomba Hill');
+    expect([
+      for (final s in blend.of(ScanField.name)) s.text,
+    ], contains('House'));
+    // After another field's heading.
+    final cali = parseWith(testLexicon(names: ['Cali']), [
+      pageOf(['Gatomba Hill', 'Region: Cali']),
+    ]);
+    expect(_picked(cali, ScanField.name), isNot('Cali'));
+    // Alone on its line it is still the known name.
+    final alone = parseWith(house, [
+      pageOf(['House', 'Kenya']),
+    ]);
+    expect(_picked(alone, ScanField.name), 'House');
   });
 }

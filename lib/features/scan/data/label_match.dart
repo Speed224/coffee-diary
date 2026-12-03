@@ -96,7 +96,8 @@ class SpanMatch {
 /// Non-overlapping catalog matches in [tokens]: longest span first, then
 /// fewer edits. Boilerplate and "roasted in" phrases never match; keywords
 /// only match exactly. A span equal to a label once OCR confusions are
-/// folded ("K0na", 4+ letters) counts as one edit (ADR-0045).
+/// folded ("K0na", 4+ letters, [confusionAllowed]) counts as one edit
+/// (ADR-0046).
 List<SpanMatch> matchSpans(LabelLexicon lex, List<String> tokens) {
   final blocked = coveredBy(tokens, [...lex.boilerplate, ...lex.negatives]);
   final keyword = coveredBy(tokens, [
@@ -118,8 +119,12 @@ List<SpanMatch> matchSpans(LabelLexicon lex, List<String> tokens) {
         continue;
       }
       if (span.every(keyword.contains)) continue;
-      final confused = compact.length >= 4 ? lex.byOcr[ocrFold(compact)] : null;
-      if (confused != null) {
+      final confused = [
+        if (compact.length >= 4)
+          for (final e in lex.byOcr[ocrFold(compact)] ?? const <LexEntry>[])
+            if (confusionAllowed(e.phrase.compact.length, compact)) e,
+      ];
+      if (confused.isNotEmpty) {
         found.add(SpanMatch(i, i + n, 1, confused));
         continue;
       }

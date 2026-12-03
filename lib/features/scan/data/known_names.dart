@@ -3,13 +3,27 @@ import 'text_fold.dart';
 
 // Names the app already knows (coffees, roasters, waters), found in OCR text
 // that may misread letters, drop or add spaces, or space letters out
-// ("D A R I"). Pure Dart; built on demand when a review opens (ADR-0045).
+// ("D A R I"). Pure Dart; built on demand when a review opens (ADR-0046).
 
 /// Letter pairs the OCR writes for one letter, folded first ("rn" for "m").
 const ocrMultiConfusions = [('rn', 'm'), ('vv', 'w'), ('cl', 'd')];
 
 /// Characters the OCR mixes up, folded to one of them ("1", "i" -> "l").
 const ocrConfusions = {'0': 'o', '1': 'l', 'i': 'l', '5': 's', '8': 'b'};
+
+final _letters = RegExp(r'^\p{L}+$', unicode: true);
+
+/// Whether [compact] (folded) is a plain word: letters only, no digit and
+/// none of the [ocrMultiConfusions] pairs. Nothing in it looks misread.
+bool isPlainWord(String compact) =>
+    _letters.hasMatch(compact) &&
+    !ocrMultiConfusions.any((p) => compact.contains(p.$1));
+
+/// Whether [text] may read as a name of [nameLength] letters through the OCR
+/// confusions alone: a plain word never does for 4–5 letter names ("ball" is
+/// not "Bali", "dara" not "Clara"), so ordinary words stay themselves.
+bool confusionAllowed(int nameLength, String text) =>
+    nameLength > 5 || !isPlainWord(text);
 
 /// [compact] (folded, no spaces) with the OCR confusions folded: both sides
 /// of a comparison go through it ("lev1ssima" and "levissima" agree).
@@ -50,7 +64,8 @@ String joinSpacedLetters(String text) =>
     text.replaceAllMapped(_spacedLetters, (m) => m[0]!.replaceAll(' ', ''));
 
 /// How well [text] reads as [name], both folded (spaces are ignored): 1 when
-/// equal, [KnownScores.confusion] when only OCR confusions differ, else
+/// equal, [KnownScores.confusion] when only OCR confusions differ (and
+/// [confusionAllowed]), else
 /// `1 - edits / length` within [ocrMaxEdits]; null past it.
 double? nameSimilarity(String name, String text) {
   final a = name.replaceAll(' ', '');
@@ -61,7 +76,9 @@ double? nameSimilarity(String name, String text) {
   if (allowed < 0) return null;
   final sa = ocrFold(a);
   final sb = ocrFold(b);
-  if (sa == sb) return KnownScores.confusion;
+  if (sa == sb) {
+    return confusionAllowed(a.length, b) ? KnownScores.confusion : null;
+  }
   if (allowed == 0) return null;
   final d = boundedDistance(sa, sb, allowed, transpositions: true);
   if (d == null) return null;
