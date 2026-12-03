@@ -1,3 +1,4 @@
+import '../brew/recipe_plan.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
 import '../db/legacy_preset_waters.dart';
@@ -28,9 +29,41 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   13: _v13To14,
   14: _v14To15,
   15: _v15To16,
+  16: _v16To17,
 };
 
 JsonMap _same(JsonMap json) => json;
+
+/// Mirrors the DB step `from16To17` (ADR-0049): each recipe's
+/// `bloomPourGrams` and `pourGrams` become `steps` (stamps unchanged), and so
+/// does the content of every recipe baseline in `syncRecords`. A malformed
+/// legacy value throws [FormatException] (invalid data).
+JsonMap _v16To17(JsonMap json) {
+  final recipes = json['recipes'];
+  final records = json['syncRecords'];
+  return {
+    ...json,
+    if (recipes is List)
+      'recipes': [
+        for (final r in recipes)
+          if (r is Map)
+            upgradeLegacyRecipeJson(r.cast<String, Object?>())
+          else
+            r,
+      ],
+    if (records is List)
+      'syncRecords': [
+        for (final r in records)
+          if (r is Map && r['target'] == 'recipes' && r['baseline'] is String)
+            {
+              ...r.cast<String, Object?>(),
+              'baseline': upgradeLegacyRecipeBaseline(r['baseline'] as String),
+            }
+          else
+            r,
+      ],
+  };
+}
 
 /// Mirrors the DB step `from15To16` (ADR-0047): the built-in methods that
 /// had no yield by default gain `beverage` (stamps unchanged). Pour grams,

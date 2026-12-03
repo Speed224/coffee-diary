@@ -79,6 +79,6 @@ void main() {
     expect(brew.pours, const [PourInterval(40000, 60000)]);
     expect(brew.bloomPourGrams, isNull);
     final recipe = await db.select(db.recipes).getSingle();
-    expect(recipe.pourPlan.isEmpty, isTrue);
+    expect(recipe.plan.isEmpty, isTrue);
   });
 }

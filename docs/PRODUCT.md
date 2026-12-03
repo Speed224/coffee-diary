@@ -84,8 +84,14 @@ stock of coffee bags that decreases as brews are logged.
     tazza" (optional, filled after the brew); the ratio basis is unchanged. Existing installs gain it on
     every built-in except espresso (which already had it; if the user removed it there, it stays removed).
   - P9: Recipes store dose, water, yield, temperature, grinder, grind setting, notes and (R10, ADR-0047) a
-    pour plan: the bloom water grams and the grams of each pour in order (no planned times); values for
-    fields the method doesn't show are dropped on save.
+    pour plan: the bloom water grams and the grams of each pour in order; values for
+    fields the method doesn't show are dropped on save. *(R12, ADR-0049: the plan is one ordered step list;
+    a grams-only plan has no times; a guided recipe, P9c, adds times and action steps.)*
+  - P9c (R12, owner 2026-12-03; details in [specs/r12-guided-recipes.md](specs/r12-guided-recipes.md), GR1–GR14):
+    a **guided recipe** ("Guided recipe" switch) plans its steps in time: Blooming (0:00–end, grams), pours
+    (start–end, grams), fixed actions (Swirl, Stir, Press, Flip, Steep, Drawdown ends) and free-text notes.
+    Blooming and pours only when the method has them (the built-in AeroPress has no timed pours: pending owner
+    check, spec §13 Q1); actions on every method. Three classic guided recipes come from Sync online.
   - P9b (R10, ADR-0047): each pour of a brew and the bloom water have optional grams (the water of that
     pour, not the scale reading), entered after the timer on the brew form or on the edit-times page. A
     linked recipe pre-fills them by order while none are typed. When every part has grams, an empty water
@@ -150,6 +156,13 @@ stock of coffee bags that decreases as brews are logged.
   - B15: Limits: total time ≤ 48 h; at most 30 pour marks.
   - B16: Several bags auto-archived by one save → one SnackBar with the count and one Undo.
   - B17: A running timer is not recovered if the OS kills the app in the background (deferred).
+  - B18 (R12, ADR-0049): with a **guided** recipe linked, Start runs the plan: the screen shows the elapsed time,
+    the planned timeline, a "now" card ("Pour 105 g until 1:05", "≈ 37 g poured", "total ≈ 82 / 250 g") and the
+    next step; the Blooming and pour times and grams are recorded from the plan with no taps. Controls: Pause
+    (holds the plan), Next step (the next step now, the rest shifts), Undo. A light cue 3 s before each step and
+    a strong one at its start (timer settings). The timer never stops on its own: after the plan it says to
+    pause when the coffee stops dripping. The plan is fixed at Start; a recipe or method change afterwards makes
+    the rest manual. Points marked *coordinator decision (to validate)* in the spec are pending owner check.
 
 ### F5 — Rating
 - Overall score 1–10.

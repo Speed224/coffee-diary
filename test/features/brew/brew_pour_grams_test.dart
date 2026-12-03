@@ -1,5 +1,5 @@
 import 'package:coffee_diary/app/router.dart';
-import 'package:coffee_diary/core/brew/pour_grams.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/ui/pour_grams_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +32,7 @@ void main() {
         'method:v60',
         name: 'Three pours',
         dose: 15,
-        plan: const PourPlan(bloomGrams: 40, pours: [100, 100]),
+        plan: legacyRecipePlan(40, [100, 100]),
       ),
     );
     await rig.openNewBrew();
@@ -86,7 +86,7 @@ void main() {
         'method:v60',
         name: 'Two pours',
         dose: 15,
-        plan: const PourPlan(bloomGrams: 40, pours: [100, 100]),
+        plan: legacyRecipePlan(40, [100, 100]),
       ),
     );
     await rig.openNewBrew();
@@ -152,13 +152,13 @@ void main() {
           'method:v60',
           name: 'Plan A',
           dose: 15,
-          plan: const PourPlan(bloomGrams: 40, pours: [100, 100]),
+          plan: legacyRecipePlan(40, [100, 100]),
         );
         await fx.recipe(
           'method:v60',
           name: 'Plan B',
           dose: 15,
-          plan: const PourPlan(bloomGrams: 50, pours: [120, 80]),
+          plan: legacyRecipePlan(50, [120, 80]),
         );
       },
     );

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../brew/pour_grams.dart';
+import '../brew/recipe_plan.dart';
 import '../db/app_database.dart';
 import '../utils/text.dart';
 import 'brew_field.dart';
@@ -163,7 +163,6 @@ extension RecipeValues on Recipe {
     grindRpm: grindRpm,
   );
 
-  /// The planned grams of the bloom water and the pours (ADR-0047).
-  PourPlan get pourPlan =>
-      PourPlan(bloomGrams: bloomPourGrams, pours: pourGrams ?? const []);
+  /// The recipe's plan: grams only or guided (ADR-0049).
+  RecipePlan get plan => RecipePlan(steps ?? const []);
 }

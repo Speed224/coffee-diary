@@ -543,3 +543,20 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## 2026-12-03 (store docs)
 - Portfolio privacy page (src/pages/coffee-diary/privacy.astro) mirrors docs/store/privacy-policy.html: update both together; merge to master deploys it.
 - Play signing decision: owner's own release key via PEPK (same key as upload key); target audience 13+. Documented in docs/store/PLAY_CONSOLE.md.
+## 2026-12-03 (R12 S1: guided recipes data)
+- Schema bump with a column drop: `m.dropColumn(schema.recipes, 'old_col')` after a raw-SQL fill keeps indexes; no table rebuild needed. Cut `onUpgrade`/steps import, run build_runner + make-migrations, restore, rerun (clean second run).
+- One legacy-shape converter (`upgradeLegacyRecipeJson` + `upgradeLegacyRecipeBaseline`) serves DB baselines, export step, and the sync `SyncTarget.upgrade` hook (applied in `parseDataset`); a step that throws `FormatException` must be mapped (import_reader wraps `migrateExport`, sync maps to `SyncFormatException`).
+- `git stash` is refused by the harness and would hit parallel agents' files: never use it in the shared checkout; prove "unrelated failure" by rerunning the folder.
+- Commit with `git commit -- <paths>`; a staged `git rm` stays staged and is picked up by the next path commit that includes its directory.
+## 2026-12-03 (R12 S2: guided recipe form)
+- A grams-only field that must bind to a step that may not exist yet (the Blooming field): create a `lazy` stand-in entry on demand and treat it as absent while it is blank (`isPlaceholder`), so toggling modes never invents a step.
+- Row-level rule errors live in the controller as an enum (`problems()`); the widget maps them to l10n, and a hidden `FormField` whose validator returns `''` blocks Save through the page's form validation without drawing text.
+- Import sorting reuses the rule: a `columnNormalizers` entry (`_storedSteps`) runs `checkRecipePlan` on the raw list and keeps the list unchanged on failure, so the row check still reports it (sync benefits too).
+- `dart format lib test` in the shared checkout is safe only when `git status` shows nobody else's files changed; check before committing.
+- Brew form and recipe picker share `recipeTag` (core/equipment/recipe_tag.dart): Guided chip + source tag in one `Wrap`.
+## 2026-12-03 (R12 S3: guided timer, guide view, brew form)
+- Drive a plan through the existing state machine: `tick()` applies each due event with the same private transitions the buttons use (`_startPour`, `_closePour`), recorded at the planned instant, never at the reading; a catch-up (app in background, Undo) then needs no special case. Snapshots hold only counters (`shift`, `fired`, `soonDone`), and Undo re-fires what the clock already passed.
+- A hold-on-pause must not change how loaded times read: close open parts only in the `marks` view and only when `_guide != null && _live` (a stored pour with an unknown end is also "open"). Cover with a pure `guideProgress` test plus a fake-clock timer test; tap-guard (500 ms) bites tests that pause then resume/reset at once: advance the clock first.
+- Never notify a ChangeNotifier from `didChangeDependencies` before its listener is attached (or from `build`): set the guide first, then `addListener`; later syncs come from `ref.listen` callbacks.
+- `git commit -- <paths>` skips untracked files: `git add` a new file first or the whole commit fails (BSD `sed -i ''` needs the empty arg too).
+- Full area after S3: `flutter test test/features/brew test/core/brew` 130 passed.

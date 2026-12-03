@@ -8,6 +8,9 @@ import '../../../../core/utils/durations.dart';
 /// Gap between two segments of the strip, in dp.
 const double timelineGap = 2;
 
+/// Width of the now cursor, in dp.
+const double timelineCursorWidth = 3;
+
 /// Narrowest a segment is drawn, in dp, so a short pour stays visible.
 const double timelineMinSegment = 3;
 
@@ -68,6 +71,27 @@ List<({double left, double width})> timelineRects(
   return out;
 }
 
+/// Where [ms] falls on a strip drawn with [rects] for [segments] (see
+/// [timelineRects]): inside the segment that holds it, at the end of the
+/// last one when past them all, 0 with none.
+double timelineX(
+  List<TimingSegment> segments,
+  List<({double left, double width})> rects,
+  int ms,
+) {
+  if (segments.isEmpty || rects.length != segments.length) return 0;
+  for (var i = 0; i < segments.length; i++) {
+    final s = segments[i];
+    if (ms < s.startMs) return rects[i].left;
+    if (ms <= s.endMs) {
+      final span = s.endMs - s.startMs;
+      final f = span <= 0 ? 0.0 : (ms - s.startMs) / span;
+      return rects[i].left + rects[i].width * f;
+    }
+  }
+  return rects.last.left + rects.last.width;
+}
+
 /// The brew so far as a thin strip of segments plus a short caption.
 ///
 /// The strip has one stadium per [TimingSegment], widths proportional to the
@@ -78,6 +102,10 @@ List<({double left, double width})> timelineRects(
 /// left out) and the tail as splits (`Blooming +0:35 · Pour 2 +0:20 ·
 /// Total 2:20 (+0:40)`), one line that scales down. Semantics: one label
 /// with every segment, gaps included.
+///
+/// The guided view (ADR-0049) passes [nowMs]: a cursor marks it and the
+/// segments that have not started are drawn faded; [semanticsLabel]
+/// replaces the segment list.
 class BrewTimeline extends StatelessWidget {
   /// Creates the timeline for [segments] (see `timingSegments`).
   const BrewTimeline({
@@ -85,6 +113,8 @@ class BrewTimeline extends StatelessWidget {
     required this.bloomOpen,
     this.captionVisible = true,
     this.stripHeight = 6,
+    this.nowMs,
+    this.semanticsLabel,
     super.key,
   });
 
@@ -99,6 +129,12 @@ class BrewTimeline extends StatelessWidget {
 
   /// Height of the strip in dp.
   final double stripHeight;
+
+  /// The instant a cursor marks; segments after it are faded. None when null.
+  final int? nowMs;
+
+  /// Replaces the screen reader label (the segment list) when set.
+  final String? semanticsLabel;
 
   static String _time(int ms) =>
       formatBrewDuration(Duration(milliseconds: ms < 0 ? 0 : ms));
@@ -162,13 +198,20 @@ class BrewTimeline extends StatelessWidget {
       SegmentKind.now => scheme.outlineVariant,
     };
 
+    final now = nowMs;
+    Color shown(TimingSegment s) => now != null && s.startMs >= now
+        ? colorOf(s).withValues(alpha: 0.35)
+        : colorOf(s);
     final strip = SizedBox(
       height: stripHeight,
       width: double.infinity,
       child: CustomPaint(
-        painter: TimelinePainter(segments, [
-          for (final s in segments) colorOf(s),
-        ]),
+        painter: TimelinePainter(
+          segments,
+          [for (final s in segments) now == null ? colorOf(s) : shown(s)],
+          nowMs: now,
+          cursorColor: scheme.onSurface,
+        ),
       ),
     );
     final parts = captionParts(l10n);
@@ -190,7 +233,9 @@ class BrewTimeline extends StatelessWidget {
         : null;
     return Semantics(
       container: true,
-      label: [for (final s in segments) partLabel(l10n, s)].join(', '),
+      label:
+          semanticsLabel ??
+          [for (final s in segments) partLabel(l10n, s)].join(', '),
       child: ExcludeSemantics(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -205,13 +250,19 @@ class BrewTimeline extends StatelessWidget {
 /// Public so tests can read the segments and colors it was given.
 class TimelinePainter extends CustomPainter {
   /// Creates the painter; [colors] has one entry per segment.
-  TimelinePainter(this.segments, this.colors);
+  TimelinePainter(this.segments, this.colors, {this.nowMs, this.cursorColor});
 
   /// Segments drawn, in time order.
   final List<TimingSegment> segments;
 
   /// Fill of each segment.
   final List<Color> colors;
+
+  /// The instant a thin cursor marks; none when null.
+  final int? nowMs;
+
+  /// Colour of the cursor; none is drawn without one.
+  final Color? cursorColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,6 +278,21 @@ class TimelinePainter extends CustomPainter {
           radius,
         ),
         Paint()..color = colors[i],
+      );
+    }
+    final now = nowMs;
+    final cursor = cursorColor;
+    if (now != null && cursor != null && rects.isNotEmpty) {
+      final x = timelineX(segments, rects, now);
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          x - timelineCursorWidth / 2,
+          -1,
+          x + timelineCursorWidth / 2,
+          size.height + 1,
+          const Radius.circular(timelineCursorWidth / 2),
+        ),
+        Paint()..color = cursor,
       );
     }
   }

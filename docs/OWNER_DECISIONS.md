@@ -118,6 +118,21 @@ this file is the checklist. When the owner decides something new, add a line her
 - Pours are start–end intervals; pour durations, gaps, bloom, drawdown and total are derived.
 - Methods without pours: play → pause → Save.
 
+## Guided recipes (R12, 2026-12-03)
+- A recipe can be **guided** ("Ricetta guidata" switch): its steps have planned times and grams; off = the grams-only
+  pour plan, unchanged (ADR-0049, spec r12).
+- Steps: Blooming, Pour, fixed actions with icon + EN/IT label (Swirl, Stir, Press, Flip, Steep, Drawdown ends /
+  Ruota, Mescola, Premi, Capovolgi, Lascia in infusione, Fine percolazione) and a free-text Note (not translated).
+  Editor rows `icon · time or window · label · grams`, sorted by time, `+` to add, floating floppy Save.
+- No scale: the guide says "Pour 105 g" / "Versa 105 g" and a live estimate "≈ 37 g poured", linear over the pour
+  window; the running planned total ("total ≈ 82 / 250 g") is a small secondary line.
+- Times are recorded from the plan, no taps; pours get their planned grams; it saves like any brew (Coffee in cup
+  after).
+- Running guided brew: icon-only big Pause, Next step (skip icon), Undo, by handedness. Next step = the next planned
+  step happens now and the rest shifts; Pause holds the plan (paused time not counted).
+- Cues a few seconds before each step and at its start, with the timer vibration/sound settings; screen stays awake.
+- The app ships no recipes: three classic guided recipes come from Sync online (generic names, no person or brand).
+
 ## Online sync (R8, 2026-12-03)
 - The app ships clean: only fundamentals are built in (flavours, roast levels, countries, varieties, processes,
   brew methods). Everything else comes from "Sync online" (waters, grinders, catalog values, methods and recipes,

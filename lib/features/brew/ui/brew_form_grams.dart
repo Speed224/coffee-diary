@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/pour_grams.dart';
 import '../../../core/brew/pour_grams_controller.dart';
+import '../../../core/brew/recipe_plan.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/numbers.dart';
 import 'timer/brew_timer.dart';
@@ -40,23 +41,24 @@ class BrewFormGrams {
   String? _filled;
 
   /// The last plan the form loaded into [grams]; null before any.
-  PourPlan? _loadedPlan;
+  RecipePlan? _loadedPlan;
 
   /// The marks the pours block shows: paused or loaded times only.
   BrewTiming? get pausedMarks =>
       _timer.status == TimerStatus.paused ? _timer.marks : null;
 
   /// Loads [plan] into the grams (a picked recipe, a reset).
-  void loadPlan(PourPlan plan) {
+  void loadPlan(RecipePlan plan) {
     _loadedPlan = plan;
     grams.loadPlan(plan);
   }
 
   /// Loads a picked recipe's [plan] while the grams hold nothing the user
   /// typed: blank, or still the plan the form loaded (typed grams win).
-  void offerPlan(PourPlan plan) {
+  void offerPlan(RecipePlan plan) {
     final untouched =
-        grams.isBlank || (_loadedPlan != null && grams.toPlan() == _loadedPlan);
+        grams.isBlank ||
+        (_loadedPlan != null && grams.sameGramsAs(_loadedPlan!));
     if (untouched) loadPlan(plan);
   }
 

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -5,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../brew/pour_interval.dart';
+import '../brew/recipe_plan.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
@@ -16,8 +18,8 @@ import '../sync/sync_ids.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
 import 'legacy_preset_waters.dart';
-import 'pour_grams_converter.dart';
 import 'pour_intervals_converter.dart';
+import 'recipe_steps_converter.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
@@ -71,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 16;
+  static const int latestSchemaVersion = 17;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -202,6 +204,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.recipes, schema.recipes.pourGrams);
         await _addYieldToBuiltIns();
       },
+      from16To17: (m, schema) async {
+        // One ordered step list replaces the two plan columns (ADR-0049).
+        await m.addColumn(schema.recipes, schema.recipes.steps);
+        await _recipePlansToSteps();
+        await _upgradeRecipeBaselines();
+        await m.dropColumn(schema.recipes, 'bloom_pour_grams');
+        await m.dropColumn(schema.recipes, 'pour_grams');
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -318,6 +328,76 @@ class AppDatabase extends _$AppDatabase {
           Variable.withString(r.read<String>('id')),
         ],
         updates: {brewMethods},
+      );
+    }
+  }
+
+  /// v16 → v17 (ADR-0049): each recipe's `bloom_pour_grams` and `pour_grams`
+  /// become `steps` (grams-only plan). `updated_at` is not bumped: same
+  /// content, new shape. Raw SQL on the v16 column list.
+  Future<void> _recipePlansToSteps() async {
+    final rows = await customSelect(
+      'SELECT id, bloom_pour_grams, pour_grams FROM recipes '
+      'WHERE bloom_pour_grams IS NOT NULL OR pour_grams IS NOT NULL',
+    ).get();
+    const converter = RecipeStepsConverter();
+    for (final r in rows) {
+      final pours = r.readNullable<String>('pour_grams');
+      final plan = legacyRecipePlan(
+        r.readNullable<double>('bloom_pour_grams'),
+        [if (pours != null && pours.isNotEmpty) ..._legacyPours(pours)],
+      );
+      if (plan.isEmpty) continue;
+      await customUpdate(
+        'UPDATE recipes SET steps = ? WHERE id = ?',
+        variables: [
+          Variable.withString(converter.toSql(plan.steps)),
+          Variable.withString(r.read<String>('id')),
+        ],
+        updates: {recipes},
+      );
+    }
+  }
+
+  /// The numbers of a v16 `pour_grams` text (anything else is dropped, as
+  /// the old converter did).
+  static List<double> _legacyPours(String text) {
+    try {
+      final decoded = jsonDecode(text);
+      return decoded is List
+          ? [
+              for (final g in decoded)
+                if (g is num) g.toDouble(),
+            ]
+          : const [];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  /// v16 → v17: every recipe baseline of sync gets the new shape, or a
+  /// linked recipe would read as edited and be released (ADR-0043).
+  Future<void> _upgradeRecipeBaselines() async {
+    final rows = await customSelect(
+      "SELECT id, baseline FROM sync_records WHERE target = 'recipes' "
+      'AND baseline IS NOT NULL',
+    ).get();
+    for (final r in rows) {
+      final old = r.read<String>('baseline');
+      String next;
+      try {
+        next = upgradeLegacyRecipeBaseline(old);
+      } on FormatException {
+        continue; // a corrupt baseline stays as it is
+      }
+      if (next == old) continue;
+      await customUpdate(
+        'UPDATE sync_records SET baseline = ? WHERE id = ?',
+        variables: [
+          Variable.withString(next),
+          Variable.withString(r.read<String>('id')),
+        ],
+        updates: {syncRecords},
       );
     }
   }

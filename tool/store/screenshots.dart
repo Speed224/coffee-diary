@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:coffee_diary/app/app.dart';
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/brew/pour_interval.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -307,8 +308,9 @@ Future<String> _polish(AppDatabase db) async {
         name: Value(name),
         doseGrams: v60 ? const Value(15) : const Value.absent(),
         waterGrams: v60 ? const Value(250) : const Value.absent(),
-        bloomPourGrams: v60 ? const Value(45) : const Value.absent(),
-        pourGrams: v60 ? const Value([105, 100]) : const Value.absent(),
+        steps: v60
+            ? Value(legacyRecipePlan(45, [105, 100]).steps)
+            : const Value<List<RecipeStep>?>.absent(),
       ),
     );
   }

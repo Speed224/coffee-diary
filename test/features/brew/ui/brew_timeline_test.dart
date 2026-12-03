@@ -61,6 +61,18 @@ Future<void> _pump(
 );
 
 void main() {
+  test('the now cursor sits inside the segment that holds the instant', () {
+    final rects = timelineRects(_closed, 300);
+    final x = timelineX(_closed, rects, 50000);
+    expect(x, greaterThan(rects[2].left));
+    expect(x, lessThan(rects[2].left + rects[2].width));
+    expect(
+      timelineX(_closed, rects, 999999),
+      rects.last.left + rects.last.width,
+    );
+    expect(timelineX(const [], const [], 5), 0);
+  });
+
   group('timelineRects', () {
     test('widths, gaps, minimum width, 30 pours, empty', () {
       final rects = timelineRects(_closed, 328);

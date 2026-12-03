@@ -3427,5 +3427,259 @@
   "methodIconEmojiInvalid": "Use a single emoji",
   "@methodIconEmojiInvalid": {
     "description": "Inline error when the emoji field holds more than one emoji, letters or digits."
+  },
+  "recipeGuided": "Guided recipe",
+  "@recipeGuided": {
+    "description": "Recipe form: switch that turns the pour plan into a timed, guided plan (ADR-0049)."
+  },
+  "recipeGuidedHelp": "Plan when and how much to pour, and what to do in between. While you brew, the timer tells you each step, estimates how much should be in by now, and records the times by itself.",
+  "@recipeGuidedHelp": {
+    "description": "Help text behind the \"?\" of the Guided recipe switch."
+  },
+  "recipeGuidedTag": "Guided",
+  "@recipeGuidedTag": {
+    "description": "Small chip on a guided recipe in lists and pickers."
+  },
+  "recipeSteps": "Steps",
+  "@recipeSteps": {
+    "description": "Recipe form: title of the guided steps block."
+  },
+  "recipeAddStep": "Add step",
+  "@recipeAddStep": {
+    "description": "Tooltip of the + button that adds a guided step."
+  },
+  "recipeStepKind": "{kind, select, bloom{Blooming} pour{Pour} swirl{Swirl} stir{Stir} press{Press} invert{Flip} steep{Steep} drawdownEnd{Drawdown ends} note{Note} other{}}",
+  "@recipeStepKind": {
+    "description": "Label of a recipe step kind, by RecipeStepKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeStepKindInline": "{kind, select, bloom{blooming} pour{pour} swirl{swirl} stir{stir} press{press} invert{flip} steep{steep} drawdownEnd{drawdown ends} note{note} other{}}",
+  "@recipeStepKindInline": {
+    "description": "Label of a recipe step kind in lower case, inside a sentence (next pill), by RecipeStepKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeStepStart": "Start",
+  "@recipeStepStart": {
+    "description": "Step sheet: start time field."
+  },
+  "recipeStepEnd": "End",
+  "@recipeStepEnd": {
+    "description": "Step sheet: end time field."
+  },
+  "recipeStepTime": "Time",
+  "@recipeStepTime": {
+    "description": "Step sheet: time field of an action or note."
+  },
+  "recipeStepText": "Text",
+  "@recipeStepText": {
+    "description": "Step sheet: text field of a note."
+  },
+  "recipeStepOverlap": "Overlaps the step before",
+  "@recipeStepOverlap": {
+    "description": "Error on a step row that starts before the previous water step ends."
+  },
+  "recipeStepEndBeforeStart": "Must end after it starts",
+  "@recipeStepEndBeforeStart": {
+    "description": "Error when a step ends at or before its start."
+  },
+  "recipeStepAfterEnd": "Comes after Drawdown ends",
+  "@recipeStepAfterEnd": {
+    "description": "Error on a step later than Drawdown ends."
+  },
+  "recipeStepTimeRequired": "Enter a time",
+  "@recipeStepTimeRequired": {
+    "description": "Error when a step time is blank or unreadable."
+  },
+  "recipeStepsNoPours": "This method has no timed pours: turn on Pours for it in Brew methods to plan them.",
+  "@recipeStepsNoPours": {
+    "description": "Hint under the Steps title on a method without pours."
+  },
+  "recipeStepWindow": "{start} to {end}",
+  "@recipeStepWindow": {
+    "description": "Screen reader text of a step window; times preformatted.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlannedEnd": "Planned end",
+  "@recipePlannedEnd": {
+    "description": "Steps block: the planned end time row."
+  },
+  "timerNextStep": "Next step",
+  "@timerNextStep": {
+    "description": "Tooltip and label of the guided timer's skip button."
+  },
+  "guideCaption": "{count, plural, =1{Guided · 1 step · {time}} other{Guided · {count} steps · {time}}}",
+  "@guideCaption": {
+    "description": "Timer bar caption before a guided brew starts; time preformatted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guideNow": "Now · {step}",
+  "@guideNow": {
+    "description": "Title of the now card; step is a short phase text.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePourOf": "pour {n} of {count}",
+  "@guidePourOf": {
+    "description": "Now card title part for the pour in progress.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guidePourN": "pour {n}",
+  "@guidePourN": {
+    "description": "Lower case pour name inside the next pill.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guidePour": "Pour {grams}",
+  "@guidePour": {
+    "description": "Now card main line during a pour; grams preformatted with the unit.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePourNoGrams": "Pour",
+  "@guidePourNoGrams": {
+    "description": "Now card main line during a pour without grams."
+  },
+  "guideWait": "Wait",
+  "@guideWait": {
+    "description": "Now card: waiting between steps."
+  },
+  "guideDrawdown": "Drawdown",
+  "@guideDrawdown": {
+    "description": "Now card: the coffee is dripping through."
+  },
+  "guideUntil": "until {time}",
+  "@guideUntil": {
+    "description": "Now card: end of the current phase.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePoured": "≈ {grams} poured",
+  "@guidePoured": {
+    "description": "Now card: estimate of the water that should be in by now.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guideTotal": "total ≈ {poured} / {total}",
+  "@guideTotal": {
+    "description": "Now card: running planned total over the recipe total.",
+    "placeholders": {
+      "poured": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "guideNextWait": "Wait until {time} · then {step}",
+  "@guideNextWait": {
+    "description": "Next pill when a gap comes before the next step.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "guideNextThen": "Then {step}",
+  "@guideNextThen": {
+    "description": "Next pill when the next step follows at once.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "guideNextEnds": "Drawdown ends {time}",
+  "@guideNextEnds": {
+    "description": "Next pill before the planned end.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guideDone": "Pause when it stops dripping",
+  "@guideDone": {
+    "description": "Now card main line after the last step."
+  },
+  "guideOver": "+{time} over the plan",
+  "@guideOver": {
+    "description": "Time past the planned end.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSummary": "Now: {step}. {action}",
+  "@guideSummary": {
+    "description": "Screen reader summary of the now card.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "guideTimelineSummary": "{count, plural, =1{Plan: 1 step, ends at {time}} other{Plan: {count} steps, ends at {time}}}",
+  "@guideTimelineSummary": {
+    "description": "Screen reader summary of the guided timeline strip.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

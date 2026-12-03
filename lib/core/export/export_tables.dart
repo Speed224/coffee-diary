@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../brew/recipe_plan.dart';
 import '../catalog/catalog_kind.dart';
 import '../db/app_database.dart';
 import '../equipment/brew_field.dart';
@@ -198,10 +199,29 @@ Object? _withAlwaysOn(Object? value) => value is List
       ]
     : value;
 
-/// An empty list is no list: a recipe's `pourGrams: []` is stored as null,
-/// as the repository does (ADR-0047); used by import and sync.
+/// An empty list is no list: a recipe's `steps: []` is stored as null,
+/// as the repository does (ADR-0049); used by import and sync.
 Object? _emptyToNull(Object? value) =>
     value is List && value.isEmpty ? null : value;
+
+/// A recipe's `steps` as the app would store them (ADR-0049): empty is null
+/// and a guided plan comes back sorted by time, as `checkRecipePlan` returns
+/// it. A list that does not pass the check is kept as it is; the row check
+/// then refuses it.
+Object? _storedSteps(Object? value) {
+  final steps = _emptyToNull(value);
+  if (steps is! List) return steps;
+  try {
+    final plan = checkRecipePlan(
+      RecipePlan([for (final s in steps) RecipeStep.fromJson(s)]),
+    );
+    return [for (final s in plan.steps) s.toJson()];
+  } on FormatException {
+    return steps;
+  } on ArgumentError {
+    return steps;
+  }
+}
 
 /// Every exported table, parents first.
 final List<ExportTable> exportTables = [
@@ -254,7 +274,7 @@ final List<ExportTable> exportTables = [
     table: (db) => db.recipes,
     fromJson: (j) => Recipe.fromJson(j, serializer: exportSerializer),
     check: checkRecipe,
-    columnNormalizers: {'pourGrams': _emptyToNull},
+    columnNormalizers: {'steps': _storedSteps},
   ),
   ExportTable<Brew>(
     key: 'brews',

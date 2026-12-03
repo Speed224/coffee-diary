@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/brew/pour_interval.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -247,12 +248,39 @@ extension FixturesEverything on Fixtures {
             grindClicks: const Value(24.5),
             grindRpm: const Value(900),
             notes: const Value('Pre-infuse 5 s'),
-            bloomPourGrams: const Value(40.5),
-            pourGrams: const Value([100, 99.5]),
+            steps: Value(legacyRecipePlan(40.5, [100, 99.5]).steps),
             createdAt: t1,
             updatedAt: t2,
           ),
         );
+    // A guided recipe with every kind of step (ADR-0049).
+    await recipe(
+      'method:v60',
+      name: 'Guided',
+      dose: 15,
+      plan: const RecipePlan([
+        RecipeStep(RecipeStepKind.bloom, startMs: 0, endMs: 10000, grams: 45),
+        RecipeStep(RecipeStepKind.swirl, startMs: 10000),
+        RecipeStep(RecipeStepKind.stir, startMs: 12000),
+        RecipeStep(
+          RecipeStepKind.pour,
+          startMs: 45000,
+          endMs: 65000,
+          grams: 105,
+        ),
+        RecipeStep(
+          RecipeStepKind.pour,
+          startMs: 75000,
+          endMs: 95000,
+          grams: 100.5,
+        ),
+        RecipeStep(RecipeStepKind.press, startMs: 100000),
+        RecipeStep(RecipeStepKind.invert, startMs: 105000),
+        RecipeStep(RecipeStepKind.steep, startMs: 110000),
+        RecipeStep(RecipeStepKind.note, startMs: 120000, text: 'Enjoy'),
+        RecipeStep(RecipeStepKind.drawdownEnd, startMs: 180000),
+      ]),
+    );
     final recipeBare = await recipe('method:v60', name: 'Plain', dose: 15);
 
     await db

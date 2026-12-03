@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../brew/pour_grams.dart';
+import '../brew/recipe_plan.dart';
 import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
@@ -15,7 +15,7 @@ class RecipeDraft {
     required this.name,
     required this.values,
     this.notes,
-    this.plan = const PourPlan(),
+    this.plan = const RecipePlan(),
   });
 
   /// The method the recipe belongs to.
@@ -30,8 +30,8 @@ class RecipeDraft {
   /// Free notes; blank is stored as null.
   final String? notes;
 
-  /// The planned grams (ADR-0047); parts the method lacks are dropped.
-  final PourPlan plan;
+  /// The plan (ADR-0049); water steps the method lacks are dropped.
+  final RecipePlan plan;
 }
 
 /// Reads and writes recipes.
@@ -53,19 +53,30 @@ class RecipesRepository {
 
   /// Validates [draft] against its method; returns name, checked values
   /// and plan.
-  Future<(String, BrewValues, PourPlan)> _checked(RecipeDraft draft) async {
+  Future<(String, BrewValues, RecipePlan)> _checked(RecipeDraft draft) async {
     final name = requireName(draft.name);
     final method = await (_db.select(
       _db.brewMethods,
     )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
     if (method == null) throw const NotFoundException();
-    final plan = draft.plan.only(method.fields);
-    checkPourPlan(plan);
+    final trimmed = RecipePlan([
+      for (final s in draft.plan.steps)
+        s.text == null
+            ? s
+            : RecipeStep(
+                s.kind,
+                startMs: s.startMs,
+                endMs: s.endMs,
+                grams: s.grams,
+                text: s.text!.trim(),
+              ),
+    ]);
+    final plan = checkRecipePlan(trimmed.only(method.fields));
     return (name, checkBrewValues(draft.values.only(method.fields)), plan);
   }
 
-  /// The stored form of a plan's pours: null when none are planned.
-  static List<double>? _pours(PourPlan p) => p.pours.isEmpty ? null : p.pours;
+  /// The stored form of a plan: null when nothing is planned.
+  static List<RecipeStep>? _steps(RecipePlan p) => p.isEmpty ? null : p.steps;
 
   /// Adds a recipe and returns its id.
   Future<String> create(RecipeDraft draft) => _db.transaction(() async {
@@ -88,8 +99,7 @@ class RecipesRepository {
             grindClicks: Value(v.grindClicks),
             grindRpm: Value(v.grindRpm),
             notes: Value(blankToNull(draft.notes)),
-            bloomPourGrams: Value(plan.bloomGrams),
-            pourGrams: Value(_pours(plan)),
+            steps: Value(_steps(plan)),
             createdAt: now,
             updatedAt: now,
           ),
@@ -114,8 +124,7 @@ class RecipesRepository {
             grindClicks: Value(v.grindClicks),
             grindRpm: Value(v.grindRpm),
             notes: Value(blankToNull(draft.notes)),
-            bloomPourGrams: Value(plan.bloomGrams),
-            pourGrams: Value(_pours(plan)),
+            steps: Value(_steps(plan)),
             updatedAt: Value(_now().toUtc()),
           ),
         );

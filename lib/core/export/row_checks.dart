@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../brew/brew_timing.dart';
-import '../brew/pour_grams.dart';
+import '../brew/recipe_plan.dart';
 import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
@@ -75,11 +75,11 @@ void checkBrewMethod(BrewMethod row) {
   }
 }
 
-/// A recipe needs a name, valid values and a valid pour plan (ADR-0047).
+/// A recipe needs a name, valid values and a valid plan (ADR-0049).
 void checkRecipe(Recipe row) {
   requireName(row.name);
   checkBrewValues(row.values);
-  checkPourPlan(row.pourPlan);
+  checkRecipePlan(row.plan);
 }
 
 /// A brew's values and times must be valid (all stored values, B11).

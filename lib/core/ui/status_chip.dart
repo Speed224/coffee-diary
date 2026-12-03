@@ -25,6 +25,7 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.tone,
     this.dense = false,
+    this.maxLines = 1,
     this.icon,
     this.semanticsLabel,
     super.key,
@@ -39,6 +40,10 @@ class StatusChip extends StatelessWidget {
   /// Tighter height and padding, for non-interactive uses such as the share
   /// card image.
   final bool dense;
+
+  /// Lines the text may take; more than one wraps instead of ellipsizing the
+  /// first line (the guided "next" pill).
+  final int maxLines;
 
   /// A small leading icon in the text colour.
   final IconData? icon;
@@ -63,8 +68,8 @@ class StatusChip extends StatelessWidget {
           : Icon(icon, color: text, size: textStyle?.fontSize),
       label: Text(
         label,
-        maxLines: 1,
-        softWrap: false,
+        maxLines: maxLines,
+        softWrap: maxLines > 1,
         overflow: TextOverflow.ellipsis,
       ),
       labelStyle: textStyle?.copyWith(color: text),

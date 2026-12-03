@@ -23,3 +23,5 @@ Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes 
 - 2026-12-02: Rita's memory was pruned to ~100 lines (bootstrap note removed, two M11 bullets merged); all dated bullets kept.
 - 2026-12-02: rc.10 prep: pubspec 1.0.0-rc.10+11; CHANGELOG [1.0.0-rc.10] dated 2026-12-03 (Changed x2, Fixed x1); ROADMAP round 6 line ☑. The "replaces rc.9" note was left out of the user-facing text.
 - 2026-12-03: rc.11 prep: pubspec 1.0.0-rc.11+12; CHANGELOG [1.0.0-rc.11] dated 2026-12-03 (Added x6, Changed x14, Fixed x4); ROADMAP round 7 line ☑. Rita's memory pruned from 115 to ~58 lines: older bullets merged by milestone, the newest kept verbatim.
+- 2026-12-03: rc.15 prep: pubspec 1.0.0-rc.15+16, app_version.dart, fastlane 16.txt (en/it) as in rc.14; CHANGELOG [1.0.0-rc.15] (Added x5, Changed x1); ROADMAP round 12 line ☑. Round lines for rc.12–rc.14 were never added to ROADMAP; check with the coordinator before backfilling.
+- 2026-12-03: docs/store/PLAY_CONSOLE.md still names rc.14 in its examples; it is outside Carlo's scope, so the owner or Arturo updates it.

@@ -1,98 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/brew/brew_timing.dart';
+import '../../../../core/brew/guided_plan.dart';
+import '../../../../core/brew/recipe_plan.dart';
 import 'brew_clock.dart';
+import 'brew_timer_types.dart';
 
-/// Where the timer is.
-enum TimerStatus {
-  /// Not started (or reset).
-  idle,
+export 'brew_timer_types.dart';
 
-  /// Counting.
-  running,
-
-  /// Paused: the total is set; Save, Resume (after a live run), Undo, Reset.
-  paused,
-}
-
-/// What the big button does next (ADR-0044).
-enum TimerAction {
-  /// Start the clock (and the bloom pour, or the first pour).
-  start,
-
-  /// Close the open pour or the bloom pour.
-  endPour,
-
-  /// Close the bloom.
-  endBloom,
-
-  /// Start the next pour.
-  startPour,
-
-  /// Pause: nothing else is left (or the clock reached [maxBrewTime]).
-  pause,
-}
-
-/// What an accepted tap did; feedback (haptics, sound, keep-awake) and the
-/// form's dirty flag follow it.
-enum TimerEvent {
-  /// The timer started.
-  started,
-
-  /// A pour started.
-  pourStarted,
-
-  /// A pour (or the bloom pour) ended.
-  pourEnded,
-
-  /// The bloom ended.
-  bloomEnded,
-
-  /// The timer paused.
-  paused,
-
-  /// The timer continued after a pause.
-  resumed,
-
-  /// The last tap was undone.
-  undone,
-
-  /// Time and marks were cleared.
-  reset,
-}
-
-/// One pour of the timer; [end] is null while open (or unknown when loaded).
-typedef _Pour = ({Duration start, Duration? end});
-
-/// Everything an undo restores.
-class _Snapshot {
-  _Snapshot(BrewTimer t)
-    : status = t._status,
-      startedAt = t._startedAt,
-      wall0 = t._wall0,
-      mono0 = t._mono0,
-      banked = t._banked,
-      total = t._total,
-      bloomPourEnd = t._bloomPourEnd,
-      bloomEnd = t._bloomEnd,
-      bloomPourOpen = t._bloomPourOpen,
-      bloomOpen = t._bloomOpen,
-      pours = List.of(t._pours),
-      live = t._live;
-
-  final TimerStatus status;
-  final DateTime? startedAt;
-  final DateTime? wall0;
-  final Duration mono0;
-  final Duration banked;
-  final Duration? total;
-  final Duration? bloomPourEnd;
-  final Duration? bloomEnd;
-  final bool bloomPourOpen;
-  final bool bloomOpen;
-  final List<_Pour> pours;
-  final bool live;
-}
+part 'brew_timer_guide.dart';
 
 /// The brew timer state machine (ADR-0013, ADR-0044).
 ///
@@ -107,8 +25,15 @@ class _Snapshot {
 /// pour or pausing closes whatever is open at that instant. Every accepted
 /// tap can be undone (an auto-close goes with the tap that caused it).
 ///
+/// Guided mode (ADR-0049): with a guided plan attached ([guide]) the same
+/// machine is driven by the plan. [tick] fires every planned event that is
+/// due through the transitions the buttons use, each recorded at its
+/// planned instant. Next step ([skipStep]) fires the next planned event now
+/// and moves the rest earlier; Pause holds the plan (a pour in progress is
+/// not split, paused time is not counted).
+///
 /// Every accepted action starts a [tapGuard] window in which all controls
-/// ignore taps.
+/// ignore taps. Auto events do not.
 class BrewTimer extends ChangeNotifier {
   /// Creates a timer; [initial] times load it paused (or idle when empty).
   BrewTimer({
@@ -140,6 +65,10 @@ class BrewTimer extends ChangeNotifier {
   bool _live = false;
   final List<_Snapshot> _history = [];
   Duration? _lastAction;
+  GuidedPlan? _guide;
+  int _shiftMs = 0;
+  int _fired = 0;
+  int _soonDone = 0;
 
   /// Where the timer is.
   TimerStatus get status => _status;
@@ -154,6 +83,45 @@ class BrewTimer extends ChangeNotifier {
     }
     if (p == _phases) return;
     _phases = p;
+    notifyListeners();
+  }
+
+  /// The attached guided plan; null for the normal manual timer.
+  GuidedPlan? get guide => _guide;
+
+  /// Whether a guided plan is attached.
+  bool get guided => _guide != null;
+
+  /// How far the pending steps moved (<= 0, ms) after Next step.
+  int get guideShiftMs => _shiftMs;
+
+  /// How many of the plan's events are done.
+  int get guideFired => _fired;
+
+  /// Attaches the guided [plan] for the next Start (null, or a plan without
+  /// times, clears it). Idle or showing loaded times: just sets it. Paused
+  /// after a live run: a different plan (or none) detaches the guide, closing
+  /// what is open at the total, and the rest of the run is manual; a manual
+  /// run never gains one. Throws [StateError] while running.
+  set guide(RecipePlan? plan) {
+    if (_status == TimerStatus.running) {
+      throw StateError('The guide cannot change while the timer runs');
+    }
+    final next = plan != null && plan.isGuided ? plan : null;
+    if (next == _guide?.plan) return;
+    if (_status == TimerStatus.paused && _live) {
+      if (_guide == null) return;
+      final total = _total!;
+      // A pour that starts at the total has no length: drop it.
+      if (_openPour && _pours.last.start >= total) _pours.removeLast();
+      _closeAll(total);
+      _guide = null;
+      // A snapshot taken under the hold would restore open parts the manual
+      // timer cannot store.
+      _history.clear();
+    } else {
+      _guide = next == null ? null : GuidedPlan(next);
+    }
     notifyListeners();
   }
 
@@ -174,7 +142,7 @@ class BrewTimer extends ChangeNotifier {
       case TimerStatus.paused:
         return null;
       case TimerStatus.running:
-        if (at >= maxBrewTime) return TimerAction.pause;
+        if (at >= maxBrewTime || _guide != null) return TimerAction.pause;
         if (_bloomPourOpen) return TimerAction.endPour;
         if (_bloomOpen) return TimerAction.endBloom;
         if (_openPour) return TimerAction.endPour;
@@ -190,8 +158,8 @@ class BrewTimer extends ChangeNotifier {
   /// Whether the next big-button action concerns the bloom (painted green):
   /// Start of a method with a bloom, or the open bloom pour or bloom.
   bool get nextIsBloom => switch (_status) {
-    TimerStatus.idle => _phases.bloom,
-    TimerStatus.running => _bloomPourOpen || _bloomOpen,
+    TimerStatus.idle => _guide?.startsWithBloom ?? _phases.bloom,
+    TimerStatus.running => _guide == null && (_bloomPourOpen || _bloomOpen),
     TimerStatus.paused => false,
   };
 
@@ -207,7 +175,16 @@ class BrewTimer extends ChangeNotifier {
   bool get canResume => _status == TimerStatus.paused && _live;
 
   /// Whether Undo has a tap to take back.
-  bool get canUndo => _status != TimerStatus.idle && _history.isNotEmpty;
+  bool get canUndo {
+    if (_status == TimerStatus.idle || _history.isEmpty) return false;
+    // Auto events push no snapshot: in a running guided run the only point
+    // left may be Start, and Undo would silently wipe the run (Reset asks).
+    final guidedRun = _status == TimerStatus.running && _guide != null;
+    return !(guidedRun && _history.last.status == TimerStatus.idle);
+  }
+
+  // The extension in brew_timer_guide.dart cannot call a protected method.
+  void _changed() => notifyListeners();
 
   /// Whether Reset is offered: only while paused (loaded times included); a
   /// running brew is paused first.
@@ -217,7 +194,9 @@ class BrewTimer extends ChangeNotifier {
   /// pours left, and the big button is End bloom (the bloom water already
   /// ended) or End pour of a pour after the bloom. Not for the bloom water.
   bool get canSkipToPour {
-    if (_status != TimerStatus.running || _bloomPourOpen) return false;
+    if (_status != TimerStatus.running || _bloomPourOpen || guided) {
+      return false;
+    }
     if (!_phases.pours || _pours.length >= maxPours) return false;
     final next = nextAction;
     return (next == TimerAction.endBloom && _bloomOpen) ||
@@ -279,6 +258,7 @@ class BrewTimer extends ChangeNotifier {
   TimerEvent? next() {
     if (!acceptsTap()) return null;
     final at = elapsed();
+    _tick(at);
     switch (_actionAt(at)) {
       case null:
         return null;
@@ -312,10 +292,11 @@ class BrewTimer extends ChangeNotifier {
     _startedAt = _clock.now().toUtc();
     _wall0 = _clock.now();
     _mono0 = _clock.monotonic();
-    if (_phases.bloom) {
+    final g = _guide;
+    if (g != null ? g.startsWithBloom : _phases.bloom) {
       _bloomPourOpen = true;
       _bloomOpen = true;
-    } else if (_phases.pours) {
+    } else if (g != null ? g.startsWithPour : _phases.pours) {
       _pours.add((start: Duration.zero, end: null));
     }
   }
@@ -339,7 +320,8 @@ class BrewTimer extends ChangeNotifier {
   }
 
   void _pause(Duration at) {
-    _closeAll(at);
+    // A guided pause holds what is open: it continues after Resume.
+    if (_guide == null) _closeAll(at);
     _total = at;
     _banked = at;
     _status = TimerStatus.paused;
@@ -352,7 +334,7 @@ class BrewTimer extends ChangeNotifier {
   /// running, the method has no pours or [maxPours] is reached.
   TimerEvent? startPour() {
     if (_status != TimerStatus.running || !acceptsTap()) return null;
-    if (!_phases.pours || _pours.length >= maxPours) return null;
+    if (!_phases.pours || _pours.length >= maxPours || guided) return null;
     final at = elapsed();
     if (at >= maxBrewTime) return null;
     return _accept(TimerEvent.pourStarted, () => _startPour(at));
@@ -363,6 +345,7 @@ class BrewTimer extends ChangeNotifier {
   TimerEvent? pause() {
     if (_status != TimerStatus.running || !acceptsTap()) return null;
     final at = elapsed();
+    _tick(at);
     return _accept(TimerEvent.paused, () => _pause(at));
   }
 
@@ -400,6 +383,9 @@ class BrewTimer extends ChangeNotifier {
       ..clear()
       ..addAll(s.pours);
     _live = s.live;
+    _shiftMs = s.shiftMs;
+    _fired = s.fired;
+    _soonDone = s.soonDone;
     _lastAction = _clock.monotonic();
     notifyListeners();
     return TimerEvent.undone;
@@ -431,6 +417,9 @@ class BrewTimer extends ChangeNotifier {
     _bloomOpen = false;
     _pours.clear();
     _live = false;
+    _shiftMs = 0;
+    _fired = 0;
+    _soonDone = 0;
   }
 
   /// Shows stored or edited times: paused (not resumable, nothing to undo),
@@ -453,18 +442,6 @@ class BrewTimer extends ChangeNotifier {
     }
     notifyListeners();
   }
-
-  /// The marks so far in milliseconds; the total is null while running and
-  /// an open pour has no end. For the live timeline.
-  BrewTiming get marks => BrewTiming(
-    totalMs: _total?.inMilliseconds,
-    bloomPourEndMs: _bloomPourEnd?.inMilliseconds,
-    bloomEndMs: _bloomEnd?.inMilliseconds,
-    pours: [
-      for (final p in _pours)
-        PourInterval(p.start.inMilliseconds, p.end?.inMilliseconds),
-    ],
-  );
 
   /// The times in milliseconds; empty when idle. Throws [StateError] while
   /// running.

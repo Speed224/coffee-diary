@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/db/app_database.dart';
 import '../../../../core/equipment/equipment_providers.dart';
+import '../../../../core/equipment/recipe_tag.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/sync/source_tag.dart';
 import '../../../../core/sync/sync_providers.dart';
@@ -45,7 +46,7 @@ class BrewRecipeField extends ConsumerWidget {
       title: context.l10n.fieldRecipe,
       options: recipes,
       labelOf: (r) => r.name,
-      tagOf: (r) => sourceTagChip(context, tags, r.id),
+      tagOf: (r) => recipeTag(context, r, sourceTagChip(context, tags, r.id)),
       searchable: true,
     );
     if (picked != null && context.mounted) onPicked(picked.value);

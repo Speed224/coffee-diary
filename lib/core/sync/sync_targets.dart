@@ -1,3 +1,4 @@
+import '../brew/recipe_plan.dart';
 import '../catalog/catalog_kind.dart';
 import '../equipment/brew_field.dart';
 import '../equipment/built_in_method.dart';
@@ -41,6 +42,7 @@ class SyncTarget {
     this.refs = const {},
     this.ordered = false,
     this.recordCheck,
+    this.upgrade,
   });
 
   /// The dataset `target`: `waters`, `catalog.variety`, ...
@@ -76,6 +78,15 @@ class SyncTarget {
   /// Rules on the raw record that the table's row check cannot see (enum
   /// names stored as free text). Throws [ArgumentError].
   final void Function(Map<String, Object?> record)? recordCheck;
+
+  /// Converts a record of an older dataset schema to the current shape,
+  /// applied to each record before field validation. Throws
+  /// [FormatException] for a record it cannot convert.
+  final Map<String, Object?> Function(
+    Map<String, Object?> record,
+    int schemaVersion,
+  )?
+  upgrade;
 }
 
 /// The `catalog.<kind>` target key of [kind].
@@ -108,6 +119,14 @@ void _checkRecipeRecord(Map<String, Object?> record) {
     }
   }
 }
+
+/// Schema 2 recipe records carry `bloomPourGrams` and `pourGrams`; they become
+/// `steps` (ADR-0049). Later schemas are read as they are, so the legacy
+/// keys are refused there as unknown fields.
+Map<String, Object?> _upgradeRecipeRecord(
+  Map<String, Object?> record,
+  int schemaVersion,
+) => schemaVersion <= 2 ? upgradeLegacyRecipeJson(record) : record;
 
 /// Every target, in apply order (methods before the recipes that use them).
 final List<SyncTarget> syncTargets = [
@@ -174,7 +193,8 @@ final List<SyncTarget> syncTargets = [
     key: 'recipes',
     tableKey: 'recipes',
     // 2 (ADR-0047): the pour plan, bloomPourGrams and pourGrams.
-    schemaVersion: 2,
+    // 3 (ADR-0049): `steps` replaces both; schema 2 records are converted.
+    schemaVersion: 3,
     fields: [
       'methodId',
       'name',
@@ -184,14 +204,14 @@ final List<SyncTarget> syncTargets = [
       'waterTempC',
       'grindSetting',
       'notes',
-      'bloomPourGrams',
-      'pourGrams',
+      'steps',
     ],
     required: {'methodId', 'name', 'doseGrams'},
     nameFields: ['methodId', 'name'],
     uses: [SyncUse('brews', 'recipeId')],
     refs: {'methodId': 'methods'},
     recordCheck: _checkRecipeRecord,
+    upgrade: _upgradeRecipeRecord,
   ),
   for (final kind in CatalogKind.values)
     SyncTarget(
