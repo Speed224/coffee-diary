@@ -7,10 +7,14 @@ import io.flutter.plugin.common.MethodChannel
 /** Intent action of the static "New brew" shortcut (res/xml/shortcuts.xml). */
 internal const val ACTION_NEW_BREW = "dev.speed224.coffeediary.NEW_BREW"
 
+/** Extra on the MainActivity intent: the Dart `LaunchAction` name to open. */
+internal const val EXTRA_LAUNCH_ACTION = "coffee_diary.launchAction"
+
 /**
  * Platform side of `coffee_diary/launch` (ADR-0045): keeps the action of a
  * home-screen shortcut until Dart takes it, and tells Dart one is waiting.
- * The wire values are the Dart `LaunchAction` names.
+ * [ShortcutTrampolineActivity] puts the action on the MainActivity intent as
+ * [EXTRA_LAUNCH_ACTION].
  */
 class LaunchChannel(messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "coffee_diary/launch")
@@ -28,20 +32,17 @@ class LaunchChannel(messenger: BinaryMessenger) {
         }
     }
 
-    /** Stores the action of a shortcut [intent] (then clears it there) and tells Dart. */
+    /** Stores the action of [intent] (then removes it there) and tells Dart. */
     fun read(intent: Intent?) {
-        val action = when (intent?.action) {
-            ACTION_NEW_BREW -> "newBrew"
-            else -> return
-        }
-        intent.action = Intent.ACTION_MAIN
+        val action = intent?.getStringExtra(EXTRA_LAUNCH_ACTION) ?: return
+        intent.removeExtra(EXTRA_LAUNCH_ACTION)
         pending = action
         channel.invokeMethod("launched", null)
     }
 
-    /** Forgets a shortcut [intent] that was already handled (recreate, Recents). */
+    /** Forgets the action of an [intent] that was already handled (recreate, Recents). */
     fun drop(intent: Intent?) {
-        if (intent?.action == ACTION_NEW_BREW) intent.action = Intent.ACTION_MAIN
+        intent?.removeExtra(EXTRA_LAUNCH_ACTION)
     }
 
     fun dispose() {

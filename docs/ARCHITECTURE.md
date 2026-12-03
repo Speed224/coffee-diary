@@ -29,7 +29,8 @@ Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-00
 `flutter_local_notifications`).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
 Home-screen "New brew" shortcut: static Android shortcut / iOS quick action, routed on our own
-`coffee_diary/launch` channel (ADR-0045, no `quick_actions`).
+`coffee_diary/launch` channel; on Android through a no-UI `ShortcutTrampolineActivity` so a running app keeps its
+stack (ADR-0045, no `quick_actions`).
 Timer vibration and sound: own channel `coffee_diary/timer_cues` + generated WAVs (ADR-0034); sound follows the
 notification stream (muted in silent/vibrate mode), vibration uses alarm usage on Android (works with touch
 feedback off).
