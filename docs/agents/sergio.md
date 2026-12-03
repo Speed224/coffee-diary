@@ -437,3 +437,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Same word, different meaning per screen ("Brew water" on the form = which water next to water grams; "Water" in filters): a new key (`statsFilterWater`), never a change to the shared one.
 - A list-level explanation reuses the per-item sheet with an optional subject (`WaterJudgementSheet(judgement: null)` drops "this water"), not a second sheet; app-bar order is Sync then "?", as on Sources.
 - Full suite after R9: 809 passed, 1 skipped, ~50 s.
+## 2026-12-03 (R9 OCR level 1: known names, ADR-0045)
+- Before writing a "known-names index", read the lexicon: roasters were already lexicon terms with fuzzy spans. Extending it (coffee names as `ScanField.name` terms, an OCR-folded `byOcr` map, Damerau via `boundedDistance(transpositions:)`) beat a second window matcher; only the water side needed new code.
+- OCR-confusion folding must run multi-letter pairs (`rn`, `vv`, `cl`) before the single swaps (1/i→l), or "ci" turns into "cl" and then "d". Short names (< 4) stay exact; 4–5 letters tolerate confusions only.
+- A typo test must fail on the old matcher: "DAR1 COFFEE" is one plain edit in ten letters and already matched; use two confusions or `rn`→m ("Gat0rnba") to prove the new rule.
+- Making a card generic (`ScanMatchCard<T>`) + two small builder functions (`coffeeMatchCard`, `waterMatchCard`) kept the coffee tests untouched; single-choice `ChipsField` renders `ChoiceChip`, not `FilterChip`.
+- In a ConsumerState, values a tap handler needs from a provider are computed in `build` and stored (`_matches = _watchMatches()`), never `ref.watch` inside the handler.
