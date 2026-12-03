@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:coffee_diary/core/brew/pour_grams.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';
@@ -280,11 +280,11 @@ void main() {
     final kalita = syncLocalId(defaultSourceId, 'methods', 'kalita');
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.methodId).toSet(), {kalita, 'method:v60'});
-    // The pour plan syncs (recipes schema 2, ADR-0047).
+    // The records carry the legacy plan keys (ADR-0047): they are converted
+    // to steps (ADR-0049) and an empty plan is stored as none.
     final v60 = recipes.singleWhere((r) => r.methodId == 'method:v60');
-    expect(v60.pourPlan, const PourPlan(bloomGrams: 40, pours: [130, 130]));
-    // An empty plan is stored as none, as the repository does.
-    expect(recipes.singleWhere((r) => r.methodId == kalita).pourGrams, isNull);
+    expect(v60.plan, legacyRecipePlan(40, [130, 130]));
+    expect(recipes.singleWhere((r) => r.methodId == kalita).steps, isNull);
     final second = await syncInto(
       db,
       targets: {'methods', 'recipes'},

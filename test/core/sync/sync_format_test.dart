@@ -148,4 +148,112 @@ void main() {
       throwsFormatException,
     );
   });
+
+  group('recipes (ADR-0049)', () {
+    final recipes = syncTargetOf('recipes');
+    Uint8List recipeFile(int schema, List<Map<String, Object?>> records) =>
+        _bytes({
+          'format': 'coffee-diary-dataset',
+          'target': 'recipes',
+          'schemaVersion': schema,
+          'records': records,
+        });
+    SyncDatasetEntry entry(int schema) => SyncDatasetEntry(
+      id: 'r',
+      target: 'recipes',
+      path: 'r.json',
+      schemaVersion: schema,
+      version: 1,
+    );
+    const base = {
+      'id': 'a',
+      'methodId': 'method:v60',
+      'name': 'A',
+      'doseGrams': 15,
+    };
+
+    test('schema 2 legacy keys give the same row as the schema 3 steps', () {
+      final db = createTestDb();
+      List<Object> rows(int schema, Map<String, Object?> extra) {
+        final dataset = parseDataset(
+          recipeFile(schema, [
+            {...base, ...extra},
+          ]),
+          entry(schema),
+          recipes,
+        );
+        return upstreamRecords(
+          db,
+          dataset,
+          recipes,
+          sourceId: 's',
+          now: DateTime.utc(2026),
+        ).map((r) => r.content).toList();
+      }
+
+      final legacy = rows(2, {
+        'bloomPourGrams': 40,
+        'pourGrams': [100, 110],
+      });
+      final steps = rows(3, {
+        'steps': [
+          {'kind': 'bloom', 'grams': 40},
+          {'kind': 'pour', 'grams': 100},
+          {'kind': 'pour', 'grams': 110},
+        ],
+      });
+      expect(legacy, steps);
+    });
+
+    test('schema 3 refuses the legacy keys, a pour step on espresso and a '
+        'broken plan', () {
+      expect(
+        () => parseDataset(
+          recipeFile(3, [
+            {
+              ...base,
+              'pourGrams': [1],
+            },
+          ]),
+          entry(3),
+          recipes,
+        ),
+        throwsA(isA<SyncFormatException>()),
+      );
+      final db = createTestDb();
+      for (final (method, steps) in [
+        (
+          'method:espresso',
+          [
+            {'kind': 'pour', 'startMs': 0, 'endMs': 5000, 'grams': 10},
+          ],
+        ),
+        (
+          'method:v60',
+          [
+            {'kind': 'dance'},
+          ],
+        ),
+      ]) {
+        final dataset = parseDataset(
+          recipeFile(3, [
+            {...base, 'methodId': method, 'steps': steps},
+          ]),
+          entry(3),
+          recipes,
+        );
+        expect(
+          () => upstreamRecords(
+            db,
+            dataset,
+            recipes,
+            sourceId: 's',
+            now: DateTime.utc(2026),
+          ),
+          throwsA(isA<SyncFormatException>()),
+          reason: method,
+        );
+      }
+    });
+  });
 }
