@@ -384,7 +384,12 @@ class AppDatabase extends _$AppDatabase {
     ).get();
     for (final r in rows) {
       final old = r.read<String>('baseline');
-      final next = upgradeLegacyRecipeBaseline(old);
+      String next;
+      try {
+        next = upgradeLegacyRecipeBaseline(old);
+      } on FormatException {
+        continue; // a corrupt baseline stays as it is
+      }
       if (next == old) continue;
       await customUpdate(
         'UPDATE sync_records SET baseline = ? WHERE id = ?',
