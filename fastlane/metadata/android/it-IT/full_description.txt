@@ -1,16 +1,9 @@
-Coffee Diary è un quaderno privato per chi prepara il caffè a casa. Registra ogni estrazione, valutala e tieni d'occhio quanto caffè ti resta. Tutto resta sul telefono e funziona offline, senza account e senza registrazione.
+Coffee Diary è il diario privato di chi prepara il caffè a casa. Funziona offline e tiene tutto sul telefono: niente account, pubblicità o tracciamento.
 
-• Caffè e sacchetti: torrefazione, origine, regione, altitudine, processo, tostatura, varietà e note aromatiche, scelti da elenchi in italiano. Ogni sacchetto conta i grammi rimasti e mostra quando sta per finire.
-• Leggi l'etichetta: fotografa un sacchetto di caffè o una bottiglia d'acqua e l'app legge il testo sul telefono per compilare il modulo al posto tuo.
-• Estrai con il timer: filtro, espresso, infusione, French press, moka, sifone, cold brew o metodi creati da te. Un solo grande pulsante segna il blooming e ogni versata; il rapporto lo calcola l'app. Dopo l'estrazione aggiungi i grammi di ogni versata e il caffè in tazza. Metti in pausa, annulla l'ultimo tocco o azzera il timer.
-• Ricette: salva le estrazioni che ripeti, con un piano delle versate che precompila l'estrazione successiva.
-• Valuta: punteggio complessivo, aroma, acidità, corpo, dolcezza e retrogusto, più note aromatiche scelte tra le parole comuni dell'assaggio del caffè o scritte da te. Un promemoria facoltativo ti chiede com'era il caffè.
-• Statistiche con filtri per periodo, costo per tazza e una mappa dei paesi da cui arrivano i tuoi caffè.
-• Acque: confronta i minerali della tua acqua con gli intervalli consigliati per l'estrazione.
-• Sincronizzazione online facoltativa: tocca Sincronizza online per scaricare dati condivisi, come i minerali delle acque in bottiglia, da fonti pubbliche elencate nelle Impostazioni. Non viene inviato nulla su di te e l'app funziona pienamente anche senza.
-• Condividi una card di un'estrazione o di un caffè.
-• I tuoi dati restano tuoi: esporta tutto in un file ZIP o in un foglio di calcolo (CSV), ripristinali su un altro telefono o tieni un backup automatico in una cartella a tua scelta o nel tuo Google Drive. Cancella i dati dell'app quando vuoi; i tuoi backup restano.
-• Pensata per una mano sola: i pulsanti principali a sinistra, al centro o a destra.
-• Tema chiaro e scuro, italiano e inglese, unità metriche.
+• Estrai con un timer che segna blooming e versate
+• Tieni d'occhio i sacchetti e i grammi rimasti
+• Valuta ogni tazza e scopri i caffè che ami
+• Fotografa un'etichetta per compilare i dati
+• Esporta o fai il backup dei dati quando vuoi
 
-Gratis, senza pubblicità, senza acquisti in-app, senza tracciamento e senza statistiche d'uso. Internet serve solo quando lo scegli tu: per il backup su Google Drive e per Sincronizza online.
+Ideata da un umano, sviluppata con l'intelligenza artificiale.

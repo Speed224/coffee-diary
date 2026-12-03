@@ -143,8 +143,8 @@ Sincronizza online), `ACCESS_NETWORK_STATE` (SDK ML Kit, invii bloccati),
 | Campo | File | Limite |
 |---|---|---|
 | Nome app | `fastlane/metadata/android/en-US/title.txt` | 30 (oggi 12) |
-| Breve descrizione | `fastlane/metadata/android/en-US/short_description.txt` | 80 (oggi 70) |
-| Descrizione completa | `fastlane/metadata/android/en-US/full_description.txt` | 4000 (oggi ~2100) |
+| Breve descrizione | `fastlane/metadata/android/en-US/short_description.txt` | 80 (oggi 67) |
+| Descrizione completa | `fastlane/metadata/android/en-US/full_description.txt` | 4000 (oggi ~410) |
 | Icona 512×512 | `fastlane/metadata/android/en-US/images/icon.png` | PNG 32 bit |
 | Grafica in primo piano 1024×500 | `fastlane/metadata/android/en-US/images/featureGraphic.png` | — |
 | Screenshot telefono (8, 1080×2400) | `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` … `8.png` | 2–8 |

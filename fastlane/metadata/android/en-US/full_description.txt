@@ -1,16 +1,9 @@
-Coffee Diary is a private notebook for home baristas. Log every brew, rate it and keep track of the coffee you have left. Everything stays on your phone and works offline, with no account and no sign-up.
+Coffee Diary is a private journal for home baristas. It works offline and keeps everything on your phone: no account, no ads, no tracking.
 
-• Coffees and bags: roaster, origin, region, altitude, process, roast level, varieties and flavor notes, picked from lists in your language. Each bag counts its remaining grams and shows when it runs low.
-• Read the label: photograph a coffee bag or a water bottle and the app reads the text on your phone to fill in the form for you.
-• Brew with a timer: pour-over, espresso, immersion, French press, moka, siphon, cold brew or methods you create. One big button marks the blooming and each pour; the ratio is worked out for you. After the brew, add the grams of each pour and the coffee in the cup. Pause, undo the last tap or reset the timer.
-• Recipes: save the brews you repeat, with a planned pour schedule that pre-fills the next brew.
-• Rate: overall score, aroma, acidity, body, sweetness and aftertaste, plus flavor tags from common coffee tasting words or your own. An optional reminder asks how the coffee was.
-• Statistics with period filters, cost per cup, and a map of the countries your coffees come from.
-• Waters: compare the minerals of your water with the ranges suggested for brewing.
-• Optional online sync: tap Sync online to download shared data, such as the minerals of bottled waters, from public sources listed in Settings. Nothing about you is sent, and the app works fully without it.
-• Share a card of a brew or a coffee.
-• Your data stays yours: export everything to a ZIP or a spreadsheet (CSV), restore it on another phone, or keep an automatic backup in a folder you pick or in your own Google Drive. Reset the app's data whenever you want; your backups are kept.
-• Made for one hand: put the main buttons on the left, in the middle or on the right.
-• Light and dark theme, English and Italian, metric units.
+• Brew with a timer that marks the bloom and each pour
+• Track your bags and the grams left
+• Rate every cup and find the coffees you love
+• Photograph a label to fill in the details
+• Export or back up your data whenever you want
 
-Free, with no ads, no in-app purchases, no tracking and no analytics. The internet is used only when you choose: the Google Drive backup and Sync online.
+Designed by a human, developed with AI.
