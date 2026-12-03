@@ -6,6 +6,7 @@ import '../../../core/equipment/brew_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/pour_grams_field.dart';
+import '../../../core/ui/reorder_handle.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 
@@ -40,19 +41,18 @@ class RecipePourPlan extends StatelessWidget {
     onEdited?.call();
   }
 
-  Widget _row(AppLocalizations l10n, int i, PourGramsEntry e) => Row(
+  Widget _row(AppLocalizations l10n, int i, int count, PourGramsEntry e) => Row(
     key: e.key,
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: Spacing.s,
     children: [
-      ReorderableDragStartListener(
+      ReorderHandle(
         index: i,
-        child: const ExcludeSemantics(
-          child: SizedBox.square(
-            dimension: Sizes.minTouch,
-            child: Icon(Icons.drag_handle),
-          ),
-        ),
+        label: l10n.pourGramsNumbered(i + 1),
+        onMoveUp: i > 0 ? () => _edit(() => controller.move(i, i - 1)) : null,
+        onMoveDown: i < count - 1
+            ? () => _edit(() => controller.move(i, i + 1))
+            : null,
       ),
       Expanded(
         child: PourGramsField(
@@ -102,7 +102,7 @@ class RecipePourPlan extends StatelessWidget {
                     Padding(
                       key: e.key,
                       padding: const EdgeInsets.only(bottom: Spacing.s),
-                      child: _row(l10n, i, e),
+                      child: _row(l10n, i, entries.length, e),
                     ),
                 ],
               ),

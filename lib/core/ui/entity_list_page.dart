@@ -8,6 +8,7 @@ import 'empty_state.dart';
 import 'handed.dart';
 import 'icon_action_button.dart';
 import 'record_actions.dart';
+import 'reorder_handle.dart';
 import 'section_header.dart';
 import 'snack.dart';
 import 'status_chip.dart';
@@ -333,15 +334,7 @@ class _ReorderableRowsState extends State<_ReorderableRows> {
               onSelected: (_) => _move(i, i + 1),
             ),
         ],
-        handle: ReorderableDragStartListener(
-          index: i,
-          child: const ExcludeSemantics(
-            child: SizedBox.square(
-              dimension: Sizes.minTouch,
-              child: Icon(Icons.drag_handle),
-            ),
-          ),
-        ),
+        handle: ReorderHandle(index: i),
       ),
     );
   }

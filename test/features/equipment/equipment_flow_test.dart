@@ -6,6 +6,8 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/reorder_handle.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -239,6 +241,40 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Add pour'));
     await goBack(tester);
     expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('recipe plan: screen readers move a pour with Move down', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final db = createTestDb();
+    final id = await Fixtures(db).recipe(
+      'method:v60',
+      name: 'Plan',
+      plan: const PourPlan(pours: [100, 50]),
+    );
+    await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
+    final handle = find.byType(ReorderHandle);
+    final first = tester.getSemantics(handle.first);
+    expect(first.label, 'Pour 1');
+    expect(
+      [for (final a in first.getSemanticsData().customSemanticsActionIds!) a],
+      [
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move down'),
+        ),
+      ],
+      reason: 'the first pour only moves down',
+    );
+    first.owner!.performAction(
+      first.id,
+      SemanticsAction.customAction,
+      first.getSemanticsData().customSemanticsActionIds!.single,
+    );
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    expect((await db.select(db.recipes).getSingle()).pourGrams, [50, 100]);
+    semantics.dispose();
   });
 
   group('catalog values', () {

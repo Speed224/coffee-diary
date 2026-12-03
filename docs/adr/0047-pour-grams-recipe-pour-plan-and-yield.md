@@ -54,7 +54,8 @@ times or pours. The owner pours by weight: bloom water, then pours of a planned 
    redone pour keeps its grams. Picking a recipe while every grams field is blank pre-fills them from the plan by
    order (extra pours stay empty; planned pours not made are not saved). No planned "ghost" rows.
 6. **Recipe form.** A "Pours" section (only for a method with bloom or pours): the bloom water grams and an
-   ordered list of pour grams (add with the icon-only `+`, remove, reorder up/down), with the planned total.
+   ordered list of pour grams (add with the icon-only `+`, remove, drag to reorder; screen readers get Move up /
+   Move down on the handle), with the planned total.
 7. **Retention and yield estimate** (derived, never stored or exported; `core/brew/retention.dart`):
    - Detail: with water and yield both known and yield ≤ water, "Retained by the grounds: 35 g (2.1 g per g)"
      (`retainedWater`: water − yield, per gram of dose).
