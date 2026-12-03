@@ -173,6 +173,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     in a `FloatingActionScaffold`, owner, round 7: no bar for a single action; the water review too);
     empty and failed states show an `EmptyState`, keep the sides row and the button reads **Continue**.
     Scrollable at 360×640 with 12 flavor chips.
+  - **Known names (R9, ADR-0046):** a roaster or coffee name the user already has, read with OCR typos, shows
+    as a normal chip with the stored spelling. The water review adds a Name and a Brand chip row when the label
+    is a known water, and on a new water the same match card as coffees (`ScanMatchCard<T>`, one widget): the
+    title "You already have “X”. Update it with these values?", **Update this water** (edit icon, hand side)
+    and **New water** (hides the card). Update opens that water's edit form with the chosen values; nothing is
+    saved before its Save.
   - **Coffee detail:** the photo on top only when the coffee has one (tap → full-screen viewer, black in both
     themes, pinch zoom); no placeholder. **Stock cards:** a small `PhotoThumb` as the leading tile when the
     coffee has a photo. Brew screens and pickers show no photo.

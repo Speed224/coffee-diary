@@ -607,7 +607,7 @@
       }
     }
   },
-  "brewField": "{key, select, dose{Dose} water{Water} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Blooming} pours{Pours} other{}}",
+  "brewField": "{key, select, dose{Dose} water{Water grams} beverage{Yield} temperature{Water temperature} grinder{Grinder} grindSetting{Grind setting} bloom{Blooming} pours{Pours} other{}}",
   "@brewField": {
     "description": "Name of a value or timer phase of a brew method, by BrewField name.",
     "placeholders": {
@@ -783,6 +783,10 @@
         "type": "String"
       }
     }
+  },
+  "brewCostLabel": "Cost",
+  "@brewCostLabel": {
+    "description": "Brew detail row: cost of the coffee used (dose × bag price per kg), a plain number, no currency."
   },
   "commonArchive": "Archive",
   "@commonArchive": {
@@ -1065,7 +1069,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Brew water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Yield (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -1731,30 +1735,26 @@
   },
   "statsSpendingTitle": "Spending",
   "@statsSpendingTitle": {
-    "description": "Title of the spending card."
+    "description": "Title of the spending card: the bags bought."
   },
-  "statsCostBrewed": "Coffee brewed",
-  "@statsCostBrewed": {
-    "description": "Caption of the cost of the coffee brewed."
+  "statsCupCostTitle": "Cost per cup",
+  "@statsCupCostTitle": {
+    "description": "Title of the stats card with the average cost of a brew (dose × bag price per kg)."
   },
-  "statsCostPerBrew": "{amount} per brew",
-  "@statsCostPerBrew": {
-    "description": "Average cost of one brew; amount is a formatted number.",
+  "statsCupCostTotal": "Brewed coffee in total: {amount}",
+  "@statsCupCostTotal": {
+    "description": "Cost-per-cup card: total spent on the coffee brewed in the period; amount is a formatted number, no currency.",
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "statsPricedShare": "{priced} of {total} brews have a priced bag",
-  "@statsPricedShare": {
-    "description": "Shown when not every brew used a bag with a price.",
+  "statsCupCostUnpriced": "{count, plural, =1{1 brew without price} other{{count} brews without price}}",
+  "@statsCupCostUnpriced": {
+    "description": "Cost-per-cup card: brews left out because their bag has no price.",
     "placeholders": {
-      "priced": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "total": {
+      "count": {
         "type": "int",
         "format": "decimalPattern"
       }
@@ -1776,7 +1776,7 @@
   },
   "statsNoPrices": "Add a price to your bags to see costs.",
   "@statsNoPrices": {
-    "description": "Hint of the spending card when no bag has a price."
+    "description": "Hint of the cost-per-cup card when no brew in the period used a bag with a price."
   },
   "unitKilogramsDecimal": "{kg} kg",
   "@unitKilogramsDecimal": {
@@ -2602,9 +2602,13 @@
   "@waterScanValues": {
     "description": "Label of the chips of values read from a water label."
   },
-  "fieldBrewWater": "Brew water",
+  "fieldBrewWater": "Water",
   "@fieldBrewWater": {
     "description": "Field label: the water a brew used."
+  },
+  "statsFilterWater": "Water",
+  "@statsFilterWater": {
+    "description": "Stats and map filter label: the water the brews used (the brew form says \"Brew water\")."
   },
   "shareCardWater": "Water",
   "@shareCardWater": {
@@ -2652,6 +2656,10 @@
   "waterJudgeHelp": "How is this judged?",
   "@waterJudgeHelp": {
     "description": "Tooltip of the \"?\" button that explains the coffee judgement of a water."
+  },
+  "watersJudgeHelp": "How are waters judged?",
+  "@watersJudgeHelp": {
+    "description": "Tooltip of the \"?\" in the Waters list app bar: opens the explanation of how waters are judged for coffee."
   },
   "waterVerdict": "{verdict, select, excellent{Excellent} good{Good} light{Light} onlyForBlending{Only for blending} notRecommended{Not recommended} other{Not enough data}}",
   "@waterVerdict": {
@@ -3331,5 +3339,26 @@
         "type": "int"
       }
     }
+  },
+  "scanWaterMatchOne": "You already have “{name}”. Update it with these values?",
+  "@scanWaterMatchOne": {
+    "description": "Water label review: the label is a water the user already has.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanWaterMatchSeveral": "This may be a water you already have. Update it?",
+  "@scanWaterMatchSeveral": {
+    "description": "Water label review: several saved waters are close."
+  },
+  "scanUpdateWater": "Update this water",
+  "@scanUpdateWater": {
+    "description": "Water label review: open the known water's form with the values read."
+  },
+  "scanDifferentWater": "It’s a different water",
+  "@scanDifferentWater": {
+    "description": "Water label review: the label is not that water; hides the card and keeps the new water."
   }
 }

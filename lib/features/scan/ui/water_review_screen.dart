@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/db/app_database.dart';
+import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
 import '../../../core/l10n/l10n.dart';
@@ -15,12 +17,16 @@ import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/label_water.dart';
 import '../data/ocr_pages.dart';
+import '../data/water_match.dart';
 import '../data/water_scan_models.dart';
 import 'label_reading.dart';
+import 'scan_match_card.dart';
 import 'scan_review_parts.dart';
 
-/// "Check the label" for a water: one chip per value read; pops a
-/// [WaterPrefill] (Fill) or null (Close, or nothing read). Never saves.
+/// "Check the label" for a water: one chip per value read, the name and
+/// brand of a known water found in the text, and on a new water "Update this
+/// water" (ADR-0046); pops a [WaterPrefill] (Fill, Update) or null (Close, or
+/// nothing read). Never saves.
 class WaterReviewScreen extends ConsumerStatefulWidget {
   /// Opens the review for [request].
   const WaterReviewScreen({required this.request, super.key});
@@ -38,6 +44,9 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
   Set<WaterParam>? _chosen;
   bool _addToNotes = false;
 
+  /// The user's own pick of the name and brand; absent follows the scan.
+  final Map<_Text, String?> _picked = {};
+
   @override
   void initState() {
     super.initState();
@@ -54,7 +63,10 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
   void _changed() {
     if (!mounted) return;
     // A new reading (another side) starts from its own preselection.
-    setState(() => _chosen = null);
+    setState(() {
+      _chosen = null;
+      _picked.clear();
+    });
   }
 
   @override
@@ -74,19 +86,62 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
           if (!widget.request.filled.contains(p)) p,
       };
 
-  void _fill() {
+  /// The user's waters the label probably is; set in [build], where the
+  /// waters are watched, and read by the handlers.
+  List<WaterMatch> _matches = const [];
+
+  /// [_matches] of the last reading and waters, computed once per pair.
+  (WaterLabelScan, List<Water>, List<WaterMatch>)? _matchCache;
+
+  List<WaterMatch> _watchMatches() {
     final scan = _reading.result;
-    if (scan == null || _readings.isEmpty) return context.pop();
-    context.pop(
-      WaterPrefill(
-        values: {
-          for (final p in WaterParam.values)
-            if (_selected.contains(p)) p: ?_readings[p]?.value,
-        },
-        notes: _addToNotes ? scan.lines.join('\n') : null,
-      ),
+    final waters = ref.watch(watersProvider).value;
+    if (scan == null || waters == null) return const [];
+    final cached = _matchCache;
+    if (cached != null &&
+        identical(cached.$1, scan) &&
+        identical(cached.$2, waters)) {
+      return cached.$3;
+    }
+    final found = matchWaters(scan.lines, waters.map(knownWater));
+    _matchCache = (scan, waters, found);
+    return found;
+  }
+
+  /// The distinct names or brands of [matches], best first.
+  List<String> _options(_Text field, List<WaterMatch> matches) => {
+    for (final m in matches)
+      if (field.of(m.water)?.trim() case final text? when text.isNotEmpty) text,
+  }.toList();
+
+  /// The picked name or brand: the user's choice, else the one option when
+  /// the form has none.
+  String? _pick(_Text field, List<WaterMatch> matches) {
+    if (_picked.containsKey(field)) return _picked[field];
+    final options = _options(field, matches);
+    return options.length == 1 && !field.filled(widget.request)
+        ? options.single
+        : null;
+  }
+
+  WaterPrefill _prefill({String? waterId}) {
+    final matches = _matches;
+    return WaterPrefill(
+      values: {
+        for (final p in WaterParam.values)
+          if (_selected.contains(p)) p: ?_readings[p]?.value,
+      },
+      notes: _addToNotes ? _reading.result?.lines.join('\n') : null,
+      name: waterId == null ? _pick(_Text.name, matches) : null,
+      brand: waterId == null ? _pick(_Text.brand, matches) : null,
+      waterId: waterId,
     );
   }
+
+  bool get _found =>
+      _reading.result != null && (_readings.isNotEmpty || _matches.isNotEmpty);
+
+  void _fill() => _found ? context.pop(_prefill()) : context.pop();
 
   String _chip(AppLocalizations l10n, String locale, WaterParam p) {
     final r = _readings[p]!;
@@ -103,9 +158,26 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
     onAdd: _reading.canAddSide ? () => _reading.addSide(context, ref) : null,
   );
 
+  Widget _textRow(
+    AppLocalizations l10n,
+    _Text field,
+    List<WaterMatch> matches,
+  ) {
+    final options = _options(field, matches);
+    return ChipsField<String>(
+      label: field.label(l10n),
+      options: options,
+      selected: {?_pick(field, matches)},
+      onChanged: (s) => setState(() => _picked[field] = s.firstOrNull),
+      labelOf: (s) => s,
+      allowNone: true,
+      helperText: field.filled(widget.request) ? l10n.scanReplaces : null,
+    );
+  }
+
   Widget _body(AppLocalizations l10n) {
     final scan = _reading.result;
-    if (_reading.loading || scan == null || _readings.isEmpty) {
+    if (_reading.loading || scan == null || !_found) {
       return ScanStatus(
         sides: _reading.loading ? null : _sidesRow(),
         failed: scan == null,
@@ -117,6 +189,7 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
         if (_readings.containsKey(p)) p,
     ];
     final replaces = options.any(widget.request.filled.contains);
+    final matches = _matches;
     return ListView(
       padding: EdgeInsets.fromLTRB(
         Spacing.m,
@@ -125,6 +198,12 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
         FloatingActionScaffold.clearance(context),
       ),
       children: [
+        if (widget.request.newWater && matches.isNotEmpty)
+          waterMatchCard(
+            l10n,
+            matches: matches,
+            onUpdate: (w) => context.pop(_prefill(waterId: w.id)),
+          ),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
         HelpHint(
@@ -132,17 +211,24 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
           title: l10n.scanHintTitle,
           body: l10n.scanHint,
         ),
-        const SizedBox(height: Spacing.m),
-        ChipsField<WaterParam>(
-          label: l10n.waterScanValues,
-          options: options,
-          selected: _selected,
-          onChanged: (s) => setState(() => _chosen = s),
-          labelOf: (p) => _chip(l10n, locale, p),
-          multiple: true,
-          allowNone: true,
-          helperText: replaces ? l10n.scanReplaces : null,
-        ),
+        for (final field in _Text.values)
+          if (_options(field, matches).isNotEmpty) ...[
+            const SizedBox(height: Spacing.m),
+            _textRow(l10n, field, matches),
+          ],
+        if (options.isNotEmpty) ...[
+          const SizedBox(height: Spacing.m),
+          ChipsField<WaterParam>(
+            label: l10n.waterScanValues,
+            options: options,
+            selected: _selected,
+            onChanged: (s) => setState(() => _chosen = s),
+            labelOf: (p) => _chip(l10n, locale, p),
+            multiple: true,
+            allowNone: true,
+            helperText: replaces ? l10n.scanReplaces : null,
+          ),
+        ],
         const SizedBox(height: Spacing.m),
         ScanAllText(
           lines: scan.lines,
@@ -156,7 +242,8 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final found = _reading.result != null && _readings.isNotEmpty;
+    _matches = _watchMatches();
+    final found = _found;
     return FloatingActionScaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -173,4 +260,25 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
       ),
     );
   }
+}
+
+/// The text fields a known water can fill.
+enum _Text {
+  name,
+  brand;
+
+  String? of(KnownWater w) => switch (this) {
+    name => w.name,
+    brand => w.brand,
+  };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    name => l10n.fieldName,
+    brand => l10n.fieldBrand,
+  };
+
+  bool filled(WaterScanRequest r) => switch (this) {
+    name => r.nameFilled,
+    brand => r.brandFilled,
+  };
 }

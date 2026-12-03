@@ -12,8 +12,9 @@ import '../../../core/ui/tokens.dart';
 
 /// Explains the coffee judgement of a water: its measures and levels, the
 /// ranges (from [WaterMetric.bands] only), the levels, why and the sources
-/// (ADR-0040, spec r5 §4.4).
-Future<void> showWaterJudgementSheet(BuildContext context, WaterJudgement j) =>
+/// (ADR-0040, spec r5 §4.4). A null [j] explains how waters are judged
+/// without a water of its own (the Waters list's app bar, R9).
+Future<void> showWaterJudgementSheet(BuildContext context, WaterJudgement? j) =>
     showSafeSheet<void>(
       context: context,
       showDragHandle: true,
@@ -25,8 +26,8 @@ class WaterJudgementSheet extends StatelessWidget {
   /// Creates the sheet for [judgement].
   const WaterJudgementSheet({required this.judgement, super.key});
 
-  /// The water's judgement.
-  final WaterJudgement judgement;
+  /// The water's judgement; null shows only the general explanation.
+  final WaterJudgement? judgement;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +39,7 @@ class WaterJudgementSheet extends StatelessWidget {
     return HelpSheet(
       title: l10n.waterJudgeTitle,
       children: [
-        _ThisWater(judgement),
+        if (judgement case final j?) _ThisWater(j),
         p(l10n.waterJudgeIntro),
         _Heading(l10n.waterJudgeRangesTitle),
         for (final m in WaterMetric.values) _Ranges(m),

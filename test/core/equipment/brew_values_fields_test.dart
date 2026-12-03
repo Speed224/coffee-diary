@@ -46,7 +46,7 @@ void main() {
       expect(_text('Water temperature'), findsOneWidget);
       expect(find.widgetWithText(InputDecorator, 'Grinder'), findsOneWidget);
       expect(_text('Grind setting'), findsOneWidget);
-      expect(_text('Water'), findsNothing);
+      expect(_text('Water grams'), findsNothing);
       final tops = [
         _top(tester, _text('Dose')),
         _top(tester, _text('Yield')),

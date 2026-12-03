@@ -131,7 +131,8 @@ abstract final class AppRoutes {
   /// New water form.
   static const String waterNew = '/equipment/waters/new';
 
-  /// Edit form of water [id].
+  /// Edit form of water [id] (`extra`: an optional `WaterPrefill`, the values
+  /// read from a label, ADR-0046).
   static String waterEdit(String id) => '/equipment/waters/$id/edit';
 
   /// List of recipes.
@@ -364,8 +365,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/equipment/waters/:waterId/edit',
-        builder: (context, state) =>
-            WaterFormScreen(waterId: state.pathParameters['waterId']),
+        builder: (context, state) => WaterFormScreen(
+          waterId: state.pathParameters['waterId'],
+          prefill: state.extra is WaterPrefill
+              ? state.extra! as WaterPrefill
+              : null,
+        ),
       ),
       GoRoute(
         path: AppRoutes.recipes,

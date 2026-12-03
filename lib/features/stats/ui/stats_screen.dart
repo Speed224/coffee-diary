@@ -6,6 +6,7 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/utils/numbers.dart';
 import '../data/stats_models.dart';
 import 'keep_last.dart';
 import 'stats_format.dart';
@@ -13,6 +14,7 @@ import 'stats_providers.dart';
 import 'widgets/average_card.dart';
 import 'widgets/brew_time_card.dart';
 import 'widgets/consumption_card.dart';
+import 'widgets/cup_cost_card.dart';
 import 'widgets/origins_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stats_filters.dart';
@@ -148,6 +150,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
         AverageCard(query: q),
         const SizedBox(height: Spacing.m),
         BrewTimeCard(query: q),
+        const SizedBox(height: Spacing.m),
+        CupCostCard(query: q),
         const SizedBox(height: Spacing.m),
         SpendingCard(query: q),
       ],

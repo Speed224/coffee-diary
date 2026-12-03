@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/brew/pour_interval.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
@@ -257,6 +258,39 @@ void main() {
         reason: 'the total row stands out',
       );
     });
+
+    testWidgets('IT: the drawdown is "Percolazione" (R9)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        settings: const AppSettings(locale: Locale('it')),
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await _fullBrew(fx, lot);
+        },
+      );
+      await tapText(tester, 'Kenya');
+      final drawdown = find.text('Percolazione 0:20');
+      await tester.scrollUntilVisible(
+        drawdown,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(drawdown, findsOneWidget);
+    });
+
+    testWidgets('the cost of the dose from a priced bag (R9)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          // 250 g at 12.5 = 50 per kg: 18 g cost 0.90.
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'), price: 12.5);
+          await fx.brew(lot, 18);
+        },
+      );
+      await tapText(tester, 'Kenya');
+      expect(find.widgetWithText(ListTile, 'Cost'), findsOneWidget);
+      expect(find.text('0.90'), findsOneWidget);
+    });
   });
 
   group('edit', () {
@@ -274,7 +308,7 @@ void main() {
       await appBarAction(tester, 'Edit');
       await rig.pick('Method', 'Espresso');
       // Espresso lacks water and temperature, yet they stay editable.
-      expect(find.widgetWithText(TextFormField, 'Water'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Water grams'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Yield'), findsOneWidget);
       await rig.save();
 

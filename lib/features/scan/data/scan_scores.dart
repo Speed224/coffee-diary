@@ -52,8 +52,14 @@ abstract final class ScanScores {
   /// Score of a "Region: x" / "Farm: x" line.
   static const keyValue = 0.7;
 
-  /// Score of a roaster already in the user's coffees.
-  static const knownRoaster = 0.9;
+  /// Score of a roaster or coffee name already in the user's coffees
+  /// (ADR-0046); less per edit, as a catalog value.
+  static const known = 0.9;
+
+  /// Score of a known coffee name that is only part of a longer line ("House
+  /// of coffee") or follows another field's heading ("Region: Cali"):
+  /// offered, never preselected (ADR-0046).
+  static const knownPart = 0.5;
 
   /// Score of "Roasted by: x".
   static const roasterBy = 0.75;

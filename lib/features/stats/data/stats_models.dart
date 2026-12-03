@@ -48,6 +48,33 @@ class GroupStat {
   final double cost;
 }
 
+/// Cost per cup of a period (R9): the brews whose bag has a price, each
+/// costing `brewCost` (dose × price per kg / 1000).
+class CupCost {
+  /// Creates the figures.
+  const CupCost({
+    required this.average,
+    required this.total,
+    required this.unpriced,
+  });
+
+  /// The figures of a totals row (same filters and period).
+  factory CupCost.of(GroupStat totals) => CupCost(
+    average: totals.pricedBrews == 0 ? null : totals.cost / totals.pricedBrews,
+    total: totals.cost,
+    unpriced: totals.brews - totals.pricedBrews,
+  );
+
+  /// Mean cost of one priced brew; null when no brew has a price.
+  final double? average;
+
+  /// Spent on the coffee of the priced brews.
+  final double total;
+
+  /// Brews left out: no bag, or a bag without price or weight.
+  final int unpriced;
+}
+
 /// Brews and grams of one chart bucket.
 class BucketStat {
   /// Creates a bucket row.

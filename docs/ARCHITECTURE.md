@@ -28,6 +28,9 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
+Home-screen "New brew" shortcut: static Android shortcut / iOS quick action, routed on our own
+`coffee_diary/launch` channel; on Android through a no-UI `ShortcutTrampolineActivity` so a running app keeps its
+stack (ADR-0045, no `quick_actions`).
 Timer vibration and sound: own channel `coffee_diary/timer_cues` + generated WAVs (ADR-0034); sound follows the
 notification stream (muted in silent/vibrate mode), vibration uses alarm usage on Android (works with touch
 feedback off).
@@ -57,7 +60,8 @@ lib/
     rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
                         # stats, export, share (ADR-0015, ADR-0017)
     platform/           # small platform channels (keep-awake ADR-0014, timer_cues.dart ADR-0034,
-                        # reminder_scheduler.dart ADR-0017,
+                        # reminder_scheduler.dart ADR-0017, launch_actions.dart = coffee_diary/launch
+                        # ADR-0045,
                         # file_transfer.dart = coffee_diary/files ADR-0019, google_auth.dart =
                         # coffee_diary/google_auth ADR-0037, photo_capture.dart =
                         # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023;

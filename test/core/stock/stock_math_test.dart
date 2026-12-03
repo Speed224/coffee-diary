@@ -41,5 +41,15 @@ void main() {
       expect(pricePerKg(10, null), isNull);
       expect(pricePerKg(10, 0), isNull);
     });
+
+    test('brewCost is dose × price per kg / 1000, unrounded (R9)', () {
+      // 18 g from a 250 g bag at 12.5 (50 per kg): 0.9.
+      expect(brewCost(18, 12.5, 250), closeTo(0.9, 1e-12));
+      // 340 g at 11.99: per kg 35.2647..., not the cents-rounded 35.26.
+      expect(brewCost(15, 11.99, 340), closeTo(15 * 11.99 / 340, 1e-12));
+      expect(brewCost(15, null, 250), isNull);
+      expect(brewCost(15, 10, null), isNull);
+      expect(brewCost(15, 10, 0), isNull);
+    });
   });
 }

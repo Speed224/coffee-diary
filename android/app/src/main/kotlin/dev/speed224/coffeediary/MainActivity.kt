@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
     private var ocr: OcrChannel? = null
     private var timerCues: TimerCuesChannel? = null
     private var googleAuth: GoogleAuthChannel? = null
+    private var launch: LaunchChannel? = null
 
     private var recreated = false
 
@@ -53,12 +54,20 @@ class MainActivity : FlutterActivity() {
         googleAuth = GoogleAuthChannel(this, messenger)
         val channel = ReminderChannel(this, messenger)
         reminders = channel
-        // Cold start: the notification that launched the activity.
-        // Not when the activity is recreated or relaunched from Recents: the
-        // same intent would deliver an already handled tap again.
+        val shortcuts = LaunchChannel(messenger)
+        launch = shortcuts
+        // Cold start: the notification or home-screen shortcut that launched
+        // the activity. Not when the activity is recreated or relaunched from
+        // Recents: the same intent would deliver an already handled tap again.
         val stale = recreated ||
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (stale) intent.removeExtra(EXTRA_BREW_ID) else channel.readTap(intent)
+        if (stale) {
+            intent.removeExtra(EXTRA_BREW_ID)
+            shortcuts.drop(intent)
+        } else {
+            channel.readTap(intent)
+            shortcuts.read(intent)
+        }
         setIntent(intent)
     }
 
@@ -90,13 +99,16 @@ class MainActivity : FlutterActivity() {
         timerCues = null
         googleAuth?.dispose()
         googleAuth = null
+        launch?.dispose()
+        launch = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Warm start: singleTop delivers the tap here.
+        // Warm start: singleTop delivers the tap or the shortcut here.
         reminders?.readTap(intent)
+        launch?.read(intent)
     }
 
     override fun onRequestPermissionsResult(

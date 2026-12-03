@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.12] - 2026-12-03
+
+### Added
+- Stats: a "Cost per cup" card with the average cost of a brew (dose × price per kg), the total for the coffee brewed and how many brews have no price; every filter applies. The brew detail shows its cost too.
+- Long-press the app icon for a "New brew" shortcut (Android) or quick action (iOS) that opens the brew form.
+- Label reading recognises the coffees, roasters and waters you already have despite OCR misreadings (0/O, 1/l, "rn" for "m", spaced-out letters); ordinary words are not taken for short names.
+- Reading a water label in a new water offers "Update this water" when it is one you already have: its form opens with the values read, keeping what you had typed.
+
+### Changed
+- Italian UI: drawdown is now "Percolazione" everywhere (brew detail, edit times, CSV).
+- Water labels: the grams field is "Water grams" / "Grammi acqua" and the water picked is "Water" / "Acqua" (brew form, brew detail, CSV, Stats and map filter).
+- Waters: a "?" next to Sync explains how waters are judged; it stays inside each water too.
+- Stats: the Spending card now lists the bags bought; the brewed coffee moved to "Cost per cup".
+
 ## [1.0.0-rc.11] - 2026-12-03
 
 ### Added

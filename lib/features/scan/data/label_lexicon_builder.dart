@@ -9,13 +9,15 @@ import 'scan_models.dart';
 /// Builds the lexicon from the live catalog (ADR-0024).
 ///
 /// Every catalog item, built-in and custom, the built-in labels in every
-/// [l10ns] locale, [aliases], and the user's [roasters]. Lives apart from
+/// [l10ns] locale, [aliases], the user's [roasters] and coffee [names]
+/// (ADR-0046). Lives apart from
 /// `label_lexicon.dart` so the parser itself never touches localizations or
 /// the database; the result is plain data that can be sent to an isolate.
 LabelLexicon buildLabelLexicon({
   required List<CatalogItem> items,
   required List<AppLocalizations> l10ns,
   required Iterable<String> roasters,
+  Iterable<String> names = const [],
   Map<CatalogKind, Map<String, List<String>>> aliases = labelAliases,
 }) {
   final terms = <LexiconTerm>[];
@@ -37,10 +39,13 @@ LabelLexicon buildLabelLexicon({
       terms.add(LexiconTerm(field, item.id, alias));
     }
   }
-  for (final roaster in roasters) {
-    final name = roaster.trim();
-    if (name.isNotEmpty) {
-      terms.add(LexiconTerm(ScanField.roaster, name, name));
+  for (final (field, texts) in [
+    (ScanField.roaster, roasters),
+    (ScanField.name, names),
+  ]) {
+    for (final text in texts) {
+      final name = text.trim();
+      if (name.isNotEmpty) terms.add(LexiconTerm(field, name, name));
     }
   }
   return LabelLexicon.fromTerms(terms);

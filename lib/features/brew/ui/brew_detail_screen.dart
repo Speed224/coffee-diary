@@ -14,12 +14,14 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
+import '../../../core/stock/stock_math.dart';
 import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
+import '../../../core/utils/numbers.dart';
 import 'brew_actions.dart';
 import 'widgets/rating_section.dart';
 
@@ -104,6 +106,7 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   final timing = brew.timing;
   final ratio = brewEntryRatio(e);
   final coffee = e.coffee;
+  final cost = brewCost(brew.doseGrams, e.lot?.price, e.lot?.weightGrams);
   return [
     ListTile(
       title: Text(
@@ -127,6 +130,7 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         _tile(brewFieldLabel(l10n, f), text),
     if (ratio != null)
       ListTile(title: Text(l10n.brewRatioLabel(brewRatioText(l10n, ratio)))),
+    if (cost != null) _tile(l10n.brewCostLabel, formatAmount(locale, cost)),
     if (e.water case final w?)
       _tile(
         l10n.fieldBrewWater,

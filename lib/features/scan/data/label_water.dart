@@ -50,17 +50,7 @@ class WaterLabelScan {
 WaterLabelScan readWaterLabel(List<OcrPage> pages) {
   final readings = <WaterParam, WaterReading>{};
   for (final page in pages) {
-    final lines = [
-      for (final l in page.lines)
-        OcrLine(
-          text: _normalize(l.text),
-          left: l.left,
-          top: l.top,
-          width: l.width,
-          height: l.height,
-          confidence: l.confidence,
-        ),
-    ];
+    final lines = [for (final l in page.lines) l.withText(_normalize(l.text))];
     final hits = [for (final l in lines) _hitsIn(l.text)];
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i].text;

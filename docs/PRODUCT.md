@@ -280,9 +280,11 @@ stock of coffee bags that decreases as brews are logged.
     "Not set"; a coffee row opens the coffee; roasters grouped ignoring case.
   - ST7: Brew time per method (most timed brews first): median, middle half, count, min–max bar; each row its
     own scale.
-  - ST8: Spending: cost of coffee brewed (dose × price ÷ bag weight, "per brew", "31 of 40 brews have a priced
-    bag") and bags bought in the period (purchase date, else the day added). No currency symbol; no prices →
-    "Add a price to your bags to see costs."
+  - ST8: Cost per cup (R9, owner): average cost of a brew (dose × price per kg ÷ 1000, i.e. dose × price ÷ bag
+    weight), "Brewed coffee in total: …" and "N brews without price" under every filter; no priced brew →
+    "Add a price to your bags to see costs." The brew detail shows the same cost as a "Cost" row. Spending:
+    bags bought in the period (purchase date, else the day added). No currency symbol anywhere (prices are plain
+    numbers).
   - ST9: Empty states: no brews at all → "No statistics yet" (no filters bar); empty period → "No brews in this
     period"; a card without data shows a one-line hint.
   - ST10: Under 1,000 g in grams, from 1,000 g in kg with one decimal; scores with one decimal; times `m:ss` /

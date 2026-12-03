@@ -1,10 +1,11 @@
+import 'known_names.dart';
 import 'scan_models.dart';
 import 'text_fold.dart';
 
 // "Is this a coffee I already have?" (owner feedback 2026-12-01): scores the
 // user's coffees (archived ones too) against a label by name and roaster,
 // with origin and varieties as tie-break. Pure; words are folded like the
-// parser's.
+// parser's and compared tolerating OCR errors (ADR-0046).
 
 /// A coffee the user already has, as the matcher sees it.
 class KnownCoffee {
@@ -83,31 +84,16 @@ abstract final class MatchScores {
   static const maxListed = 3;
 }
 
-double _similarity(String a, String b) {
-  if (a.isEmpty || b.isEmpty) return 0;
-  final longest = a.length > b.length ? a.length : b.length;
-  final d = boundedDistance(a, b, longest) ?? longest;
-  return 1 - d / longest;
-}
-
-/// How well [target] (folded) is written in one of [texts] (folded): whole,
-/// or inside a longer text (discounted by [MatchScores.inside]).
-double _found(String target, List<String> texts) {
-  final want = tokens(target);
-  if (want.isEmpty) return 0;
+/// How well [target] (folded tokens) is written in one of [texts] (folded
+/// tokens): a whole text, or inside a longer one (discounted by
+/// [MatchScores.inside]); OCR confusions and spaces tolerated.
+double _found(List<String> target, List<List<String>> texts) {
   var best = 0.0;
   for (final text in texts) {
-    final have = tokens(text);
-    if (have.length <= want.length) {
-      final s = _similarity(target, text);
-      if (s > best) best = s;
-      continue;
-    }
-    for (var i = 0; i + want.length <= have.length; i++) {
-      final window = have.sublist(i, i + want.length).join(' ');
-      final s = _similarity(target, window) * MatchScores.inside;
-      if (s > best) best = s;
-    }
+    final hit = bestWindow(target, text);
+    if (hit == null) continue;
+    final s = hit.whole ? hit.score : hit.score * MatchScores.inside;
+    if (s > best) best = s;
   }
   return best;
 }
@@ -115,30 +101,38 @@ double _found(String target, List<String> texts) {
 /// The coffees [scan] probably is, best first: only those from
 /// [MatchScores.sure] up and within [MatchScores.close] of the best.
 List<CoffeeMatch> matchCoffees(LabelScan scan, Iterable<KnownCoffee> coffees) {
-  final texts = <String>{
+  final texts = foldedLines({
     for (final s in scan.suggestions)
-      if (s.field == ScanField.name || s.field == ScanField.roaster)
-        foldText(s.text),
-    for (final l in scan.lines) foldText(l),
-  }.where((t) => t.isNotEmpty).toList();
+      if (s.field == ScanField.name || s.field == ScanField.roaster) s.text,
+    ...scan.lines,
+  });
   final origins = {for (final s in scan.of(ScanField.origin)) ?s.itemId};
   final varieties = {for (final s in scan.of(ScanField.variety)) ?s.itemId};
   final out = <CoffeeMatch>[];
   for (final c in coffees) {
-    final roaster = foldText(c.roaster ?? '');
-    var score = MatchScores.name * _found(foldText(c.name), texts);
+    final roaster = tokens(foldText(c.roaster ?? ''));
+    var score = MatchScores.name * _found(tokens(foldText(c.name)), texts);
     score += roaster.isEmpty
         ? MatchScores.noRoaster
         : MatchScores.roaster * _found(roaster, texts);
     if (c.originIds.any(origins.contains)) score += MatchScores.origin;
     if (c.varietyIds.any(varieties.contains)) score += MatchScores.variety;
-    if (score >= MatchScores.sure) out.add(CoffeeMatch(c, score));
+    out.add(CoffeeMatch(c, score));
   }
-  if (out.isEmpty) return out;
-  out.sort((a, b) => b.score.compareTo(a.score));
-  final top = out.first.score;
+  return listedMatches(out, (m) => m.score);
+}
+
+/// The [found] matches worth listing, best first: from [MatchScores.sure] up,
+/// within [MatchScores.close] of the best, at most [MatchScores.maxListed].
+List<T> listedMatches<T>(List<T> found, double Function(T) scoreOf) {
+  final sure = [
+    for (final m in found)
+      if (scoreOf(m) >= MatchScores.sure) m,
+  ]..sort((a, b) => scoreOf(b).compareTo(scoreOf(a)));
+  if (sure.isEmpty) return sure;
+  final top = scoreOf(sure.first);
   return [
-    for (final m in out)
-      if (top - m.score <= MatchScores.close) m,
+    for (final m in sure)
+      if (top - scoreOf(m) <= MatchScores.close) m,
   ].take(MatchScores.maxListed).toList();
 }

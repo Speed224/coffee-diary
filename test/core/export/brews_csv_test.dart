@@ -202,6 +202,8 @@ void main() {
     final italian = (await csvOf(await rowsOf(f), it)).single;
     expect(italian['Origine'], 'Etiopia');
     expect(italian['Metodo'], 'V60');
+    // Italian UI is fully Italian: drawdown = Percolazione (R9).
+    expect(italian.keys, contains('Percolazione (s)'));
   });
 
   test(

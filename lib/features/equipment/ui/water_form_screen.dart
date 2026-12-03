@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,26 +30,31 @@ import '../../scan/data/scan_models.dart';
 import '../../scan/data/water_scan_models.dart';
 import 'water_judgement_sheet.dart';
 
-/// Creates a water, or edits water [waterId] (ADR-0039).
+/// Creates a water, or edits water [waterId] (ADR-0039), starting from the
+/// values of a label [prefill] ("Update this water", ADR-0046).
 class WaterFormScreen extends ConsumerWidget {
-  const WaterFormScreen({this.waterId, super.key});
+  const WaterFormScreen({this.waterId, this.prefill, super.key});
 
   final String? waterId;
+
+  /// Values read from a label, applied once when the form opens.
+  final WaterPrefill? prefill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = waterId;
     final water = id == null ? null : ref.watch(waterProvider(id)).value;
     if (id != null && water == null) return Scaffold(appBar: AppBar());
-    return _WaterForm(id: id, water: water);
+    return _WaterForm(id: id, water: water, prefill: prefill);
   }
 }
 
 class _WaterForm extends ConsumerStatefulWidget {
-  const _WaterForm({required this.id, required this.water});
+  const _WaterForm({required this.id, required this.water, this.prefill});
 
   final String? id;
   final Water? water;
+  final WaterPrefill? prefill;
 
   @override
   ConsumerState<_WaterForm> createState() => _WaterFormState();
@@ -56,6 +63,7 @@ class _WaterForm extends ConsumerStatefulWidget {
 class _WaterFormState extends ConsumerState<_WaterForm> {
   final _page = FormPageController();
   final _minerals = ExpansibleController();
+  late final _name = TextEditingController(text: widget.water?.name);
   late final _brand = TextEditingController(text: widget.water?.brand);
   late final _notes = TextEditingController(text: widget.water?.notes);
   late WaterKind _kind = widget.water?.kind ?? WaterKind.bottled;
@@ -75,7 +83,20 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
   }();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Once: the values need the app language for their digits.
+    if (widget.prefill case final prefill? when !_prefilled) {
+      _prefilled = true;
+      _apply(prefill);
+    }
+  }
+
+  bool _prefilled = false;
+
+  @override
   void dispose() {
+    _name.dispose();
     _brand.dispose();
     _notes.dispose();
     for (final c in _values.values) {
@@ -117,7 +138,6 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
     if (taken == null) return;
     try {
       if (!mounted) return;
-      final locale = Localizations.localeOf(context).toString();
       final prefill = await context.push<WaterPrefill>(
         AppRoutes.scanWater,
         extra: WaterScanRequest(
@@ -126,20 +146,40 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
             for (final MapEntry(key: p, value: c) in _values.entries)
               if (c.text.trim().isNotEmpty) p,
           },
+          newWater: widget.id == null,
+          nameFilled: _name.text.trim().isNotEmpty,
+          brandFilled: _brand.text.trim().isNotEmpty,
         ),
       );
       if (prefill == null || !mounted) return;
-      setState(() {
-        for (final MapEntry(key: p, value: v) in prefill.values.entries) {
-          _values[p]!.text = waterDigits(locale, v);
-        }
-        _notes.text = appendNotes(_notes.text, prefill.notes);
-      });
-      _page.markDirty();
-      if (prefill.values.keys.any((p) => p.advanced)) _minerals.expand();
+      if (prefill.waterId case final id? when id != widget.id) {
+        // "Update this water": its form takes the values instead, with
+        // what was typed here.
+        unawaited(
+          GoRouter.of(context).pushReplacement(
+            AppRoutes.waterEdit(id),
+            extra: prefill.carrying(_typed, _notes.text),
+          ),
+        );
+        return;
+      }
+      setState(() => _apply(prefill));
     } finally {
       await deleteCapture(taken.original);
     }
+  }
+
+  /// Writes [prefill] into the fields and marks the form edited.
+  void _apply(WaterPrefill prefill) {
+    final locale = Localizations.localeOf(context).toString();
+    for (final MapEntry(key: p, value: v) in prefill.values.entries) {
+      _values[p]!.text = waterDigits(locale, v);
+    }
+    if (prefill.name case final name?) _name.text = name;
+    if (prefill.brand case final brand?) _brand.text = brand;
+    _notes.text = appendNotes(_notes.text, prefill.notes);
+    _page.markDirty();
+    if (prefill.values.keys.any((p) => p.advanced)) _minerals.expand();
   }
 
   Future<void> _save(String name, String? notes) async {
@@ -222,7 +262,7 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
     return NameFormPage(
       title: widget.water == null ? l10n.waterNew : l10n.waterEditTitle,
       nameLabel: l10n.fieldName,
-      initialName: widget.water?.name,
+      nameController: _name,
       withNotes: true,
       notesController: _notes,
       controller: _page,
@@ -273,8 +313,10 @@ class _WaterFormState extends ConsumerState<_WaterForm> {
         ExpansionTile(
           controller: _minerals,
           maintainState: true,
-          initiallyExpanded:
-              widget.water?.values.keys.any((p) => p.advanced) ?? false,
+          initiallyExpanded: [
+            ...?widget.water?.values.keys,
+            ...?widget.prefill?.values.keys,
+          ].any((p) => p.advanced),
           tilePadding: EdgeInsets.zero,
           shape: const Border(),
           collapsedShape: const Border(),

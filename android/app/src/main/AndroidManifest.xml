@@ -32,7 +32,21 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Static "New brew" shortcut (ADR-0045). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+        <!-- Target of the "New brew" shortcut: takes the launcher's NEW_TASK|CLEAR_TASK in a
+             throwaway task and forwards to MainActivity, so a running app keeps its stack
+             (ADR-0045). Same empty affinity as MainActivity; no UI, never in Recents. -->
+        <activity
+            android:name=".ShortcutTrampolineActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false"/>

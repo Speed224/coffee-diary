@@ -1,16 +1,17 @@
+import 'known_names.dart';
 import 'label_keywords.dart' as words;
 import 'scan_models.dart';
 import 'text_fold.dart';
 
 /// One word of the catalog (or a roaster) the label can mention.
 class LexiconTerm {
-  /// For a roaster [itemId] is the stored spelling.
+  /// For a roaster or a coffee name [itemId] is the stored spelling.
   const LexiconTerm(this.field, this.itemId, this.text);
 
   /// The form field the value belongs to.
   final ScanField field;
 
-  /// Catalog item id (roaster: the spelling to propose).
+  /// Catalog item id (roaster, name: the spelling to propose).
   final String itemId;
 
   /// A label of the value, in any language.
@@ -20,7 +21,7 @@ class LexiconTerm {
 /// A folded word list entry: the tokens and the same without spaces.
 class Phrase {
   /// Creates a phrase from already folded [tokens].
-  Phrase(this.tokens) : compact = tokens.join();
+  Phrase(this.tokens) : compact = tokens.join(), ocr = ocrFold(tokens.join());
 
   /// Folds [text] into a phrase; null when nothing is left.
   static Phrase? of(String text) {
@@ -33,6 +34,9 @@ class Phrase {
 
   /// The tokens joined without spaces ("SL 28" = "sl28").
   final String compact;
+
+  /// [compact] with the OCR confusions folded ([ocrFold]).
+  final String ocr;
 }
 
 /// One lexicon entry (ADR-0024).
@@ -71,6 +75,7 @@ class LabelLexicon {
   LabelLexicon._({
     required this.entries,
     required this.exact,
+    required this.byOcr,
     required this.byLength,
     required this.maxTokens,
     required this.maxCompact,
@@ -118,12 +123,14 @@ class LabelLexicon {
       );
     }
     final exact = <String, List<LexEntry>>{};
+    final byOcr = <String, List<LexEntry>>{};
     final byLength = <int, List<LexEntry>>{};
     var maxTokens = 1;
     var maxCompact = 1;
     for (final e in entries) {
       exact.putIfAbsent(e.phrase.compact, () => []).add(e);
-      byLength.putIfAbsent(e.phrase.compact.length, () => []).add(e);
+      byOcr.putIfAbsent(e.phrase.ocr, () => []).add(e);
+      byLength.putIfAbsent(e.phrase.ocr.length, () => []).add(e);
       if (e.tokenCount > maxTokens) maxTokens = e.tokenCount;
       if (e.phrase.compact.length > maxCompact) {
         maxCompact = e.phrase.compact.length;
@@ -132,6 +139,7 @@ class LabelLexicon {
     return LabelLexicon._(
       entries: entries,
       exact: exact,
+      byOcr: byOcr,
       byLength: byLength,
       maxTokens: maxTokens,
       maxCompact: maxCompact,
@@ -152,7 +160,10 @@ class LabelLexicon {
   /// Entries by their space-less folded label.
   final Map<String, List<LexEntry>> exact;
 
-  /// Entries by length of the space-less label (fuzzy search buckets).
+  /// Entries by their OCR-folded label ([Phrase.ocr]).
+  final Map<String, List<LexEntry>> byOcr;
+
+  /// Entries by length of the OCR-folded label (fuzzy search buckets).
   final Map<int, List<LexEntry>> byLength;
 
   /// Tokens of the longest label.

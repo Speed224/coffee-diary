@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 final RegExp _decimal = RegExp(r'^[+-]?(\d+([.,]\d*)?|[.,]\d+)$');
 
 /// Parses a user-typed decimal; `,` or `.` is the single decimal separator.
@@ -10,3 +12,11 @@ double? parseDecimal(String input) {
   final value = double.tryParse(text.replaceFirst(',', '.'));
   return value != null && value.isFinite ? value : null;
 }
+
+/// A price or cost with two decimals in [locale]'s format and no currency
+/// symbol: prices are plain numbers (ST8).
+String formatAmount(String locale, double value) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: 2,
+    ).format(value);

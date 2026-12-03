@@ -71,7 +71,7 @@ void main() {
       await rig.openNewBrew();
       await rig.pick('Coffee', 'Kenya');
       await rig.type('Dose', '18');
-      await rig.type('Water', '300');
+      await rig.type('Water grams', '300');
 
       await rig.tapTimer('Start timer');
       expect(rig.awake.isOn, isTrue);
@@ -165,7 +165,7 @@ void main() {
       await rig.pick('Recipe', 'Morning');
       expect(rig.inPicker('Recipe', 'Morning'), findsOneWidget);
       expect(double.parse(rig.fieldText('Dose')), 15);
-      expect(double.parse(rig.fieldText('Water')), 250);
+      expect(double.parse(rig.fieldText('Water grams')), 250);
       expect(rig.fieldText('Grind setting'), '14');
       expect(
         rig.fieldText('Water temperature'),
