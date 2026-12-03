@@ -7,7 +7,7 @@
         android:shortcutId="new_brew"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_new_brew"
-        android:shortcutShortLabel="@string/shortcut_new_brew"
+        android:shortcutShortLabel="@string/shortcut_new_brew_short"
         android:shortcutLongLabel="@string/shortcut_new_brew">
         <intent
             android:action="dev.speed224.coffeediary.NEW_BREW"

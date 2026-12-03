@@ -12,10 +12,12 @@ outside" flow is the reminder tap, which is bound to notifications on both platf
 ## Decision
 1. **Static shortcuts.** Android: `res/xml/shortcuts.xml` (`android.app.shortcuts` meta-data on
    `MainActivity`), intent action `dev.speed224.coffeediary.NEW_BREW`, labels in `values/` and `values-it/`
-   `strings.xml`, a 48 dp vector icon in the brand colours. iOS: `UIApplicationShortcutItems` in Info.plist
-   (type `dev.speed224.coffeediary.newBrew`, system "add" icon), title localized in `InfoPlist.strings` (en,
-   it). Static, so nothing to register at runtime and nothing to keep in sync with the app language beyond
-   the two string files.
+   `strings.xml`, a 48 dp vector icon in the brand colours. The short label stays within the recommended 10
+   characters ("Brew" / "Estrai"); the long label is "New brew" / "Nuova estrazione" (Rita, rc.12). iOS:
+   `UIApplicationShortcutItems` in Info.plist (type `dev.speed224.coffeediary.newBrew`, system "add" icon),
+   title localized in `InfoPlist.strings` (en, it); iOS has a single title, shown on up to two lines, so
+   "Nuova estrazione" (16 characters) fits. Static, so nothing to register at runtime and nothing to keep in
+   sync with the app language beyond the two string files.
 2. **Channel `coffee_diary/launch`.** Native keeps one pending action (the Dart `LaunchAction` name, today
    only `newBrew`), calls `launched` when one arrives, and answers `take` (returns it, then clears).
    Android: `LaunchChannel.kt` reads the `coffee_diary.launchAction` extra, fed by `MainActivity` in

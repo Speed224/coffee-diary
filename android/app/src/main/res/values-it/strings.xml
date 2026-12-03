@@ -2,4 +2,6 @@
 <!-- Launcher texts outside Flutter (ADR-0045); keep in step with app_it.arb. -->
 <resources>
     <string name="shortcut_new_brew">Nuova estrazione</string>
+    <!-- Etichetta breve: i launcher consigliano al massimo 10 caratteri. -->
+    <string name="shortcut_new_brew_short">Estrai</string>
 </resources>
