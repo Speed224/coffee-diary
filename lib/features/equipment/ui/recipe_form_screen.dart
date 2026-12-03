@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/brew/recipe_plan.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
@@ -14,7 +13,12 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/recipes_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/help_hint.dart';
+import '../../../core/ui/safe_bottom.dart';
+import '../../../core/ui/tokens.dart';
+import 'recipe_plan_controller.dart';
 import 'recipe_pour_plan.dart';
+import 'recipe_steps_editor.dart';
 
 /// Creates a recipe (optionally on [methodId]), or edits recipe [recipeId].
 class RecipeFormScreen extends ConsumerWidget {
@@ -64,8 +68,8 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
   // Created once in didChangeDependencies, where the locale is available.
   BrewValuesController? _valuesOrNull;
   BrewValuesController get _values => _valuesOrNull!;
-  PourGramsController? _planOrNull;
-  PourGramsController get _plan => _planOrNull!;
+  RecipePlanController? _planOrNull;
+  RecipePlanController get _plan => _planOrNull!;
   late String _methodId = widget.initialMethodId;
   late String? _grinderId = widget.recipe?.grinderId;
 
@@ -78,8 +82,8 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       locale: locale,
       initial: widget.recipe?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
-    _planOrNull = PourGramsController(locale: locale)
-      ..loadPlan(widget.recipe?.plan ?? const RecipePlan());
+    _planOrNull = RecipePlanController(locale: locale)
+      ..load(widget.recipe?.plan ?? const RecipePlan());
   }
 
   @override
@@ -116,6 +120,57 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
     if (mounted) context.pop();
   }
 
+  /// The Guided recipe switch and the plan section of its mode.
+  Widget _planSection(AppLocalizations l10n, BrewMethod method) {
+    _plan.fields = method.fields;
+    return ListenableBuilder(
+      listenable: _plan,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Spacing.m,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Row(
+              children: [
+                Flexible(child: Text(l10n.recipeGuided)),
+                HelpButton(
+                  tooltip: l10n.helpMoreInfo,
+                  onPressed: () => showSafeSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (_) => HelpSheet(
+                      title: l10n.recipeGuided,
+                      children: [Text(l10n.recipeGuidedHelp)],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            value: _plan.guided,
+            onChanged: (on) {
+              _plan.setGuided(on);
+              _page.markDirty();
+            },
+          ),
+          if (_plan.guided)
+            RecipeStepsEditor(
+              controller: _plan,
+              hasPours: method.hasPours,
+              onEdited: _page.markDirty,
+            )
+          else if (method.hasBloom || method.hasPours)
+            RecipePourPlan(
+              controller: _plan,
+              bloom: method.hasBloom,
+              pours: method.hasPours,
+              onEdited: _page.markDirty,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -145,13 +200,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
         ),
         if (method != null)
           BrewValuesFields(method: method, controller: _values),
-        if (method != null && (method.hasBloom || method.hasPours))
-          RecipePourPlan(
-            controller: _plan,
-            bloom: method.hasBloom,
-            pours: method.hasPours,
-            onEdited: _page.markDirty,
-          ),
+        if (method != null) _planSection(l10n, method),
         TextFormField(
           controller: _notes,
           textCapitalization: TextCapitalization.sentences,

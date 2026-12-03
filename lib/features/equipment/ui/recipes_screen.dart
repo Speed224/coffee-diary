@@ -8,6 +8,7 @@ import '../../../core/equipment/brew_values.dart';
 import '../../../core/equipment/brew_values_format.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
+import '../../../core/equipment/recipe_tag.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
@@ -37,7 +38,7 @@ class RecipesScreen extends ConsumerWidget {
       EntityRow row(Recipe r, BrewMethod m) => EntityRow(
         id: r.id,
         title: r.name,
-        tag: tag(r.id),
+        tag: recipeTag(context, r, tag(r.id)),
         subtitle: brewValuesSummary(
           l10n,
           r.values,
