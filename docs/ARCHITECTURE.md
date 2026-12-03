@@ -129,7 +129,7 @@ v11 = water conductivity, ADR-0040).
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
-| `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (`MethodIcon` name, plain text), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
+| `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, bloomPourGrams (real?, v16), pourGrams (v16: JSON text `[100, 110.5]` via `PourGramsConverter`, nullable: null = no plan, ≤ 30; ADR-0047) |
 | `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
@@ -274,6 +274,10 @@ v11 = water conductivity, ADR-0040).
   is persisted (ADR-0030).
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind` or `SyncState` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
+- **Method icon value** (ADR-0048): `brew_methods.icon` is `<MethodIcon name>` (`pourOver`) or `emoji:<emoji>`
+  (`emoji:👩‍🍳`), one grapheme cluster, ≤ 16 UTF-16 units, with an emoji mark (`methodEmoji`). Import and sync
+  keep any text (unknown names fall back to the cup when shown); the `icon` column normalizer canonicalizes a
+  valid emoji value. Parsed by `MethodIconValue.parse`, drawn by `MethodIconView`.
 
 ## Export format
 

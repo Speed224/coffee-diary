@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/coffee_mark.dart';

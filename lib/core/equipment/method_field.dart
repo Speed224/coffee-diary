@@ -8,6 +8,7 @@ import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import 'brew_method_config.dart';
 import 'equipment_providers.dart';
+import 'method_icon_view.dart';
 import 'method_labels.dart';
 
 /// A required picker for the brew method (recipe and brew forms).
@@ -42,7 +43,7 @@ class MethodField extends ConsumerWidget {
         if (!m.archived || m.id == selectedId) m,
     ], l10n);
     String label(BrewMethod m) => methodLabel(l10n, m);
-    IconData icon(BrewMethod m) => methodIconData(m.methodIcon);
+    Widget icon(BrewMethod m) => MethodIconView(m.methodIcon);
     final sourceTag = watchSourceTags(context, ref, 'methods');
     Widget? tag(BrewMethod m) => m.builtInKey == null ? sourceTag(m.id) : null;
 
@@ -54,7 +55,7 @@ class MethodField extends ConsumerWidget {
               title: title,
               options: options,
               labelOf: label,
-              iconOf: icon,
+              leadingOf: icon,
               tagOf: tag,
             )
           : await showChoiceSheet<BrewMethod>(
@@ -63,7 +64,7 @@ class MethodField extends ConsumerWidget {
               options: options,
               selected: current,
               labelOf: label,
-              iconOf: icon,
+              leadingOf: icon,
               tagOf: tag,
             );
       if (picked != null) onChanged(picked.value.id);

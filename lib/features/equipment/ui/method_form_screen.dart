@@ -12,6 +12,7 @@ import '../../../core/equipment/methods_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/form_page.dart';
+import 'method_icon_field.dart';
 
 /// Creates a custom method, or edits method [methodId] (built-in or custom).
 class MethodFormScreen extends ConsumerWidget {
@@ -46,7 +47,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
   late final MethodDraft _start = widget.method == null
       ? MethodDraft.initial
       : MethodDraft.of(widget.method!);
-  late MethodIcon _icon = _start.icon;
+  late MethodIconValue _icon = _start.icon;
   late Set<BrewField> _fields = {..._start.fields, ...BrewField.alwaysOnFields};
   late RatioBasis _basis = _start.ratioBasis;
 
@@ -102,15 +103,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
                 (v ?? '').trim().isEmpty ? l10n.validationRequired : null,
             decoration: InputDecoration(labelText: l10n.fieldName),
           ),
-        ChipsField<MethodIcon>(
-          label: l10n.methodIcon,
-          options: MethodIcon.values,
-          selected: {_icon},
-          iconOnly: true,
-          labelOf: (i) => methodIconLabel(l10n, i),
-          iconOf: methodIconData,
-          onChanged: (s) => _edit(() => _icon = s.first),
-        ),
+        MethodIconField(value: _icon, onChanged: (v) => _edit(() => _icon = v)),
         ChipsField<BrewField>(
           label: l10n.methodFields,
           options: [

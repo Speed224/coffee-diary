@@ -121,7 +121,7 @@
   "catalogReplaceTitle": "Sostituisci “{label}” ({count, plural, =1{1 uso} other{{count} usi}}) con…",
   "catalogRemoveEverywhere": "Rimuovi ovunque",
   "brewMethodName": "{key, select, v60{V60} chemex{Chemex} espresso{Espresso} aeropress{AeroPress} frenchPress{French press} moka{Moka} siphon{Sifone} hoop{Hoop} coldBrew{Cold brew} other{}}",
-  "methodIconName": "{key, select, cup{Tazza} pourOver{Filtro} machine{Macchina} press{Pressa} siphon{Sifone} kettle{Bollitore} drop{Goccia} cold{Freddo} other{}}",
+  "methodIconName": "{key, select, cup{Tazza} pourOver{Filtro} machine{Macchina} press{Pressa} siphon{Sifone} kettle{Bollitore} drop{Goccia} cold{Freddo} mug{Tazza grande} saucer{Tazzina e piattino} glass{Bicchiere} bottle{Bottiglia} blender{Frullatore} iceCream{Gelato} thermometer{Termometro} hourglass{Clessidra} scale{Bilancia} bolt{Fulmine} flame{Fiamma} hot{Caldo} waves{Onde} swirl{Vortice} leaf{Foglia} flower{Fiore} beans{Chicchi} sun{Sole} moon{Luna} home{Casa} work{Lavoro} outdoors{Aria aperta} other{}}",
   "brewField": "{key, select, dose{Dose} water{Grammi acqua} beverage{Caffè in tazza} temperature{Temperatura dell’acqua} grinder{Macinino} grindSetting{Grado di macinatura} bloom{Blooming} pours{Versate} other{}}",
   "methodAdd": "Aggiungi metodo",
   "methodNew": "Nuovo metodo",
@@ -646,5 +646,9 @@
   "brewPouredTotal": "Totale versato",
   "recipePlannedTotal": "Totale previsto",
   "brewRetained": "Trattenuta dal caffè: {grams} ({perGram} g/g)",
-  "brewYieldEstimate": "≈ {grams}"
+  "brewYieldEstimate": "≈ {grams}",
+  "methodIconChoose": "Scegli icona",
+  "methodIconEmoji": "Emoji",
+  "methodIconEmojiHint": "Scrivi o incolla un emoji",
+  "methodIconEmojiInvalid": "Usa un solo emoji"
 }

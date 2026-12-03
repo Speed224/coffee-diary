@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coffee_diary/core/equipment/method_icon.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/features/share/data/share_card_data.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
@@ -42,7 +43,7 @@ Future<void> _pump(
 
 void main() {
   final worst = ShareCardData(
-    icon: Icons.coffee_outlined,
+    icon: MethodIcon.mug,
     eyebrow: 'V60 · 30 Nov 2026',
     title: 'N' * 60,
     subtitle: 'R' * 40,
@@ -84,7 +85,7 @@ void main() {
     await _pump(
       tester,
       const ShareCardData(
-        icon: Icons.coffee_outlined,
+        icon: MethodIcon.mug,
         eyebrow: 'Tosta',
         title: 'Kenya',
         photoPath: 'p',
@@ -109,7 +110,7 @@ void main() {
   testWidgets('minimal card: title and footer only', (tester) async {
     await _pump(
       tester,
-      const ShareCardData(icon: Icons.coffee_outlined, title: 'Espresso'),
+      const ShareCardData(icon: MethodIcon.mug, title: 'Espresso'),
       const ShareCardOptions(brightness: Brightness.light),
     );
     expect(tester.takeException(), isNull);

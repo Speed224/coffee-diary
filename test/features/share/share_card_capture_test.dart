@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:coffee_diary/core/equipment/method_icon.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/features/share/data/share_card_data.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
@@ -23,7 +24,7 @@ void main() {
             child: RepaintBoundary(
               key: key,
               child: ShareCard(
-                data: const ShareCardData(icon: Icons.coffee, title: 'Kenya'),
+                data: const ShareCardData(icon: MethodIcon.mug, title: 'Kenya'),
                 options: options,
               ),
             ),

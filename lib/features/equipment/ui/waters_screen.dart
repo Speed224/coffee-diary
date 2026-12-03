@@ -48,7 +48,7 @@ class WatersScreen extends ConsumerWidget {
                 title: w.name,
                 subtitle: waterSubtitle(l10n, locale, w),
                 subtitleOneLine: true,
-                icon: waterIcon,
+                leading: const Icon(waterIcon),
                 tag: tag(w.id),
                 trailing: switch (judgeWater(w.values).verdict) {
                   final v? => StatusChip(

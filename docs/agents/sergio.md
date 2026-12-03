@@ -506,3 +506,18 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A cap that refuses edits makes some validator messages unreachable by typing ("At most 48 h"): update the flow
   tests that expected them instead of deleting the validator (it still guards initial values).
 - Full suite after the fix: 880 passed, 1 skipped, ~60 s.
+## 2026-12-03 (R11 method icons: library or one emoji, ADR-0048)
+- A value with two forms in one TEXT column: `sealed class MethodIconValue` implemented by the existing enum
+  (`enum MethodIcon implements MethodIconValue`) and a small final class. Old call sites (`icon: MethodIcon.cup`)
+  keep compiling and switches are exhaustive.
+- Emoji check without a dependency: `.characters.length == 1` (exported by material_ui via widgets) plus
+  `RegExp(r'\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{20E3}', unicode: true)`. The Dart runtime
+  supports it but the analyzer's `valid_regexps` does not: the `// ignore:` goes on the string line, not above the
+  declaration.
+- When a kit widget takes `IconData` and a new caller needs a non-icon glyph, change the kit parameter to a
+  `Widget` (`EntityRow.leading`, `leadingOf`, `PickerField.prefix`) and wrap the old callers in `Icon(...)`;
+  analyze finds every caller (one was a `switch` that lost its inference).
+- Cosmetic data from import/sync: keep unknown values and fall back at display; use the shared validator as a
+  `columnNormalizers` entry (canonicalize) since import and sync both run `normalizeRow`, never as a rejection.
+- A test route opened with `goTo(route)` has no list behind it after Save; `goTo` the list to assert there. Kill a
+  background `flutter test` that stops printing: it is a failing widget test hanging on teardown.

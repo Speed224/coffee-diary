@@ -50,7 +50,7 @@ class _Body extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: scheme.outlineVariant),
                 ),
-                child: Icon(
+                child: MethodIconView(
                   data.icon,
                   size: Sizes.shareCardGlyph,
                   color: scheme.secondary,

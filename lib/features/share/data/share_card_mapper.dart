@@ -1,5 +1,4 @@
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_timing.dart';
@@ -54,7 +53,7 @@ ShareCardData brewCardData(
   ];
   final scores = rating?.scores.entries ?? const [];
   return ShareCardData(
-    icon: methodIconData(MethodIcon.parse(brew.method.icon)),
+    icon: MethodIconValue.parse(brew.method.icon),
     eyebrow: coffee == null ? date : '$method · $date',
     title: brewTitle(l10n, brew),
     subtitle: blankToNull(coffee?.coffee.roaster),
@@ -84,7 +83,7 @@ ShareCardData coffeeCardData(
 ) {
   final row = coffee.coffee;
   return ShareCardData(
-    icon: Icons.coffee_outlined,
+    icon: MethodIcon.mug,
     eyebrow: blankToNull(row.roaster),
     title: row.name,
     lines: _lines(l10n, coffee, farm: true),

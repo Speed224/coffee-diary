@@ -213,11 +213,11 @@ void main() {
     });
   });
 
-  group('showPickSheet and iconOf', () {
+  group('showPickSheet and leadingOf', () {
     Future<void> openPick(
       WidgetTester tester,
       _Out<({String? value})?> out, {
-      IconData Function(String?)? iconOf,
+      Widget Function(String?)? leadingOf,
     }) async {
       await pumpApp(
         tester,
@@ -230,7 +230,7 @@ void main() {
                   title: 'Pick one',
                   options: const [null, 'Alpha', 'Beta'],
                   labelOf: (s) => s ?? 'Nothing',
-                  iconOf: iconOf,
+                  leadingOf: leadingOf,
                 );
                 out.done = true;
               },
