@@ -1,0 +1,1 @@
+Ricette guidate: trascina o usa Sposta su e giù per riordinare i passaggi; la schermata del brew mostra il passaggio attuale in grande, con i passaggi precedente e successivo più piccoli intorno.
