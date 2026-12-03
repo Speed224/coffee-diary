@@ -162,6 +162,8 @@ void main() {
     expect([for (final p in brew.pours) p.grams], [100, 109.5]);
     final recipe = plan.rows['recipes']!.single as Recipe;
     expect(recipe.pourPlan.pours, [100, 110.5]);
+    final noPours = await read(v16((_, r) => r['pourGrams'] = <num>[]));
+    expect((noPours.rows['recipes']!.single as Recipe).pourGrams, isNull);
     for (final (table, change) in <(String, void Function(Json, Json))>[
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 5000.1),
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 10.25),

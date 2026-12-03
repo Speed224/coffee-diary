@@ -253,6 +253,7 @@ void main() {
                 'name': 'Base',
                 'doseGrams': 15,
                 'waterGrams': 250,
+                'pourGrams': <num>[],
               },
               {
                 'id': 'v1',
@@ -282,6 +283,8 @@ void main() {
     // The pour plan syncs (recipes schema 2, ADR-0047).
     final v60 = recipes.singleWhere((r) => r.methodId == 'method:v60');
     expect(v60.pourPlan, const PourPlan(bloomGrams: 40, pours: [130, 130]));
+    // An empty plan is stored as none, as the repository does.
+    expect(recipes.singleWhere((r) => r.methodId == kalita).pourGrams, isNull);
     final second = await syncInto(
       db,
       targets: {'methods', 'recipes'},
