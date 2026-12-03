@@ -459,6 +459,24 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   rows with a drag handle and a remove icon, the icon-only `+` (Add pour) at the start, "Planned total" bold. The
   brew detail adds "100 g" first in each pour's split, the bloom water grams after "Water until", and the line
   "Retained by the grounds: 35 g (2.1 g per g)" / "Trattenuta dal caffè: 35 g (2,1 g/g)" after the ratio.
+- Guided recipes (R12, ADR-0049; mockup accepted by the owner 2026-12-03):
+  - `recipe_step_icon.dart`: `RecipeStepKind.icon` (one glyph per kind: Blooming flower, Pour drop, Swirl
+    `rotate_right`, Stir blender, Press `compress`, Flip `swap_vert`, Steep hourglass, Drawdown ends flag, Note
+    `notes`) and `.label(context)` (the `recipeStepKind` select by enum name, no switch). Skip is `Icons.skip_next`.
+  - `step_row.dart`: `StepRow(icon, time, label, semanticsLabel, onTap, onDelete, grams?, error?)` is the editor row
+    `icon · time or window · label · grams` + Delete (`remove_circle_outline`, 48 dp, tooltip Delete); the row is one
+    merged button node ("Pour 1, 0:45 to 1:05, 105 grams"), `error` is a red line under it. The caller puts the rows,
+    the icon-only `+` (tooltip "Add step", in `HandedAlign`) and the planned total / end rows in a `TimesBlock`
+    (`title: Steps`, `poursLabel: false`); no new frame.
+  - `guide_cards.dart`: `GuideNowCard(title, main, until?, progress?, estimate?, total?, semanticsLabel?)` is the
+    highlighted card (`surfaceContainerHighest`, 1.5 dp `primary` outline): small title ("Now · pour 1 of 2"), big
+    `headlineSmall` instruction ("Pour 105 g"), "until 1:05", progress bar, `titleLarge` estimate ("≈ 37 g poured") and a
+    small muted total line. Only title + main form the live-region node; estimate, total and bar move and are not
+    announced. `GuideNextPill(label)` is a neutral `StatusChip` (`maxLines: 2`, skip icon) with the whole sentence.
+  - The guided bar reuses the timer buttons: icon-only big Pause, Next step (`skip_next`, tooltip "Next step") and
+    Undo, by handedness; the elapsed time and the timeline strip stay in the view, not the bar. The recipe lists show
+    "Guided"/"Guidata" as a `StatusChip` beside the source tag. Strings: `recipeGuided*`, `recipeStep*`, `guide*`
+    (Italian: Versa/Versata, Pausa fino a, Percolazione, "Blooming" as the owner says it).
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;
