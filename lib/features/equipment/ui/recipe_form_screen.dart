@@ -120,6 +120,11 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
     if (mounted) context.pop();
   }
 
+  void _setGuided(bool on) {
+    _plan.setGuided(on);
+    _page.markDirty();
+  }
+
   /// The Guided recipe switch and the plan section of its mode.
   Widget _planSection(AppLocalizations l10n, BrewMethod method) {
     _plan.fields = method.fields;
@@ -129,29 +134,40 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Spacing.m,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Row(
-              children: [
-                Flexible(child: Text(l10n.recipeGuided)),
-                HelpButton(
-                  tooltip: l10n.helpMoreInfo,
-                  onPressed: () => showSafeSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (_) => HelpSheet(
-                      title: l10n.recipeGuided,
-                      children: [Text(l10n.recipeGuidedHelp)],
+          // By hand, not a SwitchListTile: the "?" must stay its own node
+          // for screen readers; only the label is merged into the switch.
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => _setGuided(!_plan.guided),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Sizes.minTouch,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ExcludeSemantics(child: Text(l10n.recipeGuided)),
                     ),
                   ),
                 ),
-              ],
-            ),
-            value: _plan.guided,
-            onChanged: (on) {
-              _plan.setGuided(on);
-              _page.markDirty();
-            },
+              ),
+              HelpButton(
+                tooltip: l10n.helpMoreInfo,
+                onPressed: () => showSafeSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (_) => HelpSheet(
+                    title: l10n.recipeGuided,
+                    children: [Text(l10n.recipeGuidedHelp)],
+                  ),
+                ),
+              ),
+              Semantics(
+                label: l10n.recipeGuided,
+                child: Switch(value: _plan.guided, onChanged: _setGuided),
+              ),
+            ],
           ),
           if (_plan.guided)
             RecipeStepsEditor(
