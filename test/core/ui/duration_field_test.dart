@@ -58,23 +58,120 @@ void main() {
       });
     }
 
-    for (final bad in ['abc', '1:75']) {
-      testWidgets('"$bad" is a format error', (tester) async {
-        final c = await _pump(tester);
-        expect(await _type(tester, bad), isFalse);
-        expect(find.text('Use m:ss or h:mm:ss'), findsOneWidget);
-        expect(c.duration, isNull);
-      });
+    testWidgets('"1:75" is a format error; letters are dropped', (
+      tester,
+    ) async {
+      final c = await _pump(tester);
+      expect(await _type(tester, '1:75'), isFalse);
+      expect(find.text('Use m:ss or h:mm:ss'), findsOneWidget);
+      expect(c.duration, isNull);
+      expect(await _type(tester, 'abc'), isTrue);
+      expect(c.text, isEmpty);
+    });
+
+    testWidgets('more than 48 h cannot be typed', (tester) async {
+      final c = await _pump(tester);
+      expect(await _type(tester, '48:00:00'), isTrue);
+      expect(await _type(tester, '48:00:01'), isTrue, reason: 'refused');
+      expect(c.text, '48:00:00');
+      expect(await _type(tester, '2000:00'), isFalse, reason: 'kept as typed');
+      expect(find.text('Use m:ss or h:mm:ss'), findsOneWidget);
+      expect(await _type(tester, '999:00'), isTrue, reason: '16.65 h');
+      expect(c.duration, const Duration(minutes: 999));
+    });
+
+    testWidgets('number keyboard; typing 316 gives 3:16', (tester) async {
+      final c = await _pump(tester);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.keyboardType, TextInputType.number);
+      await tester.showKeyboard(find.byType(TextField));
+      for (final digit in ['3', '1', '6']) {
+        tester.testTextInput.enterText('${c.text}$digit');
+        await tester.pump();
+      }
+      expect(find.text('3:16'), findsOneWidget);
+      expect(c.duration, const Duration(minutes: 3, seconds: 16));
+      expect(c.selection, const TextSelection.collapsed(offset: 4));
+    });
+  });
+
+  group('DurationInputFormatter', () {
+    const formatter = DurationInputFormatter();
+    test('unchanged text keeps composing and selection', () {
+      const typed = TextEditingValue(
+        text: '1:23',
+        selection: TextSelection.collapsed(offset: 2),
+        composing: TextRange(start: 0, end: 4),
+      );
+      final out = formatter.formatEditUpdate(const TextEditingValue(), typed);
+      expect(out, same(typed));
+    });
+
+    TextEditingValue value(String text) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    // Types [keys] one at a time at the end; '<' is backspace.
+    List<String> type(String keys, {String from = ''}) {
+      var current = value(from);
+      final shown = <String>[];
+      for (final key in keys.split('')) {
+        final text = current.text;
+        final next = key == '<'
+            ? (text.isEmpty ? '' : text.substring(0, text.length - 1))
+            : '$text$key';
+        current = formatter.formatEditUpdate(current, value(next));
+        expect(
+          current.selection,
+          TextSelection.collapsed(offset: current.text.length),
+          reason: 'caret at the end',
+        );
+        shown.add(current.text);
+      }
+      return shown;
     }
 
-    testWidgets('more than 48 h is rejected', (tester) async {
-      await _pump(tester);
-      expect(await _type(tester, '48:00:01'), isFalse);
-      expect(find.text('At most 48 h'), findsOneWidget);
-      expect(await _type(tester, '172801'), isFalse);
-      expect(find.text('At most 48 h'), findsOneWidget);
-      expect(await _type(tester, '2000:00'), isFalse, reason: 'four digits');
-      expect(await _type(tester, '999:00'), isTrue, reason: '16.65 h');
+    final table = <String, List<String>>{
+      '3': ['3'],
+      '31': ['3', '31'],
+      '316': ['3', '31', '3:16'],
+      '1205': ['1', '12', '1:20', '12:05'],
+      '10000': ['1', '10', '1:00', '10:00', '1:00:00'],
+      '0030': ['0', '00', '0:03', '0:30'],
+      '316<<': ['3', '31', '3:16', '31', '3'],
+      '1205<': ['1', '12', '1:20', '12:05', '1:20'],
+      '3.16': ['3', '3:', '3:1', '3:16'],
+      '3,16': ['3', '3:', '3:1', '3:16'],
+      '3:16': ['3', '3:', '3:1', '3:16'],
+      '3,<16': ['3', '3:', '3', '31', '3:16'],
+      '3a1x6': ['3', '3', '31', '31', '3:16'],
+      // Seven digits and over 48 h are refused.
+      '1000000': [
+        '1',
+        '10',
+        '1:00',
+        '10:00',
+        '1:00:00',
+        '10:00:00',
+        '10:00:00',
+      ],
+      '480001': ['4', '48', '4:80', '48:00', '4:80:00', '4:80:00'],
+    };
+    for (final e in table.entries) {
+      test('typing "${e.key}"', () => expect(type(e.key), e.value));
+    }
+
+    test('pasting', () {
+      String paste(String text, {String over = ''}) =>
+          formatter.formatEditUpdate(value(over), value(text)).text;
+      expect(paste('3,16'), '3:16');
+      expect(paste('3.16'), '3:16');
+      expect(paste('316'), '3:16');
+      expect(paste('1:02:03'), '1:02:03');
+      expect(paste('2,30', over: '3:16'), '2:30');
+      expect(paste('10:5', over: '3:16'), '10:5', reason: 'kept as typed');
+      expect(paste('1', over: '3:16'), '1');
+      expect(paste('49:00:00', over: '3:16'), '3:16', reason: 'over 48 h');
     });
   });
 

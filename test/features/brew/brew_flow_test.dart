@@ -131,13 +131,14 @@ void main() {
       }
 
       await tryTotal('0:00', 'Enter 0:01 or more');
-      await tryTotal('abc', 'Use m:ss or h:mm:ss');
       await tryTotal('1:75', 'Use m:ss or h:mm:ss');
-      await tryTotal('49:00:00', 'At most 48 h');
+      // Over 48 h cannot be typed: the text stays.
+      await tryTotal('49:00:00', 'Use m:ss or h:mm:ss');
 
-      await rig.type('Total', '45'); // plain seconds
+      await rig.type('Total', '316'); // digits only: 3:16
+      expect(find.text('3:16'), findsOneWidget);
       await tapSave(tester);
-      expect(find.text('0:45'), findsOneWidget);
+      expect(find.text('3:16'), findsOneWidget);
     });
   });
 

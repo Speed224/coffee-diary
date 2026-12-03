@@ -81,6 +81,9 @@ this file is the checklist. When the owner decides something new, add a line her
   behind it.
 
 ## Data
+- Method icons: a library icon (30, coffee-themed) or a single emoji typed or pasted with the system keyboard; the
+  icon sheet has no OK, a tap on an icon picks it and closes. Built-in methods can change theirs too (R11,
+  ADR-0048).
 - Everything persisted is exported/imported; device-local backup config is the only exception.
 - Metric units only. All UI text localized (EN default, IT).
 - The bloom is "Blooming" in EN and IT everywhere, the owner's own word (DESIGN, R8); never "Pre-infusione".

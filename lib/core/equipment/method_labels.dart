@@ -1,5 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
 import 'brew_field.dart';
@@ -41,18 +39,13 @@ List<BrewMethod> sortMethods(
 String brewFieldLabel(AppLocalizations l10n, BrewField field) =>
     l10n.brewField(field.name);
 
-/// The icon glyph of a [MethodIcon]; the one exhaustive enum-to-icon switch.
-IconData methodIconData(MethodIcon icon) => switch (icon) {
-  MethodIcon.cup => Icons.local_cafe_outlined,
-  MethodIcon.pourOver => Icons.filter_alt_outlined,
-  MethodIcon.machine => Icons.coffee_maker_outlined,
-  MethodIcon.press => Icons.compress,
-  MethodIcon.siphon => Icons.science_outlined,
-  MethodIcon.kettle => Icons.emoji_food_beverage_outlined,
-  MethodIcon.drop => Icons.water_drop_outlined,
-  MethodIcon.cold => Icons.ac_unit,
-};
-
 /// Accessible name of a method icon (tooltips, semantics).
 String methodIconLabel(AppLocalizations l10n, MethodIcon icon) =>
     l10n.methodIconName(icon.name);
+
+/// Name of a method icon value: the library icon's name, or "Emoji".
+String methodIconValueLabel(AppLocalizations l10n, MethodIconValue value) =>
+    switch (value) {
+      final MethodIcon icon => methodIconLabel(l10n, icon),
+      MethodEmoji() => l10n.methodIconEmoji,
+    };

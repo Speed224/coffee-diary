@@ -484,3 +484,45 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
   .performAction(id, SemanticsAction.customAction, actionId)` and dispose the handle in the body, not a tearDown.
 - Normalise "empty = none" in the export table's `columnNormalizers` (import and sync both run `normalizeRow`), not
   only in the repository. Full suite after the fixes: 857 passed, 1 skipped, ~53 s.
+## 2026-12-03 (rc.13 fix: blank brew form while typing on an edited brew)
+- In a `bottomNavigationBar` slot every `Center`/`Align` needs a `heightFactor` (or a bounded parent): without
+  one it expands to the whole slot. The compact timer bar's time cell (`Center(widthFactor: 1)`) was the bar's
+  only child for a loaded paused timer (no Resume, no Undo) and took all 585 dp above the keyboard; the body got 0.
+- Layout bugs like this throw nothing in release or in tests: assert sizes (bar height budget, field rect between
+  app bar and bar), not only `takeException()`.
+- Keyboard and phone tests must cover every timer state the bar can show, loaded (edited) brews included: the old
+  tests opened only new brews, whose idle Start button hid the empty-row case. Cheap guard: the bar harness with
+  `initial:` timings and `viewInsets`.
+- The bug predated rc.13 (since the compact bar); "what changed in this release" was not the cause. Reproduce first,
+  then bisect by reading the widget tree, not the diff.
+- Full suite after the fix: 863 passed, 1 skipped, ~56 s.
+## 2026-12-03 (rc.13 fix: time fields keyboard, stopwatch digits)
+- `TextInputType.datetime` on Android shows `/` and hides `:`; for times use `number` plus a formatter that adds
+  the colons (`DurationInputFormatter`), and make the parser read digits the same way (shared `formatDurationDigits`)
+  so formatter and `parseBrewDuration` cannot disagree; one test asserts `parse(format(d)) == parse(d)`.
+- An auto-formatting formatter must tell "typing at the end" from "paste/replace": guessing the inserted part from a
+  common prefix/suffix breaks on `enterText` (full replace shares a suffix like `:00`). Auto-format only when the old
+  text is in auto form and the edit appends digits or deletes at the end; anything else with a separator is kept as typed.
+- A cap that refuses edits makes some validator messages unreachable by typing ("At most 48 h"): update the flow
+  tests that expected them instead of deleting the validator (it still guards initial values).
+- Full suite after the fix: 880 passed, 1 skipped, ~60 s.
+## 2026-12-03 (R11 method icons: library or one emoji, ADR-0048)
+- A value with two forms in one TEXT column: `sealed class MethodIconValue` implemented by the existing enum
+  (`enum MethodIcon implements MethodIconValue`) and a small final class. Old call sites (`icon: MethodIcon.cup`)
+  keep compiling and switches are exhaustive.
+- Emoji check without a dependency: `.characters.length == 1` (exported by material_ui via widgets) plus
+  `RegExp(r'\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{20E3}', unicode: true)`. The Dart runtime
+  supports it but the analyzer's `valid_regexps` does not: the `// ignore:` goes on the string line, not above the
+  declaration.
+- When a kit widget takes `IconData` and a new caller needs a non-icon glyph, change the kit parameter to a
+  `Widget` (`EntityRow.leading`, `leadingOf`, `PickerField.prefix`) and wrap the old callers in `Icon(...)`;
+  analyze finds every caller (one was a `switch` that lost its inference).
+- Cosmetic data from import/sync: keep unknown values and fall back at display; use the shared validator as a
+  `columnNormalizers` entry (canonicalize) since import and sync both run `normalizeRow`, never as a rejection.
+- A test route opened with `goTo(route)` has no list behind it after Save; `goTo` the list to assert there. Kill a
+  background `flutter test` that stops printing: it is a failing widget test hanging on teardown.
+## 2026-12-03 (R11 rc.14 review minors)
+- Emoji validation by structure, not one regex: flag = exactly 2 regional indicators, keycap = `[0-9#*]` + optional VS16 + 20E3, else only pictographs/skin tones/ZWJ/VS16/tags (any other combining mark rejects), and ©®‼⁉™ℹ need VS16.
+- A TextInputFormatter must return `newValue` itself when the text is unchanged (keeps composing and selection), like FilteringTextInputFormatter.
+- Italian: "emoji" is feminine ("un'emoji", "una sola emoji"). Remove unused widget flags and their asserts in the same change.
+- Use the `BrewMethodConfig.methodIcon` extension, never `MethodIconValue.parse(x.icon)` at call sites. Generated l10n is untracked: run `flutter gen-l10n` after ARB edits.

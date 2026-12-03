@@ -127,7 +127,8 @@ class _PreviewState extends ConsumerState<_Preview> {
       title: l10n.shareCardSaveTitle,
       options: const [true, false],
       labelOf: (g) => g ? l10n.shareCardSaveGallery : l10n.shareCardSaveChoose,
-      iconOf: (g) => g ? Icons.photo_library_outlined : Icons.folder_outlined,
+      leadingOf: (g) =>
+          Icon(g ? Icons.photo_library_outlined : Icons.folder_outlined),
     );
     if (pick == null || !mounted) return;
     final gallery = pick.value;

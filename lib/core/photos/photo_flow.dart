@@ -37,10 +37,10 @@ Future<PhotoSource?> pickPhotoSource(BuildContext context) async {
       PhotoSource.camera => l10n.photoTake,
       PhotoSource.gallery => l10n.photoChoose,
     },
-    iconOf: (s) => switch (s) {
+    leadingOf: (s) => Icon(switch (s) {
       PhotoSource.camera => Icons.photo_camera_outlined,
       PhotoSource.gallery => Icons.photo_library_outlined,
-    },
+    }),
   );
   return picked?.value;
 }

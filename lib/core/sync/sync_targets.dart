@@ -1,7 +1,6 @@
 import '../catalog/catalog_kind.dart';
 import '../equipment/brew_field.dart';
 import '../equipment/built_in_method.dart';
-import '../equipment/method_icon.dart';
 
 // The kinds of records online sync can write (ADR-0043). Behaviour is data:
 // a new kind of synced record is one [SyncTarget] entry, no engine change.
@@ -86,8 +85,10 @@ String catalogTargetKey(CatalogKind kind) => 'catalog.${kind.name}';
 const String builtInMethodPrefix = 'method:';
 
 void _checkMethodRecord(Map<String, Object?> record) {
+  // Icons are cosmetic (ADR-0048): any text is kept, an unknown name or a bad
+  // emoji falls back when shown, and the normalizer cleans emoji values.
   final icon = record['icon'];
-  if (icon is! String || !MethodIcon.values.asNameMap().containsKey(icon)) {
+  if (icon is! String || icon.isEmpty) {
     throw ArgumentError.value(icon, 'icon', 'not a method icon');
   }
   final fields = record['fields'];

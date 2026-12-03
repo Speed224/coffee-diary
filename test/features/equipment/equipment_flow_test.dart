@@ -6,6 +6,7 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/core/ui/reorder_handle.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,7 +92,12 @@ void main() {
 
       await tapAndSettle(tester, _chip<FilterChip>('Pours'));
       await tapAndSettle(tester, _chip<FilterChip>('Coffee in cup'));
+      // The icon sheet: tapping a library icon picks it and closes (R11).
+      await tapPicker(tester, 'Icon');
+      expect(find.text('Choose icon'), findsOneWidget);
       await tapAndSettle(tester, find.byTooltip('Kettle'));
+      expect(find.text('Choose icon'), findsNothing);
+      expect(find.widgetWithText(PickerField, 'Kettle'), findsOneWidget);
       await tapSave(tester);
 
       final saved = await _builtIn(db, BuiltInMethod.v60);
@@ -105,6 +111,40 @@ void main() {
   });
 
   group('custom method', () {
+    testWidgets('picks one emoji as its icon; two are refused inline', (
+      tester,
+    ) async {
+      final db = createTestDb();
+      await _open(tester, db: db, route: AppRoutes.methodNew);
+      await typeInto(tester, 'Name', 'Kalita');
+      await tapPicker(tester, 'Icon');
+      final emoji = find.widgetWithText(TextField, 'Emoji');
+
+      await tester.enterText(emoji, '☕☕');
+      await tester.pump();
+      expect(find.text('Use a single emoji'), findsOneWidget);
+
+      await tester.enterText(emoji, '👩‍🍳');
+      await tester.pump();
+      expect(find.text('Use a single emoji'), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose icon'), findsNothing);
+      // The field shows the emoji (as text, untinted) and says "Emoji".
+      expect(find.widgetWithText(PickerField, 'Emoji'), findsOneWidget);
+      expect(find.text('👩‍🍳'), findsOneWidget);
+      await tapSave(tester);
+
+      final saved = await (db.select(
+        db.brewMethods,
+      )..where((t) => t.name.equals('Kalita'))).getSingle();
+      expect(saved.icon, 'emoji:👩‍🍳');
+      // The methods list draws it with the same view.
+      await goTo(tester, AppRoutes.methods);
+      expect(find.text('Kalita'), findsOneWidget);
+      expect(find.text('👩‍🍳'), findsOneWidget);
+    });
+
     testWidgets('delete with 2 recipes confirms the count and cascades', (
       tester,
     ) async {

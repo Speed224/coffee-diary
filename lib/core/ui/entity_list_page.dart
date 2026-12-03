@@ -25,7 +25,7 @@ class EntityRow {
     required this.onTap,
     this.subtitle,
     this.subtitleOneLine = false,
-    this.icon,
+    this.leading,
     this.trailing,
     this.tag,
     this.actions = const [],
@@ -43,8 +43,8 @@ class EntityRow {
   /// Keeps [subtitle] on one line with an ellipsis (rows of one height).
   final bool subtitleOneLine;
 
-  /// Leading icon.
-  final IconData? icon;
+  /// Leading icon (an [Icon], or a method icon that may be an emoji).
+  final Widget? leading;
 
   /// A small tag after the title (the source tag, ADR-0043).
   final Widget? tag;
@@ -144,7 +144,7 @@ class EntityListPage extends ConsumerWidget {
       actions: actions,
       inUseMessage: inUseMessage,
       child: ListTile(
-        leading: row.icon == null ? null : Icon(row.icon),
+        leading: row.leading,
         title: TaggedLabel(label: row.title, tag: row.tag),
         subtitle: row.subtitle == null
             ? null

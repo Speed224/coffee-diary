@@ -51,10 +51,10 @@ Future<bool> exportData(
       ExportDestination.share => l10n.exportShare,
       ExportDestination.saveAs => l10n.exportSaveAs,
     },
-    iconOf: (d) => switch (d) {
+    leadingOf: (d) => Icon(switch (d) {
       ExportDestination.share => Icons.share_outlined,
       ExportDestination.saveAs => Icons.save_alt,
-    },
+    }),
   );
   if (to == null || !context.mounted) return false;
   try {

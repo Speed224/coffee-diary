@@ -5,12 +5,11 @@ import 'tokens.dart';
 /// A labelled group of chips: single choice or multiple choice.
 ///
 /// Single mode uses `ChoiceChip`s, [multiple] uses `FilterChip`s. [locked]
-/// chips are selected and cannot be toggled. With [iconOnly] each chip shows
-/// just its icon, and [labelOf] becomes its tooltip and semantic label.
+/// chips are selected and cannot be toggled.
 /// With [scroll] the chips stay on one row that scrolls sideways, opening on
 /// the selected chip (compact choices such as the stats periods).
 class ChipsField<T> extends StatelessWidget {
-  /// Creates the field; [iconOnly] needs an [iconOf].
+  /// Creates the field.
   const ChipsField({
     required this.label,
     required this.options,
@@ -21,12 +20,11 @@ class ChipsField<T> extends StatelessWidget {
     this.semanticOf,
     this.multiple = false,
     this.allowNone = false,
-    this.iconOnly = false,
     this.locked = const {},
     this.helperText,
     this.scroll = false,
     super.key,
-  }) : assert(!iconOnly || iconOf != null, 'iconOnly needs an iconOf');
+  });
 
   /// Caption above the chips.
   final String label;
@@ -58,9 +56,6 @@ class ChipsField<T> extends StatelessWidget {
   /// (`onChanged({})`).
   final bool allowNone;
 
-  /// Show icons only (tooltip and semantics carry the text).
-  final bool iconOnly;
-
   /// Options that are always on and disabled.
   final Set<T> locked;
 
@@ -88,27 +83,22 @@ class ChipsField<T> extends StatelessWidget {
     final void Function(bool)? onSelected = locked.contains(option)
         ? null
         : (on) => _toggle(option, on);
-    final Widget content = iconOnly
-        ? Icon(data, semanticLabel: text)
-        : Text(text);
+    final Widget content = Text(text);
     final extra = semanticOf?.call(option);
     final Widget labelled = extra == null
         ? content
         : Semantics(label: extra, excludeSemantics: true, child: content);
-    final avatar = iconOnly ? null : icon;
     return multiple
         ? FilterChip(
             label: labelled,
-            avatar: avatar,
-            tooltip: iconOnly ? text : null,
+            avatar: icon,
             selected: isOn,
             showCheckmark: icon == null,
             onSelected: onSelected,
           )
         : ChoiceChip(
             label: labelled,
-            avatar: avatar,
-            tooltip: iconOnly ? text : null,
+            avatar: icon,
             selected: isOn,
             showCheckmark: icon == null,
             onSelected: onSelected,

@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.14] - 2026-12-03
+
+### Added
+- Brew methods can use any of 30 library icons or a single emoji, chosen from a sheet in the method form (ADR-0048).
+
+### Changed
+- Time fields open the number keyboard and add the colons as you type ("316" = 3:16); "." and "," also work as separators.
+
+### Fixed
+- Editing a saved timed brew no longer turns the form blank when the keyboard opens (the compact timer bar filled the screen).
+
 ## [1.0.0-rc.13] - 2026-12-03
 
 ### Added

@@ -598,7 +598,7 @@
       }
     }
   },
-  "methodIconName": "{key, select, cup{Cup} pourOver{Pour-over} machine{Machine} press{Press} siphon{Siphon} kettle{Kettle} drop{Drop} cold{Cold} other{}}",
+  "methodIconName": "{key, select, cup{Cup} pourOver{Pour-over} machine{Machine} press{Press} siphon{Siphon} kettle{Kettle} drop{Drop} cold{Cold} mug{Mug} saucer{Cup and saucer} glass{Glass} bottle{Bottle} blender{Blender} iceCream{Ice cream} thermometer{Thermometer} hourglass{Hourglass} scale{Scale} bolt{Bolt} flame{Flame} hot{Hot} waves{Waves} swirl{Swirl} leaf{Leaf} flower{Flower} beans{Beans} sun{Sun} moon{Moon} home{Home} work{Work} outdoors{Outdoors} other{}}",
   "@methodIconName": {
     "description": "Accessible name of a method icon, by MethodIcon name.",
     "placeholders": {
@@ -664,7 +664,7 @@
   },
   "methodIcon": "Icon",
   "@methodIcon": {
-    "description": "Label of the icon chips in the method form."
+    "description": "Label of the icon field in the method form."
   },
   "methodFields": "Values to log",
   "@methodFields": {
@@ -840,9 +840,9 @@
   "@fieldRecipe": {
     "description": "Field label: recipe."
   },
-  "durationHint": "m:ss",
+  "durationHint": "316 = 3:16",
   "@durationHint": {
-    "description": "Hint in time fields: minutes and seconds."
+    "description": "Hint in time fields: digits alone are enough, the colons come by themselves (316 is 3 min 16 s)."
   },
   "timerStart": "Start timer",
   "@timerStart": {
@@ -3411,5 +3411,21 @@
         "type": "String"
       }
     }
+  },
+  "methodIconChoose": "Choose icon",
+  "@methodIconChoose": {
+    "description": "Title of the method icon sheet (library grid + emoji field)."
+  },
+  "methodIconEmoji": "Emoji",
+  "@methodIconEmoji": {
+    "description": "Label of the emoji field in the method icon sheet, and the icon field value when the icon is an emoji."
+  },
+  "methodIconEmojiHint": "Type or paste one emoji",
+  "@methodIconEmojiHint": {
+    "description": "Hint of the emoji field in the method icon sheet."
+  },
+  "methodIconEmojiInvalid": "Use a single emoji",
+  "@methodIconEmojiInvalid": {
+    "description": "Inline error when the emoji field holds more than one emoji, letters or digits."
   }
 }

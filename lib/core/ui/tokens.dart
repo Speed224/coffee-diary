@@ -30,6 +30,9 @@ abstract final class Sizes {
   /// Smallest touch target.
   static const double minTouch = 48;
 
+  /// Default icon side (Material's 24 dp); a method emoji falls back to it.
+  static const double icon = 24;
+
   /// Illustrative icon in an empty state.
   static const double emptyStateIcon = 48;
 

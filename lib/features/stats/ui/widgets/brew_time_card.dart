@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/db/app_database.dart';
+import '../../../../core/equipment/brew_method_config.dart';
 import '../../../../core/equipment/equipment_providers.dart';
-import '../../../../core/equipment/method_icon.dart';
+import '../../../../core/equipment/method_icon_view.dart';
 import '../../../../core/equipment/method_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/tokens.dart';
@@ -97,10 +98,7 @@ class _Row extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                methodIconData(MethodIcon.parse(method.icon)),
-                size: Sizes.minTouch / 2,
-              ),
+              MethodIconView(method.methodIcon, size: Sizes.minTouch / 2),
               const SizedBox(width: Spacing.s),
               Expanded(
                 child: Text(

@@ -1,0 +1,1 @@
+Choose any of 30 icons or an emoji for your brew methods. Time fields open the number keyboard and add the colons for you: type 316 for 3:16. Fixed a blank screen when editing a saved brew with the keyboard open.
