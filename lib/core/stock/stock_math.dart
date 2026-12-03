@@ -32,6 +32,17 @@ double? priceFromPerKg(double? perKg, int? weightGrams) {
   return (perKg * weightGrams / 1000 * 100).round() / 100;
 }
 
+/// Cost of the coffee in one brew: [doseGrams] × price per kg / 1000, that is
+/// `dose × price / weight` of its bag; null without a price or weight.
+///
+/// Not rounded, and computed from the bag price rather than the cents-rounded
+/// [pricePerKg], so it matches the Stats totals (`stats_repository.dart`)
+/// to the cent.
+double? brewCost(double doseGrams, double? price, int? weightGrams) {
+  if (price == null || weightGrams == null || weightGrams <= 0) return null;
+  return doseGrams * price / weightGrams;
+}
+
 /// Status of a bag: below 0 overdrawn, 0 finished, below [threshold] low.
 ///
 /// "Below" is strict; a threshold of 0 means never low.

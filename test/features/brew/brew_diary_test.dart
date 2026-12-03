@@ -277,6 +277,20 @@ void main() {
       );
       expect(drawdown, findsOneWidget);
     });
+
+    testWidgets('the cost of the dose from a priced bag (R9)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          // 250 g at 12.5 = 50 per kg: 18 g cost 0.90.
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'), price: 12.5);
+          await fx.brew(lot, 18);
+        },
+      );
+      await tapText(tester, 'Kenya');
+      expect(find.widgetWithText(ListTile, 'Cost'), findsOneWidget);
+      expect(find.text('0.90'), findsOneWidget);
+    });
   });
 
   group('edit', () {

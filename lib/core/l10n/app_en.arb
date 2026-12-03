@@ -784,6 +784,10 @@
       }
     }
   },
+  "brewCostLabel": "Cost",
+  "@brewCostLabel": {
+    "description": "Brew detail row: cost of the coffee used (dose × bag price per kg), a plain number, no currency."
+  },
   "commonArchive": "Archive",
   "@commonArchive": {
     "description": "Menu item: archive an item."
@@ -1731,30 +1735,26 @@
   },
   "statsSpendingTitle": "Spending",
   "@statsSpendingTitle": {
-    "description": "Title of the spending card."
+    "description": "Title of the spending card: the bags bought."
   },
-  "statsCostBrewed": "Coffee brewed",
-  "@statsCostBrewed": {
-    "description": "Caption of the cost of the coffee brewed."
+  "statsCupCostTitle": "Cost per cup",
+  "@statsCupCostTitle": {
+    "description": "Title of the stats card with the average cost of a brew (dose × bag price per kg)."
   },
-  "statsCostPerBrew": "{amount} per brew",
-  "@statsCostPerBrew": {
-    "description": "Average cost of one brew; amount is a formatted number.",
+  "statsCupCostTotal": "Brewed coffee in total: {amount}",
+  "@statsCupCostTotal": {
+    "description": "Cost-per-cup card: total spent on the coffee brewed in the period; amount is a formatted number, no currency.",
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "statsPricedShare": "{priced} of {total} brews have a priced bag",
-  "@statsPricedShare": {
-    "description": "Shown when not every brew used a bag with a price.",
+  "statsCupCostUnpriced": "{count, plural, =1{1 brew without price} other{{count} brews without price}}",
+  "@statsCupCostUnpriced": {
+    "description": "Cost-per-cup card: brews left out because their bag has no price.",
     "placeholders": {
-      "priced": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "total": {
+      "count": {
         "type": "int",
         "format": "decimalPattern"
       }
@@ -1776,7 +1776,7 @@
   },
   "statsNoPrices": "Add a price to your bags to see costs.",
   "@statsNoPrices": {
-    "description": "Hint of the spending card when no bag has a price."
+    "description": "Hint of the cost-per-cup card when no brew in the period used a bag with a price."
   },
   "unitKilogramsDecimal": "{kg} kg",
   "@unitKilogramsDecimal": {

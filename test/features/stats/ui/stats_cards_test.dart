@@ -1,6 +1,7 @@
 import 'package:coffee_diary/features/stats/ui/widgets/ranking_row.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/stats_ui.dart';
@@ -54,5 +55,32 @@ void main() {
       ),
       findsWidgets,
     );
+  });
+
+  testWidgets('cost per cup: average, total, brews without price (R9)', (
+    t,
+  ) async {
+    await openStats(
+      t,
+      locale: const Locale('it'),
+      seed: (fx) async {
+        // 250 g at 20 = 80 per kg: a 15 g brew costs 1,20.
+        final priced = await fx.lot(await fx.coffee(name: 'A'), price: 20);
+        for (final day in [10, 11]) {
+          await fx.brew(
+            priced,
+            15,
+            brewedAt: DateTime(2026, 11, day, 8).toUtc(),
+          );
+        }
+        await fx.brew(null, 15, brewedAt: DateTime(2026, 11, 12, 8).toUtc());
+      },
+    );
+    final total = find.text('Caffè estratto in totale: 2,40');
+    await scrollStatsTo(t, total);
+    expect(find.text('Costo per tazza'), findsOneWidget);
+    expect(find.text('1,20'), findsOneWidget);
+    expect(total, findsOneWidget);
+    expect(find.text('1 estrazione senza prezzo'), findsOneWidget);
   });
 }

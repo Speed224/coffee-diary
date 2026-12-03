@@ -64,6 +64,9 @@ this file is the checklist. When the owner decides something new, add a line her
 - Period filters everywhere: 1d, 3d, 7d, 1m, 3m, 6m, 9m, 12m, All (R4).
 - Map: borders on every country, any country tappable, green ramp, collapses while the list scrolls and grows on
   touch keeping zoom (R3, R4).
+- Stats has a "Costo per tazza" / "Cost per cup" card: average cost of a brew (dose × price per kg ÷ 1000), the
+  total for the coffee brewed, "N estrazioni senza prezzo"; all filters apply. The brew detail shows "Costo".
+  Prices stay plain numbers, no currency symbol (R9).
 
 ## Notifications
 - Rating reminder delay is chosen freely from 1 to 60 minutes (R8); the master switch is the only "off".

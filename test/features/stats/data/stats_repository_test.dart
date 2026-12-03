@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
@@ -52,6 +53,12 @@ void main() {
     expect(t.averageOverall, 7.5);
     expect(t.pricedBrews, 1);
     expect(t.cost, closeTo(1.0, 1e-9));
+    // The brew detail's per-brew cost and the Stats sum agree (R9).
+    expect(t.cost, closeTo(brewCost(20, 10, 200)!, 1e-9));
+    final cup = CupCost.of(t);
+    expect(cup.average, closeTo(1.0, 1e-9));
+    expect(cup.total, closeTo(1.0, 1e-9));
+    expect(cup.unpriced, 2);
     expect(await repo.watchFirstBrewAt().first, range.from.toUtc());
   });
 

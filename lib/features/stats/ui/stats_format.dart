@@ -23,13 +23,6 @@ const statsNoValue = '–';
 String formatScore(String locale, double value) =>
     NumberFormat('0.0', locale).format(value);
 
-/// A price or cost with two decimals in [locale]'s format; no currency symbol.
-String formatAmount(String locale, double value) =>
-    NumberFormat.decimalPatternDigits(
-      locale: locale,
-      decimalDigits: 2,
-    ).format(value);
-
 /// A whole number in [locale]'s format ("1,234" / "1.234").
 String formatCount(String locale, int value) =>
     NumberFormat.decimalPattern(locale).format(value);
