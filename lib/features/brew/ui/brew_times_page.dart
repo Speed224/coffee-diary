@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/brew_timing.dart';
@@ -70,12 +69,8 @@ class _BrewTimesPageState extends State<BrewTimesPage> {
     for (final p in _initial.pours) _Pour(p, _format),
   ];
 
-  String _format(double? g) => g == null
-      ? ''
-      : NumberFormat(
-          '0.#',
-          Localizations.localeOf(context).toString(),
-        ).format(g);
+  String _format(double? g) =>
+      formatFieldDecimal(Localizations.localeOf(context).toString(), g);
 
   @override
   void dispose() {

@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/brew_timing.dart';
@@ -7,6 +6,7 @@ import '../../../../core/brew/pour_grams_fields.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/times_block.dart';
 import '../../../../core/utils/durations.dart';
+import '../../../../core/utils/numbers.dart';
 
 /// The water rule of the brew form for [timing] (the timer's marks) with the
 /// grams typed in [grams] and the water field's [water] (ADR-0047).
@@ -47,7 +47,7 @@ class PourWaterLink {
     final advice = brewWaterAdvice(marks, grams);
     final sum = advice.sum;
     final next = advice.advice == WaterAdvice.fill && sum != null
-        ? NumberFormat('0.#', grams.locale).format(sum)
+        ? formatFieldDecimal(grams.locale, sum)
         : '';
     if (next == text) return;
     _filled = next.isEmpty ? null : next;

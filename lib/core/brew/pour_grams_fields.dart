@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -40,11 +39,9 @@ class PourGramsController extends ChangeNotifier {
   /// The pour entries in order.
   List<PourGramsEntry> get entries => List.unmodifiable(_entries);
 
-  String _format(double? g) =>
-      g == null ? '' : NumberFormat('0.#', locale).format(g);
-
   PourGramsEntry _newEntry(double? grams) =>
-      PourGramsEntry._(_format(grams))..text.addListener(notifyListeners);
+      PourGramsEntry._(formatFieldDecimal(locale, grams))
+        ..text.addListener(notifyListeners);
 
   /// The entry of pour [i] (0-based), created empty when missing.
   PourGramsEntry entry(int i) {
@@ -99,7 +96,7 @@ class PourGramsController extends ChangeNotifier {
       ..addAll(pours.map(_newEntry));
     bloom
       ..removeListener(notifyListeners)
-      ..text = _format(bloomGrams)
+      ..text = formatFieldDecimal(locale, bloomGrams)
       ..addListener(notifyListeners);
     notifyListeners();
   }

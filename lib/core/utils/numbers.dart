@@ -13,6 +13,11 @@ double? parseDecimal(String input) {
   return value != null && value.isFinite ? value : null;
 }
 
+/// The text a decimal field shows for [value]: at most one decimal in
+/// [locale]'s format, no grouping (`40`, `40,5` in `it`); empty for null.
+String formatFieldDecimal(String locale, num? value) =>
+    value == null ? '' : NumberFormat('0.#', locale).format(value);
+
 /// A price or cost with two decimals in [locale]'s format and no currency
 /// symbol: prices are plain numbers (ST8).
 String formatAmount(String locale, double value) =>

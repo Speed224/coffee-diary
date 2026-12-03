@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
@@ -85,11 +84,9 @@ class BrewValuesController extends ChangeNotifier {
   BrewValues get loaded => _loaded;
 
   void _fill(BrewValues v) {
-    final f = NumberFormat('0.#', locale).format;
     for (final entry in _texts.entries) {
       if (!entry.key.isNumeric) continue;
-      final amount = v.amountOf(entry.key);
-      entry.value.text = amount == null ? '' : f(amount);
+      entry.value.text = formatFieldDecimal(locale, v.amountOf(entry.key));
     }
     _texts[BrewField.grindSetting]!.text = v.grindSetting ?? '';
     _grinderId = v.grinderId;

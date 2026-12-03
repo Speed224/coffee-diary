@@ -23,4 +23,11 @@ void main() {
       expect(parseDecimal('0'), 0);
     });
   });
+
+  test('formatFieldDecimal: one decimal in the locale, empty for null', () {
+    expect(formatFieldDecimal('it', 40.5), '40,5');
+    expect(formatFieldDecimal('en', 1240.5), '1240.5');
+    expect(formatFieldDecimal('en', 18), '18');
+    expect(formatFieldDecimal('en', null), '');
+  });
 }
