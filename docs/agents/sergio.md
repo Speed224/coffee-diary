@@ -554,3 +554,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Import sorting reuses the rule: a `columnNormalizers` entry (`_storedSteps`) runs `checkRecipePlan` on the raw list and keeps the list unchanged on failure, so the row check still reports it (sync benefits too).
 - `dart format lib test` in the shared checkout is safe only when `git status` shows nobody else's files changed; check before committing.
 - Brew form and recipe picker share `recipeTag` (core/equipment/recipe_tag.dart): Guided chip + source tag in one `Wrap`.
+## 2026-12-03 (R12 S3: guided timer, guide view, brew form)
+- Drive a plan through the existing state machine: `tick()` applies each due event with the same private transitions the buttons use (`_startPour`, `_closePour`), recorded at the planned instant, never at the reading; a catch-up (app in background, Undo) then needs no special case. Snapshots hold only counters (`shift`, `fired`, `soonDone`), and Undo re-fires what the clock already passed.
+- A hold-on-pause must not change how loaded times read: close open parts only in the `marks` view and only when `_guide != null && _live` (a stored pour with an unknown end is also "open"). Cover with a pure `guideProgress` test plus a fake-clock timer test; tap-guard (500 ms) bites tests that pause then resume/reset at once: advance the clock first.
+- Never notify a ChangeNotifier from `didChangeDependencies` before its listener is attached (or from `build`): set the guide first, then `addListener`; later syncs come from `ref.listen` callbacks.
+- `git commit -- <paths>` skips untracked files: `git add` a new file first or the whole commit fails (BSD `sed -i ''` needs the empty arg too).
+- Full area after S3: `flutter test test/features/brew test/core/brew` 130 passed.
