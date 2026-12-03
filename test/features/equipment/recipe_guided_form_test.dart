@@ -2,8 +2,10 @@ import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
+import 'package:coffee_diary/core/ui/recipe_step_icon.dart';
 import 'package:coffee_diary/features/equipment/ui/recipe_plan_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/equipment_ui.dart';
 import '../../helpers/pump_app.dart';
@@ -94,5 +96,42 @@ void main() {
     await tapSave(tester);
     final off = (await db.select(db.recipes).get()).single.plan;
     expect(off, legacyRecipePlan(45, [100]));
+  });
+
+  testWidgets('step sheet on a phone: end before start and a blank note are '
+      'refused with errors', (tester) async {
+    usePhoneView(tester);
+    await pumpCoffeeDiary(tester);
+    await goTo(tester, AppRoutes.recipeNew());
+    await typeInto(tester, 'Name', 'Phone');
+    await typeInto(tester, 'Dose', '15');
+    await tester.ensureVisible(find.text('Guided recipe'));
+    await tapAndSettle(tester, find.text('Guided recipe'));
+    await _addStep(tester, 'Pour');
+    await _addStep(tester, 'Note');
+
+    // Pour 1 defaults to 0:00-0:20; an end of 0:00 is not after the start.
+    await tapAndSettle(tester, find.text('Pour 1'));
+    await typeInto(tester, 'End', '000');
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Must end after it starts'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tapAndSettle(tester, find.byIcon(RecipeStepKind.note.icon).last);
+    await typeInto(tester, 'Text', 'x');
+    await typeInto(tester, 'Text', '');
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Required'),
+      ),
+      findsOneWidget,
+    );
   });
 }
