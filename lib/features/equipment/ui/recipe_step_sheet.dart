@@ -40,7 +40,7 @@ class _RecipeStepSheet extends StatelessWidget {
     );
     final grams = PourGramsField(
       controller: entry.grams,
-      label: l10n.pourGramsLabel,
+      label: l10n.brewField('water'),
     );
     final end = DurationField(
       label: l10n.recipeStepEnd,
