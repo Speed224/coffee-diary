@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/equipment/water_params.dart';
@@ -89,11 +90,22 @@ class _WaterReviewScreenState extends ConsumerState<WaterReviewScreen> {
   /// waters are watched, and read by the handlers.
   List<WaterMatch> _matches = const [];
 
+  /// [_matches] of the last reading and waters, computed once per pair.
+  (WaterLabelScan, List<Water>, List<WaterMatch>)? _matchCache;
+
   List<WaterMatch> _watchMatches() {
     final scan = _reading.result;
     final waters = ref.watch(watersProvider).value;
     if (scan == null || waters == null) return const [];
-    return matchWaters(scan.lines, waters.map(knownWater));
+    final cached = _matchCache;
+    if (cached != null &&
+        identical(cached.$1, scan) &&
+        identical(cached.$2, waters)) {
+      return cached.$3;
+    }
+    final found = matchWaters(scan.lines, waters.map(knownWater));
+    _matchCache = (scan, waters, found);
+    return found;
   }
 
   /// The distinct names or brands of [matches], best first.
