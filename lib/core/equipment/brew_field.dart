@@ -30,7 +30,7 @@ enum BrewField {
   /// Water in grams.
   water(BrewInput.grams, min: 1, max: 10000, decimals: 1),
 
-  /// Yield (the beverage) in grams.
+  /// Yield (the beverage, UI "Coffee in cup") in grams.
   beverage(BrewInput.grams, min: 1, max: 10000, decimals: 1),
 
   /// Water temperature in whole degrees Celsius.

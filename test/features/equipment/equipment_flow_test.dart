@@ -87,14 +87,14 @@ void main() {
       expect(_chip<FilterChip>('Pours'), findsOneWidget);
 
       await tapAndSettle(tester, _chip<FilterChip>('Pours'));
-      await tapAndSettle(tester, _chip<FilterChip>('Yield'));
+      await tapAndSettle(tester, _chip<FilterChip>('Coffee in cup'));
       await tapAndSettle(tester, find.byTooltip('Kettle'));
       await tapSave(tester);
 
       final saved = await _builtIn(db, BuiltInMethod.v60);
       expect(saved.name, isNull);
       expect(saved.icon, 'kettle');
-      expect(saved.fields, contains(BrewField.beverage));
+      expect(saved.fields, isNot(contains(BrewField.beverage)));
       expect(saved.fields, isNot(contains(BrewField.pours)));
       expect(saved.fields, contains(BrewField.dose));
       expect(find.text('Brew methods'), findsWidgets);
@@ -142,9 +142,9 @@ void main() {
 
       await tapAndSettle(tester, find.byTooltip('Add recipe'));
       expect(find.text('New recipe'), findsOneWidget);
-      // First active method in order is V60: it has water and no yield.
+      // First active method in order is V60: water and the yield (R10).
       expect(fieldOf('Water grams'), findsOneWidget);
-      expect(fieldOf('Yield'), findsNothing);
+      expect(fieldOf('Coffee in cup'), findsOneWidget);
 
       await tapPicker(tester, 'Method');
       await tapAndSettle(
@@ -152,11 +152,11 @@ void main() {
         find.widgetWithText(RadioListTile<BrewMethod>, 'Espresso'),
       );
       expect(fieldOf('Water grams'), findsNothing);
-      expect(fieldOf('Yield'), findsOneWidget);
+      expect(fieldOf('Coffee in cup'), findsOneWidget);
 
       await typeInto(tester, 'Name', 'Morning shot');
       await typeInto(tester, 'Dose', '18');
-      await typeInto(tester, 'Yield', '36');
+      await typeInto(tester, 'Coffee in cup', '36');
       await typeInto(tester, 'Water temperature', '93');
       await typeInto(tester, 'Grind setting', '15');
       await tapPicker(tester, 'Grinder');
