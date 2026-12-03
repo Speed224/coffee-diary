@@ -3,12 +3,16 @@ import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/ui/recipe_step_icon.dart';
+import 'package:coffee_diary/core/ui/reorder_handle.dart';
 import 'package:coffee_diary/features/equipment/ui/recipe_plan_controller.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/equipment_ui.dart';
+import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/test_db.dart';
 
 Future<void> _addStep(WidgetTester tester, String kind) async {
   await tester.ensureVisible(find.byTooltip('Add step'));
@@ -49,6 +53,88 @@ void main() {
       RecipeStepKind.drawdownEnd,
     ]);
     c.dispose();
+  });
+
+  test('moving a step moves it between time slots (R13)', () {
+    final c = RecipePlanController(locale: 'en')
+      ..load(
+        const RecipePlan([
+          RecipeStep(RecipeStepKind.bloom, startMs: 0, endMs: 10000, grams: 40),
+          RecipeStep(
+            RecipeStepKind.pour,
+            startMs: 45000,
+            endMs: 65000,
+            grams: 100,
+          ),
+          RecipeStep(RecipeStepKind.swirl, startMs: 80000),
+        ]),
+      );
+    // Swirl above the pour: it takes 0:45, the pour the later slot and
+    // keeps its 20 s window and grams.
+    c.moveStep(2, 1);
+    expect(
+      [for (final s in c.toPlan().steps) (s.kind, s.startMs, s.endMs, s.grams)],
+      [
+        (RecipeStepKind.bloom, 0, 10000, 40.0),
+        (RecipeStepKind.swirl, 45000, null, null),
+        (RecipeStepKind.pour, 80000, 100000, 100.0),
+      ],
+    );
+    expect(c.problems(), isEmpty);
+
+    List<(RecipeStepKind, int?, int?, double?)> shape() => [
+      for (final s in c.toPlan().steps) (s.kind, s.startMs, s.endMs, s.grams),
+    ];
+    final before = shape();
+    // The Blooming is pinned: nothing moves it, nothing moves above it.
+    c
+      ..moveStep(0, 2)
+      ..moveStep(1, 0);
+    expect(shape(), before);
+
+    // The pour dragged above the swirl takes its slot back (a rule break
+    // would show in problems(); here the swap is valid).
+    c.moveStep(2, 0); // clamped below the pinned Blooming
+    expect(shape(), [
+      (RecipeStepKind.bloom, 0, 10000, 40.0),
+      (RecipeStepKind.pour, 45000, 65000, 100.0),
+      (RecipeStepKind.swirl, 80000, null, null),
+    ]);
+    c.dispose();
+  });
+
+  testWidgets('guided steps: Move down by screen reader swaps time slots', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    useTallView(tester);
+    final db = createTestDb();
+    final id = await Fixtures(db).recipe(
+      'method:v60',
+      name: 'Guided',
+      plan: const RecipePlan([
+        RecipeStep(RecipeStepKind.pour, startMs: 0, endMs: 20000, grams: 100),
+        RecipeStep(RecipeStepKind.swirl, startMs: 30000),
+      ]),
+    );
+    await pumpCoffeeDiary(tester, db: db);
+    await goTo(tester, AppRoutes.recipeEdit(id));
+    final first = tester.getSemantics(find.byType(ReorderHandle).first);
+    first.owner!.performAction(
+      first.id,
+      SemanticsAction.customAction,
+      CustomSemanticsAction.getIdentifier(
+        const CustomSemanticsAction(label: 'Move down'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    final steps = (await db.select(db.recipes).getSingle()).plan.steps;
+    expect(
+      [for (final s in steps) (s.kind, s.startMs, s.endMs)],
+      [(RecipeStepKind.swirl, 0, null), (RecipeStepKind.pour, 30000, 50000)],
+    );
+    semantics.dispose();
   });
 
   testWidgets('guided V60 recipe: add steps, save, reload, switch off', (

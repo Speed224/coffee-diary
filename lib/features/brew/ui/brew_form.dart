@@ -307,6 +307,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     return FormPage(
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
+      centered: guiding,
       controller: _page,
       onSave: _save,
       actions: (context, save) => BrewTimerBar(

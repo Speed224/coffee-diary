@@ -166,7 +166,7 @@ Method → Name → the method's values → **Guided recipe** switch → plan se
 - Switch **off**: the existing "Pours" section (`RecipePourPlan`: Blooming water grams, pour grams with `+`,
   remove, drag/Move up/down, planned total) — only for a method with Blooming or Pours, as today.
 - Switch **on**: the **Steps** section ("Steps" / "Passi", `TimesBlock` frame like the Pours section): one row
-  per step, **sorted by time** (no drag in guided mode): `icon · time or window · label · grams`, e.g.
+  per step, **sorted by time** (reorder between time slots, R13 §3.x): `icon · time or window · label · grams`, e.g.
   `flower 0:00–0:10 Blooming 45 g`, `swirl 0:10 Swirl`, `drop 0:45–1:05 Pour 1 105 g`, `flag 3:00 Drawdown ends`.
   Pours are numbered by time order. A note row shows its text (one line, ellipsis). Trailing remove icon
   (`remove_circle_outline`, tooltip Delete) as in the Pours rows. Tap a row → the step sheet (§3.3).
@@ -218,6 +218,13 @@ form keeps `PourGramsController`: it holds grams beside the timer, a different j
   water steps with grams and no times; switched off and on again before Save, nothing is lost.
 - The `+` sheet never offers a kind the method or the plan cannot take; an invalid plan cannot be saved.
 - Every new control is reachable by a screen reader with a label (rows: "Pour 1, 0:45 to 1:05, 105 grams").
+
+### 3.x R13 — reorder guided steps (to validate with the owner)
+Each guided row starts with the shared `ReorderHandle` (drag, or Move up / Move down for screen readers), in a
+shared `ReorderList` also used by the grams-only pours. `RecipePlanController.moveStep(from, to)` keeps the sorted
+start times as slots: a timed step takes the start of the slot it lands in and keeps its own window length (actions
+have no end); grams and text move with it. A Blooming always starts at 0, so it is **pinned** (no drag handle, no Move up / down, and no other step moves
+above it); a row with a blank time has no moves either. Rule breaks (overlap, after Drawdown ends...) show in the existing row errors and block Save.
 
 ## 4. Brew form and guided timer (Sergio S3; kit and strings Dario D1)
 
@@ -308,13 +315,18 @@ Blooming water, `_startPour` with its auto-close of the bloom, `_closePour`), at
   1. big elapsed time (`FittedBox.scaleDown`), with "+0:12 over the plan" under it in phase `over`;
   2. the timeline strip (`BrewTimeline`) over the planned timing (recorded marks + pending planned steps,
      shifted) with the now cursor; actions as small ticks if cheap (optional);
-  3. the **now card** (`GuideNowCard`): title "Now · pour 1 of 2" / "Adesso · versata 1 di 2" (Blooming:
+  3. one **stack of steps** (`GuideStepCard`, R13; owner 2026-12-03 "current step in the middle, the past smaller
+     above, the future smaller and smaller below"): past (the step just done, one faded line), the **now card**,
+     then near and far future cards (one near on a phone under 700 dp tall, near + far from 700 dp, near + two far
+     from 780 dp). The now card: title "Now · pour 1 of 2" / "Adesso · versata 1 di 2" (Blooming:
      "Now · Blooming"; wait: "Now · Wait"; drawdown: "Now · Drawdown"); main line "Pour 105 g" / "Wait" /
      the action label or note text; "until 1:05"; a progress bar; "≈ 37 g poured"; secondary small line
-     "total ≈ 82 / 250 g"; phase `over`: main "Pause when it stops dripping";
-  4. the **next pill** (`GuideNextPill`): "Wait until 1:15 · then pour 2 · 100 g" (IT "Attendi fino a 1:15 · poi
-     versata 2 · 100 g"), or "Then pour 2 · 100 g" when it follows at once, or "Drawdown ends 3:00"; none in
-     `over`.
+     "total ≈ 82 / 250 g"; phase `over`: main "Pause when it stops dripping". It has the same height in every phase
+     (empty lines keep their place). Past and future cards show "Pour 2 · 100 g", "Swirl", a note or "Drawdown ends
+     3:00"; the wait before a step is its second line, "Wait until 1:15" / "Attendi fino a 1:15". Slots keep a
+     minimum height (a step missing at the start or end does not move the now card) and fade in 220 ms. The
+     whole stack is vertically centered when shorter than the page (`FormPage.centered`). `GuideProgress.previous`
+     and `.upcoming` (pure Dart) feed it; `waitsBefore` compares a step's start with the end of the step before;
   It redraws with its own ticker only when a shown value changes (seconds, whole grams); it never calls
   `tick()`.
 
@@ -341,7 +353,7 @@ with one cue.
 - The now card is one `Semantics(liveRegion: true)` node whose label is the step summary ("Now: pour 1 of 2.
   Pour 105 grams until 1:05.") and changes only when the step changes; the moving estimate lines and the big time
   are excluded from the live label (readable on focus).
-- The next pill has a plain label; the timeline strip a summary ("Plan: 6 steps, ends at 3:00").
+- Past and future cards are plain readable text (not announced); the timeline strip a summary ("Plan: 6 steps, ends at 3:00").
 - Text scales: card lines wrap; the big time scales down. Every cue has a visible counterpart (the card changes),
   so sound/vibration off loses nothing.
 - Step rows in the editor: one merged label per row; the remove icon labelled "Delete".
@@ -375,14 +387,13 @@ field; numbers with `unitGramsDecimal` and `formatBrewDuration`.
 | `guideUntil` | until {time} | fino a {time} |
 | `guidePoured` | ≈ {grams} poured | ≈ {grams} versati |
 | `guideTotal` | total ≈ {poured} / {total} | totale ≈ {poured} / {total} |
-| `guideNextWait` | Wait until {time} · then {step} | Attendi fino a {time} · poi {step} |
-| `guideNextThen` | Then {step} | Poi {step} |
+| `guideWaitUntil` | Wait until {time} | Attendi fino a {time} |
 | `guideDone` | Pause when it stops dripping | Metti in pausa quando smette di gocciolare |
 | `guideOver` | +{time} over the plan | +{time} oltre il previsto |
 | `guideSummary` (semantics) | Now: {step}. {action} | Adesso: {step}. {action} |
 
 Step labels in the card reuse `recipeStepKind`; pours "pour {n}" (lower case inside sentences, `guidePourOf`) and
-"Pour {n}" in rows (existing `pourGramsNumbered`). Grams in the pill append " · {grams}". Lower/upper case per
+"Pour {n}" in rows (existing `pourGramsNumbered`). Grams in the cards append " · {grams}". Lower/upper case per
 the mockup.
 
 Icons (Dario picks the exact glyphs, one per kind, `core/ui/recipe_step_icon.dart`): Blooming = the timer's
@@ -421,7 +432,7 @@ Run only the area while working (`flutter test test/core/brew`, …); the full s
 | # | File | What (one test per line unless noted) |
 |---|---|---|
 | T1 | `test/core/brew/recipe_plan_test.dart` | the three dataset plans pass `checkRecipePlan` and come back sorted; **one table-driven test** of refusals (mixed times, overlap, bloom not at 0 / not first, pour end ≤ start, action with grams, blank/81-char/multi-line note, Drawdown ends not last, 2 blooms, 31 pours, untimed action, untimed pour without grams); `only` drops water steps by field; JSON round trip + strict `fromJson`; `legacyRecipePlan` + `upgradeLegacyRecipeJson` (incl. both keys → error) |
-| T2 | `test/core/brew/guided_plan_test.dart` | event order and groups for "Classic, 2 pours"; `guideProgress` at 0:05, 0:30, 0:55, 1:10, 2:00, 3:10 (phase, until, estimate 0:55 → 52.5 g, total line, next pill, over 0:10); a pour at 0:00 without bloom |
+| T2 | `test/core/brew/guided_plan_test.dart` | event order and groups for "Classic, 2 pours"; `guideProgress` at 0:05, 0:30, 0:55, 1:10, 2:00, 3:10 (phase, until, estimate 0:55 → 52.5 g, total line, previous and upcoming steps with their waits, over 0:10); a pour at 0:00 without bloom |
 | T3 | `test/features/brew/brew_timer_guided_test.dart` (fake clock) | full run = §4.6 timing and passes `checkBrewTiming`; Next shifts + Undo restores; pause holds (no split) + Save while paused mid-pour closes at total + zero-length pour dropped; catch-up records planned instants with one `stepDue`; soon cue 3 s before and the 4 s dedupe; detach while paused |
 | T4 | `test/drift/app_database/migration_v16_v17_test.dart` | one test: plan → steps (bloom + pours, pours only, none → null), columns gone, indexes kept, `updatedAt` unchanged, a linked recipe's baseline upgraded so `SyncContentEquality(content, baseline)` is true |
 | T5 | `test/core/export/export_migrations_test.dart` (+ fixture `v16.json`), round-trip fixture | step 16 on rows and baselines; a guided recipe with every kind round-trips byte-identical |
@@ -437,7 +448,7 @@ Prune: ADR-0047 `PourPlan` tests in `pour_grams_test.dart` and recipe-plan cases
 | Task | Who | After | Files |
 |---|---|---|---|
 | **S1** Domain + schema v17 + sync + dataset | Sergio | — | `lib/core/brew/recipe_plan.dart` (new), `guided_plan.dart` (new), `pour_grams.dart`, `pour_grams_controller.dart` (RecipePlan in `loadPlan`/`toPlan`), `lib/core/db/recipe_steps_converter.dart` (new), `pour_grams_converter.dart` (delete), `tables/recipes_table.dart`, `app_database.dart`, `drift_schemas/`, `test/drift/…/generated/`, `lib/core/export/export_migrations.dart`, `row_checks.dart`, `lib/core/equipment/recipes_repository.dart`, `brew_values.dart`, `lib/core/sync/sync_targets.dart`, `sync_content.dart`, `sync_fetch.dart`/`sync_content.dart` (upgrade hook), `lib/features/brew/ui/brew_form_grams.dart` + `brew_form.dart` (type rename only), `lib/features/equipment/ui/recipe_form_screen.dart` + `recipe_pour_plan.dart` (type rename only), `data/recipes.json`, `data/manifest.json`, `data/README.md`, `test/fixtures/export/v16.json` |
-| **D1** Strings + kit | Dario | S1 merged on the branch (needs `RecipeStepKind`) | `lib/core/l10n/app_en.arb`, `app_it.arb`, `lib/core/ui/recipe_step_icon.dart` (new), `lib/core/ui/guide_cards.dart` (new: `GuideNowCard`, `GuideNextPill`), `lib/core/ui/step_row.dart` (new, editor row), `docs/DESIGN.md` |
+| **D1** Strings + kit | Dario | S1 merged on the branch (needs `RecipeStepKind`) | `lib/core/l10n/app_en.arb`, `app_it.arb`, `lib/core/ui/recipe_step_icon.dart` (new), `lib/core/ui/guide_cards.dart` (new: `GuideStepCard` with `GuideLevel`, R13), `lib/core/ui/step_row.dart` (new, editor row), `docs/DESIGN.md` |
 | **S2** Recipe form | Sergio | S1, D1 | `lib/features/equipment/ui/recipe_plan_controller.dart` (new), `recipe_steps_editor.dart` (new), `recipe_step_sheet.dart` (new), `recipe_pour_plan.dart`, `recipe_form_screen.dart`, `recipes_screen.dart`, `lib/features/brew/ui/widgets/brew_recipe_field.dart` (chip) |
 | **S3** Guided timer + brew form | Sergio (second instance) | S1, D1 | `lib/features/brew/ui/timer/brew_timer.dart`, `timer_feedback.dart`, `lib/features/brew/ui/widgets/brew_timer_bar.dart`, `brew_timeline.dart`, `guided_brew_view.dart` (new), `lib/features/brew/ui/brew_form.dart` |
 | **T** Tests | Tommaso | each S task | T1, T4–T6 after S1; T7 after S2; T2–T3, T8 after S3 |

@@ -30,6 +30,7 @@ void main() {
   ) async {
     final rig = await BrewRig.pump(
       tester,
+      phone: true,
       seed: (fx) =>
           fx.recipe('method:v60', name: 'Classic', dose: 15, plan: _classic),
     );
@@ -45,8 +46,29 @@ void main() {
       }
     }
 
+    // The now card and the big time keep their place in every phase, and the
+    // stack fits the 360x640 phone without scrolling.
+    final places = <Offset>[];
+    void place() {
+      places.add(
+        tester.getTopLeft(
+          find.ancestor(
+            of: find.textContaining('Now ·'),
+            matching: find.byType(Card),
+          ),
+        ),
+      );
+      places.add(tester.getTopLeft(find.byType(FittedBox).first));
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+      expect(tester.takeException(), isNull);
+    }
+
     await rig.tapTimer('Start timer', after: Duration.zero);
     await run(5);
+    place();
     expect(find.text('Now · Blooming'), findsOneWidget);
     expect(find.text('Pour 45 g'), findsOneWidget);
     expect(find.text('until 0:10'), findsOneWidget);
@@ -58,13 +80,19 @@ void main() {
     expect(find.text('until 1:05'), findsOneWidget);
     expect(find.textContaining('g poured'), findsOneWidget);
     expect(find.textContaining('/ 250 g'), findsOneWidget);
-    expect(find.text('Wait until 1:15 · then pour 2 · 100 g'), findsOneWidget);
+    // Above: the swirl just done; below: pour 2 (after a wait), the next swirl.
+    expect(find.text('Swirl'), findsOneWidget);
+    expect(find.text('Pour 2 · 100 g'), findsOneWidget);
+    expect(find.text('Wait until 1:15'), findsOneWidget);
+    place();
 
     // Next ends the pour now and moves the rest 10 s earlier.
     await rig.tapTimer('Next step', after: Duration.zero);
     await tester.pump();
     expect(find.text('Now · Wait'), findsOneWidget);
     expect(find.text('until 1:05'), findsOneWidget);
+    place();
+    expect(places.toSet().length, 2);
 
     await rig.tapTimer('Pause', after: const Duration(seconds: 11));
     // Paused: the normal form is back, with the planned grams by order.

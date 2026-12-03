@@ -44,6 +44,10 @@ class FakeDriveServer {
   /// How long the upload (PUT) answer waits: a slow network.
   Duration putDelay = Duration.zero;
 
+  /// How many upload bodies (PUT) are answered 500 without storing anything,
+  /// after the upload session was started: a partial upload.
+  int failPuts = 0;
+
   /// Error answers for the next requests: (status, Drive reason or null).
   final List<(int, String?)> failNext = [];
 
@@ -132,6 +136,11 @@ class FakeDriveServer {
         return json(const {});
       case ('PUT', _) when path.startsWith('/upload/session/'):
         await Future<void>.delayed(putDelay);
+        if (failPuts > 0) {
+          failPuts--;
+          _sessions.remove(id);
+          return json({'error': <String, Object?>{}}, 500);
+        }
         final (target, meta) = _sessions.remove(id)!;
         final fileId =
             target ??

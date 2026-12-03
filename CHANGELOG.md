@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.16] - 2026-12-03
+
+### Added
+- Guided recipes: reorder steps by drag or with Move up and down. A step takes the time of the slot it lands in and keeps its length; Blooming stays at 0:00.
+
+### Changed
+- The guided brew screen shows the current step big in the middle, the last step done smaller above and the next steps smaller and smaller below. How many steps show depends on the screen height.
+
+### Fixed
+- A step after an action inside a pour no longer shows a wait that does not exist.
+
 ## [1.0.0-rc.15] - 2026-12-03
 
 ### Added

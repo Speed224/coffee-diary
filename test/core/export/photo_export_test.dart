@@ -1,10 +1,11 @@
 import 'dart:io';
 
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/export/zip.dart';
-import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/drift.dart' show OrderingTerm, Value, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/everything.dart';
@@ -142,5 +143,92 @@ void main() {
         expect(target.photos.dir.listSync().whereType<Directory>(), isEmpty);
       },
     );
+  });
+
+  group('missing or corrupt photos', () {
+    Future<List<Coffee>> coffees(AppDatabase db) =>
+        (db.select(db.coffees)..orderBy([(c) => OrderingTerm.asc(c.id)])).get();
+
+    test('export: a row whose photo file is gone is written without the '
+        'path; the other rows and photos still go out', () async {
+      final source = TestTransfer(createTestDb());
+      writePhoto(source.photos, 'photos/ok.jpg', jpegBytes(1));
+      await insertCoffee(source.db, 'a', photoPath: 'photos/ok.jpg');
+      await insertCoffee(source.db, 'b', photoPath: 'photos/lost.jpg');
+      final zip = await source.transfer.buildBackup(dir: source.temp);
+
+      final target = TestTransfer(createTestDb());
+      final plan = await target.transfer.readImport(zip);
+      expect(plan.photos, {'photos/ok.jpg'});
+      await target.transfer.applyImport(plan, ImportMode.replace);
+      final rows = await coffees(target.db);
+      expect(rows.map((c) => (c.id, c.photoPath)), [
+        ('a', 'photos/ok.jpg'),
+        ('b', null),
+      ]);
+      // The source keeps its own (dangling) path: export never edits data.
+      expect((await coffees(source.db))[1].photoPath, 'photos/lost.jpg');
+    });
+
+    /// A backup ZIP of [source] whose photo entry is replaced by [photo]
+    /// (null: left out).
+    Future<File> zipWith(TestTransfer source, List<int>? photo) async {
+      final text = await exportText(source.db, photos: source.photos);
+      final file = File('${source.temp.path}/bad.zip');
+      final zip = await ZipWriter.create(file);
+      await zip.addBytes(dataJsonEntry, text.codeUnits);
+      if (photo != null) await zip.addBytes('photos/p.jpg', photo);
+      await zip.close();
+      return file;
+    }
+
+    Future<TestTransfer> deviceWithData() async {
+      final t = TestTransfer(createTestDb());
+      writePhoto(t.photos, 'photos/mine.jpg', jpegBytes(7));
+      await insertCoffee(t.db, 'mine', photoPath: 'photos/mine.jpg');
+      return t;
+    }
+
+    test('import: a photo missing from the ZIP is refused and nothing on '
+        'the device changes', () async {
+      final (source, _) = await withPhoto('c1', 'photos/p.jpg');
+      final zip = await zipWith(source, null);
+      final target = await deviceWithData();
+      await expectLater(
+        target.transfer.readImport(zip),
+        throwsA(
+          isA<ImportException>().having(
+            (e) => e.problem,
+            'problem',
+            ImportProblem.brokenReference,
+          ),
+        ),
+      );
+      expect((await coffees(target.db)).map((c) => c.id), ['mine']);
+      expect(photoFileNames(target.photos), {'mine.jpg'});
+    });
+
+    for (final mode in ImportMode.values) {
+      test('import (${mode.name}): a photo that is not an image rolls '
+          'back, no staging is left', () async {
+        final (source, _) = await withPhoto('c1', 'photos/p.jpg');
+        final zip = await zipWith(source, List.filled(64, 0x41));
+        final target = await deviceWithData();
+        final plan = await target.transfer.readImport(zip);
+        await expectLater(
+          target.transfer.applyImport(plan, mode),
+          throwsA(
+            isA<ImportException>().having(
+              (e) => e.problem,
+              'problem',
+              ImportProblem.invalidData,
+            ),
+          ),
+        );
+        expect((await coffees(target.db)).map((c) => c.id), ['mine']);
+        expect(photoFileNames(target.photos), {'mine.jpg'});
+        expect(target.photos.dir.listSync().whereType<Directory>(), isEmpty);
+      });
+    }
   });
 }

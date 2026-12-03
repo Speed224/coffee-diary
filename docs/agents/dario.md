@@ -116,3 +116,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `RecipeStepKind.label(context)` uses the ARB select by enum name, so only the icon needs a `switch`.
 - A live-region node must hold only text that changes with the step; per-second lines stay as separate nodes.
 - Kit tests via `pump_kit` compile the whole app: another agent's half-migrated data model blocks them, so run them once it compiles.
+
+## 2026-12-03 (R13 D1)
+- One step card in four levels (`GuideStepCard`, `GuideLevel`) replaced `GuideNowCard` + `GuideNextPill`; narrower/paler away from now, compact levels not announced.
+- `GuideProgress.previous` / `.upcoming` (pure Dart); `waitsBefore` compares with the end of the step before, so the wait line sits in each card.
+- Reserved slot heights + 220 ms `AnimatedSwitcher` keep the now card still; `FormPage(centered:)` = `ConstrainedBox(minHeight)` + `Column(center)` in the scroll view (no IntrinsicHeight).
+- A `flutter test` can sit idle for minutes when another agent's flutter holds the lock: run with `timeout` and retry.

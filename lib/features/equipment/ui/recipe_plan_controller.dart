@@ -234,6 +234,41 @@ class RecipePlanController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Moves guided step [from] so that it ends at index [to] of
+  /// [stepEntries] (R13). The start times keep their sorted slots: each timed
+  /// step takes the start of the slot it lands in and keeps its own length;
+  /// grams and text move with it. A leading Blooming is pinned (it always
+  /// starts at 0) and a step with a blank time does not move; [to] is clamped
+  /// between them. Broken rules show through [problems]; nothing is fixed
+  /// silently.
+  void moveStep(int from, int to) {
+    final steps = stepEntries;
+    final pinned = steps.firstOrNull?.kind == RecipeStepKind.bloom ? 1 : 0;
+    final timed = steps.where((e) => e.startMs != null).length;
+    if (from < pinned || from >= timed) return;
+    to = to.clamp(pinned, timed - 1);
+    final movable = steps.sublist(pinned, timed);
+    final order = [...movable];
+    order.insert(to - pinned, order.removeAt(from - pinned));
+    final slots = [for (final e in movable) e.startMs!];
+    for (final (n, e) in order.indexed) {
+      final start = e.startMs!;
+      final slot = slots[n];
+      if (slot == start) continue;
+      final end = e.endMs;
+      e.start.text = _fmt(slot);
+      if (end != null && end > start) e.end.text = _fmt(slot + end - start);
+    }
+    final places = [
+      for (final (i, e) in _entries.indexed)
+        if (movable.contains(e)) i,
+    ];
+    for (final (k, i) in places.indexed) {
+      _entries[i] = order[k];
+    }
+    notifyListeners();
+  }
+
   /// Which rule each step of the guided mode breaks (rows without a problem
   /// are absent).
   Map<RecipeStepEntry, RecipeStepProblem> problems() {

@@ -39,6 +39,8 @@ Owner feedback round 7 (rc.11, 2026-12-03) ☑: online sync with configurable so
 
 Owner feedback round 12 (rc.15, 2026-12-03) ☑: guided recipes with planned times and grams, live pour guide, Next step, Pause and Undo, step cues, three synced guided recipes, database v17 (ADR-0049). See CHANGELOG.
 
+Owner feedback round 13 (rc.16, 2026-12-03) ☑: guided recipe steps reorder by drag or Move up/down, guided brew screen stacks past, current and future steps, fix for waits after an action inside a pour. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

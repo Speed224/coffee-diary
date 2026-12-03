@@ -112,4 +112,71 @@ void main() {
     auth.available = false;
     expect(await service.targets(), {BackupTarget.folder});
   });
+
+  group('a write that does not finish keeps what was saved', () {
+    /// A backed-up state: the success is recorded and the remote file holds
+    /// a sentinel to tell it from a later upload.
+    Future<String> backedUp() async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      final fileId = DriveRef.parse(service.state.location!.ref)!.fileId!;
+      server.items[fileId]!.bytes = [7];
+      return fileId;
+    }
+
+    test('a failed upload body: reported, remote and state intact, the next '
+        'change retries', () async {
+      final fileId = await backedUp();
+      final saved = service.state;
+      expect(saved.lastSuccessAt, isNotNull);
+      server.failPuts = 1;
+      changes.add(null);
+      await fire();
+      expect(service.state.lastError, BackupError.failed);
+      expect(service.state.failing, isTrue);
+      expect(service.state.pending, isTrue);
+      expect(service.state.location, saved.location);
+      expect(service.state.lastSuccessAt, saved.lastSuccessAt);
+      expect(server.items[fileId]!.bytes, [7]);
+
+      changes.add(null);
+      await fire();
+      expect(service.state.lastError, isNull);
+      expect(server.items[fileId]!.bytes, 'z'.codeUnits);
+    });
+
+    test('a revoked grant: unavailable, no more automatic writes, the '
+        'last success is kept; backing up again after re-auth works', () async {
+      final fileId = await backedUp();
+      final saved = service.state;
+      auth.failure = GoogleAuthFailure.needsUser;
+      changes.add(null);
+      await fire();
+      expect(service.state.lastError, BackupError.unavailable);
+      expect(service.state.pending, isTrue);
+      expect(service.state.lastSuccessAt, saved.lastSuccessAt);
+      expect(server.items[fileId]!.bytes, [7]);
+      changes.add(null);
+      expect(timers.active, isNull);
+
+      auth.failure = null;
+      final s = await service.backUpNow();
+      expect(s.lastError, isNull);
+      expect(s.pending, isFalse);
+      expect(server.items[fileId]!.bytes, 'z'.codeUnits);
+    });
+
+    test(
+      'a full Drive: storageFull is reported and the remote is intact',
+      () async {
+        final fileId = await backedUp();
+        server.failNext.addAll([(403, 'storageQuotaExceeded')]);
+        changes.add(null);
+        await fire();
+        expect(service.state.lastError, BackupError.storageFull);
+        expect(service.state.pending, isTrue);
+        expect(server.items[fileId]!.bytes, [7]);
+      },
+    );
+  });
 }

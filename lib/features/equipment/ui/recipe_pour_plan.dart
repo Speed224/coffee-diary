@@ -7,6 +7,7 @@ import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/pour_grams_field.dart';
 import '../../../core/ui/reorder_handle.dart';
+import '../../../core/ui/reorder_list.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import 'recipe_plan_controller.dart';
@@ -44,7 +45,6 @@ class RecipePourPlan extends StatelessWidget {
 
   Widget _row(AppLocalizations l10n, int i, int count, RecipeStepEntry e) =>
       Row(
-        key: e.key,
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Spacing.s,
         children: [
@@ -92,20 +92,12 @@ class RecipePourPlan extends StatelessWidget {
               : null,
           pours: [
             if (pours && entries.isNotEmpty)
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                onReorderItem: (from, to) =>
+              ReorderList<RecipeStepEntry>(
+                items: entries,
+                keyOf: (e) => e.key,
+                onMove: (from, to) =>
                     _edit(() => controller.movePour(from, to)),
-                children: [
-                  for (final (i, e) in entries.indexed)
-                    Padding(
-                      key: e.key,
-                      padding: const EdgeInsets.only(bottom: Spacing.s),
-                      child: _row(l10n, i, entries.length, e),
-                    ),
-                ],
+                itemBuilder: (_, i, e) => _row(l10n, i, entries.length, e),
               ),
           ],
           poursFooter: pours && entries.length < maxPlannedPours

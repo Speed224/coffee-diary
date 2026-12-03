@@ -95,12 +95,55 @@ void main() {
     expect(later.runningTotal, 45);
   });
 
-  test('pour 1 at 0:55 is half poured; the next pill waits for pour 2', () {
+  test('pour 1 at 0:55 is half poured; pour 2 waits', () {
     final p = _at(55, 3);
     expect(p.phase, GuidePhase.pour);
     expect((p.pourNumber, p.pourCount, p.untilMs), (1, 2, 65000));
     expect((p.pouredEstimate, p.runningTotal), (52.5, 97.5));
     expect((p.next!.pour, p.next!.atMs, p.next!.waitsBefore), (2, 75000, true));
+  });
+
+  test('previous step and the steps to come, with their waits', () {
+    final start = _at(5, 0);
+    expect(start.previous, isNull);
+    expect(
+      [for (final n in start.upcoming) n.step.kind],
+      [
+        RecipeStepKind.swirl,
+        RecipeStepKind.pour,
+        RecipeStepKind.pour,
+        RecipeStepKind.swirl,
+        RecipeStepKind.drawdownEnd,
+      ],
+    );
+    final pour1 = _at(55, 3);
+    expect(pour1.previous!.step.kind, RecipeStepKind.swirl);
+    // Pour 2 waits for pour 1's end; the swirl at 1:40 follows pour 2's end.
+    expect(
+      [for (final n in pour1.upcoming) (n.atMs ~/ 1000, n.waitsBefore)],
+      [(75, true), (100, true), (180, true)],
+    );
+    final gap = _at(70, 4);
+    expect(
+      (gap.previous!.step.kind, gap.previous!.pour),
+      (RecipeStepKind.pour, 1),
+    );
+    expect(_at(190, 8).upcoming, isEmpty);
+  });
+
+  test('an action inside a pour does not make the next pour wait', () {
+    final g = GuidedPlan(
+      checkRecipePlan(
+        RecipePlan([
+          _step(RecipeStepKind.pour, 0, end: 20, grams: 50),
+          _step(RecipeStepKind.swirl, 10),
+          _step(RecipeStepKind.pour, 20, end: 40, grams: 50),
+          _step(RecipeStepKind.drawdownEnd, 90),
+        ]),
+      ),
+    );
+    final p = guideProgress(g, elapsedMs: 5000, shiftMs: 0, fired: 0);
+    expect([for (final n in p.upcoming) n.waitsBefore], [false, false, true]);
   });
 
   test('gap, drawdown and over', () {

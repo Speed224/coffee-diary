@@ -1,22 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'status_chip.dart';
 import 'tokens.dart';
 
-/// The highlighted "now" card of a guided brew (ADR-0049): a small [title]
-/// ("Now · pour 1 of 2"), the big [main] instruction ("Pour 105 g"), the end
-/// of the phase ([until], "until 1:05"), an optional progress bar and the
-/// moving estimate lines.
+/// How much a guided step weighs on screen: the step in progress is the big
+/// [now] card, the one just done is a faded [past] line and the steps to come
+/// shrink and fade ([near], then [far]).
+enum GuideLevel {
+  /// The step in progress (full card).
+  now,
+
+  /// The last step done.
+  past,
+
+  /// The step right after the current one.
+  near,
+
+  /// A step further away.
+  far,
+}
+
+/// One step of a guided brew (ADR-0049) at a [level]. At [GuideLevel.now] it
+/// is the highlighted card: a small [title] ("Now · pour 1 of 2"), the big
+/// [main] instruction ("Pour 105 g"), the end of the phase ([until], "until
+/// 1:05"), an optional progress bar and the moving estimate lines. The other
+/// levels are one compact line ([main], optional [detail] such as "Wait until
+/// 1:15") that gets narrower, smaller and paler away from the current step.
 ///
-/// Screen readers get one live node (title and main line, [semanticsLabel])
-/// that changes only when the step changes; [estimate], [total] and the bar
-/// move every second and stay separate, readable on focus. Text wraps, so
-/// large text scales never clip it.
-class GuideNowCard extends StatelessWidget {
-  /// Creates the card; every part but [title] and [main] is optional.
-  const GuideNowCard({
-    required this.title,
+/// Only the now card is a live region (title and main, [semanticsLabel]),
+/// changing only when the step changes; the other levels are plain readable
+/// text. [estimate], [total] and the bar move every second and stay separate.
+/// Text wraps, so large text scales never clip it.
+class GuideStepCard extends StatelessWidget {
+  /// Creates the card; every part but [main] is optional.
+  const GuideStepCard({
     required this.main,
+    this.level = GuideLevel.now,
+    this.title,
+    this.detail,
+    this.icon,
     this.until,
     this.progress,
     this.estimate,
@@ -25,8 +46,17 @@ class GuideNowCard extends StatelessWidget {
     super.key,
   });
 
-  /// Small heading, e.g. "Now · pour 1 of 2".
-  final String title;
+  /// The weight of the step.
+  final GuideLevel level;
+
+  /// Small heading of the now card, e.g. "Now · pour 1 of 2".
+  final String? title;
+
+  /// Second line of the compact levels, e.g. "Wait until 1:15".
+  final String? detail;
+
+  /// Leading glyph of the compact levels.
+  final IconData? icon;
 
   /// The instruction, e.g. "Pour 105 g", "Wait".
   final String main;
@@ -48,6 +78,7 @@ class GuideNowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (level != GuideLevel.now) return _compact(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final text = theme.textTheme;
@@ -68,16 +99,17 @@ class GuideNowCard extends StatelessWidget {
             Semantics(
               container: true,
               liveRegion: true,
-              label: semanticsLabel ?? '$title. $main',
+              label: semanticsLabel ?? (title == null ? main : '$title. $main'),
               excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Spacing.xs,
                 children: [
-                  Text(
-                    title,
-                    style: text.labelLarge?.copyWith(color: scheme.primary),
-                  ),
+                  if (title != null)
+                    Text(
+                      title!,
+                      style: text.labelLarge?.copyWith(color: scheme.primary),
+                    ),
                   Text(
                     main,
                     style: text.headlineSmall?.copyWith(
@@ -87,58 +119,134 @@ class GuideNowCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (until != null)
-              Text(
-                until!,
+            // Every line keeps its place when empty, so the card has one height
+            // in every phase and nothing around it jumps.
+            _Reserved(
+              show: until != null,
+              child: Text(
+                until ?? ' ',
                 style: text.titleMedium?.copyWith(fontFeatures: figures),
               ),
-            if (progress != null)
-              ExcludeSemantics(
+            ),
+            ExcludeSemantics(
+              child: _Reserved(
+                show: progress != null,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(Spacing.xs),
                   child: LinearProgressIndicator(
-                    value: progress!.clamp(0.0, 1.0),
+                    value: (progress ?? 0).clamp(0.0, 1.0),
                     minHeight: Spacing.s,
                     backgroundColor: scheme.surface,
                   ),
                 ),
               ),
-            if (estimate != null)
-              Text(
-                estimate!,
+            ),
+            _Reserved(
+              show: estimate != null,
+              child: Text(
+                estimate ?? ' ',
                 style: text.titleLarge?.copyWith(fontFeatures: figures),
               ),
-            if (total != null)
-              Text(
-                total!,
+            ),
+            _Reserved(
+              show: total != null,
+              child: Text(
+                total ?? ' ',
                 style: text.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                   fontFeatures: figures,
                 ),
               ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // Past, near and far: one line, narrower and paler the further it is.
+  Widget _compact(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final text = theme.textTheme;
+    // Size and the frame fade away from the current step; the text keeps its
+    // full colour (contrast of 4.5:1 and more).
+    final (width, frame, style) = switch (level) {
+      GuideLevel.near => (0.92, 1.0, text.titleMedium),
+      GuideLevel.far => (0.82, 0.55, text.bodyLarge),
+      _ => (0.88, 0.0, text.bodyMedium),
+    };
+    final past = level == GuideLevel.past;
+    final label = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(main, style: style?.copyWith(color: scheme.onSurface)),
+        if (detail != null)
+          Text(
+            detail!,
+            style: text.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+      ],
+    );
+    return Semantics(
+      container: true,
+      label: detail == null ? main : '$main. $detail',
+      excludeSemantics: true,
+      child: Align(
+        child: FractionallySizedBox(
+          widthFactor: width,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: past
+                  ? null
+                  : scheme.surfaceContainerHighest.withValues(alpha: frame),
+              border: past
+                  ? null
+                  : Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: frame),
+                    ),
+              borderRadius: BorderRadius.circular(Radii.card),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.m,
+                vertical: Spacing.s,
+              ),
+              child: Row(
+                spacing: Spacing.s,
+                children: [
+                  Icon(
+                    icon ?? (past ? Icons.check : Icons.schedule),
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  Expanded(child: label),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// The "next" pill under the now card: what comes after, e.g. "Wait until 1:15
-/// · then pour 2 · 100 g". A neutral [StatusChip] that wraps to two lines.
-class GuideNextPill extends StatelessWidget {
-  /// Creates the pill.
-  const GuideNextPill({required this.label, super.key});
+/// A line of the now card that keeps its size while hidden.
+class _Reserved extends StatelessWidget {
+  const _Reserved({required this.show, required this.child});
 
-  /// The whole sentence, already localized.
-  final String label;
+  final bool show;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: StatusChip(
-      label: label,
-      tone: StatusTone.neutral,
-      icon: Icons.schedule,
-      maxLines: 2,
-    ),
+  Widget build(BuildContext context) => Visibility(
+    visible: show,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: child,
   );
 }

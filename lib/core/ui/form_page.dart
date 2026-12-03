@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -47,6 +49,7 @@ class FormPage extends StatefulWidget {
     this.controller,
     this.actions,
     this.onInvalid,
+    this.centered = false,
     super.key,
   });
 
@@ -55,6 +58,10 @@ class FormPage extends StatefulWidget {
 
   /// Persists the form; runs only when validation passes.
   final Future<void> Function() onSave;
+
+  /// Centers the [children] vertically when they are shorter than the page
+  /// (a running guided brew); longer ones scroll as usual.
+  final bool centered;
 
   /// The fields, stacked with `Spacing.m` between them.
   final List<Widget> children;
@@ -168,6 +175,38 @@ class _FormPageState extends State<FormPage> {
     if (discard && mounted) navigator.pop();
   }
 
+  // The scrolling column; [minHeight] (centered pages) is the viewport.
+  Widget _body(BuildContext context, bool floatingSave, {double? minHeight}) {
+    // The floating Save never covers the last field.
+    final padding = floatingSave
+        ? EdgeInsets.fromLTRB(
+            Spacing.m,
+            Spacing.m,
+            Spacing.m,
+            FloatingActionScaffold.clearance(context),
+          )
+        : const EdgeInsets.all(Spacing.m);
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: minHeight == null
+              ? 0
+              : math.max(0, minHeight - padding.vertical),
+        ),
+        child: Column(
+          mainAxisAlignment: minHeight == null
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Spacing.m,
+          children: widget.children,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -192,24 +231,15 @@ class _FormPageState extends State<FormPage> {
             key: _formKey,
             onChanged: _markDirty,
             child: FirstTapEndsEditing(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                // The floating Save never covers the last field.
-                padding: floatingSave
-                    ? EdgeInsets.fromLTRB(
-                        Spacing.m,
-                        Spacing.m,
-                        Spacing.m,
-                        FloatingActionScaffold.clearance(context),
-                      )
-                    : const EdgeInsets.all(Spacing.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Spacing.m,
-                  children: widget.children,
-                ),
-              ),
+              child: widget.centered
+                  ? LayoutBuilder(
+                      builder: (context, box) => _body(
+                        context,
+                        floatingSave,
+                        minHeight: box.maxHeight,
+                      ),
+                    )
+                  : _body(context, floatingSave),
             ),
           ),
         ),

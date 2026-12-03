@@ -1,0 +1,1 @@
+Guided recipes: drag or use Move up and down to reorder the steps; the guided brew screen shows the current step big, with the previous and next steps smaller around it.
