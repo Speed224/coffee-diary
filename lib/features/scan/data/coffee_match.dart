@@ -117,13 +117,22 @@ List<CoffeeMatch> matchCoffees(LabelScan scan, Iterable<KnownCoffee> coffees) {
         : MatchScores.roaster * _found(roaster, texts);
     if (c.originIds.any(origins.contains)) score += MatchScores.origin;
     if (c.varietyIds.any(varieties.contains)) score += MatchScores.variety;
-    if (score >= MatchScores.sure) out.add(CoffeeMatch(c, score));
+    out.add(CoffeeMatch(c, score));
   }
-  if (out.isEmpty) return out;
-  out.sort((a, b) => b.score.compareTo(a.score));
-  final top = out.first.score;
+  return listedMatches(out, (m) => m.score);
+}
+
+/// The [found] matches worth listing, best first: from [MatchScores.sure] up,
+/// within [MatchScores.close] of the best, at most [MatchScores.maxListed].
+List<T> listedMatches<T>(List<T> found, double Function(T) scoreOf) {
+  final sure = [
+    for (final m in found)
+      if (scoreOf(m) >= MatchScores.sure) m,
+  ]..sort((a, b) => scoreOf(b).compareTo(scoreOf(a)));
+  if (sure.isEmpty) return sure;
+  final top = scoreOf(sure.first);
   return [
-    for (final m in out)
-      if (top - m.score <= MatchScores.close) m,
+    for (final m in sure)
+      if (top - scoreOf(m) <= MatchScores.close) m,
   ].take(MatchScores.maxListed).toList();
 }

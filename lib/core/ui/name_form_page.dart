@@ -21,6 +21,7 @@ class NameFormPage extends StatefulWidget {
     this.nameError,
     this.children = const [],
     this.controller,
+    this.nameController,
     this.notesController,
     this.onInvalid,
     super.key,
@@ -50,6 +51,11 @@ class NameFormPage extends StatefulWidget {
   /// Lets [children] (chip fields, pickers) mark the form dirty.
   final FormPageController? controller;
 
+  /// The name text, when the caller writes into it (e.g. a label reading);
+  /// owned by the caller, which sets its starting text. Null makes the page
+  /// keep its own, starting from [initialName].
+  final TextEditingController? nameController;
+
   /// The notes text, when the caller writes into it (e.g. a label reading);
   /// owned by the caller. Null makes the page keep its own.
   final TextEditingController? notesController;
@@ -65,7 +71,10 @@ class NameFormPage extends StatefulWidget {
 }
 
 class _NameFormPageState extends State<NameFormPage> {
-  late final _name = TextEditingController(text: widget.initialName);
+  late final _ownName = widget.nameController == null
+      ? TextEditingController(text: widget.initialName)
+      : null;
+  TextEditingController get _name => widget.nameController ?? _ownName!;
   late final _ownNotes = widget.notesController == null
       ? TextEditingController(text: widget.initialNotes)
       : null;
@@ -73,7 +82,7 @@ class _NameFormPageState extends State<NameFormPage> {
 
   @override
   void dispose() {
-    _name.dispose();
+    _ownName?.dispose();
     _ownNotes?.dispose();
     super.dispose();
   }

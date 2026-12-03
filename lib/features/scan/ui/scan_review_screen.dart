@@ -217,7 +217,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       ),
       children: [
         if (matches.isNotEmpty)
-          ScanMatchCard(matches: matches, onAddBag: _addBag),
+          coffeeMatchCard(l10n, matches: matches, onAddBag: _addBag),
         _sidesRow(),
         const SizedBox(height: Spacing.m),
         HelpHint(
