@@ -1,4 +1,5 @@
 import 'package:coffee_diary/core/brew/pour_interval.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/icon_action_button.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
@@ -256,6 +257,25 @@ void main() {
         FontWeight.w700,
         reason: 'the total row stands out',
       );
+    });
+
+    testWidgets('IT: the drawdown is "Discesa" (R9)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        settings: const AppSettings(locale: Locale('it')),
+        seed: (fx) async {
+          final lot = await fx.lot(await fx.coffee(name: 'Kenya'));
+          await _fullBrew(fx, lot);
+        },
+      );
+      await tapText(tester, 'Kenya');
+      final drawdown = find.text('Discesa 0:20');
+      await tester.scrollUntilVisible(
+        drawdown,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(drawdown, findsOneWidget);
     });
   });
 
