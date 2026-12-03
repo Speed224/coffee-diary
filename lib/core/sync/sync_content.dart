@@ -135,9 +135,14 @@ String resolveSyncRef(String sourceId, String refTarget, Object? value) {
   return syncLocalId(sourceId, refTarget, value);
 }
 
-/// A recipe carries only the values its method shows (the dose always).
+/// A recipe carries only the values its method shows (the dose always) and
+/// plans only the bloom water and pours the method has (ADR-0047).
 /// Throws [ArgumentError].
 void checkRecipeFits(Recipe recipe, Set<BrewField> methodFields) {
+  final plan = recipe.pourPlan;
+  if (plan.only(methodFields) != plan) {
+    throw ArgumentError.value(plan, 'pourGrams', 'not shown by the method');
+  }
   final extra = recipe.values.present.difference({
     ...methodFields,
     ...BrewField.alwaysOnFields,

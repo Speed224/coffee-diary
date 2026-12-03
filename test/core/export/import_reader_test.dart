@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/zip.dart';
@@ -133,6 +134,45 @@ void main() {
     ]) {
       final e = await refused(v13(change));
       expect((e.problem, e.table), (ImportProblem.invalidData, 'brews'));
+    }
+  });
+
+  test('v16 grams: valid pour grams and plans import, bad ones are refused '
+      '(ADR-0047)', () async {
+    Json v16(void Function(Json brew, Json recipe) change) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v15.json').readAsStringSync(),
+      ) as Json..['schemaVersion'] = 16;
+      final brew = rowsOf(json, 'brews').last
+        ..['bloomPourGrams'] = 40.5
+        ..['pours'] = <Json>[
+          {'startMs': 45000, 'endMs': 65000, 'grams': 100},
+          {'startMs': 75000, 'endMs': 95000, 'grams': 109.5},
+        ];
+      final recipe = rowsOf(json, 'recipes').single
+        ..['bloomPourGrams'] = 40
+        ..['pourGrams'] = <num>[100, 110.5];
+      change(brew, recipe);
+      return json;
+    }
+
+    final plan = await read(v16((_, _) {}));
+    final brew = plan.rows['brews']!.last as Brew;
+    expect(brew.timing.bloomPourGrams, 40.5);
+    expect([for (final p in brew.pours) p.grams], [100, 109.5]);
+    final recipe = plan.rows['recipes']!.single as Recipe;
+    expect(recipe.pourPlan.pours, [100, 110.5]);
+    for (final (table, change) in <(String, void Function(Json, Json))>[
+      ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 5000.1),
+      ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 10.25),
+      ('brews', (b, _) => b['bloomPourGrams'] = -1),
+      ('brews', (b, _) => b['bloomEndMs'] = b['bloomPourEndMs'] = null),
+      ('recipes', (_, r) => r['pourGrams'] = [100, 0.05]),
+      ('recipes', (_, r) => r['bloomPourGrams'] = 6000),
+      ('recipes', (_, r) => r['pourGrams'] = List.filled(31, 10)),
+    ]) {
+      final e = await refused(v16(change));
+      expect((e.problem, e.table), (ImportProblem.invalidData, table));
     }
   });
 

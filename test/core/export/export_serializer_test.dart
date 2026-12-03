@@ -123,7 +123,12 @@ void main() {
       'grindSetting',
       'grindClicks',
       'grindRpm', 'waterId', //
-      'totalTimeMs', 'bloomPourEndMs', 'bloomEndMs', 'pours', 'notes', //
+      'totalTimeMs',
+      'bloomPourEndMs',
+      'bloomEndMs',
+      'bloomPourGrams',
+      'pours', //
+      'notes',
       'brewedAt',
       'createdAt', 'updatedAt', //
     });

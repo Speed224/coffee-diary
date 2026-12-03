@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../brew/pour_grams.dart';
 import '../db/app_database.dart';
 import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
@@ -14,6 +15,7 @@ class RecipeDraft {
     required this.name,
     required this.values,
     this.notes,
+    this.plan = const PourPlan(),
   });
 
   /// The method the recipe belongs to.
@@ -27,6 +29,9 @@ class RecipeDraft {
 
   /// Free notes; blank is stored as null.
   final String? notes;
+
+  /// The planned grams (ADR-0047); parts the method lacks are dropped.
+  final PourPlan plan;
 }
 
 /// Reads and writes recipes.
@@ -46,19 +51,25 @@ class RecipesRepository {
     _db.recipes,
   )..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  /// Validates [draft] against its method; returns name and checked values.
-  Future<(String, BrewValues)> _checked(RecipeDraft draft) async {
+  /// Validates [draft] against its method; returns name, checked values
+  /// and plan.
+  Future<(String, BrewValues, PourPlan)> _checked(RecipeDraft draft) async {
     final name = requireName(draft.name);
     final method = await (_db.select(
       _db.brewMethods,
     )..where((t) => t.id.equals(draft.methodId))).getSingleOrNull();
     if (method == null) throw const NotFoundException();
-    return (name, checkBrewValues(draft.values.only(method.fields)));
+    final plan = draft.plan.only(method.fields);
+    checkPourPlan(plan);
+    return (name, checkBrewValues(draft.values.only(method.fields)), plan);
   }
+
+  /// The stored form of a plan's pours: null when none are planned.
+  static List<double>? _pours(PourPlan p) => p.pours.isEmpty ? null : p.pours;
 
   /// Adds a recipe and returns its id.
   Future<String> create(RecipeDraft draft) => _db.transaction(() async {
-    final (name, v) = await _checked(draft);
+    final (name, v, plan) = await _checked(draft);
     final now = _now().toUtc();
     final id = newId();
     await _db
@@ -77,6 +88,8 @@ class RecipesRepository {
             grindClicks: Value(v.grindClicks),
             grindRpm: Value(v.grindRpm),
             notes: Value(blankToNull(draft.notes)),
+            bloomPourGrams: Value(plan.bloomGrams),
+            pourGrams: Value(_pours(plan)),
             createdAt: now,
             updatedAt: now,
           ),
@@ -87,7 +100,7 @@ class RecipesRepository {
   /// Replaces every value of recipe [id].
   Future<void> update(String id, RecipeDraft draft) =>
       _db.transaction(() async {
-        final (name, v) = await _checked(draft);
+        final (name, v, plan) = await _checked(draft);
         await (_db.update(_db.recipes)..where((t) => t.id.equals(id))).write(
           RecipesCompanion(
             methodId: Value(draft.methodId),
@@ -101,6 +114,8 @@ class RecipesRepository {
             grindClicks: Value(v.grindClicks),
             grindRpm: Value(v.grindRpm),
             notes: Value(blankToNull(draft.notes)),
+            bloomPourGrams: Value(plan.bloomGrams),
+            pourGrams: Value(_pours(plan)),
             updatedAt: Value(_now().toUtc()),
           ),
         );

@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';
 import 'package:coffee_diary/core/equipment/waters_repository.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
@@ -259,6 +261,8 @@ void main() {
                 'doseGrams': 20,
                 'waterGrams': 300,
                 'waterTempC': 93,
+                'bloomPourGrams': 40,
+                'pourGrams': [130, 130],
               },
             ]),
           ),
@@ -275,6 +279,9 @@ void main() {
     final kalita = syncLocalId(defaultSourceId, 'methods', 'kalita');
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.methodId).toSet(), {kalita, 'method:v60'});
+    // The pour plan syncs (recipes schema 2, ADR-0047).
+    final v60 = recipes.singleWhere((r) => r.methodId == 'method:v60');
+    expect(v60.pourPlan, const PourPlan(bloomGrams: 40, pours: [130, 130]));
     final second = await syncInto(
       db,
       targets: {'methods', 'recipes'},

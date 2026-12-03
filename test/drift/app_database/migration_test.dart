@@ -84,7 +84,7 @@ void main() {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     // beforeOpen seeds the catalog; the new tables are empty otherwise.
     final expected = CatalogKind.values.fold<int>(
       0,
@@ -128,7 +128,7 @@ void main() {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     expect(
       await db.select(db.brewMethods).get(),
       hasLength(BuiltInMethod.values.length),
@@ -234,7 +234,7 @@ void main() {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     await db.customStatement('PRAGMA foreign_keys = ON');
     final t = DateTime.utc(2026);
     await db
@@ -434,7 +434,7 @@ void main() {
       );
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 13);
+      await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
       final lots = LotsRepository(db);
       final repo = BrewsRepository(
         db,
@@ -471,7 +471,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     expect(await db.select(db.ratings).get(), isEmpty);
     expect(await db.select(db.ratingFlavorTags).get(), isEmpty);
     final brew = await db.select(db.brews).getSingle();
@@ -506,7 +506,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 13);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     final coffee = await db.select(db.coffees).getSingle();
     expect(
       (coffee.id, coffee.name, coffee.roaster, coffee.notes, coffee.photoPath),

@@ -27,9 +27,35 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   12: _v12To13,
   13: _v13To14,
   14: _v14To15,
+  15: _v15To16,
 };
 
 JsonMap _same(JsonMap json) => json;
+
+/// Mirrors the DB step `from15To16` (ADR-0047): the built-in methods that
+/// had no yield by default gain `beverage` (stamps unchanged). Pour grams,
+/// the bloom water grams and the recipe plan are absent (none) in v15.
+JsonMap _v15To16(JsonMap json) {
+  final methods = json['brewMethods'];
+  if (methods is! List) return json;
+  const keys = AppDatabase.builtInsWithoutYieldV15;
+  return {
+    ...json,
+    'brewMethods': [
+      for (final m in methods)
+        if (m is Map &&
+            keys.contains(m['builtInKey']) &&
+            m['fields'] is List &&
+            !(m['fields'] as List).contains('beverage'))
+          {
+            ...m.cast<String, Object?>(),
+            'fields': [...m['fields'] as List, 'beverage'],
+          }
+        else
+          m,
+    ],
+  };
+}
 
 /// Mirrors the DB step `from14To15`: every source of a v14 file is listed
 /// (`removed: false`).

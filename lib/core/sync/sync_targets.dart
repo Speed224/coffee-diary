@@ -172,7 +172,8 @@ final List<SyncTarget> syncTargets = [
   const SyncTarget(
     key: 'recipes',
     tableKey: 'recipes',
-    schemaVersion: 1,
+    // 2 (ADR-0047): the pour plan, bloomPourGrams and pourGrams.
+    schemaVersion: 2,
     fields: [
       'methodId',
       'name',
@@ -182,6 +183,8 @@ final List<SyncTarget> syncTargets = [
       'waterTempC',
       'grindSetting',
       'notes',
+      'bloomPourGrams',
+      'pourGrams',
     ],
     required: {'methodId', 'name', 'doseGrams'},
     nameFields: ['methodId', 'name'],

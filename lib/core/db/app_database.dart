@@ -16,6 +16,7 @@ import '../sync/sync_ids.dart';
 import 'app_database.steps.dart';
 import 'built_ins.dart';
 import 'legacy_preset_waters.dart';
+import 'pour_grams_converter.dart';
 import 'pour_intervals_converter.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
@@ -70,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 15;
+  static const int latestSchemaVersion = 16;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -193,6 +194,14 @@ class AppDatabase extends _$AppDatabase {
       from14To15: (m, schema) async {
         await m.addColumn(schema.syncSources, schema.syncSources.removed);
       },
+      from15To16: (m, schema) async {
+        // Pour grams ride inside `brews.pours` (no rewrite: a missing key is
+        // none); the bloom water and the recipe plan are new columns.
+        await m.addColumn(schema.brews, schema.brews.bloomPourGrams);
+        await m.addColumn(schema.recipes, schema.recipes.bloomPourGrams);
+        await m.addColumn(schema.recipes, schema.recipes.pourGrams);
+        await _addYieldToBuiltIns();
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -271,6 +280,44 @@ class AppDatabase extends _$AppDatabase {
         variables: [Variable.withString(json['id']! as String)],
         updates: {waters},
         updateKind: UpdateKind.delete,
+      );
+    }
+  }
+
+  /// The built-in methods whose default before v16 had no yield; v15 → v16
+  /// gives them `beverage` (ADR-0047). Frozen: never follow later defaults.
+  static const List<String> builtInsWithoutYieldV15 = [
+    'v60',
+    'chemex',
+    'aeropress',
+    'frenchPress',
+    'moka',
+    'siphon',
+    'hoop',
+    'coldBrew',
+  ];
+
+  /// v15 → v16 (ADR-0047): adds the yield to [builtInsWithoutYieldV15] rows
+  /// that lack it (its absence there was never the user's choice) and bumps
+  /// their `updatedAt`. Raw SQL on the v15 column list.
+  Future<void> _addYieldToBuiltIns() async {
+    final keys = builtInsWithoutYieldV15.map((k) => "'$k'").join(', ');
+    final rows = await customSelect(
+      'SELECT id, fields FROM brew_methods WHERE built_in_key IN ($keys)',
+    ).get();
+    const converter = BrewFieldSetConverter();
+    final now = Variable<DateTime>(DateTime.now().toUtc());
+    for (final r in rows) {
+      final fields = converter.fromSql(r.read<String>('fields'));
+      if (!fields.add(BrewField.beverage)) continue;
+      await customUpdate(
+        'UPDATE brew_methods SET fields = ?, updated_at = ? WHERE id = ?',
+        variables: [
+          Variable.withString(converter.toSql(fields)),
+          now,
+          Variable.withString(r.read<String>('id')),
+        ],
+        updates: {brewMethods},
       );
     }
   }
