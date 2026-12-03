@@ -471,3 +471,16 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A `TimesRow` (label + one-line time) next to a fixed-width field overflows in Ahem phone tests; stack the time
   under the label so it wraps.
 - Full suite after R10: 850 passed, 1 skipped, ~51 s.
+## 2026-12-03 (Rita R10 review fixes: water at pause, recipe switch, form split)
+- Rita (blocking): a derived value linked to two sources (water = sum of pour grams on the timer's pours) must
+  re-run on changes of BOTH: listen to the timer too (pause, undo, reset, edited times), not only the grams. A value
+  the form filled itself follows and is emptied again when the rule no longer gives one (`BrewFormGrams`).
+- Rita (blocking): "fill only while blank" breaks on the second fill: remember what the form loaded
+  (`_loadedPlan`, like `_filled`) and treat a value still equal to it as blank, so recipe A -> B loads B.
+- Rita: a `TextEditingController` notifies on focus and selection; never wire a controller listener to
+  `markDirty`. Mark dirty from the structural actions (add/remove/move); typing reaches `Form.onChanged`.
+- Rita: an `ExcludeSemantics` drag handle with no other way to reorder is an a11y hole. `ReorderHandle` (core/ui)
+  gives Move up / Move down as custom semantics actions; test with `ensureSemantics`, `getSemantics(...).owner!
+  .performAction(id, SemanticsAction.customAction, actionId)` and dispose the handle in the body, not a tearDown.
+- Normalise "empty = none" in the export table's `columnNormalizers` (import and sync both run `normalizeRow`), not
+  only in the repository. Full suite after the fixes: 857 passed, 1 skipped, ~53 s.
