@@ -1,0 +1,1 @@
+Italian labels: drawdown is now Discesa. The water filter is simply Water. In Waters, a ? next to Sync explains how waters are judged.

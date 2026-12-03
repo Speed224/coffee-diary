@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.12] - 2026-12-03
+
+### Changed
+- Italian UI: drawdown is now "Discesa" everywhere (brew detail, edit times, CSV).
+- The water filter in Stats and the map is labelled "Water" / "Acqua".
+- Waters: a "?" next to Sync explains how waters are judged; it stays inside each water too.
+
 ## [1.0.0-rc.11] - 2026-12-03
 
 ### Added

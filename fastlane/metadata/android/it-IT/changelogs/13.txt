@@ -1,0 +1,1 @@
+Etichette italiane: il drawdown ora si chiama Discesa. Il filtro dell'acqua si chiama semplicemente Acqua. In Acque, un ? vicino a Sincronizza spiega come vengono giudicate le acque.
