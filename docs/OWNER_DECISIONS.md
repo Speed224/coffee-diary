@@ -130,9 +130,13 @@ this file is the checklist. When the owner decides something new, add a line her
   length; grams and text follow. A resulting rule break shows in the row errors and blocks Save (no silent fix).
 - Guided brew screen (R13, owner: "in mezzo il passo attuale, sopra più piccolo il passo passato, sotto sempre più
   piccolo il passo futuro"): the current step is the big card in the middle; above it, smaller and faded, the last
-  step done; below it the next steps, each smaller than the one before (one on small phones, two from 700 dp, three from 780 dp). The wait
-  ("Attendi fino a 1:15") sits in the card it precedes. Empty slots keep their height: the current card and the
-  controls never jump. Kit: `GuideStepCard` with `GuideLevel` (no per-level copies).
+  step done; below it the next steps, smaller. The wait ("Attendi fino a 1:15") sits in the card it precedes.
+  Kit: `GuideStepCard` with `GuideLevel` (no per-level copies).
+- R14 (owner: "lascia il timer in alto e mostra più schede di passaggi già fatti e da fare, va bene la dimensione
+  ridotta come ora"): the big timer and the timeline strip stay fixed at the top (never centred, never moving); the
+  space between them and the controls shows **more** cards: several steps already done above the current one and
+  several to do below it, in the current reduced sizes, filling the available height. The current card and the
+  controls never jump.
 - No scale: the guide says "Pour 105 g" / "Versa 105 g" and a live estimate "≈ 37 g poured", linear over the pour
   window; the running planned total ("total ≈ 82 / 250 g") is a small secondary line.
 - Times are recorded from the plan, no taps; pours get their planned grams; it saves like any brew (Coffee in cup
