@@ -57,7 +57,7 @@ void main() {
     );
     raw.execute(
       'INSERT INTO sync_records (id, created_at, updated_at, source_id, '
-      "target, record_id, state, baseline, gone_upstream) VALUES (?, ?, ?, "
+      'target, record_id, state, baseline, gone_upstream) VALUES (?, ?, ?, '
       "'source-1', 'recipes', 'r1', 'linked', ?, 0)",
       ['source-1:recipes:r1', t, t, v16Baseline],
     );
@@ -76,7 +76,7 @@ void main() {
     expect(recipes['both']!.updatedAt, DateTime.utc(2026));
 
     final columns = await db
-        .customSelect("SELECT name FROM pragma_table_info('recipes')")
+        .customSelect('SELECT name FROM pragma_table_info(\'recipes\')')
         .get();
     final names = [for (final c in columns) c.read<String>('name')];
     expect(names, contains('steps'));

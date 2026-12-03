@@ -543,3 +543,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 ## 2026-12-03 (store docs)
 - Portfolio privacy page (src/pages/coffee-diary/privacy.astro) mirrors docs/store/privacy-policy.html: update both together; merge to master deploys it.
 - Play signing decision: owner's own release key via PEPK (same key as upload key); target audience 13+. Documented in docs/store/PLAY_CONSOLE.md.
+## 2026-12-03 (R12 S1: guided recipes data)
+- Schema bump with a column drop: `m.dropColumn(schema.recipes, 'old_col')` after a raw-SQL fill keeps indexes; no table rebuild needed. Cut `onUpgrade`/steps import, run build_runner + make-migrations, restore, rerun (clean second run).
+- One legacy-shape converter (`upgradeLegacyRecipeJson` + `upgradeLegacyRecipeBaseline`) serves DB baselines, export step, and the sync `SyncTarget.upgrade` hook (applied in `parseDataset`); a step that throws `FormatException` must be mapped (import_reader wraps `migrateExport`, sync maps to `SyncFormatException`).
+- `git stash` is refused by the harness and would hit parallel agents' files: never use it in the shared checkout; prove "unrelated failure" by rerunning the folder.
+- Commit with `git commit -- <paths>`; a staged `git rm` stays staged and is picked up by the next path commit that includes its directory.

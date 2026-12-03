@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coffee_diary/core/brew/brew_timing.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/export/import_exception.dart';
@@ -163,7 +164,10 @@ void main() {
     final recipe = plan.rows['recipes']!.single as Recipe;
     expect(recipe.plan.pourGrams, [100, 110.5]);
     final noPours = await read(v16((_, r) => r['pourGrams'] = <num>[]));
-    expect((noPours.rows['recipes']!.single as Recipe).steps, isNull);
+    expect(
+      (noPours.rows['recipes']!.single as Recipe).plan,
+      legacyRecipePlan(40, []),
+    );
     for (final (table, change) in <(String, void Function(Json, Json))>[
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 5000.1),
       ('brews', (b, _) => (b['pours']! as List<Json>).first['grams'] = 10.25),
