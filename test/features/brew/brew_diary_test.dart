@@ -259,7 +259,7 @@ void main() {
       );
     });
 
-    testWidgets('IT: the drawdown is "Discesa" (R9)', (tester) async {
+    testWidgets('IT: the drawdown is "Percolazione" (R9)', (tester) async {
       await BrewRig.pump(
         tester,
         settings: const AppSettings(locale: Locale('it')),
@@ -269,7 +269,7 @@ void main() {
         },
       );
       await tapText(tester, 'Kenya');
-      final drawdown = find.text('Discesa 0:20');
+      final drawdown = find.text('Percolazione 0:20');
       await tester.scrollUntilVisible(
         drawdown,
         100,
