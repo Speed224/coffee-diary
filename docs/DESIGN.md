@@ -311,7 +311,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
   squeezing when the row does not fit, e.g. the scan match card at 360 dp in Italian. Filter and choice sheets have no OK/Done (R8).
-- `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button): read-only input-look field that runs `onTap`; base of `DateField`
+- `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button, `prefix` = a widget before the value, e.g. the method icon): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
@@ -339,8 +339,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   brown tint. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
   use `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]`.
-- `choice_sheet.dart` also has `iconOf` (both sheets: a leading icon, the radio or checkbox moves to the
-  trailing side) and `showPickSheet<T>` (same sheet, no current value: plain tiles with no radios, nothing inserted;
+- `choice_sheet.dart` also has `leadingOf` (both sheets: a leading widget, an `Icon` or a `MethodIconView`; the
+  radio or checkbox moves to the trailing side; was `iconOf` with `IconData` until R11) and `showPickSheet<T>` (same sheet, no current value: plain tiles with no radios, nothing inserted;
   radios would show a `null` option as checked next to a null group value). Used for the catalog
   replace flow, in M4 to pick a recipe and in F1 for the backup location. `subtitleOf` (pick sheet only) adds a
   wrapping second line per tile (null = none). Tests close a tall sheet with `handlePopRoute()`: at 360x640 the
@@ -394,7 +394,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `roasterWords`, and the per-key aliases (origins and demonyms, process, roast, variety, flavor notes). Add
   words in natural spelling (folded on load); `label_data_test.dart` guards keys and cross-field clashes.
 - Equipment (`lib/core/equipment/`): `method_labels.dart` has the only enum-to-ARB/icon switches
-  (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconData`, `methodIconLabel`);
+  (`methodLabel`, `sortMethods`, `brewFieldLabel`, `methodIconLabel`, `methodIconValueLabel`); icon glyphs are
+  data on `MethodIcon` (ADR-0048);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
   `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
   `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields)` also
@@ -469,6 +470,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `catalogGroupLabel` (in `catalog_labels.dart`) gives built-ins the label of their wheel root and customs
   `catalogCustomGroup`; `CatalogField` passes it for kinds with `builtInParents`.
 - `EntityRow.trailing`: a widget before the row menu (diary: `StatusChip` score `8/10` or a star "Rate" button).
+  `EntityRow.leading` is a widget too (`const Icon(waterIcon)`, or `MethodIconView` for methods and brews, R11).
+- **Method icons** (R11, ADR-0048): a library of 30 Material icons (`MethodIcon`, glyph on the enum, names in the
+  `methodIconName` select) or one emoji. Always drawn by `MethodIconView(value, size:, color:)` (core/equipment):
+  an `Icon`, or the emoji as untinted text in the same square box. The method form's "Icon" `PickerField` shows
+  the icon and its name ("Emoji" for an emoji) and opens the icon sheet (`method_icon_field.dart`): the library
+  grid (tooltips with names; the current one filled tonal; a tap picks and closes, no OK) and, at the bottom, the
+  "Emoji" field for the system keyboard (one emoji, inline "Use a single emoji" / "Usa un solo emoji"; a valid
+  one applies live, Done or dismiss closes).
 - `catalog_chips.dart` (`CatalogChips(items)`): positive `StatusChip`s in catalog order; the coffee header and the
   rating section use it.
 - Rating screen (M5, `features/rating/ui/rating_screen.dart`, `FormPage`, handed Save, discard guard): brew title
