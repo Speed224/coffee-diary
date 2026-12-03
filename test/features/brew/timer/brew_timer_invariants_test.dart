@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:coffee_diary/core/brew/brew_timing.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/features/brew/ui/timer/brew_timer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,6 +96,87 @@ void main() {
           checkElapsed();
           checkStored();
           undone = false;
+        }
+      });
+    }
+  });
+
+  group('property: guided runs stay storable', () {
+    // A random checked guided plan: optional Blooming, sequential pours,
+    // actions anywhere, a final Drawdown ends.
+    RecipePlan randomPlan(Random rnd) {
+      int ms(int s) => s * 1000;
+      var at = 0;
+      final steps = <RecipeStep>[];
+      if (rnd.nextBool()) {
+        at = 3 + rnd.nextInt(15);
+        steps.add(
+          RecipeStep(
+            RecipeStepKind.bloom,
+            startMs: 0,
+            endMs: ms(at),
+            grams: 40,
+          ),
+        );
+        at += rnd.nextInt(30);
+      }
+      for (var i = rnd.nextInt(4); i >= 0; i--) {
+        final end = at + 2 + rnd.nextInt(30);
+        steps.add(
+          RecipeStep(
+            RecipeStepKind.pour,
+            startMs: ms(at),
+            endMs: ms(end),
+            grams: 60,
+          ),
+        );
+        at = end + rnd.nextInt(20);
+      }
+      for (var i = rnd.nextInt(3); i > 0; i--) {
+        steps.add(
+          RecipeStep(RecipeStepKind.swirl, startMs: ms(rnd.nextInt(at + 1))),
+        );
+      }
+      steps.add(RecipeStep(RecipeStepKind.drawdownEnd, startMs: ms(at + 30)));
+      return checkRecipePlan(RecipePlan(steps));
+    }
+
+    for (var seed = 0; seed < 2; seed++) {
+      test('seed $seed', () {
+        final rnd = Random(seed);
+        final clock = FakeBrewClock();
+        final t = BrewTimer(clock: clock, phases: _bloomPours)
+          ..guide = randomPlan(rnd);
+        for (var step = 0; step < 400; step++) {
+          clock.advance(Duration(milliseconds: 100 + rnd.nextInt(12000)));
+          switch (rnd.nextInt(9)) {
+            case 0:
+              t.next();
+            case 1:
+              t.skipStep();
+            case 2:
+              t.pause();
+            case 3:
+              t.resume();
+            case 4:
+              t.undo();
+            case 5:
+              t.reset();
+            case 6:
+              if (t.status != TimerStatus.running) {
+                t.guide = rnd.nextBool() ? randomPlan(rnd) : null;
+              }
+            default:
+              t.tick();
+          }
+          if (t.status != TimerStatus.running) {
+            final timing = t.toTiming();
+            expect(
+              () => checkBrewTiming(timing),
+              returnsNormally,
+              reason: 'seed $seed step $step: $timing',
+            );
+          }
         }
       });
     }

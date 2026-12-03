@@ -171,6 +171,39 @@ void main() {
     expect(events.length, 5);
   });
 
+  test('Undo in a running guided run never takes back Start', () {
+    t.next();
+    run(150);
+    expect(t.canUndo, isFalse);
+    expect(t.undo(), isNull);
+    expect(t.pours, hasLength(2));
+    // A Resume can be taken back.
+    t.pause();
+    clock.advance(const Duration(seconds: 1));
+    t.resume();
+    clock.advance(const Duration(seconds: 1));
+    expect(t.canUndo, isTrue);
+  });
+
+  test('Undo after a detach never restores a hold the manual timer lacks', () {
+    t.next();
+    run(15);
+    t.pause();
+    clock.advance(const Duration(seconds: 1));
+    t.resume();
+    run(1);
+    t.pause();
+    t.guide = null;
+    for (var i = 0; i < 3; i++) {
+      clock.advance(const Duration(seconds: 1));
+      t.undo();
+      if (t.status == TimerStatus.paused) {
+        final timing = t.toTiming();
+        expect(checkBrewTiming(timing), timing);
+      }
+    }
+  });
+
   test('changing the plan while paused makes the rest of the run manual', () {
     t.next();
     run(50);
