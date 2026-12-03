@@ -7,6 +7,7 @@ import '../core/settings/settings_providers.dart';
 import '../core/ui/theme.dart';
 import '../features/rating/ui/rating_reminder_host.dart';
 import '../features/settings/ui/backup_host.dart';
+import 'launch_action_host.dart';
 import 'router.dart';
 import 'splash_theme_sync.dart';
 
@@ -30,8 +31,9 @@ class CoffeeDiaryApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) =>
-          RatingReminderHost(child: BackupHost(child: child!)),
+      builder: (context, child) => RatingReminderHost(
+        child: LaunchActionHost(child: BackupHost(child: child!)),
+      ),
       onGenerateTitle: (context) => context.l10n.appTitle,
     );
   }

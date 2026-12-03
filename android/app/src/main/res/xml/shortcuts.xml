@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static app shortcut "New brew" (ADR-0045): long-press the launcher icon.
+     MainActivity reads the action and hands it to Dart on coffee_diary/launch. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_brew"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_brew"
+        android:shortcutShortLabel="@string/shortcut_new_brew"
+        android:shortcutLongLabel="@string/shortcut_new_brew">
+        <intent
+            android:action="dev.speed224.coffeediary.NEW_BREW"
+            android:targetPackage="dev.speed224.coffeediary"
+            android:targetClass="dev.speed224.coffeediary.MainActivity" />
+    </shortcut>
+</shortcuts>

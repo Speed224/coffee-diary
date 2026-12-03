@@ -32,6 +32,8 @@ this file is the checklist. When the owner decides something new, add a line her
   (coordinator, R8 consistency).
 - "Keep it but hide it from pickers" is always called Archive / Unarchive, with the archive icons: grinders, waters,
   brew methods (built-in ones too) (coordinator, R8 consistency).
+- Long-pressing the app icon offers "Nuova estrazione" / "New brew" (Android shortcut, iOS quick action); it opens
+  the brew form on cold and warm start, never a second one on top (R9, ADR-0045).
 
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).

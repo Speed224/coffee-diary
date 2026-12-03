@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher texts outside Flutter (ADR-0045); keep in step with the app's "New brew" (app_en.arb). -->
+<resources>
+    <string name="shortcut_new_brew">New brew</string>
+</resources>
