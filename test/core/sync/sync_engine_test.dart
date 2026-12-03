@@ -1,15 +1,15 @@
 import 'dart:convert';
 
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
-import 'package:coffee_diary/core/equipment/recipes_repository.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
+import 'package:coffee_diary/core/equipment/recipes_repository.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';
 import 'package:coffee_diary/core/equipment/waters_repository.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:coffee_diary/core/sync/sync_plan.dart';
 import 'package:coffee_diary/core/sync/sync_repository.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_https_fetcher.dart';
