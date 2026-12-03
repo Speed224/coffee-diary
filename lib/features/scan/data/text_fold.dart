@@ -131,22 +131,42 @@ List<PhraseHit<T>> findPhrases<T>(String raw, List<TaggedPhrase<T>> phrases) {
 }
 
 /// Levenshtein distance of [a] and [b], or null when it exceeds [max].
-int? boundedDistance(String a, String b, int max) {
+///
+/// With [transpositions] two swapped neighbours ("ehtiopia") count as one
+/// edit (optimal string alignment, the Damerau variant).
+int? boundedDistance(
+  String a,
+  String b,
+  int max, {
+  bool transpositions = false,
+}) {
   if ((a.length - b.length).abs() > max) return null;
   if (a == b) return 0;
+  var before = <int>[];
   var prev = List<int>.generate(b.length + 1, (i) => i);
   for (var i = 1; i <= a.length; i++) {
     final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
     var rowMin = cur[0];
     for (var j = 1; j <= b.length; j++) {
-      final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+      final ca = a.codeUnitAt(i - 1);
+      final cb = b.codeUnitAt(j - 1);
+      final cost = ca == cb ? 0 : 1;
       var v = prev[j - 1] + cost;
       if (prev[j] + 1 < v) v = prev[j] + 1;
       if (cur[j - 1] + 1 < v) v = cur[j - 1] + 1;
+      if (transpositions &&
+          i > 1 &&
+          j > 1 &&
+          ca == b.codeUnitAt(j - 2) &&
+          a.codeUnitAt(i - 2) == cb &&
+          before[j - 2] + 1 < v) {
+        v = before[j - 2] + 1;
+      }
       cur[j] = v;
       if (v < rowMin) rowMin = v;
     }
     if (rowMin > max) return null;
+    before = prev;
     prev = cur;
   }
   return prev[b.length] <= max ? prev[b.length] : null;
