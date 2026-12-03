@@ -10,16 +10,16 @@ parentesi.
 
 ## 0. Prima di iniziare (una volta)
 
-1. **Pagina privacy online aggiornata.** Carica `docs/store/privacy-policy.html` su
-   `https://speed224.dev/coffee-diary/privacy/`. Oggi la pagina pubblicata **non** parla di "Sincronizza
-   online" e ha un altro indirizzo di contatto: vedi la [sezione 13](#13-pagina-privacy-differenze-da-correggere).
+1. **Pagina privacy online aggiornata.** L'URL delle norme sulla privacy è
+   `https://speed224.dev/coffee-diary/privacy/`, aggiornata il **2026-12-03** (include "Sincronizza online" e
+   il contatto `info@speed224.dev`): vedi la [sezione 13](#13-pagina-privacy-differenze-da-correggere).
 2. **Google Cloud, schermata di consenso OAuth** (progetto usato per Google Drive): stato di pubblicazione
    **In produzione** ("In production"). In stato "Test" solo gli utenti di prova elencati possono collegare
    Drive. Lo scope è solo `drive.file` (non sensibile): non serve la verifica di Google, a meno che tu non
    aggiunga logo o link di branding.
 3. **1Password**: deve esserci la chiave di rilascio (`Coffee Diary - Android keystore` e
-   `Coffee Diary - Android release key`, vedi `docs/RELEASING.md` §1). Su Play diventa la **chiave di
-   caricamento** (sezione 9).
+   `Coffee Diary - Android release key`, vedi `docs/RELEASING.md` §1). Su Play è sia la **chiave di firma**
+   sia la **chiave di caricamento** (sezione 9).
 4. **Una release GitHub** con il file `google-play-coffee-diary-<versione>.aab` (per esempio
    `google-play-coffee-diary-1.0.0-rc.14.aab`). Ogni file caricato su Play deve avere un `versionCode` nuovo
    (il numero dopo `+` in `pubspec.yaml`): un AAB già caricato non si può ricaricare.
@@ -71,15 +71,17 @@ services auth).
 
 ## 5. Pubblico di destinazione ("Target audience and content")
 
-- Fasce d'età: **solo 18 anni e oltre**.
-- "L'app potrebbe attirare involontariamente i bambini?": **No**.
+- Fasce d'età: **13-15, 16-17 e 18+** (le tre fasce da 13 anni in su). **Non** scegliere nessuna fascia
+  sotto i 13 anni.
+- "L'app potrebbe attirare involontariamente i bambini?" ("Appeal to children"): **No**.
 
-Perché 18+ e non 13+: l'app non raccoglie dati e non ha pubblicità, quindi entrambe le scelte sono
-conformi; 18+ è la più semplice. Ogni fascia sotto i 18 anni porta controlli in più (norme Famiglie sotto
-i 13, verifiche su contenuti e funzioni per adolescenti, domande extra alla revisione) senza alcun
-vantaggio per un diario del caffè, pensato per adulti che preparano caffè a casa. È la stessa scelta di
-`docs/specs/m11-release.md` (RL10). La fascia d'età dichiarata non blocca i download: serve a Play per
-decidere quali norme applicare.
+Perché 13+ va bene: l'app non ha pubblicità e non raccoglie dati, quindi non c'è nulla che le norme
+**Famiglie** di Google Play (valgono solo se tra i destinatari ci sono bambini **sotto i 13 anni**)
+sarebbero chiamate a controllare. Non essendo un'app per bambini e non attirandoli, quelle norme non si
+applicano. Per i 13-17 anni valgono solo le regole generali, già rispettate (nessun annuncio, nessun dato
+raccolto, contenuti adatti a tutti: IARC 3+). La fascia dichiarata non blocca i download: serve a Play per
+decidere quali norme applicare. Decisione del proprietario (sostituisce il "solo 18+" di
+`docs/specs/m11-release.md`, RL10).
 
 ## 6. Sicurezza dei dati ("Data safety")
 
@@ -156,27 +158,57 @@ Gli screenshot si rigenerano con `tool/store/capture_screenshots.sh` (vedi `docs
 
 ## 9. Firma dell'app (Play App Signing)
 
-Al primo caricamento di un AAB Play chiede come firmare l'app.
+**Decisione del proprietario: la chiave di firma dell'app su Play è la tua chiave di rilascio già esistente**
+(quella in 1Password, usata dalla CI e dagli APK di GitHub), caricata con lo strumento PEPK. Non si fa
+generare una chiave a Google.
 
-1. Scegli **"Lascia che Google gestisca e protegga la chiave di firma dell'app"** (consigliato da Google).
-   La chiave di rilascio che usi oggi (quella in 1Password, usata dalla CI) diventa la **chiave di
-   caricamento** ("upload key"): l'AAB di GitHub è già firmato con lei, quindi lo carichi così com'è.
-   Tienila **solo in 1Password**; se la perdi, la chiave di caricamento si può reimpostare tramite il
-   supporto Play (la chiave di firma la custodisce Google).
-2. Subito dopo: **Test e rilascio → Configurazione → Integrità dell'app → Firma dell'app**. Copia lo
-   **SHA-1 del certificato della chiave di firma** (non quello di caricamento) e in Google Cloud crea un
-   altro client OAuth **Android** per `dev.speed224.coffeediary` con quello SHA-1. Senza questo passo, sulle
-   copie installate da Play il backup su Drive dice "L'accesso Google non è configurato". Salva lo SHA-1
-   nella voce 1Password "Coffee Diary - Google Cloud".
-3. Conseguenza da sapere: le copie da Play sono firmate da Google, quelle da GitHub con la tua chiave. Non
-   si aggiornano a vicenda: per passare da una all'altra fai un backup, disinstalla, installa l'altra e
-   importa il backup. Il fingerprint `ANDROID_CERT_SHA256` nelle note di GitHub vale solo per gli APK di
-   GitHub.
+Al primo caricamento di un AAB, nella pagina **Test e rilascio → Configurazione → Integrità dell'app →
+Firma dell'app** (o nella procedura guidata della prima release):
 
-Alternativa (se vuoi una sola firma ovunque): al passo 1 scegli **"Usa una chiave diversa" → esporta e
-carica una chiave da un keystore Java** e carica la tua chiave di rilascio come chiave di firma con lo
-strumento PEPK indicato dalla Console; poi crea una nuova chiave di caricamento. Più passaggi, ma GitHub e
-Play restano intercambiabili e basta un solo client OAuth. La scelta è definitiva per l'app.
+1. Scegli **"Usa una chiave diversa" → "Esporta e carica una chiave da un keystore Java"** ("Export and
+   upload a key from a Java keystore"). Non scegliere "Lascia che Google gestisca".
+2. Dalla stessa pagina scarica la **chiave pubblica di cifratura di Google** (`encryption_public_key.pem`)
+   e **`pepk.jar`** (link nella Console). Mettili in una cartella temporanea.
+3. Prendi il keystore da 1Password in una cartella temporanea, **fuori dal repository**, come nella ricetta
+   delle build locali firmate (`docs/RELEASING.md` §2):
+
+   ```bash
+   T="$(mktemp -d)" && cd "$T"
+   op document get "Coffee Diary - Android keystore" --out-file coffee-diary-release.jks
+   ```
+4. Esporta la chiave cifrata con PEPK. **Segui il comando esatto mostrato dalla Console** (le opzioni
+   cambiano nel tempo); alla data di questa guida ha questa forma:
+
+   ```bash
+   java -jar pepk.jar \
+     --keystore=coffee-diary-release.jks \
+     --alias=coffee-diary \
+     --output=output.zip \
+     --include-cert \
+     --rsa-aes-encryption \
+     --encryption-key-path=encryption_public_key.pem
+   ```
+   PEPK chiede la password del keystore e quella della chiave: leggile da 1Password (voce "Coffee Diary -
+   Android release key") e digitale al prompt. Non scriverle in file, script, shell history o chat.
+5. **Carica `output.zip`** nella Console e conferma.
+6. **Cancella subito** la cartella temporanea (keystore, `output.zip`, chiave pubblica, `pepk.jar`):
+   `cd ~ && rm -rf "$T"`. La chiave resta **solo in 1Password**.
+7. Quando la Console chiede la **chiave di caricamento** ("upload key"), scegli di **usare la stessa
+   chiave** (la tua chiave di rilascio): l'AAB di GitHub è già firmato con lei, quindi lo carichi così
+   com'è. La chiave di firma e quella di caricamento coincidono.
+
+Conseguenze:
+
+- **GitHub e Play hanno la stessa firma.** Le installazioni da Play e gli APK di GitHub si aggiornano a
+  vicenda: il telefono attuale del proprietario può passare a Play (installa da Play sopra l'APK di GitHub)
+  **senza perdere i dati**. Il fingerprint `ANDROID_CERT_SHA256` nelle note di GitHub vale anche per Play.
+- **Il client OAuth Android di Google Drive esistente** (SHA-1 `CF:44:04:DC:...`) **continua a
+  funzionare**: lo SHA-1 è quello della stessa chiave. **Non serve un secondo client OAuth** e non c'è
+  nulla da cambiare in Google Cloud.
+- La scelta è **definitiva** per l'app: la chiave di firma non si cambia dopo il primo caricamento (si può
+  solo reimpostare la chiave di caricamento tramite il supporto Play).
+- **Mai** mettere la chiave, il keystore o le password altrove (repository, `.env` versionati, chat,
+  ticket): solo 1Password e, per pochi minuti, la cartella temporanea.
 
 ## 10. Test chiuso (obbligatorio per i nuovi account personali)
 
@@ -234,7 +266,10 @@ consecutivi** in un test chiuso prima di poter chiedere la produzione.
 3. Se sono cambiati permessi, dipendenze o funzioni online: ricontrolla la sezione 6 e la pagina privacy.
 4. Se cambiano le schermate: rigenera gli screenshot e aggiorna la scheda.
 
-## 13. Pagina privacy: differenze da correggere
+## 13. Pagina privacy: differenze (risolte il 2026-12-03)
+
+La pagina pubblicata è stata aggiornata il 2026-12-03 e ora coincide con il file del repository. La tabella
+sotto è lo storico delle differenze corrette.
 
 Confronto del 2026-12-03 tra l'app (testo "Privacy" nelle Impostazioni), `docs/store/privacy-policy.html` e
 la pagina pubblicata `https://speed224.dev/coffee-diary/privacy/`:
