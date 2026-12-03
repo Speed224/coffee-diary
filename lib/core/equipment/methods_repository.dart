@@ -45,8 +45,8 @@ class MethodDraft {
   /// Name of a custom method; ignored for built-ins.
   final String? name;
 
-  /// The icon.
-  final MethodIcon icon;
+  /// The icon: a library icon or one emoji (ADR-0048).
+  final MethodIconValue icon;
 
   /// The shown fields; the dose is added on save.
   final Set<BrewField> fields;
@@ -127,7 +127,7 @@ class MethodsRepository {
             BrewMethodsCompanion.insert(
               id: id,
               name: Value(name),
-              icon: draft.icon.name,
+              icon: draft.icon.stored,
               fields: fields,
               ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
               sortOrder: Value(next),
@@ -174,7 +174,7 @@ class MethodsRepository {
       await (_db.update(_db.brewMethods)..where((t) => t.id.equals(id))).write(
         BrewMethodsCompanion(
           name: Value(name),
-          icon: Value(draft.icon.name),
+          icon: Value(draft.icon.stored),
           fields: Value(fields),
           ratioBasis: Value(effectiveRatioBasis(fields, draft.ratioBasis)),
           updatedAt: Value(_now().toUtc()),

@@ -22,6 +22,6 @@ extension BrewMethodConfig on BrewMethod {
       if (!f.isTimer && (fields.contains(f) || extra.contains(f))) f,
   ];
 
-  /// The method icon, with a fallback for unknown names.
-  MethodIcon get methodIcon => MethodIcon.parse(icon);
+  /// The method icon (library or emoji), with a fallback for unknown values.
+  MethodIconValue get methodIcon => MethodIconValue.parse(icon);
 }

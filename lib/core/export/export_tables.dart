@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../catalog/catalog_kind.dart';
 import '../db/app_database.dart';
 import '../equipment/brew_field.dart';
+import '../equipment/method_icon.dart';
 import 'export_serializer.dart';
 import 'row_checks.dart';
 
@@ -246,7 +247,7 @@ final List<ExportTable> exportTables = [
     table: (db) => db.brewMethods,
     fromJson: (j) => BrewMethod.fromJson(j, serializer: exportSerializer),
     check: checkBrewMethod,
-    columnNormalizers: {'fields': _withAlwaysOn},
+    columnNormalizers: {'fields': _withAlwaysOn, 'icon': normalizeMethodIcon},
   ),
   ExportTable<Recipe>(
     key: 'recipes',
