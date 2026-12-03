@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/pour_grams.dart';
-import '../../../core/brew/pour_grams_fields.dart';
+import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/icon_action_button.dart';
+import '../../../core/ui/pour_grams_field.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 

@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/pour_grams.dart';
-import '../../../core/brew/pour_grams_fields.dart';
+import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values.dart';

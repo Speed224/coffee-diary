@@ -443,9 +443,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   start and a bloom water after the bloom end are inline errors. The bloom is called "Blooming" in EN and IT everywhere.
   R10 (ADR-0047): `title`, `icon` and `poursLabel` parametrize the block, so the same card is the "Pours"/"Versate"
   block (water-drop icon, no inner caption) of the brew form after the timer and of the recipe form. Grams kit in
-  `core/brew/pour_grams_fields.dart`: `PourGramsField` (0–5000 g, one decimal, "Grams"/"Grammi", suffix g) and
+  `core/ui/pour_grams_field.dart`: `PourGramsField` (0–5000 g, one decimal, "Grams"/"Grammi", suffix g) and
   `PourGramsRow` (label, then time and split under it, wrapping; the field `Sizes.pourGramsField` = 104 dp wide at
-  the end), driven by one `PourGramsController` (bloom + ordered entries; add, remove, reorder for the plan). The
+  the end), driven by one `PourGramsController` (`core/brew/pour_grams_controller.dart`: bloom + ordered entries;
+  add, remove, reorder for the plan). The
   brew form block lists Blooming ("Water until 0:10") and each pour `0:45–1:05` with a grams field, and the total
   poured (bold) once every part has grams; the edit-times page puts a grams field beside the bloom water and under
   each pour's start/end pair. The water field's helper says "Pours add up to 240 g" when it differs; an empty

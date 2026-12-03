@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/brew/pour_grams.dart';
-import '../../../../core/brew/pour_grams_fields.dart';
+import '../../../../core/brew/pour_grams_controller.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/pour_grams_field.dart';
 import '../../../../core/ui/times_block.dart';
 import '../../../../core/utils/durations.dart';
-import '../../../../core/utils/numbers.dart';
 
 /// The water rule of the brew form for [timing] (the timer's marks) with the
 /// grams typed in [grams] and the water field's [water] (ADR-0047).
@@ -22,50 +22,6 @@ import '../../../../core/utils/numbers.dart';
     hasBloom: t.bloomEndMs != null,
     water: water,
   );
-}
-
-/// Links the brew form's water field to the pours' grams (ADR-0047): fills
-/// an empty water with the sum once every part has grams, and gives the
-/// "Pours add up to" hint otherwise. A water the link filled follows the
-/// pours (and is cleared again when they no longer add up); it never
-/// overwrites a value the user typed.
-class PourWaterLink {
-  /// The water text this link filled; while the field holds it, it follows
-  /// the pours.
-  String? _filled;
-
-  /// Fills [water] from [grams] on [marks] when the rule says so; empties a
-  /// water it filled itself when the rule no longer gives a sum.
-  void fill(
-    BrewTiming marks,
-    PourGramsController grams,
-    TextEditingController water,
-  ) {
-    final text = water.text.trim();
-    final own = _filled != null && text == _filled;
-    if (text.isNotEmpty && !own) return;
-    final advice = brewWaterAdvice(marks, grams);
-    final sum = advice.sum;
-    final next = advice.advice == WaterAdvice.fill && sum != null
-        ? formatFieldDecimal(grams.locale, sum)
-        : '';
-    if (next == text) return;
-    _filled = next.isEmpty ? null : next;
-    water.text = next;
-  }
-
-  /// The hint under the water field when it differs from the sum.
-  String? hint(
-    AppLocalizations l10n,
-    BrewTiming marks,
-    PourGramsController grams,
-    double? water,
-  ) {
-    final advice = brewWaterAdvice(marks, grams, water: water);
-    final sum = advice.sum;
-    if (advice.advice != WaterAdvice.mismatch || sum == null) return null;
-    return l10n.brewPoursAddUp(l10n.unitGramsDecimal(sum));
-  }
 }
 
 /// The "Pours" block of the brew form after the timer (ADR-0047): the bloom

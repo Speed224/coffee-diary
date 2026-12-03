@@ -1,6 +1,6 @@
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/brew/pour_grams.dart';
-import 'package:coffee_diary/core/brew/pour_grams_fields.dart';
+import 'package:coffee_diary/core/ui/pour_grams_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

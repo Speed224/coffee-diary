@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/brew_timing.dart';
-import '../../../core/brew/pour_grams_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/duration_field.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
+import '../../../core/ui/pour_grams_field.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
