@@ -496,3 +496,13 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - The bug predated rc.13 (since the compact bar); "what changed in this release" was not the cause. Reproduce first,
   then bisect by reading the widget tree, not the diff.
 - Full suite after the fix: 863 passed, 1 skipped, ~56 s.
+## 2026-12-03 (rc.13 fix: time fields keyboard, stopwatch digits)
+- `TextInputType.datetime` on Android shows `/` and hides `:`; for times use `number` plus a formatter that adds
+  the colons (`DurationInputFormatter`), and make the parser read digits the same way (shared `formatDurationDigits`)
+  so formatter and `parseBrewDuration` cannot disagree; one test asserts `parse(format(d)) == parse(d)`.
+- An auto-formatting formatter must tell "typing at the end" from "paste/replace": guessing the inserted part from a
+  common prefix/suffix breaks on `enterText` (full replace shares a suffix like `:00`). Auto-format only when the old
+  text is in auto form and the edit appends digits or deletes at the end; anything else with a separator is kept as typed.
+- A cap that refuses edits makes some validator messages unreachable by typing ("At most 48 h"): update the flow
+  tests that expected them instead of deleting the validator (it still guards initial values).
+- Full suite after the fix: 880 passed, 1 skipped, ~60 s.
