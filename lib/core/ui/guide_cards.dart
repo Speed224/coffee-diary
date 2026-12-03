@@ -137,7 +137,7 @@ class GuideNextPill extends StatelessWidget {
     child: StatusChip(
       label: label,
       tone: StatusTone.neutral,
-      icon: Icons.skip_next,
+      icon: Icons.schedule,
       maxLines: 2,
     ),
   );
