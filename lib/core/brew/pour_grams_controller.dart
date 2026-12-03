@@ -16,9 +16,8 @@ class PourGramsEntry {
 }
 
 /// Holds the typed grams of the bloom water and of each pour, in order
-/// (ADR-0047): the brew form beside the timer (the list grows with the pours
-/// and never shrinks on Undo) and the recipe form's plan (add, remove,
-/// reorder). Notifies on every change.
+/// (ADR-0047), beside the timer on the brew form (the list grows with the
+/// pours and never shrinks on Undo). Notifies on every change.
 class PourGramsController extends ChangeNotifier {
   /// Creates the controller; [locale] formats loaded numbers.
   PourGramsController({required this.locale}) {
@@ -46,26 +45,6 @@ class PourGramsController extends ChangeNotifier {
       _entries.add(_newEntry(null));
     }
     return _entries[i];
-  }
-
-  /// Adds an empty pour at the end.
-  void add() {
-    _entries.add(_newEntry(null));
-    notifyListeners();
-  }
-
-  /// Removes pour [i]; its controller is disposed after the next frame (the
-  /// field is still mounted until then).
-  void removeAt(int i) {
-    final gone = _entries.removeAt(i);
-    WidgetsBinding.instance.addPostFrameCallback((_) => gone.text.dispose());
-    notifyListeners();
-  }
-
-  /// Moves pour [from] so that it ends at index [to].
-  void move(int from, int to) {
-    _entries.insert(to, _entries.removeAt(from));
-    notifyListeners();
   }
 
   /// Whether no grams are typed anywhere.
@@ -121,18 +100,4 @@ class PourGramsController extends ChangeNotifier {
     bloom: t.bloomEndMs == null ? null : bloomGrams,
     pours: gramsOf(t.pours.length),
   );
-
-  /// The typed plan; empty pour fields are left out.
-  RecipePlan toPlan() => legacyRecipePlan(bloomGrams, [
-    for (final e in _entries) ?parseDecimal(e.text.text),
-  ]);
-
-  @override
-  void dispose() {
-    bloom.dispose();
-    for (final e in _entries) {
-      e.text.dispose();
-    }
-    super.dispose();
-  }
 }
