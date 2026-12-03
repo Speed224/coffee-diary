@@ -3357,8 +3357,8 @@
   "@scanUpdateWater": {
     "description": "Water label review: open the known water's form with the values read."
   },
-  "scanNewWater": "New water",
-  "@scanNewWater": {
-    "description": "Water label review: the label is not that water; hides the card."
+  "scanDifferentWater": "It’s a different water",
+  "@scanDifferentWater": {
+    "description": "Water label review: the label is not that water; hides the card and keeps the new water."
   }
 }

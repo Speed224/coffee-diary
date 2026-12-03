@@ -33,7 +33,7 @@ KnownWater knownWater(Water w) =>
 /// "You already have …": one sure match, or a short list to pick from
 /// (nothing picked until the user taps one). The accept action (Add bag,
 /// Update this water) sits on the hand's side; the dismiss action ("It's a
-/// different coffee", "New water") hides the card. One card for coffees and
+/// different coffee / water") hides the card. One card for coffees and
 /// waters (ADR-0046).
 class ScanMatchCard<T> extends StatefulWidget {
   /// Shows [matches] (best first, at least one).
@@ -47,6 +47,7 @@ class ScanMatchCard<T> extends StatefulWidget {
     required this.acceptLabel,
     required this.dismissLabel,
     required this.onAccept,
+    this.acceptShowsLabel = false,
     this.offersPhoto,
     super.key,
   });
@@ -69,8 +70,13 @@ class ScanMatchCard<T> extends StatefulWidget {
   /// Icon of the accept action.
   final IconData acceptIcon;
 
-  /// Label of the accept action.
+  /// Label of the accept action: its tooltip, or its text when
+  /// [acceptShowsLabel].
   final String acceptLabel;
+
+  /// Whether the accept action shows its text, a tonal button with
+  /// [acceptIcon]: only Add and Save are icon-only (owner, round 6).
+  final bool acceptShowsLabel;
 
   /// Label of the action that hides the card.
   final String dismissLabel;
@@ -94,22 +100,31 @@ class _ScanMatchCardState<T> extends State<ScanMatchCard<T>> {
   List<T> get _matches => widget.matches;
 
   /// Accept on the hand's side, dismiss beside it; stacked when narrow.
-  Widget _actions(bool photo, T? chosen) => Padding(
-    padding: const EdgeInsets.only(bottom: Spacing.s),
-    child: HandedButtonBar(
-      primary: IconActionButton(
-        icon: widget.acceptIcon,
-        label: widget.acceptLabel,
-        onPressed: chosen == null
-            ? null
-            : () => widget.onAccept(chosen, usePhoto: photo && _usePhoto),
+  Widget _actions(bool photo, T? chosen) {
+    final onAccept = chosen == null
+        ? null
+        : () => widget.onAccept(chosen, usePhoto: photo && _usePhoto);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.s),
+      child: HandedButtonBar(
+        primary: widget.acceptShowsLabel
+            ? FilledButton.tonalIcon(
+                onPressed: onAccept,
+                icon: Icon(widget.acceptIcon),
+                label: Text(widget.acceptLabel),
+              )
+            : IconActionButton(
+                icon: widget.acceptIcon,
+                label: widget.acceptLabel,
+                onPressed: onAccept,
+              ),
+        secondary: TextButton(
+          onPressed: () => setState(() => _hidden = true),
+          child: Text(widget.dismissLabel),
+        ),
       ),
-      secondary: TextButton(
-        onPressed: () => setState(() => _hidden = true),
-        child: Text(widget.dismissLabel),
-      ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +226,7 @@ ScanMatchCard<WaterMatch> waterMatchCard(
   labelOf: (m) => [m.water.name, ?m.water.brand].join(' · '),
   acceptIcon: Icons.edit_outlined,
   acceptLabel: l10n.scanUpdateWater,
-  dismissLabel: l10n.scanNewWater,
+  acceptShowsLabel: true,
+  dismissLabel: l10n.scanDifferentWater,
   onAccept: (m, {required usePhoto}) => onUpdate(m.water),
 );

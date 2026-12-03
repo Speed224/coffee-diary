@@ -72,7 +72,13 @@ void main() {
       );
       expect(name.selected, isTrue);
 
-      await _tap(tester, find.byTooltip('Update this water'));
+      // Only Add and Save are icon-only: Update keeps its text (R6).
+      expect(
+        find.widgetWithText(FilledButton, 'Update this water'),
+        findsOneWidget,
+      );
+      expect(find.text('It’s a different water'), findsOneWidget);
+      await _tap(tester, find.text('Update this water'));
       expect(find.text('Edit water'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, '80'), findsOneWidget);
       await tapSave(tester);
