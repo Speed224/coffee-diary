@@ -208,3 +208,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A Note row has no text label until typed: open it with `find.byIcon(RecipeStepKind.note.icon)` (import `recipe_step_icon.dart`).
 - Full suite on 2026-12-03: 935 tests, 59 s, none over 5 s (count `testDone` events without hidden/loading); well above the ~500 owner target, a prune pass is due.
 - R12 left the ADR-0047 legacy pour list tests in `equipment_flow_test.dart` and `pour_grams_test.dart` on purpose: that editor still exists when Guided is off.
+
+## 2026-12-03 (gap check: sync, photos, Drive)
+- Read code before adding tests: sync plan rules and Drive client status mapping were already table-tested; real gaps were recipes (schema 3 steps) through the engine, missing/corrupt photos in export and import, and service-level state after a failed Drive write.
+- Import with a photo missing from the ZIP is refused at read (brokenReference); a non-image photo fails at apply (invalidData) and rolls back; export writes a null path for a missing file. All by design, now tested.
+- `FakeDriveServer.failPuts` answers the upload body (PUT) with 500 after the session started: a partial upload; `failNext` only hits the next request of any kind.
+- A failed Drive write leaves lastSuccessAt, location and pending untouched; unavailable (revoked) stops automatic writes until backUpNow or a new pick.
