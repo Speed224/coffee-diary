@@ -484,3 +484,15 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
   .performAction(id, SemanticsAction.customAction, actionId)` and dispose the handle in the body, not a tearDown.
 - Normalise "empty = none" in the export table's `columnNormalizers` (import and sync both run `normalizeRow`), not
   only in the repository. Full suite after the fixes: 857 passed, 1 skipped, ~53 s.
+## 2026-12-03 (rc.13 fix: blank brew form while typing on an edited brew)
+- In a `bottomNavigationBar` slot every `Center`/`Align` needs a `heightFactor` (or a bounded parent): without
+  one it expands to the whole slot. The compact timer bar's time cell (`Center(widthFactor: 1)`) was the bar's
+  only child for a loaded paused timer (no Resume, no Undo) and took all 585 dp above the keyboard; the body got 0.
+- Layout bugs like this throw nothing in release or in tests: assert sizes (bar height budget, field rect between
+  app bar and bar), not only `takeException()`.
+- Keyboard and phone tests must cover every timer state the bar can show, loaded (edited) brews included: the old
+  tests opened only new brews, whose idle Start button hid the empty-row case. Cheap guard: the bar harness with
+  `initial:` timings and `viewInsets`.
+- The bug predated rc.13 (since the compact bar); "what changed in this release" was not the cause. Reproduce first,
+  then bisect by reading the widget tree, not the diff.
+- Full suite after the fix: 863 passed, 1 skipped, ~56 s.
