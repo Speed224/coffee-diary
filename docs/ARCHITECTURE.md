@@ -99,7 +99,7 @@ lib/
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
-data/                   # the default sync source: manifest.json + dataset files + README (ADR-0043);
+data/                   # the default sync source: manifest.json + dataset files (waters, recipes) + README (ADR-0043);
                         # validated by test/data/data_files_test.dart
 assets/sounds/          # timer_edge.wav, timer_mark.wav (generated, stored uncompressed in the APK; ADR-0034)
 tool/sounds/            # make_timer_sounds.dart: deterministic WAV generator (byte test in test/tool/)
@@ -116,7 +116,8 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **16** (R10: grams per pour, bloom water
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **17** (R12: guided recipes, the recipe
+plan as one `recipes.steps` list, ADR-0049; v16 = grams per pour, bloom water
 grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
 sources and records, no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042;
 v11 = water conductivity, ADR-0040).
@@ -130,7 +131,7 @@ v11 = water conductivity, ADR-0040).
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
-| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, bloomPourGrams (real?, v16), pourGrams (v16: JSON text `[100, 110.5]` via `PourGramsConverter`, nullable: null = no plan, ≤ 30; ADR-0047) |
+| `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, steps (v17: JSON text `[{"kind":"bloom","startMs":0,"endMs":10000,"grams":45}, {"kind":"swirl","startMs":10000}, ...]` via `RecipeStepsConverter`, nullable: null = no plan; replaces v16 `bloomPourGrams` + `pourGrams`; ADR-0049) |
 | `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
@@ -207,8 +208,15 @@ v11 = water conductivity, ADR-0040).
   when an end is unknown). The timer runs, pauses (paused time not counted), undoes and resets; elapsed of a
   running span = max(monotonic, wall clock).
 - **Pour grams** (ADR-0047): the grams of each pour and of the bloom water ride on the timing (`PourInterval.grams`,
-  `BrewTiming.bloomPourGrams`); the recipe plan is `PourPlan` (`core/brew/pour_grams.dart`, `checkPourPlan`, dropped
-  per method like values). The water rule (`adviseWater`, pure): all parts with grams and water empty → fill with the
+  `BrewTiming.bloomPourGrams`).
+- **Recipe plan** (ADR-0049): `RecipePlan` (`core/brew/recipe_plan.dart`) = one ordered list of `RecipeStep`s
+  (`bloom`, `pour`, fixed actions `swirl, stir, press, invert, steep, drawdownEnd`, `note`); times all or none
+  (none = the grams-only plan, times = a **guided** recipe, derived, no flag). `checkRecipePlan` is the only rule
+  (repository, import, sync, form); water steps follow the method (`only`), actions fit every method; stored
+  sorted by time. Brews store no plan data: a guided run records ordinary marks and grams. The guided timer is a
+  mode of `BrewTimer` driven by `GuidedPlan` / `guideProgress` (`core/brew/guided_plan.dart`, pure): events fire
+  at planned instants (`atMs + shift`), Next step shifts every later event, Pause holds; the live gram estimate
+  is derived, never stored. The water rule (`adviseWater`, pure): all parts with grams and water empty → fill with the
   sum; different → hint; never an overwrite. Retained water and the yield estimate (`core/brew/retention.dart`) are
   derived, never stored; no rule compares the yield with the water.
 - **Editing a brew never drops stored values or marks**: create keeps only what the method shows;
@@ -272,7 +280,7 @@ v11 = water conductivity, ADR-0040).
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
   is persisted (ADR-0030).
-- **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind` or `SyncState` bumps `schemaVersion`
+- **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind`, `SyncState` or `RecipeStepKind` bumps `schemaVersion`
   (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
 - **Method icon value** (ADR-0048): `brew_methods.icon` is `<MethodIcon name>` (`pourOver`) or `emoji:<emoji>`
   (`emoji:👩‍🍳`), one grapheme cluster, ≤ 16 UTF-16 units, with an emoji mark (`methodEmoji`). Import and sync
@@ -295,7 +303,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":16,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":17,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -369,6 +377,12 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   the DB step (which also bumps `updatedAt`); the new keys are absent (none) in v15 (fixture `v15.json`). Import runs
   `checkBrewTiming` (grams) and `checkRecipe` (`checkPourPlan`). The `recipes` sync target is record schema 2 with
   `bloomPourGrams` and `pourGrams` (`data/README.md`).
+- v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
+  `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
+  row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
+  `updatedAt` unchanged; fixture `v16.json`). Import runs `checkRecipe` (`checkRecipePlan`). The `recipes` sync
+  target is record schema 3 (`steps`); records of schema ≤ 2 datasets are upgraded by the same function. CSV
+  unchanged.
 - `schemaVersion` always equals the DB `schemaVersion` (ADR-0010). Import accepts a `.zip` backup or a bare
   `data.json`; older versions are migrated forward by `exportSteps`, newer ones are refused ("update the app").
 - Import normalization: zone-less date-times are read as **UTC** (a hand-written `2026-02-21` is that day on
