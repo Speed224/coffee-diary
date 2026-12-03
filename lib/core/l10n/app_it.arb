@@ -623,7 +623,7 @@
   "timerUndo": "Annulla ultimo tocco",
   "timerReset": "Azzera timer",
   "timerResetTitle": "Azzerare il timer?",
-  "timerResetMessage": "Il tempo e tutti i segni vengono cancellati.",
+  "timerResetMessage": "Il tempo e tutti i segni vengono cancellati. I grammi delle versate tornano a quelli previsti dalla ricetta, o vengono cancellati senza ricetta.",
   "brewBloomPour": "Acqua del blooming",
   "brewBloomPourAt": "Acqua blooming {time}",
   "brewBloomWaterUntil": "Acqua fino a {time}",

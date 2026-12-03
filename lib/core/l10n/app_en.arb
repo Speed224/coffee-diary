@@ -3253,7 +3253,7 @@
   "@timerResetTitle": {
     "description": "Title of the confirm dialog before resetting the timer."
   },
-  "timerResetMessage": "The time and every mark are cleared.",
+  "timerResetMessage": "The time and every mark are cleared. The pours' grams go back to the recipe plan, or are cleared without a recipe.",
   "@timerResetMessage": {
     "description": "Body of the confirm dialog before resetting the timer."
   },

@@ -121,6 +121,27 @@ void main() {
     expect([for (final p in brew.pours) p.grams], [100]);
   });
 
+  testWidgets('reset: the grams go back to the plan, the self-filled water '
+      'is cleared', (tester) async {
+    final rig = await pausedOnPlan(tester);
+    await typeGrams(tester, 1, '90');
+    expect(rig.fieldText('Water grams'), '230');
+
+    await rig.tapTimer('Reset timer');
+    expect(
+      find.textContaining('grams go back to the recipe plan'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset timer'));
+    await tester.pumpAndSettle();
+    expect(rig.fieldText('Water grams'), isEmpty);
+
+    await rig.runV60();
+    await tester.pumpAndSettle();
+    expect(gramsText(tester, 1), '100');
+    expect(rig.fieldText('Water grams'), '240');
+  });
+
   testWidgets('recipe A then B loads B\'s plan; typed grams win', (
     tester,
   ) async {
