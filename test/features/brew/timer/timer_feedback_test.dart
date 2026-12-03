@@ -29,10 +29,13 @@ void main() {
         ?switch (e) {
           TimerEvent.started ||
           TimerEvent.paused ||
-          TimerEvent.resumed => TimerCue.edge,
+          TimerEvent.resumed ||
+          TimerEvent.stepDue => TimerCue.edge,
           TimerEvent.pourStarted ||
           TimerEvent.pourEnded ||
           TimerEvent.bloomEnded ||
+          TimerEvent.stepSoon ||
+          TimerEvent.stepSkipped ||
           TimerEvent.undone => TimerCue.mark,
           TimerEvent.reset => null,
         },

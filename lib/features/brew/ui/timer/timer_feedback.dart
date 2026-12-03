@@ -14,7 +14,8 @@ class TimerFeedback {
   final KeepAwake _keepAwake;
   final TimerCues _cues;
 
-  /// Gives feedback for an accepted timer [event]; [running] is whether the
+  /// Gives feedback for a timer [event] (a tap, or a guided step due or
+  /// soon: light cue ahead, strong cue at the start); [running] is whether the
   /// timer runs after it (an undo can start or pause it).
   Future<void> on(TimerEvent event, {required bool running}) async {
     final s = _settings();
@@ -32,16 +33,22 @@ class TimerFeedback {
       case TimerEvent.pourStarted:
       case TimerEvent.pourEnded:
       case TimerEvent.bloomEnded:
+      case TimerEvent.stepSoon:
+      case TimerEvent.stepDue:
+      case TimerEvent.stepSkipped:
         break;
     }
     // Reset is quiet: it follows a confirm dialog.
     final cue = switch (event) {
       TimerEvent.started ||
       TimerEvent.paused ||
-      TimerEvent.resumed => TimerCue.edge,
+      TimerEvent.resumed ||
+      TimerEvent.stepDue => TimerCue.edge,
       TimerEvent.pourStarted ||
       TimerEvent.pourEnded ||
       TimerEvent.bloomEnded ||
+      TimerEvent.stepSoon ||
+      TimerEvent.stepSkipped ||
       TimerEvent.undone => TimerCue.mark,
       TimerEvent.reset => null,
     };

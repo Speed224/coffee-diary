@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/brew/brew_timing.dart';
+import '../../../../core/brew/guided_plan.dart';
+import '../../../../core/brew/recipe_plan.dart';
 import 'brew_clock.dart';
 
 /// Where the timer is.
@@ -59,7 +63,22 @@ enum TimerEvent {
 
   /// Time and marks were cleared.
   reset,
+
+  /// A guided step is a few seconds away (light cue; no tap).
+  stepSoon,
+
+  /// A guided step started by itself (strong cue; no tap).
+  stepDue,
+
+  /// The user tapped Next step.
+  stepSkipped,
 }
+
+/// Seconds before a guided step at which [TimerEvent.stepSoon] fires.
+const Duration stepLead = Duration(seconds: 3);
+
+/// No lead cue for a step closer than this to the one before it.
+const Duration stepLeadMinGap = Duration(seconds: 4);
 
 /// One pour of the timer; [end] is null while open (or unknown when loaded).
 typedef _Pour = ({Duration start, Duration? end});
@@ -78,7 +97,10 @@ class _Snapshot {
       bloomPourOpen = t._bloomPourOpen,
       bloomOpen = t._bloomOpen,
       pours = List.of(t._pours),
-      live = t._live;
+      live = t._live,
+      shiftMs = t._shiftMs,
+      fired = t._fired,
+      soonDone = t._soonDone;
 
   final TimerStatus status;
   final DateTime? startedAt;
@@ -92,6 +114,9 @@ class _Snapshot {
   final bool bloomOpen;
   final List<_Pour> pours;
   final bool live;
+  final int shiftMs;
+  final int fired;
+  final int soonDone;
 }
 
 /// The brew timer state machine (ADR-0013, ADR-0044).
@@ -107,8 +132,15 @@ class _Snapshot {
 /// pour or pausing closes whatever is open at that instant. Every accepted
 /// tap can be undone (an auto-close goes with the tap that caused it).
 ///
+/// Guided mode (ADR-0049): with a guided plan attached ([guide]) the same
+/// machine is driven by the plan. [tick] fires every planned event that is
+/// due through the transitions the buttons use, each recorded at its
+/// planned instant. Next step ([skipStep]) fires the next planned event now
+/// and moves the rest earlier; Pause holds the plan (a pour in progress is
+/// not split, paused time is not counted).
+///
 /// Every accepted action starts a [tapGuard] window in which all controls
-/// ignore taps.
+/// ignore taps. Auto events do not.
 class BrewTimer extends ChangeNotifier {
   /// Creates a timer; [initial] times load it paused (or idle when empty).
   BrewTimer({
@@ -140,6 +172,10 @@ class BrewTimer extends ChangeNotifier {
   bool _live = false;
   final List<_Snapshot> _history = [];
   Duration? _lastAction;
+  GuidedPlan? _guide;
+  int _shiftMs = 0;
+  int _fired = 0;
+  int _soonDone = 0;
 
   /// Where the timer is.
   TimerStatus get status => _status;
@@ -154,6 +190,42 @@ class BrewTimer extends ChangeNotifier {
     }
     if (p == _phases) return;
     _phases = p;
+    notifyListeners();
+  }
+
+  /// The attached guided plan; null for the normal manual timer.
+  GuidedPlan? get guide => _guide;
+
+  /// Whether a guided plan is attached.
+  bool get guided => _guide != null;
+
+  /// How far the pending steps moved (<= 0, ms) after Next step.
+  int get guideShiftMs => _shiftMs;
+
+  /// How many of the plan's events are done.
+  int get guideFired => _fired;
+
+  /// Attaches the guided [plan] for the next Start (null, or a plan without
+  /// times, clears it). Idle or showing loaded times: just sets it. Paused
+  /// after a live run: a different plan (or none) detaches the guide, closing
+  /// what is open at the total, and the rest of the run is manual; a manual
+  /// run never gains one. Throws [StateError] while running.
+  set guide(RecipePlan? plan) {
+    if (_status == TimerStatus.running) {
+      throw StateError('The guide cannot change while the timer runs');
+    }
+    final next = plan != null && plan.isGuided ? plan : null;
+    if (next == _guide?.plan) return;
+    if (_status == TimerStatus.paused && _live) {
+      if (_guide == null) return;
+      final total = _total!;
+      // A pour that starts at the total has no length: drop it.
+      if (_openPour && _pours.last.start >= total) _pours.removeLast();
+      _closeAll(total);
+      _guide = null;
+    } else {
+      _guide = next == null ? null : GuidedPlan(next);
+    }
     notifyListeners();
   }
 
@@ -174,7 +246,7 @@ class BrewTimer extends ChangeNotifier {
       case TimerStatus.paused:
         return null;
       case TimerStatus.running:
-        if (at >= maxBrewTime) return TimerAction.pause;
+        if (at >= maxBrewTime || _guide != null) return TimerAction.pause;
         if (_bloomPourOpen) return TimerAction.endPour;
         if (_bloomOpen) return TimerAction.endBloom;
         if (_openPour) return TimerAction.endPour;
@@ -190,8 +262,8 @@ class BrewTimer extends ChangeNotifier {
   /// Whether the next big-button action concerns the bloom (painted green):
   /// Start of a method with a bloom, or the open bloom pour or bloom.
   bool get nextIsBloom => switch (_status) {
-    TimerStatus.idle => _phases.bloom,
-    TimerStatus.running => _bloomPourOpen || _bloomOpen,
+    TimerStatus.idle => _guide?.startsWithBloom ?? _phases.bloom,
+    TimerStatus.running => _guide == null && (_bloomPourOpen || _bloomOpen),
     TimerStatus.paused => false,
   };
 
@@ -217,12 +289,21 @@ class BrewTimer extends ChangeNotifier {
   /// pours left, and the big button is End bloom (the bloom water already
   /// ended) or End pour of a pour after the bloom. Not for the bloom water.
   bool get canSkipToPour {
-    if (_status != TimerStatus.running || _bloomPourOpen) return false;
+    if (_status != TimerStatus.running || _bloomPourOpen || guided) {
+      return false;
+    }
     if (!_phases.pours || _pours.length >= maxPours) return false;
     final next = nextAction;
     return (next == TimerAction.endBloom && _bloomOpen) ||
         (next == TimerAction.endPour && _openPour);
   }
+
+  /// Whether Next step is offered: a guided run with an event left.
+  bool get canSkipStep =>
+      _status == TimerStatus.running &&
+      _guide != null &&
+      _fired < _guide!.events.length &&
+      elapsed() < maxBrewTime;
 
   /// Time shown: 0 when idle, the total when paused; while running, the
   /// banked time plus the ADR-0013 rule for the current span, clamped to
@@ -279,6 +360,7 @@ class BrewTimer extends ChangeNotifier {
   TimerEvent? next() {
     if (!acceptsTap()) return null;
     final at = elapsed();
+    _tick(at);
     switch (_actionAt(at)) {
       case null:
         return null;
@@ -312,10 +394,11 @@ class BrewTimer extends ChangeNotifier {
     _startedAt = _clock.now().toUtc();
     _wall0 = _clock.now();
     _mono0 = _clock.monotonic();
-    if (_phases.bloom) {
+    final g = _guide;
+    if (g != null ? g.startsWithBloom : _phases.bloom) {
       _bloomPourOpen = true;
       _bloomOpen = true;
-    } else if (_phases.pours) {
+    } else if (g != null ? g.startsWithPour : _phases.pours) {
       _pours.add((start: Duration.zero, end: null));
     }
   }
@@ -339,7 +422,8 @@ class BrewTimer extends ChangeNotifier {
   }
 
   void _pause(Duration at) {
-    _closeAll(at);
+    // A guided pause holds what is open: it continues after Resume.
+    if (_guide == null) _closeAll(at);
     _total = at;
     _banked = at;
     _status = TimerStatus.paused;
@@ -352,7 +436,7 @@ class BrewTimer extends ChangeNotifier {
   /// running, the method has no pours or [maxPours] is reached.
   TimerEvent? startPour() {
     if (_status != TimerStatus.running || !acceptsTap()) return null;
-    if (!_phases.pours || _pours.length >= maxPours) return null;
+    if (!_phases.pours || _pours.length >= maxPours || guided) return null;
     final at = elapsed();
     if (at >= maxBrewTime) return null;
     return _accept(TimerEvent.pourStarted, () => _startPour(at));
@@ -363,6 +447,7 @@ class BrewTimer extends ChangeNotifier {
   TimerEvent? pause() {
     if (_status != TimerStatus.running || !acceptsTap()) return null;
     final at = elapsed();
+    _tick(at);
     return _accept(TimerEvent.paused, () => _pause(at));
   }
 
@@ -400,6 +485,9 @@ class BrewTimer extends ChangeNotifier {
       ..clear()
       ..addAll(s.pours);
     _live = s.live;
+    _shiftMs = s.shiftMs;
+    _fired = s.fired;
+    _soonDone = s.soonDone;
     _lastAction = _clock.monotonic();
     notifyListeners();
     return TimerEvent.undone;
@@ -431,6 +519,9 @@ class BrewTimer extends ChangeNotifier {
     _bloomOpen = false;
     _pours.clear();
     _live = false;
+    _shiftMs = 0;
+    _fired = 0;
+    _soonDone = 0;
   }
 
   /// Shows stored or edited times: paused (not resumable, nothing to undo),
@@ -455,16 +546,116 @@ class BrewTimer extends ChangeNotifier {
   }
 
   /// The marks so far in milliseconds; the total is null while running and
-  /// an open pour has no end. For the live timeline.
-  BrewTiming get marks => BrewTiming(
-    totalMs: _total?.inMilliseconds,
-    bloomPourEndMs: _bloomPourEnd?.inMilliseconds,
-    bloomEndMs: _bloomEnd?.inMilliseconds,
-    pours: [
-      for (final p in _pours)
-        PourInterval(p.start.inMilliseconds, p.end?.inMilliseconds),
-    ],
-  );
+  /// an open pour has no end. For the live timeline. A guided run paused
+  /// with something open shows it closed at the total (a pour that starts
+  /// at the total has no length and is left out); the timer itself keeps it
+  /// open until Resume.
+  BrewTiming get marks {
+    final total = _total;
+    final hold = total != null && _guide != null && _live;
+    int? ms(Duration? d, {bool open = false}) =>
+        (hold && open ? total : d)?.inMilliseconds;
+    return BrewTiming(
+      totalMs: total?.inMilliseconds,
+      bloomPourEndMs: ms(_bloomPourEnd, open: _bloomPourOpen),
+      bloomEndMs: ms(_bloomEnd, open: _bloomOpen),
+      pours: [
+        for (final p in _pours)
+          if (!(hold && p.end == null && p.start >= total))
+            PourInterval(
+              p.start.inMilliseconds,
+              ms(p.end, open: p.end == null),
+            ),
+      ],
+    );
+  }
+
+  /// Fires the guided events that are due at the clock's reading and
+  /// returns the cue to give: [TimerEvent.stepDue] when any fired (once,
+  /// also after a catch-up), else [TimerEvent.stepSoon] when the next
+  /// group is at most [stepLead] away, its lead cue was not given and it
+  /// is [stepLeadMinGap] or more after the previous group. Empty unless a
+  /// guided run is running. Called by the bar's ticker; a tap starts it too
+  /// (with its own reading) and no auto event starts the tap guard.
+  List<TimerEvent> tick() =>
+      _status == TimerStatus.running ? _tick(elapsed()) : const [];
+
+  List<TimerEvent> _tick(Duration at) {
+    final g = _guide;
+    if (g == null || _status != TimerStatus.running) return const [];
+    final now = at.inMilliseconds;
+    var any = false;
+    while (_fired < g.events.length) {
+      final e = g.events[_fired];
+      final when = e.atMs + _shiftMs;
+      if (when > now) break;
+      _apply(e, Duration(milliseconds: when));
+      _fired++;
+      any = true;
+    }
+    if (any) {
+      _soonDone = math.max(_soonDone, _fired);
+      notifyListeners();
+      return const [TimerEvent.stepDue];
+    }
+    if (_fired < g.events.length && _soonDone <= _fired) {
+      final e = g.events[_fired];
+      final before = _fired == 0 ? 0 : g.events[_fired - 1].atMs;
+      if (e.atMs + _shiftMs - now <= stepLead.inMilliseconds &&
+          e.atMs - before >= stepLeadMinGap.inMilliseconds) {
+        _soonDone = g.groupEnd(_fired);
+        return const [TimerEvent.stepSoon];
+      }
+    }
+    return const [];
+  }
+
+  // One planned event, through the transitions the buttons use.
+  void _apply(GuideEvent e, Duration at) {
+    switch (e.kind) {
+      case GuideEventKind.bloomPourEnd:
+        _bloomPourEnd = at;
+        _bloomPourOpen = false;
+      case GuideEventKind.pourStart:
+        _startPour(at);
+      case GuideEventKind.pourEnd:
+        _closePour(at);
+      case GuideEventKind.action || GuideEventKind.end:
+        break;
+    }
+  }
+
+  // The latest recorded instant, so Next step never records a zero-length
+  // pour or bloom.
+  Duration get _lastMark {
+    var last = _bloomEnd ?? _bloomPourEnd ?? Duration.zero;
+    for (final p in _pours) {
+      final t = p.end ?? p.start;
+      if (t > last) last = t;
+    }
+    return last;
+  }
+
+  /// Next step: the next planned group (the end of the pour in progress, the
+  /// next start, an action) happens now and every later step moves earlier
+  /// by the same amount. Null when guarded, not guided or nothing is left.
+  TimerEvent? skipStep() {
+    if (!canSkipStep || !acceptsTap()) return null;
+    final at = elapsed();
+    _tick(at);
+    final g = _guide!;
+    if (_fired >= g.events.length) return null;
+    return _accept(TimerEvent.stepSkipped, () {
+      final floor = _lastMark;
+      final when = at > floor ? at : floor + const Duration(milliseconds: 1);
+      final end = g.groupEnd(_fired);
+      _shiftMs = when.inMilliseconds - g.events[_fired].atMs;
+      for (; _fired < end; _fired++) {
+        _apply(g.events[_fired], when);
+      }
+      _soonDone = math.max(_soonDone, _fired);
+    });
+  }
 
   /// The times in milliseconds; empty when idle. Throws [StateError] while
   /// running.
