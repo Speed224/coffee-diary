@@ -548,3 +548,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - One legacy-shape converter (`upgradeLegacyRecipeJson` + `upgradeLegacyRecipeBaseline`) serves DB baselines, export step, and the sync `SyncTarget.upgrade` hook (applied in `parseDataset`); a step that throws `FormatException` must be mapped (import_reader wraps `migrateExport`, sync maps to `SyncFormatException`).
 - `git stash` is refused by the harness and would hit parallel agents' files: never use it in the shared checkout; prove "unrelated failure" by rerunning the folder.
 - Commit with `git commit -- <paths>`; a staged `git rm` stays staged and is picked up by the next path commit that includes its directory.
+## 2026-12-03 (R12 S2: guided recipe form)
+- A grams-only field that must bind to a step that may not exist yet (the Blooming field): create a `lazy` stand-in entry on demand and treat it as absent while it is blank (`isPlaceholder`), so toggling modes never invents a step.
+- Row-level rule errors live in the controller as an enum (`problems()`); the widget maps them to l10n, and a hidden `FormField` whose validator returns `''` blocks Save through the page's form validation without drawing text.
+- Import sorting reuses the rule: a `columnNormalizers` entry (`_storedSteps`) runs `checkRecipePlan` on the raw list and keeps the list unchanged on failure, so the row check still reports it (sync benefits too).
+- `dart format lib test` in the shared checkout is safe only when `git status` shows nobody else's files changed; check before committing.
+- Brew form and recipe picker share `recipeTag` (core/equipment/recipe_tag.dart): Guided chip + source tag in one `Wrap`.
