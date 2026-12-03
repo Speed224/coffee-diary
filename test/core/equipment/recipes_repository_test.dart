@@ -1,4 +1,4 @@
-import 'package:coffee_diary/core/brew/pour_grams.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
@@ -94,12 +94,12 @@ void main() {
     });
   });
 
-  group('pour plan (ADR-0047)', () {
+  group('plan (ADR-0049)', () {
     test('is stored on V60, dropped where the method lacks it, checked', () async {
-      const plan = PourPlan(bloomGrams: 40, pours: [100, 110.5]);
+      final plan = legacyRecipePlan(40, [100, 110.5]);
       const values = BrewValues(doseGrams: 15);
       final id = await repo.create(
-        const RecipeDraft(
+        RecipeDraft(
           methodId: 'method:v60',
           name: 'Three',
           values: values,
@@ -107,35 +107,67 @@ void main() {
         ),
       );
       final r = await get(id);
-      expect(r.pourPlan, plan);
-      expect(r.pourPlan.total, 250.5);
+      expect(r.plan, plan);
+      expect(r.plan.total, 250.5);
 
       // Espresso has neither bloom nor pours; an empty list is stored as null.
       await repo.update(
         id,
-        const RecipeDraft(
+        RecipeDraft(
           methodId: 'method:espresso',
           name: 'Three',
           values: values,
           plan: plan,
         ),
       );
-      final e = await get(id);
-      expect((e.bloomPourGrams, e.pourGrams), (null, null));
+      expect((await get(id)).steps, isNull);
 
       await expectLater(
         repo.update(
           id,
-          const RecipeDraft(
+          RecipeDraft(
             methodId: 'method:v60',
             name: 'Three',
             values: values,
-            plan: PourPlan(pours: [100.25]),
+            plan: legacyRecipePlan(null, [100.25]),
           ),
         ),
         throwsArgumentError,
       );
     });
+  });
+
+  test('a guided plan is stored sorted with trimmed notes; espresso keeps '
+      'its actions and drops the water steps', () async {
+    const values = BrewValues(doseGrams: 15);
+    const plan = RecipePlan([
+      RecipeStep(RecipeStepKind.note, startMs: 30000, text: '  Enjoy '),
+      RecipeStep(RecipeStepKind.pour, startMs: 5000, endMs: 15000, grams: 50),
+    ]);
+    final id = await repo.create(
+      const RecipeDraft(
+        methodId: 'method:v60',
+        name: 'Guided',
+        values: values,
+        plan: plan,
+      ),
+    );
+    expect((await get(id)).steps, const [
+      RecipeStep(RecipeStepKind.pour, startMs: 5000, endMs: 15000, grams: 50),
+      RecipeStep(RecipeStepKind.note, startMs: 30000, text: 'Enjoy'),
+    ]);
+    await repo.update(
+      id,
+      const RecipeDraft(
+        methodId: 'method:espresso',
+        name: 'Guided',
+        values: values,
+        plan: plan,
+      ),
+    );
+    expect((await get(id)).steps, const [
+      RecipeStep(RecipeStepKind.note, startMs: 30000, text: 'Enjoy'),
+    ]);
   });
 
   group('grind clicks and RPM', () {

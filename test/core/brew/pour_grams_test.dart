@@ -1,6 +1,5 @@
 import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/brew/pour_grams.dart';
-import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -47,14 +46,6 @@ void main() {
     expect(() => checkPourGrams(5000.1, 'g'), throwsRangeError);
     expect(() => checkPourGrams(10.25, 'g'), throwsArgumentError);
     expect(() => checkPourGrams(double.nan, 'g'), throwsArgumentError);
-  });
-
-  test('PourPlan keeps only what the method has; total rounds', () {
-    const plan = PourPlan(bloomGrams: 40.1, pours: [100.1, 100.1]);
-    expect(plan.total, 240.3);
-    expect(plan.only({BrewField.pours}), const PourPlan(pours: [100.1, 100.1]));
-    expect(plan.only({BrewField.bloom}).pours, isEmpty);
-    expect(const PourPlan().total, isNull);
   });
 
   test('checkBrewTiming: grams are checked and bloom grams need a bloom', () {

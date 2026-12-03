@@ -1,5 +1,5 @@
-import 'package:coffee_diary/core/brew/pour_grams.dart';
 import 'package:coffee_diary/core/brew/pour_interval.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
@@ -239,7 +239,7 @@ class Fixtures {
     String? grindSetting,
     double? grindClicks,
     int? grindRpm,
-    PourPlan plan = const PourPlan(),
+    RecipePlan plan = const RecipePlan(),
   }) async {
     final id = newId();
     await db
@@ -257,8 +257,7 @@ class Fixtures {
             grindSetting: Value(grindSetting),
             grindClicks: Value(grindClicks),
             grindRpm: Value(grindRpm),
-            bloomPourGrams: Value(plan.bloomGrams),
-            pourGrams: Value(plan.pours.isEmpty ? null : plan.pours),
+            steps: Value(plan.isEmpty ? null : plan.steps),
             createdAt: fixtureTime,
             updatedAt: fixtureTime,
           ),

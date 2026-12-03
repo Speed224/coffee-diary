@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
-import '../../../core/brew/pour_grams.dart' show PourPlan;
 import '../../../core/brew/pour_grams_controller.dart';
+import '../../../core/brew/recipe_plan.dart' show RecipePlan;
 import '../../../core/brew/retention.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
@@ -183,7 +183,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     setState(() => _recipeId = recipe.id);
     _values.load(recipe.values);
     // The plan fills the grams only while none are typed (ADR-0047).
-    _link.offerPlan(recipe.pourPlan);
+    _link.offerPlan(recipe.plan);
     _page.markDirty();
   }
 
@@ -208,12 +208,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   }
 
   /// The pour plan of the linked recipe; empty without one.
-  PourPlan get _linkedPlan =>
+  RecipePlan get _linkedPlan =>
       (ref.read(recipesProvider).value ?? const <Recipe>[])
           .where((r) => r.id == _recipeId)
           .firstOrNull
-          ?.pourPlan ??
-      const PourPlan();
+          ?.plan ??
+      const RecipePlan();
 
   Future<void> _editTimes() async {
     if (_timer.status == TimerStatus.running) return;

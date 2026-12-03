@@ -1,9 +1,10 @@
 import 'package:coffee_diary/app/router.dart';
-import 'package:coffee_diary/core/brew/pour_grams.dart';
+import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
+import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/built_in_method.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
@@ -258,18 +259,15 @@ void main() {
 
     await tapSave(tester);
     final recipe = (await db.select(db.recipes).get()).single;
-    expect(recipe.bloomPourGrams, 40);
-    expect(recipe.pourGrams, [110, 100]);
+    expect(recipe.plan.bloomGrams, 40);
+    expect(recipe.plan.pourGrams, [110, 100]);
   });
 
   testWidgets('recipe plan: focus is no edit; adding a pour asks before '
       'leaving', (tester) async {
     final db = createTestDb();
-    final id = await Fixtures(db).recipe(
-      'method:v60',
-      name: 'Plan',
-      plan: const PourPlan(bloomGrams: 40, pours: [100]),
-    );
+    final id = await Fixtures(db)
+        .recipe('method:v60', name: 'Plan', plan: legacyRecipePlan(40, [100]));
     await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
     await tester.tap(fieldOf('Pour 1'));
     await tester.pump();
@@ -291,7 +289,7 @@ void main() {
     final id = await Fixtures(db).recipe(
       'method:v60',
       name: 'Plan',
-      plan: const PourPlan(pours: [100, 50]),
+      plan: legacyRecipePlan(null, [100, 50]),
     );
     await _open(tester, db: db, route: AppRoutes.recipeEdit(id));
     final handle = find.byType(ReorderHandle);
@@ -313,7 +311,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapSave(tester);
-    expect((await db.select(db.recipes).getSingle()).pourGrams, [50, 100]);
+    expect((await db.select(db.recipes).getSingle()).plan.pourGrams, [50, 100]);
     semantics.dispose();
   });
 

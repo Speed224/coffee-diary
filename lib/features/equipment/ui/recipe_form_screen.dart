@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/brew/pour_grams.dart';
 import '../../../core/brew/pour_grams_controller.dart';
+import '../../../core/brew/recipe_plan.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values.dart';
@@ -79,7 +79,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       initial: widget.recipe?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
     _planOrNull = PourGramsController(locale: locale)
-      ..loadPlan(widget.recipe?.pourPlan ?? const PourPlan());
+      ..loadPlan(widget.recipe?.plan ?? const RecipePlan());
   }
 
   @override
