@@ -10,7 +10,7 @@ import 'scan_models.dart';
 ///
 /// Every catalog item, built-in and custom, the built-in labels in every
 /// [l10ns] locale, [aliases], the user's [roasters] and coffee [names]
-/// (ADR-0045). Lives apart from
+/// (ADR-0046). Lives apart from
 /// `label_lexicon.dart` so the parser itself never touches localizations or
 /// the database; the result is plain data that can be sent to an isolate.
 LabelLexicon buildLabelLexicon({

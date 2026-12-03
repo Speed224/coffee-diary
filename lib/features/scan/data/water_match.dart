@@ -2,7 +2,7 @@ import 'coffee_match.dart';
 import 'known_names.dart';
 import 'text_fold.dart';
 
-// "Is this a water I already have?" (ADR-0045): the user's waters (synced
+// "Is this a water I already have?" (ADR-0046): the user's waters (synced
 // and archived ones too) found in a label by name and brand, tolerating OCR
 // errors. Pure.
 

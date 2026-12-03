@@ -19,7 +19,7 @@ class WaterScanRequest {
   final Set<WaterParam> filled;
 
   /// A new water: the review offers the waters the user already has
-  /// ("Update this water", ADR-0045).
+  /// ("Update this water", ADR-0046).
   final bool newWater;
 
   /// Whether the form already has a name (its chip starts off).

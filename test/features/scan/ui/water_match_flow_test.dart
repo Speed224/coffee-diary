@@ -19,7 +19,7 @@ import '../../../helpers/pump_app.dart';
 import '../../../helpers/scan_kit.dart';
 import '../../../helpers/temp_dir.dart';
 
-// A water label of a water the user already has (ADR-0045).
+// A water label of a water the user already has (ADR-0046).
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   FocusManager.instance.primaryFocus?.unfocus();

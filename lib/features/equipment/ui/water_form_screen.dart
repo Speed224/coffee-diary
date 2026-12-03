@@ -31,7 +31,7 @@ import '../../scan/data/water_scan_models.dart';
 import 'water_judgement_sheet.dart';
 
 /// Creates a water, or edits water [waterId] (ADR-0039), starting from the
-/// values of a label [prefill] ("Update this water", ADR-0045).
+/// values of a label [prefill] ("Update this water", ADR-0046).
 class WaterFormScreen extends ConsumerWidget {
   const WaterFormScreen({this.waterId, this.prefill, super.key});
 

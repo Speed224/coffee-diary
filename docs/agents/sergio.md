@@ -444,7 +444,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - iOS scene apps: `FlutterSceneDelegate`'s header does not declare `scene(_:willConnectTo:)`, so a Swift subclass cannot call super; take quick actions through a `FlutterSceneLifeCycleDelegate` added with `registrar(forPlugin:)?.addSceneDelegate` (cold: `connectionOptions.shortcutItem`, warm: `performActionFor`).
 - Android static shortcuts are documented to launch with NEW_TASK|CLEAR_TASK (a "warm" shortcut may be a fresh `configureFlutterEngine` and drop an open unsaved form): handle both paths, flag it for the device check; verify the packaged XML and the `(it)` string with `aapt2 dump xmltree/resources` on the debug APK.
 - Full suite after R9 owner feedback: 815 passed, 1 skipped.
-## 2026-12-03 (R9 OCR level 1: known names, ADR-0045)
+## 2026-12-03 (R9 OCR level 1: known names, ADR-0046)
 - Before writing a "known-names index", read the lexicon: roasters were already lexicon terms with fuzzy spans. Extending it (coffee names as `ScanField.name` terms, an OCR-folded `byOcr` map, Damerau via `boundedDistance(transpositions:)`) beat a second window matcher; only the water side needed new code.
 - OCR-confusion folding must run multi-letter pairs (`rn`, `vv`, `cl`) before the single swaps (1/i→l), or "ci" turns into "cl" and then "d". Short names (< 4) stay exact; 4–5 letters tolerate confusions only.
 - A typo test must fail on the old matcher: "DAR1 COFFEE" is one plain edit in ten letters and already matched; use two confusions or `rn`→m ("Gat0rnba") to prove the new rule.

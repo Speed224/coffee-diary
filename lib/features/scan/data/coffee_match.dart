@@ -5,7 +5,7 @@ import 'text_fold.dart';
 // "Is this a coffee I already have?" (owner feedback 2026-12-01): scores the
 // user's coffees (archived ones too) against a label by name and roaster,
 // with origin and varieties as tie-break. Pure; words are folded like the
-// parser's and compared tolerating OCR errors (ADR-0045).
+// parser's and compared tolerating OCR errors (ADR-0046).
 
 /// A coffee the user already has, as the matcher sees it.
 class KnownCoffee {

@@ -40,7 +40,7 @@ class ScanService {
       for (final kind in CatalogKind.values)
         ...await _catalog.watch(kind).first,
     ];
-    // The known names (ADR-0045): every coffee's roaster and name,
+    // The known names (ADR-0046): every coffee's roaster and name,
     // archived coffees too.
     Future<List<String>> distinct(GeneratedColumn<String> column) async => [
       for (final row
