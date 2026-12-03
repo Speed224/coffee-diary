@@ -197,4 +197,29 @@ void main() {
     );
     expect(find.text('Sources'), findsOneWidget);
   });
+
+  testWidgets('the Waters app bar "?" next to Sync opens how waters are '
+      'judged, with no water of its own (R9)', (tester) async {
+    usePhoneView(tester);
+    await pumpCoffeeDiary(tester);
+    await goTo(tester, AppRoutes.waters);
+    final help = find.byTooltip('How are waters judged?');
+    final sync = find.byTooltip('Sync online');
+    expect(help, findsOneWidget);
+    // Right after Sync, in the app bar.
+    expect(find.ancestor(of: help, matching: find.byType(AppBar)), findsOne);
+    expect(tester.getCenter(help).dx, greaterThan(tester.getCenter(sync).dx));
+    await _tap(tester, help);
+    expect(find.text('How the water is judged'), findsOneWidget);
+    expect(find.textContaining('CaCO₃ ·'), findsNothing); // no "this water"
+    final sheet = find.byType(SingleChildScrollView).last;
+    await tester.scrollUntilVisible(
+      find.text('Sources'),
+      300,
+      scrollable: find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('Sources'), findsOneWidget);
+  });
 }

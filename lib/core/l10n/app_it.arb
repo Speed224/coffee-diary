@@ -506,6 +506,7 @@
   "waterPresetHint": "Valori dall’etichetta della bottiglia. Cambiano a ogni nuova analisi: controlla la tua bottiglia.",
   "waterForCoffee": "Per il caffè",
   "waterJudgeHelp": "Come viene giudicata?",
+  "watersJudgeHelp": "Come vengono giudicate le acque?",
   "waterVerdict": "{verdict, select, excellent{Ottima} good{Buona} light{Leggera} onlyForBlending{Solo nei mix} notRecommended{No} other{Dati insufficienti}}",
   "waterVerdictShort": "{verdict, select, excellent{Ottima} good{Buona} light{Leggera} onlyForBlending{Solo nei mix} notRecommended{No} other{}}",
   "waterVerdictMeaning": "{verdict, select, excellent{Minerali equilibrati: estrae bene e mantiene viva l’acidità.} good{Un po’ più dura o alcalina dell’ideale: tazza più rotonda e meno acida, più calcare.} light{Poco mineralizzata: tazza pulita ma più esile, che può risultare più aspra.} onlyForBlending{Troppo dolce o con troppo poco tampone: estrae poco e dà un caffè piatto o aspro. Usala per diluire un’acqua più dura.} notRecommended{Troppo dura, troppo alcalina o troppo mineralizzata: tazza piatta e gessosa, molto calcare nella macchina.} other{Inserisci almeno due tra: calcio e magnesio, bicarbonati, residuo fisso.}}",

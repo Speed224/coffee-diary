@@ -2657,6 +2657,10 @@
   "@waterJudgeHelp": {
     "description": "Tooltip of the \"?\" button that explains the coffee judgement of a water."
   },
+  "watersJudgeHelp": "How are waters judged?",
+  "@watersJudgeHelp": {
+    "description": "Tooltip of the \"?\" in the Waters list app bar: opens the explanation of how waters are judged for coffee."
+  },
   "waterVerdict": "{verdict, select, excellent{Excellent} good{Good} light{Light} onlyForBlending{Only for blending} notRecommended{Not recommended} other{Not enough data}}",
   "@waterVerdict": {
     "description": "Coffee judgement of a water, by key; \"none\" = not enough data.",

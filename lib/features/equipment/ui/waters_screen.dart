@@ -12,7 +12,9 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/status_chip.dart';
+import 'water_judgement_sheet.dart';
 
 /// Lists the waters in the user's order (drag or Move up/down), archived
 /// ones in their own section (ADR-0039).
@@ -28,8 +30,13 @@ class WatersScreen extends ConsumerWidget {
     final tag = watchSourceTags(context, ref, 'waters');
     return EntityListPage(
       title: l10n.equipmentWaters,
-      actions: const [
-        SyncButton(targets: {'waters'}),
+      actions: [
+        const SyncButton(targets: {'waters'}),
+        // The same "?" as inside each water (owner, R9).
+        HelpButton(
+          tooltip: l10n.watersJudgeHelp,
+          onPressed: () => showWaterJudgementSheet(context, null),
+        ),
       ],
       sections: all == null
           ? null

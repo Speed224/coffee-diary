@@ -42,6 +42,8 @@ this file is the checklist. When the owner decides something new, add a line her
   stays, at the hand side (`HandedAlign`) (coordinator, R8 consistency).
 - Explanations go behind a small "?" that opens a sheet (R5).
 - The "?" sits at the end of the text it explains (same row), never at the hand side (coordinator, R8 consistency).
+- List screens with a judged/explained concept offer the same "?" in the app bar, right after Sync: Waters opens
+  how waters are judged (ranges, levels, sources); each water keeps its own "?" (R9).
 - Long explanations too: one short line stays visible (when useful) plus the "?" that opens the full text in a sheet
   (R7: preset water, taste details, label review, automatic backup). Warnings about data loss (import merge /
   replace) stay fully visible. Kit: `HelpHint` / `HelpButton`.
