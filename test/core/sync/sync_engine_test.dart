@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
+import 'package:coffee_diary/core/equipment/recipes_repository.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';
@@ -296,4 +298,105 @@ void main() {
     )..where((m) => m.id.equals(kalita))).getSingle();
     expect(method.name, 'Kalita Wave');
   });
+
+  test(
+    'recipes (schema 3 steps): an edited plan is yours, a brewed recipe '
+    'is frozen, an untouched one updates, a deleted one stays deleted',
+    () async {
+      final db = createTestDb();
+      FakeHttpsFetcher fetcher(int grams) {
+        Map<String, Object?> record(String id) => {
+          'id': id,
+          'methodId': 'method:v60',
+          'name': id,
+          'doseGrams': 15,
+          'steps': [
+            {'kind': 'pour', 'startMs': 0, 'endMs': 20000, 'grams': grams},
+          ],
+        };
+        return FakeHttpsFetcher.dataDir()
+          ..files['${_base}manifest.json'] = utf8.encode(
+            jsonEncode({
+              'format': 'coffee-diary-sync',
+              'formatVersion': 1,
+              'datasets': [
+                {
+                  'id': 'recipes',
+                  'target': 'recipes',
+                  'schemaVersion': 3,
+                  'version': 1,
+                  'path': 'r.json',
+                },
+              ],
+            }),
+          )
+          ..files['${_base}r.json'] = utf8.encode(
+            jsonEncode({
+              'format': 'coffee-diary-dataset',
+              'target': 'recipes',
+              'schemaVersion': 3,
+              'records': [
+                for (final id in ['edited', 'brewed', 'plain', 'deleted'])
+                  record(id),
+              ],
+            }),
+          );
+      }
+
+      String rid(String id) => syncLocalId(defaultSourceId, 'recipes', id);
+      final first = await syncInto(
+        db,
+        targets: {'recipes'},
+        fetcher: fetcher(100),
+      );
+      expect(first.sources.single.counts, {SyncOutcome.added: 4});
+      // Edited: the plan changed by the user. Used: a brew. Deleted: gone.
+      await (db.update(
+        db.recipes,
+      )..where((r) => r.id.equals(rid('edited')))).write(
+        const RecipesCompanion(
+          steps: Value([
+            RecipeStep(
+              RecipeStepKind.pour,
+              startMs: 0,
+              endMs: 30000,
+              grams: 250,
+            ),
+          ]),
+        ),
+      );
+      await Fixtures(db).brew(null, 15, recipeId: rid('brewed'));
+      await RecipesRepository(db).delete(rid('deleted'));
+
+      final report = await syncInto(
+        db,
+        targets: {'recipes'},
+        fetcher: fetcher(200),
+      );
+      expect(report.sources.single.counts, {
+        SyncOutcome.keptEdited: 1,
+        SyncOutcome.keptUsed: 1,
+        SyncOutcome.updated: 1,
+      });
+      Future<double?> grams(String id) async {
+        final row = await (db.select(
+          db.recipes,
+        )..where((r) => r.id.equals(rid(id)))).getSingleOrNull();
+        return row?.plan.steps.first.grams;
+      }
+
+      expect(await grams('edited'), 250);
+      expect(await grams('brewed'), 100);
+      expect(await grams('plain'), 200);
+      expect(await grams('deleted'), isNull);
+      // Another run changes nothing.
+      final again = await syncInto(
+        db,
+        targets: {'recipes'},
+        fetcher: fetcher(200),
+      );
+      expect(again.changed, isFalse);
+      expect(await grams('deleted'), isNull);
+    },
+  );
 }
