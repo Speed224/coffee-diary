@@ -1,0 +1,1 @@
+Brew guidato: timer e timeline restano in alto, con tutti i passi già fatti sopra quello attuale e tutti quelli da fare sotto, nella dimensione compatta.
