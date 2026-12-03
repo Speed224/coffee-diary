@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../equipment/brew_field.dart';
 
-// Grams of water per pour, the recipe pour plan and the water rule
-// (ADR-0047). Pure Dart: forms, repositories and import share these rules.
+// Grams of water per pour and the water rule (ADR-0047). Pure Dart: forms,
+// repositories and import share these rules.
 
 /// Most grams one pour (or the bloom water) can hold.
 const double maxPourGrams = 5000;
@@ -28,64 +28,10 @@ void checkPourGrams(double grams, String name) {
   }
 }
 
-/// The grams a recipe plans: the bloom water and the pours in order.
-class PourPlan {
-  /// Creates a plan.
-  const PourPlan({this.bloomGrams, this.pours = const []});
-
-  /// Grams of the bloom water, if planned.
-  final double? bloomGrams;
-
-  /// Grams of each pour, in order.
-  final List<double> pours;
-
-  /// Whether nothing is planned.
-  bool get isEmpty => bloomGrams == null && pours.isEmpty;
-
-  /// The planned water (bloom plus pours), rounded to 0.1 g; null when
-  /// nothing is planned.
-  double? get total => isEmpty
-      ? null
-      : roundGrams((bloomGrams ?? 0) + pours.fold<double>(0, _add));
-
-  /// This plan without the parts the method lacks: the bloom water needs
-  /// [BrewField.bloom], the pours [BrewField.pours].
-  PourPlan only(Set<BrewField> fields) => PourPlan(
-    bloomGrams: fields.contains(BrewField.bloom) ? bloomGrams : null,
-    pours: fields.contains(BrewField.pours) ? pours : const [],
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      other is PourPlan &&
-      other.bloomGrams == bloomGrams &&
-      other.pours.length == pours.length &&
-      [for (var i = 0; i < pours.length; i++) i]
-          .every((i) => other.pours[i] == pours[i]);
-
-  @override
-  int get hashCode => Object.hash(bloomGrams, Object.hashAll(pours));
-
-  @override
-  String toString() => 'PourPlan($bloomGrams, $pours)';
-}
-
 double _add(double a, double b) => a + b;
 
 /// [grams] rounded to 0.1 g (sums of decimals drift in binary).
 double roundGrams(double grams) => (grams * 10).round() / 10;
-
-/// Checks [plan]: every value through [checkPourGrams], at most
-/// [maxPlannedPours] pours. Throws [ArgumentError] or [RangeError].
-void checkPourPlan(PourPlan plan) {
-  if (plan.bloomGrams case final g?) checkPourGrams(g, 'bloomPourGrams');
-  if (plan.pours.length > maxPlannedPours) {
-    throw ArgumentError.value(plan.pours.length, 'pourGrams', 'too many');
-  }
-  for (final g in plan.pours) {
-    checkPourGrams(g, 'pourGrams');
-  }
-}
 
 /// What the form does with the water field given the pour grams.
 enum WaterAdvice {

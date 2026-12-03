@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../utils/numbers.dart';
 import 'brew_timing.dart';
-import 'pour_grams.dart';
+import 'recipe_plan.dart';
 
 /// One grams field of a pour list; the key keeps it while others go.
 class PourGramsEntry {
@@ -103,7 +103,17 @@ class PourGramsController extends ChangeNotifier {
       _fill(t.bloomPourGrams, [for (final p in t.pours) p.grams]);
 
   /// Shows a recipe's [plan].
-  void loadPlan(PourPlan plan) => _fill(plan.bloomGrams, plan.pours);
+  void loadPlan(RecipePlan plan) => _fill(plan.bloomGrams, plan.pourGrams);
+
+  /// Whether the typed grams are exactly [plan]'s: the bloom water and each
+  /// pour by order, blanks against missing grams.
+  bool sameGramsAs(RecipePlan plan) {
+    final pours = plan.pourGrams;
+    return bloomGrams == plan.bloomGrams &&
+        _entries.length == pours.length &&
+        [for (var i = 0; i < pours.length; i++) i]
+            .every((i) => parseDecimal(_entries[i].text.text) == pours[i]);
+  }
 
   /// [t] with the typed grams: the bloom's when [t] has a bloom, each pour's
   /// by order.
@@ -113,10 +123,9 @@ class PourGramsController extends ChangeNotifier {
   );
 
   /// The typed plan; empty pour fields are left out.
-  PourPlan toPlan() => PourPlan(
-    bloomGrams: bloomGrams,
-    pours: [for (final e in _entries) ?parseDecimal(e.text.text)],
-  );
+  RecipePlan toPlan() => legacyRecipePlan(bloomGrams, [
+    for (final e in _entries) ?parseDecimal(e.text.text),
+  ]);
 
   @override
   void dispose() {
