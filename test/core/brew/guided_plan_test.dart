@@ -129,6 +129,19 @@ void main() {
       (RecipeStepKind.pour, 1),
     );
     expect(_at(190, 8).upcoming, isEmpty);
+    // Every step done, newest first (the Blooming, then the swirl, are older).
+    final late = _at(120, 7);
+    expect(
+      [for (final d in late.done) d.step.kind],
+      [
+        RecipeStepKind.swirl,
+        RecipeStepKind.pour,
+        RecipeStepKind.pour,
+        RecipeStepKind.swirl,
+        RecipeStepKind.bloom,
+      ],
+    );
+    expect(_at(5, 0).done, isEmpty);
   });
 
   test('an action inside a pour does not make the next pour wait', () {
