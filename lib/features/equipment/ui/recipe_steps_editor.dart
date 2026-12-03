@@ -10,6 +10,7 @@ import '../../../core/ui/reorder_handle.dart';
 import '../../../core/ui/reorder_list.dart';
 import '../../../core/ui/step_row.dart';
 import '../../../core/ui/times_block.dart';
+import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
 import 'recipe_plan_controller.dart';
 import 'recipe_step_sheet.dart';
@@ -73,7 +74,8 @@ class RecipeStepsEditor extends StatelessWidget {
   Widget _row(
     BuildContext context,
     int i,
-    int count,
+    int firstMovable,
+    int lastMovable,
     RecipeStepEntry e,
     int? pourNumber,
     RecipeStepProblem? problem,
@@ -91,16 +93,19 @@ class RecipeStepsEditor extends StatelessWidget {
     };
     final gramsValue = e.kind.isWater ? e.gramsValue : null;
     final grams = gramsValue == null ? null : l10n.unitGramsDecimal(gramsValue);
+    final movable = e.startMs != null && i >= firstMovable && i <= lastMovable;
     final spoken = e.kind.isWater
         ? l10n.recipeStepWindow(_time(start), _time(end))
         : _time(start);
     return StepRow(
-      leading: ReorderHandle(
-        index: i,
-        label: label.isEmpty ? e.kind.label(context) : label,
-        onMoveUp: i > 0 ? () => _move(i, i - 1) : null,
-        onMoveDown: i < count - 1 ? () => _move(i, i + 1) : null,
-      ),
+      leading: movable
+          ? ReorderHandle(
+              index: i,
+              label: [label, spoken].where((s) => s.isNotEmpty).join(', '),
+              onMoveUp: i > firstMovable ? () => _move(i, i - 1) : null,
+              onMoveDown: i < lastMovable ? () => _move(i, i + 1) : null,
+            )
+          : const SizedBox.square(dimension: Sizes.minTouch),
       icon: e.kind.icon,
       time: time,
       label: label,
@@ -135,6 +140,11 @@ class RecipeStepsEditor extends StatelessWidget {
         };
         final total = controller.toPlan().total;
         final end = controller.plannedEndMs;
+        // The leading Blooming is pinned; blank-time rows (last) stay put.
+        final firstMovable = entries.firstOrNull?.kind == RecipeStepKind.bloom
+            ? 1
+            : 0;
+        final lastMovable = entries.lastIndexWhere((e) => e.startMs != null);
         final canAdd = controller.addable().isNotEmpty;
         return TimesBlock(
           title: l10n.recipeSteps,
@@ -161,7 +171,8 @@ class RecipeStepsEditor extends StatelessWidget {
                 itemBuilder: (context, i, e) => _row(
                   context,
                   i,
-                  entries.length,
+                  firstMovable,
+                  lastMovable,
                   e,
                   e.kind == RecipeStepKind.pour ? numbers[e] : null,
                   problems[e],

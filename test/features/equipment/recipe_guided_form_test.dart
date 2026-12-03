@@ -82,9 +82,24 @@ void main() {
     );
     expect(c.problems(), isEmpty);
 
-    // A step moved onto the Blooming slot breaks a rule: shown, not fixed.
-    c.moveStep(2, 0);
-    expect(c.problems(), isNotEmpty);
+    List<(RecipeStepKind, int?, int?, double?)> shape() => [
+      for (final s in c.toPlan().steps) (s.kind, s.startMs, s.endMs, s.grams),
+    ];
+    final before = shape();
+    // The Blooming is pinned: nothing moves it, nothing moves above it.
+    c
+      ..moveStep(0, 2)
+      ..moveStep(1, 0);
+    expect(shape(), before);
+
+    // The pour dragged above the swirl takes its slot back (a rule break
+    // would show in problems(); here the swap is valid).
+    c.moveStep(2, 0); // clamped below the pinned Blooming
+    expect(shape(), [
+      (RecipeStepKind.bloom, 0, 10000, 40.0),
+      (RecipeStepKind.pour, 45000, 65000, 100.0),
+      (RecipeStepKind.swirl, 80000, null, null),
+    ]);
     c.dispose();
   });
 

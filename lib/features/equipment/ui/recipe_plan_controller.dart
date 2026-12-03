@@ -237,30 +237,31 @@ class RecipePlanController extends ChangeNotifier {
   /// Moves guided step [from] so that it ends at index [to] of
   /// [stepEntries] (R13). The start times keep their sorted slots: each timed
   /// step takes the start of the slot it lands in and keeps its own length;
-  /// grams and text move with it. A step with a blank time gets none. A
-  /// Blooming always starts at 0, so it keeps its time. Broken rules show
-  /// through [problems]; nothing is fixed silently.
+  /// grams and text move with it. A leading Blooming is pinned (it always
+  /// starts at 0) and a step with a blank time does not move; [to] is clamped
+  /// between them. Broken rules show through [problems]; nothing is fixed
+  /// silently.
   void moveStep(int from, int to) {
     final steps = stepEntries;
-    final order = [...steps];
-    order.insert(to, order.removeAt(from));
-    final slots = [
-      for (final e in steps)
-        if (e.startMs != null) e.startMs!,
-    ];
-    var n = 0;
-    for (final e in order) {
-      final start = e.startMs;
-      if (start == null) continue;
-      final slot = slots[n++];
-      if (e.kind == RecipeStepKind.bloom || slot == start) continue;
+    final pinned = steps.firstOrNull?.kind == RecipeStepKind.bloom ? 1 : 0;
+    final timed = steps.where((e) => e.startMs != null).length;
+    if (from < pinned || from >= timed) return;
+    to = to.clamp(pinned, timed - 1);
+    final movable = steps.sublist(pinned, timed);
+    final order = [...movable];
+    order.insert(to - pinned, order.removeAt(from - pinned));
+    final slots = [for (final e in movable) e.startMs!];
+    for (final (n, e) in order.indexed) {
+      final start = e.startMs!;
+      final slot = slots[n];
+      if (slot == start) continue;
       final end = e.endMs;
       e.start.text = _fmt(slot);
       if (end != null && end > start) e.end.text = _fmt(slot + end - start);
     }
     final places = [
       for (final (i, e) in _entries.indexed)
-        if (steps.contains(e)) i,
+        if (movable.contains(e)) i,
     ];
     for (final (k, i) in places.indexed) {
       _entries[i] = order[k];
