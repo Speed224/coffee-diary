@@ -93,9 +93,6 @@ class GuideProgress {
   /// current step, not the action in the now card).
   final List<GuideDone> done;
 
-  /// The last step done; null at the start.
-  GuideDone? get previous => done.firstOrNull;
-
   /// The steps after this phase in order; empty when nothing is left. Each
   /// [GuideNext.waitsBefore] compares its start with the end of the step
   /// before it.

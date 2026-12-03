@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/platform/timer_cues.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/guide_cards.dart';
 import 'package:coffee_diary/core/ui/pour_grams_field.dart';
 import 'package:coffee_diary/features/brew/ui/widgets/brew_timeline.dart';
@@ -23,6 +24,23 @@ final _classic = RecipePlan([
   _w(RecipeStepKind.pour, 75, 95, 100),
   _a(RecipeStepKind.swirl, 100),
   _a(RecipeStepKind.drawdownEnd, 180),
+]);
+
+/// Two identical actions inside a pour and a very long note.
+final _busy = RecipePlan([
+  _w(RecipeStepKind.bloom, 0, 10, 45),
+  _w(RecipeStepKind.pour, 20, 60, 100),
+  _a(RecipeStepKind.swirl, 40),
+  _a(RecipeStepKind.swirl, 40),
+  const RecipeStep(
+    RecipeStepKind.note,
+    startMs: 70000,
+    text:
+        'Wait for the bed to flatten, then tilt the dripper gently and '
+        'taste a drop before the next pour',
+  ),
+  _w(RecipeStepKind.pour, 80, 100, 100),
+  _a(RecipeStepKind.drawdownEnd, 120),
 ]);
 
 // A guided brew from the form: the plan runs on the fake clock, the card
@@ -73,7 +91,6 @@ void main() {
       var below = 0;
       for (final e in find.byType(GuideStepCard).evaluate()) {
         final r = tester.getRect(find.byWidget(e.widget));
-        if (e.widget == tester.widget(now.first)) continue;
         if (r.bottom <= nowRect.top && r.top >= top) above++;
         if (r.top >= nowRect.bottom && r.bottom <= bottom) below++;
       }
@@ -131,4 +148,53 @@ void main() {
     final cues = rig.cues.plays.map((p) => p.cue).toSet();
     expect(cues, {TimerCue.edge, TimerCue.mark});
   });
+
+  // The now card, the big time and the strip never move, nothing overflows
+  // and equal steps do not clash, every second to 3 s past the plan end, in
+  // both languages and at a large text scale (R14).
+  for (final (code, scale) in [
+    ('en', 1.0),
+    ('en', 1.3),
+    ('it', 1.0),
+    ('it', 1.3),
+  ]) {
+    testWidgets('the now card keeps its place to the end: $code x$scale', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final rig = await BrewRig.pump(
+        tester,
+        phone: true,
+        settings: AppSettings(locale: Locale(code)),
+        seed: (fx) =>
+            fx.recipe('method:v60', name: 'Busy', dose: 15, plan: _busy),
+      );
+      await rig.openNewBrew();
+      await rig.pick(code == 'it' ? 'Ricetta' : 'Recipe', 'Busy');
+      await rig.tapTimer(
+        code == 'it' ? 'Avvia timer' : 'Start timer',
+        after: Duration.zero,
+      );
+      Rect? now;
+      Offset? time;
+      for (var s = 1; s <= 123; s++) {
+        rig.clock.advance(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull, reason: 'at $s s');
+        final card = find.ancestor(
+          of: find.textContaining(code == 'it' ? 'Adesso' : 'Now ·'),
+          matching: find.byType(Card),
+        );
+        now ??= tester.getRect(card);
+        time ??= tester.getTopLeft(find.byType(FittedBox).first);
+        expect(tester.getRect(card), now, reason: 'now card at $s s');
+        expect(
+          tester.getTopLeft(find.byType(FittedBox).first),
+          time,
+          reason: 'time at $s s',
+        );
+      }
+    });
+  }
 }

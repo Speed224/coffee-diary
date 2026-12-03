@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 /// How much a guided step weighs on screen: the step in progress is the big
-/// [now] card, the one just done is a faded [past] line and the steps to come
-/// shrink and fade ([near], then [far]).
+/// [now] card, the steps done are small [past] lines and the steps to come
+/// are [near] (the next one), then [far].
 enum GuideLevel {
   /// The step in progress (full card).
   now,
 
-  /// The last step done.
+  /// A step already done.
   past,
 
   /// The step right after the current one.
@@ -20,16 +20,18 @@ enum GuideLevel {
 }
 
 /// One step of a guided brew (ADR-0049) at a [level]. At [GuideLevel.now] it
-/// is the highlighted card: a small [title] ("Now · pour 1 of 2"), the big
-/// [main] instruction ("Pour 105 g"), the end of the phase ([until], "until
-/// 1:05"), an optional progress bar and the moving estimate lines. The other
-/// levels are one compact line ([main], optional [detail] such as "Wait until
-/// 1:15") that gets narrower, smaller and paler away from the current step.
+/// is the highlighted card: a small [title] ("Now · pour 1 of 2") with the end
+/// of the phase ([until], "until 1:05") beside it, the big [main] instruction
+/// ("Pour 105 g"), an optional progress bar and one line with the moving
+/// [estimate] and the small [total]. Every line is one line and keeps its
+/// place when empty (long text is cut with an ellipsis or scaled down), so the
+/// card has one height in every phase. The other levels are one compact card
+/// ([main], optional [detail] such as "Wait until 1:15") that gets narrower
+/// and smaller away from the current step.
 ///
 /// Only the now card is a live region (title and main, [semanticsLabel]),
 /// changing only when the step changes; the other levels are plain readable
 /// text. [estimate], [total] and the bar move every second and stay separate.
-/// Text wraps, so large text scales never clip it.
 class GuideStepCard extends StatelessWidget {
   /// Creates the card; every part but [main] is optional.
   const GuideStepCard({
@@ -91,52 +93,52 @@ class GuideStepCard extends StatelessWidget {
         side: BorderSide(color: scheme.primary, width: 1.5),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(Spacing.m),
+        padding: const EdgeInsets.all(Spacing.m - Spacing.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Spacing.s,
+          spacing: Spacing.xs,
           children: [
             // Every line keeps its place when empty, so the card has one height
             // in every phase and nothing around it jumps.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Spacing.s,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    container: true,
-                    liveRegion: true,
-                    label:
-                        semanticsLabel ??
-                        (title == null ? main : '$title. $main'),
-                    excludeSemantics: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: Spacing.xs,
-                      children: [
-                        if (title != null)
-                          Text(
-                            title!,
-                            style: text.labelLarge?.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                        Text(
-                          main,
-                          style: text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
+            Semantics(
+              container: true,
+              liveRegion: true,
+              label: semanticsLabel ?? (title == null ? main : '$title. $main'),
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Spacing.xs,
+                children: [
+                  Row(
+                    spacing: Spacing.s,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title ?? ' ',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.labelLarge?.copyWith(
+                            color: scheme.primary,
                           ),
                         ),
-                      ],
+                      ),
+                      Text(
+                        until ?? ' ',
+                        maxLines: 1,
+                        style: text.titleMedium?.copyWith(
+                          fontFeatures: figures,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _TwoLines(
+                    main,
+                    style: text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                if (until != null)
-                  Text(
-                    until!,
-                    style: text.titleMedium?.copyWith(fontFeatures: figures),
-                  ),
-              ],
+                ],
+              ),
             ),
             ExcludeSemantics(
               child: _Reserved(
@@ -153,24 +155,43 @@ class GuideStepCard extends StatelessWidget {
             ),
             _Reserved(
               show: estimate != null || total != null,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: Spacing.m,
-                children: [
-                  Text(
-                    estimate ?? ' ',
-                    style: text.titleLarge?.copyWith(fontFeatures: figures),
-                  ),
-                  if (total != null)
-                    Text(
-                      total!,
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontFeatures: figures,
+              // A fixed line height: scaling a long text down never shrinks it.
+              child: SizedBox(
+                height: _linesHeight(context, text.titleMedium, 1),
+                child: Row(
+                  spacing: Spacing.m,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          estimate ?? ' ',
+                          maxLines: 1,
+                          style: text.titleMedium?.copyWith(
+                            fontFeatures: figures,
+                          ),
+                        ),
                       ),
                     ),
-                ],
+                    if (total != null)
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            total!,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontFeatures: figures,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -228,7 +249,7 @@ class GuideStepCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.m,
-                vertical: Spacing.xs + 1,
+                vertical: Spacing.xs,
               ),
               child: Row(
                 spacing: Spacing.s,
@@ -263,5 +284,37 @@ class _Reserved extends StatelessWidget {
     maintainAnimation: true,
     maintainState: true,
     child: child,
+  );
+}
+
+/// The height of [lines] lines of [style] at the current text scale.
+double _linesHeight(BuildContext context, TextStyle? style, int lines) {
+  final painter = TextPainter(
+    text: TextSpan(text: List.filled(lines, 'A').join('\n'), style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final height = painter.height;
+  painter.dispose();
+  return height;
+}
+
+/// Text of at most two lines (cut with an ellipsis) that always takes the
+/// height of two, so a long note never grows its card.
+class _TwoLines extends StatelessWidget {
+  const _TwoLines(this.text, {this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _linesHeight(context, style, 2),
+    child: Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    ),
   );
 }

@@ -482,13 +482,16 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     are fixed at the top; `FormPage(expand: true)` gives the view the page's height (no scrolling) and the rest is
     one list around the now card: above it every step done (newest nearest, `past`), below it every step to come
     (`near` first, then `far`), in two `Expanded` halves (flex 2 : 3) with the now card between them, so the now
-    card sits at a fixed place. Each half is an `OverflowBox` anchored at the now card inside a `ClipRect`: as many
-    cards show as fit and the last one is cut at the edge, fading over 28 dp (`ShaderMask`). No animation. At
-    360x640 (Roboto) mid-run it shows two done and two to come; a tall phone shows more. The now card has a
-    constant 140 dp height (Roboto, text scale 1): title and "until" share the first line, then the main line, the
-    bar, and one line with the estimate and the total; past the plan "+0:12 over the plan" takes the until place.
-    At text scale 1.3 nothing overflows (fewer cards fit). `GuideProgress.done` / `.upcoming` hold the data. Compact
-    cards use 5 dp vertical padding.
+    card sits at a fixed place. Each half is a `CustomMultiChildLayout` in a `ClipRect` that stacks the cards
+    from the now card and shows only those that fit whole (the others are moved out of the box): no cut cards, no
+    fade, full text contrast. No animation; equal steps are plain siblings (no keys). At 360x640 (Roboto) mid-run it
+    shows two done and two to come; a tall phone shows more.
+  - The now card has one height in every phase, language and text scale (148 dp at scale 1, 178 dp at 1.3, tested
+    every second to 3 s past the plan end in EN, IT, 1.0 and 1.3 with a long note): title (one line, ellipsis) with
+    "until 1:05" at its right, the main line in `titleLarge` bold (two lines reserved, ellipsis), the bar, and one
+    line with the estimate and the small total (each `FittedBox` scale-down inside a fixed line height). Empty
+    lines keep their place; past the plan "+0:12 over the plan" takes the estimate place (not in the live label).
+    `GuideProgress.done` / `.upcoming` hold the data. Compact cards use 4 dp vertical padding.
   - The guided bar reuses the timer buttons: icon-only big Pause, Next step (`skip_next`, tooltip "Next step") and
     Undo, by handedness; the elapsed time and the timeline strip stay in the view, not the bar. The recipe lists show
     "Guided"/"Guidata" as a `StatusChip` beside the source tag. Strings: `recipeGuided*`, `recipeStep*`, `guide*`

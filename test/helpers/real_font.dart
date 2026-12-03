@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Loads the real Roboto of the Flutter SDK (the tests' default font is about
-/// one em wide per glyph) so layout checks match a phone. Returns false when
-/// the SDK fonts are not found; callers then skip the size checks.
-Future<bool> loadRoboto() async {
+/// one em wide per glyph) so layout checks match a phone. Throws a
+/// [StateError] listing the places it looked when the SDK fonts are missing
+/// (the flutter tool sets FLUTTER_ROOT).
+Future<void> loadRoboto() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final root = Platform.environment['FLUTTER_ROOT'];
   final dirs = [
@@ -27,7 +28,10 @@ Future<bool> loadRoboto() async {
       loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
     }
     await loader.load();
-    return true;
+    return;
   }
-  return false;
+  throw StateError(
+    'SDK Roboto not found; the 360x640 layout checks need it. Looked in: '
+    '${dirs.join(', ')}',
+  );
 }
