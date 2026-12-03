@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,16 +30,16 @@ void main() {
       },
     );
     await rig.openNewBrew();
-    expect(rig.inPicker('Brew water', 'Aurora'), findsOneWidget);
+    expect(rig.inPicker('Water', 'Aurora'), findsOneWidget);
 
     // The sheet's second line: the coffee verdict, then the first fact.
-    await tapPicker(tester, 'Brew water');
+    await tapPicker(tester, 'Water');
     expect(find.text('Excellent · TDS 82 mg/L'), findsOneWidget);
     expect(find.text('TDS 158 mg/L'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    await rig.pick('Brew water', 'Lete');
-    expect(rig.inPicker('Brew water', 'Lete'), findsOneWidget);
+    await rig.pick('Water', 'Lete');
+    expect(rig.inPicker('Water', 'Lete'), findsOneWidget);
     await rig.type('Dose', '16');
     await rig.save();
 
@@ -51,7 +52,7 @@ void main() {
     expect((text.maxLines, text.overflow), (1, TextOverflow.ellipsis));
 
     await tapAndSettle(tester, subtitle);
-    expect(find.text('Brew water'), findsOneWidget);
+    expect(find.text('Water'), findsOneWidget);
     expect(find.text('Lete · TDS 82 mg/L · Hardness 8.3 °f'), findsOneWidget);
 
     await tapAndSettle(tester, find.byTooltip('Share card'));
@@ -69,8 +70,8 @@ void main() {
   ) async {
     final rig = await BrewRig.pump(tester);
     await rig.openNewBrew();
-    expect(find.widgetWithText(PickerField, 'Brew water'), findsOneWidget);
-    await tapPicker(tester, 'Brew water');
+    expect(find.widgetWithText(PickerField, 'Water'), findsOneWidget);
+    await tapPicker(tester, 'Water');
     await tester.enterText(
       find.descendant(
         of: find.byType(BottomSheet),
@@ -80,7 +81,29 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapAndSettle(tester, find.text('Add “Filtered tap”'));
-    expect(rig.inPicker('Brew water', 'Filtered tap'), findsOneWidget);
+    expect(rig.inPicker('Water', 'Filtered tap'), findsOneWidget);
     expect(await rig.db.select(rig.db.waters).get(), hasLength(1));
   });
+
+  testWidgets(
+    'IT: grams say "Grammi acqua", the water picked is "Acqua" (R9)',
+    (tester) async {
+      final rig = await BrewRig.pump(
+        tester,
+        settings: const AppSettings(locale: Locale('it')),
+        seed: (fx) async {
+          final w = await fx.water(name: 'Aurora', tds: 158);
+          await fx.brew(null, 15, water: 250, waterId: w);
+        },
+      );
+      await rig.openNewBrew();
+      expect(
+        find.widgetWithText(TextFormField, 'Grammi acqua'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(PickerField, 'Acqua'), findsOneWidget);
+      // Never two different things both called "Acqua".
+      expect(find.widgetWithText(TextFormField, 'Acqua'), findsNothing);
+    },
+  );
 }

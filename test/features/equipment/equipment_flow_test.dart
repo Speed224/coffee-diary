@@ -143,7 +143,7 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Add recipe'));
       expect(find.text('New recipe'), findsOneWidget);
       // First active method in order is V60: it has water and no yield.
-      expect(fieldOf('Water'), findsOneWidget);
+      expect(fieldOf('Water grams'), findsOneWidget);
       expect(fieldOf('Yield'), findsNothing);
 
       await tapPicker(tester, 'Method');
@@ -151,7 +151,7 @@ void main() {
         tester,
         find.widgetWithText(RadioListTile<BrewMethod>, 'Espresso'),
       );
-      expect(fieldOf('Water'), findsNothing);
+      expect(fieldOf('Water grams'), findsNothing);
       expect(fieldOf('Yield'), findsOneWidget);
 
       await typeInto(tester, 'Name', 'Morning shot');

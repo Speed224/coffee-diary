@@ -95,7 +95,7 @@ void main() {
       await _open(tester, AppRoutes.recipeNew(), db: db);
       await typeInto(tester, 'Name', 'Phone');
       await typeInto(tester, 'Dose', '18');
-      await typeInto(tester, 'Water', '300');
+      await typeInto(tester, 'Water grams', '300');
       await _reveal(tester, find.text('Grinder'));
       await tapPicker(tester, 'Grinder');
       await tapAndSettle(

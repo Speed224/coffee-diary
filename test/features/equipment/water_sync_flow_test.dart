@@ -46,7 +46,7 @@ void main() {
 
     // The brew form's water picker shows the same tags.
     await goTo(tester, AppRoutes.brewNew);
-    final picker = find.widgetWithText(PickerField, 'Brew water');
+    final picker = find.widgetWithText(PickerField, 'Water');
     await tester.ensureVisible(picker);
     await tapAndSettle(tester, picker);
     expect(_tagOn('Panna', 'Coffee Diary'), findsOneWidget);

@@ -294,7 +294,7 @@ void main() {
       await appBarAction(tester, 'Edit');
       await rig.pick('Method', 'Espresso');
       // Espresso lacks water and temperature, yet they stay editable.
-      expect(find.widgetWithText(TextFormField, 'Water'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Water grams'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Yield'), findsOneWidget);
       await rig.save();
 

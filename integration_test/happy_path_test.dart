@@ -53,7 +53,7 @@ void main() {
     await rig.openNewBrew();
     await rig.pick('Coffee', 'Yirgacheffe');
     await rig.type('Dose', '18');
-    await rig.type('Water', '300');
+    await rig.type('Water grams', '300');
     await rig.runV60();
     await tester.pumpAndSettle();
     await rig.save();

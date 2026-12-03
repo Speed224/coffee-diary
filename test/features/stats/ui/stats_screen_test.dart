@@ -93,8 +93,9 @@ void main() {
     await Fixtures(db).brew(null, 15, waterId: waterId);
     await t.pumpAndSettle();
     expect(inSheet('Acqua'), findsOneWidget);
-    // The brew form's "Acqua usata" stays on the form only.
-    expect(inSheet('Acqua usata'), findsNothing);
+    // "Acqua" is the water picked, as on the brew form; the grams field
+    // ("Grammi acqua") is never a filter (R9).
+    expect(inSheet('Grammi acqua'), findsNothing);
   });
 
   group('chart semantics', () {

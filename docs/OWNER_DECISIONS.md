@@ -80,6 +80,9 @@ this file is the checklist. When the owner decides something new, add a line her
 - Metric units only. All UI text localized (EN default, IT).
 - The bloom is "Blooming" in EN and IT everywhere, the owner's own word (DESIGN, R8); never "Pre-infusione".
 - Italian UI is fully Italian: drawdown = Percolazione ("Percolazione 0:20", CSV "Percolazione (s)"), the Italian specialty-coffee word, not the literal "Discesa" (R9); Blooming stays.
+- Water names: the grams field is "Grammi acqua" / "Water grams" (form, detail, method fields), the water picked
+  is "Acqua" / "Water" (form picker, detail, stats filter, share toggle); CSV "Acqua (g)" next to "Acqua". Grams
+  always say grammi / (g), so no screen has two different "Acqua" (R9).
 - Export headers (CSV) use the same words as the UI labels, units in brackets apart (coordinator, R8 consistency).
 - Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
 - Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
