@@ -202,11 +202,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor wheel terms (111 keys, grouped by wheel category in pickers; own tags under "Added by you") are localized through their stable keys: methods via the
-  `brewMethodName` select, brew fields via `brewField` ("Yield" is the UI name of `beverage`), method
+  `brewMethodName` select, brew fields via `brewField` ("Coffee in cup" / "Caffè in tazza" is the UI name of `beverage`, R10), method
   icons via `methodIconName` (M3). Flavors are the SCA wheel keys in the `catalogFlavor` select (all three
   tiers, wheel order); pickers group them under the label of their root key (`catalogGroupLabel`), custom
   values under "Added by you" (`catalogCustomGroup`) (M5, ADR-0016). Italian keeps V60, Chemex, AeroPress and
-  Hoop; bloom is "Blooming" (the owner's word, also in Italian), yield is "Resa".
+  Hoop; bloom is "Blooming" (the owner's word, also in Italian), the yield is "Caffè in tazza" (R10, was "Resa").
 
 ## Component kit (`lib/core/ui/`)
 - `tokens.dart` (Spacing, Radii, Sizes) and `theme.dart` (`AppTheme.light()/dark()`, one `_build`;
@@ -441,6 +441,18 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   start and no duration. The edit-times page has "Bloom water" and "Blooming" fields, two `DurationField`s per pour
   ("1 start" / "End", the duration as helper) and the total with the drawdown as helper; overlaps, an end before the
   start and a bloom water after the bloom end are inline errors. The bloom is called "Blooming" in EN and IT everywhere.
+  R10 (ADR-0047): `title`, `icon` and `poursLabel` parametrize the block, so the same card is the "Pours"/"Versate"
+  block (water-drop icon, no inner caption) of the brew form after the timer and of the recipe form. Grams kit in
+  `core/brew/pour_grams_fields.dart`: `PourGramsField` (0–5000 g, one decimal, "Grams"/"Grammi", suffix g) and
+  `PourGramsRow` (label, then time and split under it, wrapping; the field `Sizes.pourGramsField` = 104 dp wide at
+  the end), driven by one `PourGramsController` (bloom + ordered entries; add, remove, reorder for the plan). The
+  brew form block lists Blooming ("Water until 0:10") and each pour `0:45–1:05` with a grams field, and the total
+  poured (bold) once every part has grams; the edit-times page puts a grams field beside the bloom water and under
+  each pour's start/end pair. The water field's helper says "Pours add up to 240 g" when it differs; an empty
+  "Coffee in cup" says "≈ 224 g" (an estimate, never filled). The recipe block: "Blooming water" grams, "Pour N"
+  rows with a drag handle and a remove icon, the icon-only `+` (Add pour) at the start, "Planned total" bold. The
+  brew detail adds "100 g" first in each pour's split, the bloom water grams after "Water until", and the line
+  "Retained by the grounds: 35 g (2.1 g per g)" / "Trattenuta dal caffè: 35 g (2,1 g/g)" after the ratio.
 - `score_bar.dart` (M5): `ScoreBar(value, onChanged?, clearable, height, semanticLabel)` is 10 numbered segments
   (`secondary` fill with `onSecondary` text, others `surfaceContainerHighest` with `onSurface`), 4 dp gap, ends
   rounded `Radii.field`. Tap sets, a horizontal drag sweeps, every change fires `HapticFeedback.selectionClick()`;

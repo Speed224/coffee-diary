@@ -2,6 +2,8 @@
 
 - Status: Accepted · 2026-12-02 (schema **v13**). Online sync (ADR-0043, parallel branch) takes v14; the timer
   branch merges first.
+- Amended 2026-12-03 by ADR-0047 (schema v16): a pour carries optional `grams`, the bloom water has grams, and
+  recipes plan the grams of their pours.
 - Amends ADR-0013 (timing storage, Stop/Resume) and ADR-0034 (which cue each event plays). Builds on
   ADR-0010/0020 (export, import) and ADR-0011 (timer phases are method data).
 - Owner decisions: OWNER_DECISIONS "Brew timer (R8)".

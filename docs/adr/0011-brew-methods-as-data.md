@@ -1,6 +1,8 @@
 # ADR-0011: Brew methods as data — seeded editable built-ins and a `BrewField` set column
 
 - Status: Accepted · 2026-11-30 (to be implemented in M3)
+- 2026-12-03: ADR-0047 adds the yield to every built-in and, for that one change, migrates every built-in row
+  whose previous default lacked it (not only untouched rows); see its reasons.
 - Builds on ADR-0008 (seeded built-ins with deterministic ids) and ADR-0009 (brews and stock).
 - Changes the planned `brew_methods` / `recipes` rows in ARCHITECTURE (see "Consequences").
 - Corrected 2026-11-30 before any default change shipped (M3 review): "untouched" built-in rows are

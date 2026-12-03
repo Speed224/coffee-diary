@@ -18,6 +18,11 @@ The Diary tab lists brews; each brew has a detail, edit and delete. Everything i
 >   crossed drop (end pour) → …; starting a pour or pausing closes whatever is open at that instant. When paused it is
 >   Save. §2.1, §2.3, §3.1, §3.2, §3.4 and §4.3 below are superseded where they differ; see ADR-0044, DESIGN.md
 >   (Timer bar) and OWNER_DECISIONS "Brew timer (R8)".
+>
+> **Update 2026-12-03 (R10, ADR-0047, schema v16).** Each pour carries optional `grams` and the bloom water has
+> `bloomPourGrams`, entered after the timer (brew form "Pours" block, edit-times page); recipes plan the bloom water
+> and the pours' grams (`recipes.bloomPourGrams`, `pourGrams`) and pre-fill a brew's grams. Every built-in method
+> has the yield, now called "Coffee in cup" / "Caffè in tazza". The detail shows the water retained by the grounds.
 
 ## 0. Product decisions (owner delegated until the first final version)
 Each item is a **Coordinator decision — validate at final test**.

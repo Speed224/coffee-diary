@@ -88,6 +88,14 @@ this file is the checklist. When the owner decides something new, add a line her
 - Water names: the grams field is "Grammi acqua" / "Water grams" (form, detail, method fields), the water picked
   is "Acqua" / "Water" (form picker, detail, stats filter, share toggle); CSV "Acqua (g)" next to "Acqua". Grams
   always say grammi / (g), so no screen has two different "Acqua" (R9).
+- The yield is "Caffè in tazza" / "Coffee in cup" (g) and every built-in method has it, optional, filled after the
+  brew (R10, ADR-0047; CSV "Caffè in tazza (g)"). Nothing ever treats a cup below the water as an error: the detail
+  shows "Trattenuta dal caffè: 35 g (2,1 g/g)", the form estimates an empty cup as a hint ("≈ 224 g"), never a
+  value (R10).
+- Grams per pour (and of the bloom water) are the water of that pour, entered after the brew in the pours list
+  (brew form, edit times); recipes plan them (bloom + ordered pours, `+` to add, drag to reorder) and pre-fill a
+  brew by order. All grams present + water empty → water = sum; otherwise only the hint "Pours add up to 240 g",
+  never a silent overwrite (R10, ADR-0047).
 - Export headers (CSV) use the same words as the UI labels, units in brackets apart (coordinator, R8 consistency).
 - Alphabetical lists sort ignoring accents and case ("Etiópia" next to "Etiopia") (R7).
 - Reset local data lives on the Backup & export page: offer a backup first, then a confirm with a checkbox;
