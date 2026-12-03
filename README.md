@@ -3,6 +3,9 @@
 An offline-first Flutter app for Android and iOS to log, rate and track your coffees,
 your coffee stock and the brews you make with V60, Chemex, espresso and more.
 
+Designed by a human, developed with AI: the code, tests and docs are written by a team of AI agents
+(see [AGENTS.md](AGENTS.md)) under the owner's direction.
+
 - Works fully offline. Your data stays on your device; the app collects nothing.
 - Export everything (JSON + photos in a ZIP, CSV for spreadsheets) and import it back.
 - Optional backup to a folder you pick or to your own Google Drive (Android).
