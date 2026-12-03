@@ -32,6 +32,9 @@ enum GuidePhase {
 /// the current phase ends.
 typedef GuideNext = ({RecipeStep step, int atMs, int? pour, bool waitsBefore});
 
+/// A step already done: [pour] is its number for a pour.
+typedef GuideDone = ({RecipeStep step, int? pour});
+
 /// What the guided view shows at one instant (immutable).
 class GuideProgress {
   /// Creates the value.
@@ -47,7 +50,8 @@ class GuideProgress {
     this.runningTotal,
     this.planTotal,
     this.action,
-    this.next,
+    this.previous,
+    this.upcoming = const [],
     this.overMs = 0,
   });
 
@@ -85,8 +89,17 @@ class GuideProgress {
   /// The action or note that fired less than [guideActionMs] ago.
   final RecipeStep? action;
 
+  /// The last step done before this phase (not the current step, not the
+  /// action in the now card); null at the start.
+  final GuideDone? previous;
+
+  /// The steps after this phase in order; empty when nothing is left. Each
+  /// [GuideNext.waitsBefore] compares its start with the end of the step
+  /// before it.
+  final List<GuideNext> upcoming;
+
   /// The step after this phase; null when nothing is left.
-  final GuideNext? next;
+  GuideNext? get next => upcoming.firstOrNull;
 
   /// Time past the planned end ([GuidePhase.over]).
   final int overMs;
@@ -218,20 +231,40 @@ GuideProgress guideProgress(
     }
   }
 
-  GuideNext? next;
+  final upcoming = <GuideNext>[];
   if (phase != GuidePhase.over) {
+    var previousEnd = until;
     for (final i in pending) {
       final k = events[i].kind;
       if (k == GuideEventKind.pourEnd || k == GuideEventKind.bloomPourEnd) {
         continue;
       }
-      next = (
-        step: steps[events[i].step],
+      final index = events[i].step;
+      upcoming.add((
+        step: steps[index],
         atMs: at(i),
-        pour: pourNumbers[events[i].step],
-        waitsBefore: at(i) > until,
+        pour: pourNumbers[index],
+        waitsBefore: at(i) > previousEnd,
+      ));
+      final close = pending.where(
+        (j) =>
+            events[j].kind == GuideEventKind.pourEnd && events[j].step == index,
       );
-      break;
+      previousEnd = close.isEmpty ? at(i) : at(close.first);
+    }
+  }
+
+  // The last finished step that is not the one in the now card.
+  GuideDone? previous;
+  for (var i = fired - 1; i >= 0 && previous == null; i--) {
+    final e = events[i];
+    final done =
+        e.kind == GuideEventKind.pourEnd ||
+        e.kind == GuideEventKind.bloomPourEnd ||
+        e.kind == GuideEventKind.action;
+    final shown = identical(steps[e.step], step) || steps[e.step] == action;
+    if (done && !shown) {
+      previous = (step: steps[e.step], pour: pourNumbers[e.step]);
     }
   }
 
@@ -247,7 +280,8 @@ GuideProgress guideProgress(
     runningTotal: running,
     planTotal: planTotal,
     action: action,
-    next: next,
+    previous: previous,
+    upcoming: upcoming,
     overMs: phase == GuidePhase.over ? math.max(0, elapsedMs - until) : 0,
   );
 }
