@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show GeneratedColumn;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/catalog/catalog_kind.dart';
@@ -39,19 +40,21 @@ class ScanService {
       for (final kind in CatalogKind.values)
         ...await _catalog.watch(kind).first,
     ];
-    final roasterColumn = _db.coffees.roaster;
-    final rows =
-        await (_db.selectOnly(_db.coffees, distinct: true)
-              ..addColumns([roasterColumn])
-              ..where(roasterColumn.isNotNull()))
-            .get();
+    // The known names (ADR-0045): every coffee's roaster and name,
+    // archived coffees too.
+    Future<List<String>> distinct(GeneratedColumn<String> column) async => [
+      for (final row
+          in await (_db.selectOnly(_db.coffees, distinct: true)
+                ..addColumns([column])
+                ..where(column.isNotNull()))
+              .get())
+        if (row.read(column) case final String text) text,
+    ];
     final built = buildLabelLexicon(
       items: items,
       l10ns: _l10ns,
-      roasters: [
-        for (final row in rows)
-          if (row.read(roasterColumn) case final String name) name,
-      ],
+      roasters: await distinct(_db.coffees.roaster),
+      names: await distinct(_db.coffees.name),
     );
     return _lexicon = built;
   }

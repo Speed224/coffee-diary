@@ -1,3 +1,4 @@
+import 'known_names.dart';
 import 'label_lexicon.dart';
 import 'scan_models.dart';
 import 'text_fold.dart';
@@ -94,7 +95,8 @@ class SpanMatch {
 
 /// Non-overlapping catalog matches in [tokens]: longest span first, then
 /// fewer edits. Boilerplate and "roasted in" phrases never match; keywords
-/// only match exactly.
+/// only match exactly. A span equal to a label once OCR confusions are
+/// folded ("K0na", 4+ letters) counts as one edit (ADR-0045).
 List<SpanMatch> matchSpans(LabelLexicon lex, List<String> tokens) {
   final blocked = coveredBy(tokens, [...lex.boilerplate, ...lex.negatives]);
   final keyword = coveredBy(tokens, [
@@ -116,6 +118,11 @@ List<SpanMatch> matchSpans(LabelLexicon lex, List<String> tokens) {
         continue;
       }
       if (span.every(keyword.contains)) continue;
+      final confused = compact.length >= 4 ? lex.byOcr[ocrFold(compact)] : null;
+      if (confused != null) {
+        found.add(SpanMatch(i, i + n, 1, confused));
+        continue;
+      }
       final fuzzy = _fuzzy(lex, compact);
       if (fuzzy != null) found.add(SpanMatch(i, i + n, fuzzy.$1, fuzzy.$2));
     }
@@ -138,13 +145,19 @@ List<SpanMatch> matchSpans(LabelLexicon lex, List<String> tokens) {
 
 (int, List<LexEntry>)? _fuzzy(LabelLexicon lex, String compact) {
   if (compact.length < 6) return null;
+  final ocr = ocrFold(compact);
   int? best;
   var bestEntries = <LexEntry>[];
-  for (var len = compact.length - 2; len <= compact.length + 2; len++) {
+  for (var len = ocr.length - 2; len <= ocr.length + 2; len++) {
     for (final e in lex.byLength[len] ?? const <LexEntry>[]) {
-      final allowed = maxEdits(compact.length < len ? compact.length : len);
+      final allowed = maxEdits(ocr.length < len ? ocr.length : len);
       if (allowed == 0) continue;
-      final d = boundedDistance(compact, e.phrase.compact, allowed);
+      final d = boundedDistance(
+        ocr,
+        e.phrase.ocr,
+        allowed,
+        transpositions: true,
+      );
       if (d == null) continue;
       if (best == null || d < best) {
         best = d;
