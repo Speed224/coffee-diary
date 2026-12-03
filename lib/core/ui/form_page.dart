@@ -175,6 +175,38 @@ class _FormPageState extends State<FormPage> {
     if (discard && mounted) navigator.pop();
   }
 
+  // The scrolling column; [minHeight] (centered pages) is the viewport.
+  Widget _body(BuildContext context, bool floatingSave, {double? minHeight}) {
+    // The floating Save never covers the last field.
+    final padding = floatingSave
+        ? EdgeInsets.fromLTRB(
+            Spacing.m,
+            Spacing.m,
+            Spacing.m,
+            FloatingActionScaffold.clearance(context),
+          )
+        : const EdgeInsets.all(Spacing.m);
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: minHeight == null
+              ? 0
+              : math.max(0, minHeight - padding.vertical),
+        ),
+        child: Column(
+          mainAxisAlignment: minHeight == null
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Spacing.m,
+          children: widget.children,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -199,39 +231,15 @@ class _FormPageState extends State<FormPage> {
             key: _formKey,
             onChanged: _markDirty,
             child: FirstTapEndsEditing(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final padding = floatingSave
-                      ? EdgeInsets.fromLTRB(
-                          Spacing.m,
-                          Spacing.m,
-                          Spacing.m,
-                          FloatingActionScaffold.clearance(context),
-                        )
-                      : const EdgeInsets.all(Spacing.m);
-                  return SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    // The floating Save never covers the last field.
-                    padding: padding,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: widget.centered
-                            ? math.max(0, box.maxHeight - padding.vertical)
-                            : 0,
+              child: widget.centered
+                  ? LayoutBuilder(
+                      builder: (context, box) => _body(
+                        context,
+                        floatingSave,
+                        minHeight: box.maxHeight,
                       ),
-                      child: Column(
-                        mainAxisAlignment: widget.centered
-                            ? MainAxisAlignment.center
-                            : MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: Spacing.m,
-                        children: widget.children,
-                      ),
-                    ),
-                  );
-                },
-              ),
+                    )
+                  : _body(context, floatingSave),
             ),
           ),
         ),

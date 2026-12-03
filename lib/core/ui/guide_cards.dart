@@ -119,35 +119,45 @@ class GuideStepCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (until != null)
-              Text(
-                until!,
+            // Every line keeps its place when empty, so the card has one height
+            // in every phase and nothing around it jumps.
+            _Reserved(
+              show: until != null,
+              child: Text(
+                until ?? ' ',
                 style: text.titleMedium?.copyWith(fontFeatures: figures),
               ),
-            if (progress != null)
-              ExcludeSemantics(
+            ),
+            ExcludeSemantics(
+              child: _Reserved(
+                show: progress != null,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(Spacing.xs),
                   child: LinearProgressIndicator(
-                    value: progress!.clamp(0.0, 1.0),
+                    value: (progress ?? 0).clamp(0.0, 1.0),
                     minHeight: Spacing.s,
                     backgroundColor: scheme.surface,
                   ),
                 ),
               ),
-            if (estimate != null)
-              Text(
-                estimate!,
+            ),
+            _Reserved(
+              show: estimate != null,
+              child: Text(
+                estimate ?? ' ',
                 style: text.titleLarge?.copyWith(fontFeatures: figures),
               ),
-            if (total != null)
-              Text(
-                total!,
+            ),
+            _Reserved(
+              show: total != null,
+              child: Text(
+                total ?? ' ',
                 style: text.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                   fontFeatures: figures,
                 ),
               ),
+            ),
           ],
         ),
       ),
@@ -159,16 +169,18 @@ class GuideStepCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final text = theme.textTheme;
-    final (width, opacity, style) = switch (level) {
-      GuideLevel.near => (0.92, 0.9, text.titleMedium),
-      GuideLevel.far => (0.82, 0.62, text.bodyLarge),
-      _ => (0.88, 0.62, text.bodyMedium),
+    // Size and the frame fade away from the current step; the text keeps its
+    // full colour (contrast of 4.5:1 and more).
+    final (width, frame, style) = switch (level) {
+      GuideLevel.near => (0.92, 1.0, text.titleMedium),
+      GuideLevel.far => (0.82, 0.55, text.bodyLarge),
+      _ => (0.88, 0.0, text.bodyMedium),
     };
     final past = level == GuideLevel.past;
     final label = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(main, style: style),
+        Text(main, style: style?.copyWith(color: scheme.onSurface)),
         if (detail != null)
           Text(
             detail!,
@@ -186,30 +198,33 @@ class GuideStepCard extends StatelessWidget {
       child: Align(
         child: FractionallySizedBox(
           widthFactor: width,
-          child: Opacity(
-            opacity: opacity,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: past ? null : scheme.surfaceContainerHighest,
-                border: past ? null : Border.all(color: scheme.outlineVariant),
-                borderRadius: BorderRadius.circular(Radii.card),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.m,
-                  vertical: Spacing.s,
-                ),
-                child: Row(
-                  spacing: Spacing.s,
-                  children: [
-                    Icon(
-                      icon ?? (past ? Icons.check : Icons.schedule),
-                      size: 18,
-                      color: scheme.onSurfaceVariant,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: past
+                  ? null
+                  : scheme.surfaceContainerHighest.withValues(alpha: frame),
+              border: past
+                  ? null
+                  : Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: frame),
                     ),
-                    Expanded(child: label),
-                  ],
-                ),
+              borderRadius: BorderRadius.circular(Radii.card),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.m,
+                vertical: Spacing.s,
+              ),
+              child: Row(
+                spacing: Spacing.s,
+                children: [
+                  Icon(
+                    icon ?? (past ? Icons.check : Icons.schedule),
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  Expanded(child: label),
+                ],
               ),
             ),
           ),
@@ -217,4 +232,21 @@ class GuideStepCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A line of the now card that keeps its size while hidden.
+class _Reserved extends StatelessWidget {
+  const _Reserved({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Visibility(
+    visible: show,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: child,
+  );
 }

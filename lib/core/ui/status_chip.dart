@@ -42,7 +42,7 @@ class StatusChip extends StatelessWidget {
   final bool dense;
 
   /// Lines the text may take; more than one wraps instead of ellipsizing the
-  /// first line (the guided "next" pill).
+  /// first line (long guided text).
   final int maxLines;
 
   /// A small leading icon in the text colour.

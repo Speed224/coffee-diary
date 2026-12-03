@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/ui/guide_cards.dart';
 import 'package:coffee_diary/core/ui/recipe_step_icon.dart';
 import 'package:coffee_diary/core/ui/step_row.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,7 @@ void main() {
   testWidgets('GuideStepCard: the now card shows every line, one live node', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await pumpKit(
       tester,
       const Material(
@@ -79,12 +81,29 @@ void main() {
     // Narrower and smaller away from the current step; only now is live.
     double width(String t) => tester
         .getSize(
-          find.ancestor(of: find.text(t), matching: find.byType(Opacity)).first,
+          find
+              .ancestor(
+                of: find.text(t),
+                matching: find.byType(FractionallySizedBox),
+              )
+              .first,
         )
         .width;
     expect(width('Pour 2 · 100 g'), greaterThan(width('Swirl')));
-    final live = tester.getSemantics(find.text('Pour 105 g'));
-    expect(live.label, contains('Now · pour 1 of 2'));
+    // Exactly one live region: the now card.
+    final live = <String>[];
+    void walk(SemanticsNode n) {
+      if (n.flagsCollection.isLiveRegion) live.add(n.label);
+      n.visitChildren((SemanticsNode c) {
+        walk(c);
+        return true;
+      });
+    }
+
+    walk(tester.getSemantics(find.byType(Scaffold)));
+    expect(live.length, 1);
+    expect(live.single, contains('Now · pour 1 of 2'));
+    semantics.dispose();
   });
 
   testWidgets('every step kind has an icon and an English name', (

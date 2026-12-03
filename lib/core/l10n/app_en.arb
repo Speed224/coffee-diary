@@ -3598,17 +3598,17 @@
     }
   },
   "guideNextEnds": "Drawdown ends {time}",
-  "guideWaitUntil": "Wait until {time}",
-  "@guideWaitUntil": {
-    "description": "Detail line of a step that starts after a gap.",
+  "@guideNextEnds": {
+    "description": "Last future card: the planned end of the drawdown.",
     "placeholders": {
       "time": {
         "type": "String"
       }
     }
   },
-  "@guideNextEnds": {
-    "description": "Next pill before the planned end.",
+  "guideWaitUntil": "Wait until {time}",
+  "@guideWaitUntil": {
+    "description": "Detail line of a step that starts after a gap.",
     "placeholders": {
       "time": {
         "type": "String"

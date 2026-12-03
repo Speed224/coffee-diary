@@ -78,7 +78,9 @@ Golden rule 2 forbids a second, parallel plan model next to the first.
 - One plan type for grams-only and guided recipes; the recipe form switches between two views of it
   (`RecipePlanController`), the brew form keeps `PourGramsController` for grams beside the timer.
 - Schema v17, one migration test, one export fixture, one sync test; no new dependency, permission or asset.
-- A plan's time order is canonical (stored sorted), so guided rows are not reorderable by drag.
+- A plan's time order is canonical (stored sorted). Amended by R13: guided rows can be reordered between the
+  existing time slots (`moveStep`: a step takes the start of the slot it lands in and keeps its window length);
+  the Blooming is pinned at 0:00 and blank-time rows have no moves, so the stored list stays sorted.
 - The built-in AeroPress has no timed pours, so it cannot guide a second pour until its user turns Pours on;
   changing that default is left to a later decision (spec §13 Q1, ADR-0011 content rule).
 - Cues run only while the app is in the foreground (B17); missed steps are recorded at their planned times.

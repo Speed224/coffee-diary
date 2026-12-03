@@ -14,7 +14,9 @@ import 'brew_timeline.dart';
 
 /// The body of the brew form while a guided run is going (ADR-0049, spec r12
 /// §4.4): the big elapsed time, the proportional strip of the plan with a
-/// now cursor, the highlighted now card and the next pill.
+/// now cursor and the steps as one stack: the highlighted now card in the
+/// middle, the step just done above it (small, faded) and the steps to come
+/// below it, each smaller than the one before.
 ///
 /// It only reads the [timer] (the bar's ticker fires the steps). It redraws
 /// when the timer changes and, with its own ticker, only when a shown value
@@ -254,12 +256,16 @@ const double _pastHeight = 36;
 const double _nearHeight = 56;
 const double _farHeight = 44;
 
-/// The levels of the steps to come: the more room, the more of them.
-List<GuideLevel> _futureLevels(BuildContext context) => [
-  GuideLevel.near,
-  GuideLevel.far,
-  if (MediaQuery.sizeOf(context).height >= 760) GuideLevel.far,
-];
+/// The levels of the steps to come: the more room, the more of them (one on a
+/// 640 dp phone, where the stack must fit).
+List<GuideLevel> _futureLevels(BuildContext context) {
+  final height = MediaQuery.sizeOf(context).height;
+  return [
+    GuideLevel.near,
+    if (height >= 700) GuideLevel.far,
+    if (height >= 780) GuideLevel.far,
+  ];
+}
 
 /// A step done or to come on one line: "Pour 2 · 100 g", "Swirl", a note.
 String _stepLine(BuildContext context, RecipeStep step, int? pour) {
