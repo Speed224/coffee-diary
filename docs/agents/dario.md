@@ -110,3 +110,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - The "App icon and splash" DESIGN section did not exist on `f9248ca`; written fresh from spec m11 §2 (adaptive + monochrome, portrait only, night paper splash).
 - IT privacy text is kept identical in meaning across the ARB and `docs/store/privacy-policy.html`; the quoted "Disconnetti Google Drive" must match F2's real button label when F2 merges.
 - Italian style: "Nessuna X, nessuna Y" lists, no "Non c'è ... nessuna" mixes.
+
+## 2026-12-03 (R12 D1)
+- Guided kit: `StepRow`, `GuideNowCard`, `GuideNextPill` take preformatted strings; the kit has no plan logic. `StatusChip.maxLines` lets the next pill wrap instead of a near-copy chip.
+- `RecipeStepKind.label(context)` uses the ARB select by enum name, so only the icon needs a `switch`.
+- A live-region node must hold only text that changes with the step; per-second lines stay as separate nodes.
+- Kit tests via `pump_kit` compile the whole app: another agent's half-migrated data model blocks them, so run them once it compiles.
