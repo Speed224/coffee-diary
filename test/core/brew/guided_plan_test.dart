@@ -67,7 +67,6 @@ void main() {
       [for (final e in g.events) e.kind],
       [
         GuideEventKind.pourEnd,
-        GuideEventKind.pourEnd,
         GuideEventKind.pourStart,
         GuideEventKind.pourEnd,
       ],
