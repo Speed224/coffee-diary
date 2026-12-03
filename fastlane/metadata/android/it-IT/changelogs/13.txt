@@ -1,1 +1,1 @@
-Etichette italiane: il drawdown ora si chiama Discesa. Il filtro dell'acqua si chiama semplicemente Acqua. In Acque, un ? vicino a Sincronizza spiega come vengono giudicate le acque.
+Novità: Costo per tazza nelle Statistiche (media e totale del caffè estratto, con le estrazioni senza prezzo) e il costo di ogni estrazione. Tieni premuta l'icona dell'app per la scorciatoia Nuova estrazione. Etichette: Grammi acqua per i grammi, Acqua per l'acqua scelta; il drawdown ora si chiama Percolazione. In Acque, un ? vicino a Sincronizza spiega come vengono giudicate le acque.
