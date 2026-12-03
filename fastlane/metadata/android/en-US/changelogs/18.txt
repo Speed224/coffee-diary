@@ -1,0 +1,1 @@
+Guided brew screen: the timer and timeline stay at the top, with every finished step above the current one and every step to come below, in the compact size.

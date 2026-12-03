@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -49,7 +47,7 @@ class FormPage extends StatefulWidget {
     this.controller,
     this.actions,
     this.onInvalid,
-    this.centered = false,
+    this.expand = false,
     super.key,
   });
 
@@ -59,9 +57,9 @@ class FormPage extends StatefulWidget {
   /// Persists the form; runs only when validation passes.
   final Future<void> Function() onSave;
 
-  /// Centers the [children] vertically when they are shorter than the page
-  /// (a running guided brew); longer ones scroll as usual.
-  final bool centered;
+  /// Gives the [children] the page's height instead of scrolling them: one
+  /// of them is an `Expanded` (a running guided brew, which must fit).
+  final bool expand;
 
   /// The fields, stacked with `Spacing.m` between them.
   final List<Widget> children;
@@ -175,8 +173,8 @@ class _FormPageState extends State<FormPage> {
     if (discard && mounted) navigator.pop();
   }
 
-  // The scrolling column; [minHeight] (centered pages) is the viewport.
-  Widget _body(BuildContext context, bool floatingSave, {double? minHeight}) {
+  // The column of [FormPage.children]; it scrolls unless the page expands.
+  Widget _body(BuildContext context, bool floatingSave) {
     // The floating Save never covers the last field.
     final padding = floatingSave
         ? EdgeInsets.fromLTRB(
@@ -186,24 +184,16 @@ class _FormPageState extends State<FormPage> {
             FloatingActionScaffold.clearance(context),
           )
         : const EdgeInsets.all(Spacing.m);
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Spacing.m,
+      children: widget.children,
+    );
+    if (widget.expand) return Padding(padding: padding, child: column);
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: padding,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: minHeight == null
-              ? 0
-              : math.max(0, minHeight - padding.vertical),
-        ),
-        child: Column(
-          mainAxisAlignment: minHeight == null
-              ? MainAxisAlignment.start
-              : MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Spacing.m,
-          children: widget.children,
-        ),
-      ),
+      child: column,
     );
   }
 
@@ -230,17 +220,7 @@ class _FormPageState extends State<FormPage> {
           child: Form(
             key: _formKey,
             onChanged: _markDirty,
-            child: FirstTapEndsEditing(
-              child: widget.centered
-                  ? LayoutBuilder(
-                      builder: (context, box) => _body(
-                        context,
-                        floatingSave,
-                        minHeight: box.maxHeight,
-                      ),
-                    )
-                  : _body(context, floatingSave),
-            ),
+            child: FirstTapEndsEditing(child: _body(context, floatingSave)),
           ),
         ),
         // Save hides while the keyboard is open; Done, Back or a tap outside

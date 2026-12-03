@@ -105,7 +105,7 @@ void main() {
 
   test('previous step and the steps to come, with their waits', () {
     final start = _at(5, 0);
-    expect(start.previous, isNull);
+    expect(start.done, isEmpty);
     expect(
       [for (final n in start.upcoming) n.step.kind],
       [
@@ -117,7 +117,7 @@ void main() {
       ],
     );
     final pour1 = _at(55, 3);
-    expect(pour1.previous!.step.kind, RecipeStepKind.swirl);
+    expect(pour1.done.first.step.kind, RecipeStepKind.swirl);
     // Pour 2 waits for pour 1's end; the swirl at 1:40 follows pour 2's end.
     expect(
       [for (final n in pour1.upcoming) (n.atMs ~/ 1000, n.waitsBefore)],
@@ -125,10 +125,23 @@ void main() {
     );
     final gap = _at(70, 4);
     expect(
-      (gap.previous!.step.kind, gap.previous!.pour),
+      (gap.done.first.step.kind, gap.done.first.pour),
       (RecipeStepKind.pour, 1),
     );
     expect(_at(190, 8).upcoming, isEmpty);
+    // Every step done, newest first (the Blooming, then the swirl, are older).
+    final late = _at(120, 7);
+    expect(
+      [for (final d in late.done) d.step.kind],
+      [
+        RecipeStepKind.swirl,
+        RecipeStepKind.pour,
+        RecipeStepKind.pour,
+        RecipeStepKind.swirl,
+        RecipeStepKind.bloom,
+      ],
+    );
+    expect(_at(5, 0).done, isEmpty);
   });
 
   test('an action inside a pour does not make the next pour wait', () {

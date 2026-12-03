@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.17] - 2026-12-04
+
+### Changed
+- The guided brew screen keeps the timer and timeline at the top. It lists every step already done above the current step and every step to come below it, as many as fit, in the compact size.
+- The current step card is more compact and never moves.
+- "+0:12 over the plan" now shows inside the current step card.
+
+### Fixed
+- A recipe with two identical steps at the same time no longer breaks the guided screen.
+- The current step no longer grows or overflows at the end of the plan, in Italian or with large text.
+
 ## [1.0.0-rc.16] - 2026-12-03
 
 ### Added

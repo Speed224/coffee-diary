@@ -472,18 +472,26 @@ decoration. Green never means "action". Brown/ink carries structure and text.
     semanticsLabel?)` is the one step card in four `GuideLevel`s (R13, owner 2026-12-03). `now` is the highlighted card
     (`surfaceContainerHighest`, 1.5 dp `primary` outline): small title ("Now · pour 1 of 2"), big `headlineSmall`
     instruction ("Pour 105 g"), "until 1:05", progress bar, `titleLarge` estimate and a small muted total line; only
-    title + main form the live-region node. `past`, `near` and `far` are one compact line (icon, `main`, optional
+    title + main form the live-region node (until is not in it). `past`, `near` and `far` are one compact line (icon, `main`, optional
     `detail` such as "Wait until 1:15" / "Attendi fino a 1:15"): width 88 / 92 / 82 % of the column, text
     `bodyMedium` / `titleMedium` / `bodyLarge`; only the frame fades (fill and border alpha 0 / 1 / .55), the text
     stays `onSurface` / `onSurfaceVariant` at full colour (>= 4.5:1). Past has no fill and a check, the others a
     `surfaceContainerHighest` fill with an `outlineVariant` border. Compact levels are readable but not announced.
     The now card keeps one height in every phase: until, bar, estimate and total keep their lines when empty.
-  - Guided brew view: big elapsed time, timeline strip, then one stack: past (the step just done), now, near, and
-    far (one far from 700 dp of screen height, two from 780 dp; a 640 dp phone shows past, now, near). Each compact
-    place is a slot with a reserved minimum height and a 220 ms fade, and the now card has a constant height, so the
-    now card and the big time keep their place in every phase (tested at 360x640) and the bar controls never jump.
-    `FormPage(centered: true)` centers the stack vertically when it is shorter than the page; at 360x640 it fits
-    without scrolling, and at large text scales it scrolls. `GuideProgress.previous` / `.upcoming` hold the data.
+  - Guided brew view (R14, owner 2026-12-04: timer on top, more cards): the big elapsed time and the timeline strip
+    are fixed at the top; `FormPage(expand: true)` gives the view the page's height (no scrolling) and the rest is
+    one list around the now card: above it every step done (newest nearest, `past`), below it every step to come
+    (`near` first, then `far`), in two `Expanded` halves (flex 2 : 3) with the now card between them, so the now
+    card sits at a fixed place. Each half is a `CustomMultiChildLayout` in a `ClipRect` that stacks the cards
+    from the now card and shows only those that fit whole (the others are moved out of the box): no cut cards, no
+    fade, full text contrast. No animation; equal steps are plain siblings (no keys). At 360x640 (Roboto) mid-run it
+    shows two done and two to come; a tall phone shows more.
+  - The now card has one height in every phase, language and text scale (148 dp at scale 1, 178 dp at 1.3, tested
+    every second to 3 s past the plan end in EN, IT, 1.0 and 1.3 with a long note): title (one line, ellipsis) with
+    "until 1:05" at its right, the main line in `titleLarge` bold (two lines reserved, ellipsis), the bar, and one
+    line with the estimate and the small total (each `FittedBox` scale-down inside a fixed line height). Empty
+    lines keep their place; past the plan "+0:12 over the plan" takes the estimate place (not in the live label).
+    `GuideProgress.done` / `.upcoming` hold the data. Compact cards use 4 dp vertical padding.
   - The guided bar reuses the timer buttons: icon-only big Pause, Next step (`skip_next`, tooltip "Next step") and
     Undo, by handedness; the elapsed time and the timeline strip stay in the view, not the bar. The recipe lists show
     "Guided"/"Guidata" as a `StatusChip` beside the source tag. Strings: `recipeGuided*`, `recipeStep*`, `guide*`

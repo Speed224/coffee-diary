@@ -50,7 +50,7 @@ class GuideProgress {
     this.runningTotal,
     this.planTotal,
     this.action,
-    this.previous,
+    this.done = const [],
     this.upcoming = const [],
     this.overMs = 0,
   });
@@ -89,9 +89,9 @@ class GuideProgress {
   /// The action or note that fired less than [guideActionMs] ago.
   final RecipeStep? action;
 
-  /// The last step done before this phase (not the current step, not the
-  /// action in the now card); null at the start.
-  final GuideDone? previous;
+  /// The steps done before this phase, the most recent first (not the
+  /// current step, not the action in the now card).
+  final List<GuideDone> done;
 
   /// The steps after this phase in order; empty when nothing is left. Each
   /// [GuideNext.waitsBefore] compares its start with the end of the step
@@ -257,17 +257,17 @@ GuideProgress guideProgress(
     }
   }
 
-  // The last finished step that is not the one in the now card.
-  GuideDone? previous;
-  for (var i = fired - 1; i >= 0 && previous == null; i--) {
+  // The finished steps that are not the one in the now card, newest first.
+  final finished = <GuideDone>[];
+  for (var i = fired - 1; i >= 0; i--) {
     final e = events[i];
-    final done =
+    final isDone =
         e.kind == GuideEventKind.pourEnd ||
         e.kind == GuideEventKind.bloomPourEnd ||
         e.kind == GuideEventKind.action;
     final shown = identical(steps[e.step], step) || steps[e.step] == action;
-    if (done && !shown) {
-      previous = (step: steps[e.step], pour: pourNumbers[e.step]);
+    if (isDone && !shown) {
+      finished.add((step: steps[e.step], pour: pourNumbers[e.step]));
     }
   }
 
@@ -283,7 +283,7 @@ GuideProgress guideProgress(
     runningTotal: running,
     planTotal: planTotal,
     action: action,
-    previous: previous,
+    done: finished,
     upcoming: upcoming,
     overMs: phase == GuidePhase.over ? math.max(0, elapsedMs - until) : 0,
   );

@@ -13,10 +13,10 @@ import '../timer/brew_timer.dart';
 import 'brew_timeline.dart';
 
 /// The body of the brew form while a guided run is going (ADR-0049, spec r12
-/// §4.4): the big elapsed time, the proportional strip of the plan with a
-/// now cursor and the steps as one stack: the highlighted now card in the
-/// middle, the step just done above it (small, faded) and the steps to come
-/// below it, each smaller than the one before.
+/// §4.4, R14): the big elapsed time and the proportional strip of the plan
+/// with a now cursor, fixed at the top, then the highlighted now card at a
+/// fixed place with the steps done above it and the steps to come below it
+/// (small cards, as many as fit whole).
 ///
 /// It only reads the [timer] (the bar's ticker fires the steps). It redraws
 /// when the timer changes and, with its own ticker, only when a shown value
@@ -116,7 +116,13 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
     final main = _mainLine(context, p);
     final over = p.phase == GuidePhase.over;
     final until = over ? null : l10n.guideUntil(_time(p.untilMs));
-    final estimate = p.pouredEstimate;
+    // Past the plan the estimate line says how far over (the estimate is
+    // empty then), so the card keeps its height.
+    final estimate = over
+        ? (p.overMs >= 1000 ? l10n.guideOver(_time(p.overMs)) : null)
+        : p.pouredEstimate == null
+        ? null
+        : l10n.guidePoured(grams(p.pouredEstimate!.roundToDouble()));
     final running = p.runningTotal;
     final planTotal = p.planTotal;
 
@@ -140,14 +146,6 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
             ),
           ),
         ),
-        if (over && p.overMs >= 1000)
-          Text(
-            l10n.guideOver(_time(p.overMs)),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.tertiary,
-            ),
-          ),
         BrewTimeline(
           segments: timingSegments(strip),
           bloomOpen: false,
@@ -158,54 +156,60 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
             _time(g.endMs + t.guideShiftMs),
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Spacing.s,
-          children: [
-            _Slot(
-              minHeight: _pastHeight,
-              child: p.previous == null
-                  ? null
-                  : GuideStepCard(
-                      key: ValueKey(p.previous),
-                      level: GuideLevel.past,
-                      main: _stepLine(
-                        context,
-                        p.previous!.step,
-                        p.previous!.pour,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Spacing.s,
+            children: [
+              Expanded(
+                flex: 2,
+                child: _Edge(
+                  up: true,
+                  children: [
+                    for (final d in p.done)
+                      GuideStepCard(
+                        level: GuideLevel.past,
+                        main: _stepLine(context, d.step, d.pour),
                       ),
-                    ),
-            ),
-            GuideStepCard(
-              title: l10n.guideNow(phaseName),
-              main: main,
-              until: until,
-              progress: over ? null : p.progress,
-              estimate: estimate == null
-                  ? null
-                  : l10n.guidePoured(grams(estimate.roundToDouble())),
-              total: running == null || planTotal == null
-                  ? null
-                  : l10n.guideTotal(
-                      formatFieldDecimal(
-                        Localizations.localeOf(context).toString(),
-                        running.round(),
-                      ),
-                      grams(planTotal),
-                    ),
-              semanticsLabel: l10n.guideSummary(
-                phaseName,
-                until == null ? main : '$main $until',
+                  ],
+                ),
               ),
-            ),
-            for (final (i, level) in _futureLevels(context).indexed)
-              _Slot(
-                minHeight: level == GuideLevel.near ? _nearHeight : _farHeight,
-                child: i >= p.upcoming.length
+              GuideStepCard(
+                title: l10n.guideNow(phaseName),
+                main: main,
+                until: until,
+                progress: over ? null : p.progress,
+                estimate: estimate,
+                total: running == null || planTotal == null
                     ? null
-                    : _future(context, p.upcoming[i], level),
+                    : l10n.guideTotal(
+                        formatFieldDecimal(
+                          Localizations.localeOf(context).toString(),
+                          running.round(),
+                        ),
+                        grams(planTotal),
+                      ),
+                semanticsLabel: l10n.guideSummary(
+                  phaseName,
+                  until == null || over ? main : '$main $until',
+                ),
               ),
-          ],
+              Expanded(
+                flex: 3,
+                child: _Edge(
+                  up: false,
+                  children: [
+                    for (final (i, n) in p.upcoming.indexed)
+                      _future(
+                        context,
+                        n,
+                        i == 0 ? GuideLevel.near : GuideLevel.far,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -247,26 +251,6 @@ String _mainLine(BuildContext context, GuideProgress p) {
   };
 }
 
-/// Reserved heights of the compact slots: the stack does not jump when a
-/// step is missing (start, end) and the now card keeps its place.
-/// Fade between two steps in a slot.
-const Duration _fade = Duration(milliseconds: 220);
-
-const double _pastHeight = 36;
-const double _nearHeight = 56;
-const double _farHeight = 44;
-
-/// The levels of the steps to come: the more room, the more of them (one on a
-/// 640 dp phone, where the stack must fit).
-List<GuideLevel> _futureLevels(BuildContext context) {
-  final height = MediaQuery.sizeOf(context).height;
-  return [
-    GuideLevel.near,
-    if (height >= 700) GuideLevel.far,
-    if (height >= 780) GuideLevel.far,
-  ];
-}
-
 /// A step done or to come on one line: "Pour 2 · 100 g", "Swirl", a note.
 String _stepLine(BuildContext context, RecipeStep step, int? pour) {
   final l10n = context.l10n;
@@ -283,7 +267,6 @@ Widget _future(BuildContext context, GuideNext next, GuideLevel level) {
   final l10n = context.l10n;
   final ends = next.step.kind == RecipeStepKind.drawdownEnd;
   return GuideStepCard(
-    key: ValueKey(next),
     level: level,
     main: ends
         ? l10n.guideNextEnds(_time(next.atMs))
@@ -294,19 +277,54 @@ Widget _future(BuildContext context, GuideNext next, GuideLevel level) {
   );
 }
 
-/// A place of the stack with a reserved [minHeight]; a new [child] fades in.
-class _Slot extends StatelessWidget {
-  const _Slot({required this.minHeight, this.child});
+/// The cards on one side of the now card, nearest first. Only the cards that
+/// fit whole in the free space show, one after the other from the now card;
+/// the others are moved out of the clipped box. [up] stacks them upwards (the
+/// steps done, newest nearest).
+class _Edge extends StatelessWidget {
+  const _Edge({required this.up, required this.children});
 
-  final double minHeight;
-  final Widget? child;
+  final bool up;
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: minHeight),
-    child: AnimatedSwitcher(
-      duration: _fade,
-      child: child ?? const SizedBox.shrink(),
+  Widget build(BuildContext context) => ClipRect(
+    child: CustomMultiChildLayout(
+      delegate: _EdgeLayout(up: up, count: children.length),
+      children: [
+        for (final (i, c) in children.indexed) LayoutId(id: i, child: c),
+      ],
     ),
   );
+}
+
+class _EdgeLayout extends MultiChildLayoutDelegate {
+  _EdgeLayout({required this.up, required this.count});
+
+  final bool up;
+  final int count;
+
+  @override
+  void performLayout(Size size) {
+    var used = 0.0;
+    var fits = true;
+    for (var i = 0; i < count; i++) {
+      final box = layoutChild(i, BoxConstraints.tightFor(width: size.width));
+      final gap = used == 0 ? 0.0 : Spacing.s;
+      fits = fits && used + gap + box.height <= size.height + 0.01;
+      if (fits) {
+        used += gap + box.height;
+        positionChild(
+          i,
+          Offset(0, up ? size.height - used : used - box.height),
+        );
+      } else {
+        // Out of the clipped box.
+        positionChild(i, Offset(0, up ? -box.height - 1 : size.height + 1));
+      }
+    }
+  }
+
+  @override
+  bool shouldRelayout(_EdgeLayout old) => true;
 }

@@ -307,7 +307,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     return FormPage(
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
-      centered: guiding,
+      expand: guiding,
       controller: _page,
       onSave: _save,
       actions: (context, save) => BrewTimerBar(
@@ -317,7 +317,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         onEditTimes: _editTimes,
       ),
       children: guiding
-          ? [GuidedBrewView(timer: _timer)]
+          ? [Expanded(child: GuidedBrewView(timer: _timer))]
           : [
               MethodField(
                 selectedId: _methodId,

@@ -122,3 +122,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `GuideProgress.previous` / `.upcoming` (pure Dart); `waitsBefore` compares with the end of the step before, so the wait line sits in each card.
 - Reserved slot heights + 220 ms `AnimatedSwitcher` keep the now card still; `FormPage(centered:)` = `ConstrainedBox(minHeight)` + `Column(center)` in the scroll view (no IntrinsicHeight).
 - A `flutter test` can sit idle for minutes when another agent's flutter holds the lock: run with `timeout` and retry.
+
+## 2026-12-04 (R14 D1)
+- Tests draw with Ahem (about 1 em per glyph), so card heights are far off; `test/helpers/real_font.dart` loads the SDK Roboto for layout checks (R13 numbers were Ahem).
+- A fixed-position list around one card: two `Expanded` halves + `ClipRect` + `OverflowBox(alignment toward the card)` + `ShaderMask` fade; `FormPage(expand:)` replaced `centered:` so the view has a bounded height.
+- Time-changing text (over the plan) must stay out of the live-region label.
