@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brew/brew_timing.dart';
@@ -25,7 +26,71 @@ class DurationController extends TextEditingController {
   }
 }
 
-/// A form field for a time: `m:ss`, `h:mm:ss`, or plain seconds.
+/// Formats a time while it is typed, so digits alone are enough.
+///
+/// Digits are laid out like a stopwatch entry ([formatDurationDigits]):
+/// `316` shows `3:16`, `10000` shows `1:00:00`. A typed or pasted `.`, `,` or
+/// `:` is a separator (`3,16` is `3:16`): that text, like a paste or an edit in
+/// the middle, is kept as typed until its separators are deleted. Other characters are dropped. An edit that
+/// would pass [maxDurationDigits] digits or [maxBrewTime] is refused. The caret
+/// stays at the end.
+class DurationInputFormatter extends TextInputFormatter {
+  /// Creates the formatter.
+  const DurationInputFormatter();
+
+  static final RegExp _separator = RegExp('[.,:]');
+  static final RegExp _comma = RegExp('[.,]');
+  static final RegExp _other = RegExp(r'[^\d:]');
+  static final RegExp _nonDigit = RegExp(r'\D');
+
+  /// Longest text kept as typed (`48:00:00`).
+  static const int _maxLength = 8;
+
+  /// [digits] without leading zeros beyond a `0:ss` form, then laid out.
+  static String _auto(String digits) {
+    var d = digits.replaceAll(_nonDigit, '');
+    while (d.length > 3 && d.startsWith('0')) {
+      d = d.substring(1);
+    }
+    return formatDurationDigits(d);
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final old = oldValue.text;
+    final raw = newValue.text;
+    final text = raw.replaceAll(_comma, ':').replaceAll(_other, '');
+    // Typing at the end of an auto-formatted text keeps it auto-formatted:
+    // digits added, or characters deleted. Anything else with a separator
+    // (a typed `.`, a paste, an edit in the middle) is kept as typed.
+    final typing =
+        old == _auto(old) &&
+        (raw.startsWith(old)
+            ? !raw.substring(old.length).contains(_separator)
+            : old.startsWith(raw));
+    final asTyped = text.contains(':') && !typing;
+    final result = asTyped ? text : _auto(text);
+    final digits = result.replaceAll(_nonDigit, '');
+    if (asTyped
+        ? result.length > _maxLength
+        : digits.length > maxDurationDigits) {
+      return oldValue;
+    }
+    final value = parseBrewDuration(result);
+    if (value != null && value > maxBrewTime) return oldValue;
+    return TextEditingValue(
+      text: result,
+      selection: TextSelection.collapsed(offset: result.length),
+    );
+  }
+}
+
+/// A form field for a time: `m:ss`, `h:mm:ss`, or digits only (`316` is 3:16).
+///
+/// Shows the number keyboard; [DurationInputFormatter] adds the colons.
 ///
 /// Validates the format and the [maxBrewTime] limit before [validator].
 class DurationField extends StatelessWidget {
@@ -88,7 +153,8 @@ class DurationField extends StatelessWidget {
         : base.copyWith(borderSide: base.borderSide.copyWith(color: color));
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.datetime,
+      keyboardType: TextInputType.number,
+      inputFormatters: const [DurationInputFormatter()],
       textInputAction: TextInputAction.next,
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (_) => _validate(l10n),

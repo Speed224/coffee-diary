@@ -840,9 +840,9 @@
   "@fieldRecipe": {
     "description": "Field label: recipe."
   },
-  "durationHint": "m:ss",
+  "durationHint": "316 = 3:16",
   "@durationHint": {
-    "description": "Hint in time fields: minutes and seconds."
+    "description": "Hint in time fields: digits alone are enough, the colons come by themselves (316 is 3 min 16 s)."
   },
   "timerStart": "Start timer",
   "@timerStart": {

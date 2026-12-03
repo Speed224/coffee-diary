@@ -36,7 +36,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | B5 | **Big pill button** (handed, ≥ 72 dp tall): **Start** → **End bloom** (bloom on) → **Pour N** (pours on, repeats) → **Stop** when nothing else can be marked. While the pill is not Stop, a smaller **Stop** button sits beside it on the inner side. No long-press actions. |
 | B6 | **Accident-proof:** every timer control ignores taps within 500 ms of the previous timer action (double taps never skip a phase or stop-then-save). **Stop is reversible:** after Stop the secondary button is **Resume**, which continues from the original start as if Stop never happened. Save is never offered while the timer runs. |
 | B7 | **After Stop the pill becomes Save.** Before the timer starts, a smaller **Save** sits beside Start, for brews logged without the timer. |
-| B8 | **Times are edited on an "Edit times" page** (tap the time display when the timer is not running): total time, bloom end, pours (add / remove). The same page is the **manual entry** (e.g. cold brew in hours). Input `m:ss` or `h:mm:ss`; a plain number means seconds. Times show as `m:ss` (`h:mm:ss` from 1 h), seconds rounded down. |
+| B8 | **Times are edited on an "Edit times" page** (tap the time display when the timer is not running): total time, bloom end, pours (add / remove). The same page is the **manual entry** (e.g. cold brew in hours). Input `m:ss` or `h:mm:ss`, or digits only, read like a stopwatch entry (last two digits are seconds, the two before minutes, the rest hours: `316` = 3:16, `10000` = 1:00:00; one or two digits are seconds) because the owner types times, not seconds (rc.13 owner report; before, a plain number meant seconds). `.` and `,` are separators too (`3,16` = 3:16). Stored values are unaffected. Times show as `m:ss` (`h:mm:ss` from 1 h), seconds rounded down. |
 | B9 | **`brewedAt`** = when the timer was started, else when the brew is saved. Not editable in M4. |
 | B10 | **The method cannot be changed while the timer runs.** After Stop it can; marks for phases the new method lacks are dropped on save. |
 | B11 | **Editing never drops stored data:** the edit form shows the method's fields plus every field (and timer phase) the brew already has a value for. |
@@ -320,10 +320,10 @@ unused.
 - `duration_field.dart`: `DurationController extends TextEditingController` (`DurationController({Duration? initial})`,
   `Duration? get duration` — returns `initial` while the text equals its formatted form, else parses);
   `DurationField({required String label, required DurationController controller, bool required = false,
-  String? Function(Duration?)? validator, String? helperText})`: `TextInputType.datetime`, hint `m:ss`,
+  String? Function(Duration?)? validator, String? helperText})`: `TextInputType.number` (rc.13: the datetime keyboard hid `:` behind a long press) with `DurationInputFormatter` (adds the colons as digits are typed), hint `durationHint` ("316 = 3:16"),
   validates format and `≤ maxBrewTime` before `validator`.
 - `lib/core/utils/durations.dart` (Sergio, S1): `String formatBrewDuration(Duration d)` (`m:ss`, `h:mm:ss`
-  from 1 h, floor to seconds) and `Duration? parseBrewDuration(String)` (`ss`, `m:ss`, `h:mm:ss`; seconds
+  from 1 h, floor to seconds) and `Duration? parseBrewDuration(String)` (digits only as a stopwatch entry via `formatDurationDigits`, at most 6; `m:ss`, `h:mm:ss`; seconds
   and minutes < 60 after a colon; null on anything else).
 - `picker_field.dart`: `bool enabled = true` (disabled look, no tap) for the locked method.
 - `handed.dart`: `HandedActionPair({required Widget primary, Widget? secondary})` — inside

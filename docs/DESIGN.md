@@ -292,8 +292,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   keyboard at 360x640; the first-tap tests run on Android and iOS). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
 - `duration_field.dart`: `DurationController` (`duration` returns the stored value while the text still equals its
-  `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or plain seconds, validates
-  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`). F1: `icon` (prefix) and
+  `m:ss` form, so sub-second marks survive) and `DurationField` (`m:ss`, `h:mm:ss` or digits only, validates
+  format and `maxBrewTime`, then the optional `validator`; hint key `durationHint`, "316 = 3:16"). Number keyboard
+  (rc.13: the datetime keyboard showed `/` and hid `:`); `DurationInputFormatter` reads digits like a stopwatch
+  entry and adds the colons while typing (`316` -> `3:16`, `10000` -> `1:00:00`; one or two digits are seconds),
+  takes `.` `,` `:` as typed separators (`3,16` -> `3:16`), keeps the caret at the end and refuses an edit past
+  6 digits or 48 h. `parseBrewDuration` reads digits the same way (`formatDurationDigits`). F1: `icon` (prefix) and
   `accent` paint label, icon and outline in `tertiary` / `AppColors.tertiaryOutline` (bloom); the theme's
   border width and the focused state are kept, only the colors change.
 - `step_slider_field.dart` (F1, `StepSliderField(label, value, scale: GrindScale, format, onChanged, semanticsLabel?)`):

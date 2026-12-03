@@ -168,7 +168,7 @@
   "brewLotLeftAfter": "Dopo questa estrazione restano {grams} g",
   "brewLotOverdrawn": "Usa {grams} g in più di quelli rimasti",
   "fieldRecipe": "Ricetta",
-  "durationHint": "m:ss",
+  "durationHint": "316 = 3:16",
   "timerStart": "Avvia timer",
   "timerEndBloom": "Fine blooming",
   "timerResume": "Riprendi",
