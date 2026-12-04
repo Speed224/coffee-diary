@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/data/user_data.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/l10n/l10n.dart';
@@ -78,6 +79,13 @@ class DiaryScreen extends ConsumerWidget {
       emptyIcon: Icons.menu_book_outlined,
       emptyTitle: l10n.diaryEmptyTitle,
       emptyMessage: l10n.diaryEmptyMessage,
+      // Hidden while loading and once anything exists (R16).
+      emptyAction: ref.watch(hasUserDataProvider).value == false
+          ? TextButton(
+              onPressed: () => context.push(AppRoutes.data),
+              child: Text(l10n.homeRestoreLink),
+            )
+          : null,
     );
   }
 }

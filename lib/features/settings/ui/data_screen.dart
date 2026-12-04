@@ -12,6 +12,7 @@ import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/section_header.dart';
 import 'backup_location_section.dart';
 import 'data_actions.dart';
+import 'drive_restore.dart';
 import 'reset_flow.dart';
 
 /// Backup and export: export files, restore a backup, automatic backup,
@@ -44,7 +45,7 @@ class DataScreen extends ConsumerWidget {
             onTap: () => exportData(context, ref, csv: true),
           ),
           SectionHeader(l10n.dataSectionRestore),
-          importBackupTile(context, ref),
+          ...restoreTiles(context, ref, state),
           if (snapshot != null)
             ActionTile(
               icon: Icons.undo,

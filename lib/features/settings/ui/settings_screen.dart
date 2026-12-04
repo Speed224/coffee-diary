@@ -180,7 +180,7 @@ class SettingsScreen extends ConsumerWidget {
             navigates: true,
             onTap: () => context.push(AppRoutes.data),
           ),
-          if (backup.paused) ...pausedBackupRows(context, ref),
+          if (backup.paused) ...pausedBackupRows(context, ref, backup),
           ActionTile(
             icon: Icons.cloud_download_outlined,
             title: l10n.sourcesTitle,

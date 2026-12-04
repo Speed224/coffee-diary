@@ -587,3 +587,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - One `_withToken(at, run)` wrapper (silent token, 401 clear + retry once) serves `write` (maps to a status) and `_read` (maps to `DriveFailure`); never copy the loop. `put()` returns `(ref, exists)` and never PATCHes a same-named file the ref did not know.
 - Downloads use `fetch` (`followRedirects=false`, `<to>.part` then rename, byte count vs size); pin fallback only on 403 for an unpinned revision and unpins in `finally` only if the pin call succeeded.
 - `chooseLocation` now returns `(state, existing)`; a found file not already written by this account+file id commits paused:true with no write. Changing a return type breaks UI callers: fix the one-line call site and tell the owner of that file.
+## 2026-12-04 (R16 S2 Drive guard, restore, Home link)
+- A plan reads its photos from the downloaded file when applied: the temp `drive-restore/` folder must live until the whole import ends (`withDriveRestoreDir` wraps download + preview + apply), never just the read.
+- One `importPlan(context, ref, plan)` serves the picker, the guard and the Drive list; one `restoreTiles(context, ref, state)` serves Backup & export and Settings' paused rows; failures map in one `driveFailureText`.
+- `drive_restore.dart` and `backup_location_section.dart` import each other (tile runs `chooseLocation`; connect runs `driveGuard`): legal in Dart, keep helpers in the file that owns the flow.

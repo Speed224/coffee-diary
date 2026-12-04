@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_providers.dart';
+import '../../../core/backup/backup_service.dart';
 import '../../../core/backup/backup_state.dart';
 import '../../../core/backup/drive_backup.dart';
 import '../../../core/l10n/l10n.dart';
@@ -15,6 +16,7 @@ import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/snack.dart';
 import 'backup_status.dart';
+import 'drive_restore.dart';
 
 /// The automatic-backup rows: one explicit row per destination this device
 /// offers ("Cloud backup" = Google Drive, "Backup to a folder"). Only one is
@@ -132,11 +134,19 @@ Future<void> chooseLocation(
       if (!ok) return;
     }
     if (!context.mounted) return;
-    final after = await runWithProgress(
+    final result = await runWithProgress(
       context,
       message: l10n.backupRunning,
-      task: () async => (await service.chooseLocation(target)).state,
+      task: () => service.chooseLocation(target),
     );
+    final existing = result.existing;
+    if (existing != null) {
+      // Another backup is on Drive: nothing was written and the backup is
+      // held until the user chooses (R16).
+      if (context.mounted) await driveGuard(context, ref, existing);
+      return;
+    }
+    final after = result.state;
     final changed =
         after.location?.ref != before.location?.ref ||
         after.lastAttemptAt != before.lastAttemptAt;
@@ -165,18 +175,28 @@ Future<void> chooseLocation(
 
 /// Writes the backup now, with progress and the result in a SnackBar; while
 /// paused it first asks, since it replaces the kept backup (ADR-0041).
+/// On Drive the backup there is first saved as a copy (ADR-0053). [confirmed]
+/// skips the question when the caller already asked (the guard's Replace).
 /// Returns true when the backup was written.
-Future<bool> backUpNow(BuildContext context, WidgetRef ref) async {
+Future<bool> backUpNow(
+  BuildContext context,
+  WidgetRef ref, {
+  bool confirmed = false,
+}) async {
   final l10n = context.l10n;
   final service = ref.read(backupServiceProvider);
   if (service.state.paused) {
-    final ok = await showConfirmDialog(
-      context: context,
-      title: l10n.backupNowPausedTitle,
-      message: l10n.backupOverwriteMessage,
-      confirmLabel: l10n.backupNow,
-    );
-    if (!ok || !context.mounted) return false;
+    if (!confirmed) {
+      final ok = await showConfirmDialog(
+        context: context,
+        title: l10n.backupNowPausedTitle,
+        message: overwriteMessage(l10n, service.state.location),
+        confirmLabel: l10n.backupNow,
+      );
+      if (!ok || !context.mounted) return false;
+    }
+    if (!await _endHold(context, service)) return false;
+    if (!context.mounted) return false;
   }
   try {
     final after = await runWithProgress(
@@ -197,6 +217,30 @@ Future<bool> backUpNow(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// What replacing the backup with this phone's data says: on Drive the old
+/// one is kept as a copy first.
+String overwriteMessage(AppLocalizations l10n, BackupLocation? at) =>
+    DriveBackup.owns(at)
+    ? l10n.backupOverwriteDriveMessage
+    : l10n.backupOverwriteMessage;
+
+/// Lets the backup run again after a confirmed choice (on Drive the copy is
+/// saved first). A failure shows its message and leaves the backup held.
+Future<bool> _endHold(BuildContext context, BackupService service) async {
+  final l10n = context.l10n;
+  try {
+    await service.resume();
+    return true;
+  } on DriveFailure catch (e) {
+    if (context.mounted) {
+      snack(context, driveFailureText(l10n, e, l10n.commonSaveError));
+    }
+  } on Exception {
+    if (context.mounted) snack(context, l10n.commonSaveError);
+  }
+  return false;
+}
+
 /// The "Resume automatic backup" row shown while paused (ADR-0041).
 Widget resumeTile(BuildContext context, WidgetRef ref) {
   final l10n = context.l10n;
@@ -212,18 +256,15 @@ Widget resumeTile(BuildContext context, WidgetRef ref) {
 /// backup file with the data on the phone.
 Future<void> resumeBackup(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
+  final service = ref.read(backupServiceProvider);
   final ok = await showConfirmDialog(
     context: context,
     title: l10n.backupResumeConfirmTitle,
-    message: l10n.backupOverwriteMessage,
+    message: overwriteMessage(l10n, service.state.location),
     confirmLabel: l10n.backupResumeConfirm,
   );
   if (!ok || !context.mounted) return;
-  await guarded(
-    context,
-    ref.read(backupServiceProvider).resume,
-    message: l10n.commonSaveError,
-  );
+  await _endHold(context, service);
 }
 
 /// Title and message of "stop using this location": Drive says Disconnect.
