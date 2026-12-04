@@ -591,3 +591,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - A plan reads its photos from the downloaded file when applied: the temp `drive-restore/` folder must live until the whole import ends (`withDriveRestoreDir` wraps download + preview + apply), never just the read.
 - One `importPlan(context, ref, plan)` serves the picker, the guard and the Drive list; one `restoreTiles(context, ref, state)` serves Backup & export and Settings' paused rows; failures map in one `driveFailureText`.
 - `drive_restore.dart` and `backup_location_section.dart` import each other (tile runs `chooseLocation`; connect runs `driveGuard`): legal in Dart, keep helpers in the file that owns the flow.
+## 2026-12-04 (R16 review fixes)
+- Device-local state (`backup_state.json`) must be excluded from Android Auto Backup AND device transfer: `backup_rules.xml` (`fullBackupContent`) plus `data_extraction_rules.xml` (`cloud-backup` and `device-transfer`); `getApplicationSupportDirectory()` is `domain="file"`. iOS Application Support is still backed up (not changed, flagged to the coordinator).
+- Never `await sink.close()` after `addStream(...).timeout(...)`: the sink stays bound. Make the source stream fail (`Stream.timeout(onTimeout: addError)`, Stopwatch in `map`) so `addStream` ends by itself.
+- Splitting a class across `part` files: an `extension` cannot be overridden by test fakes; use a `mixin` with abstract private members instead.
+- Any "end the hold" caller needs the inverse on Undo (`importPlan(onUndone:)` pauses again); a result that can be `exists` is neither success nor an error.
