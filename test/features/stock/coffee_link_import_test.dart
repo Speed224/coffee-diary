@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Table, TableInfo;
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_label_index.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
@@ -9,6 +8,7 @@ import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/core/stock/label_color.dart';
 import 'package:coffee_diary/features/stock/data/coffee_link_import.dart';
 import 'package:coffee_diary/features/stock/data/coffees_repository.dart';
+import 'package:drift/drift.dart' show Table, TableInfo;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_db.dart';
