@@ -72,7 +72,7 @@ typedef DriveChoice = ({BackupLocation location, DriveBackupVersion? existing});
 
 /// Google Drive as a backup location through Drive REST v3 (ADR-0037): the
 /// only place in the app that opens network connections.
-class DriveBackup {
+class DriveBackup with _DriveVersions {
   /// Creates the client; the bases are injectable for tests.
   DriveBackup({
     required this._auth,
@@ -87,6 +87,7 @@ class DriveBackup {
            Uri.parse('https://www.googleapis.com/upload/drive/v3');
 
   final GoogleAuth _auth;
+  @override
   final Uri _api;
   final Uri _up;
 
@@ -138,11 +139,11 @@ class DriveBackup {
         final folder = await s.folder(folderName);
         final found = await s.find(
           _Session.inFolder(fileName, folder),
-          fields: DriveVersions._versionFields,
+          fields: _DriveVersions._versionFields,
         );
         final existing = found == null
             ? null
-            : DriveVersions._version(found, DriveVersionKind.current);
+            : _DriveVersions._version(found, DriveVersionKind.current);
         return (
           location: BackupLocation(
             ref: DriveRef(
@@ -264,6 +265,7 @@ class DriveBackup {
   }
 
   /// [_withToken] for reads and copies: every failure is a [DriveFailure].
+  @override
   Future<T> _read<T>(
     BackupLocation at,
     Future<T> Function(_Session, DriveRef) run,

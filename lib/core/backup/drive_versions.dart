@@ -1,8 +1,15 @@
 part of 'drive_backup.dart';
 
-/// The restore side of [DriveBackup]: listing versions, downloading one and
+/// The restore side of [DriveBackup] (a mixin so tests can still override it): listing versions, downloading one and
 /// keeping the previous copy (ADR-0053).
-extension DriveVersions on DriveBackup {
+mixin _DriveVersions {
+  Uri get _api;
+
+  Future<T> _read<T>(
+    BackupLocation at,
+    Future<T> Function(_Session, DriveRef) run,
+  );
+
   /// The backups of [at] on Drive, newest first: the current file, its older
   /// revisions and the [previousName] copy. Throws [DriveFailure].
   Future<List<DriveBackupVersion>> versions(
