@@ -73,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 17;
+  static const int latestSchemaVersion = 18;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -211,6 +211,10 @@ class AppDatabase extends _$AppDatabase {
         await _upgradeRecipeBaselines();
         await m.dropColumn(schema.recipes, 'bloom_pour_grams');
         await m.dropColumn(schema.recipes, 'pour_grams');
+      },
+      from17To18: (m, schema) async {
+        // The generated label's colour (ADR-0052); null = Automatic.
+        await m.addColumn(schema.coffees, schema.coffees.labelColor);
       },
     ),
     beforeOpen: (details) async {

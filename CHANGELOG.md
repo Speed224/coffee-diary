@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.18] - 2026-12-04
+
+### Added
+- Share a coffee so others can import it: the coffee share card now includes an import link.
+- A QR card of the coffee, with the app logo in the centre, in light or dark, saved as a 5×5 cm print label. The phone's own camera can scan it.
+- Opening the link with Coffee Diary installed (Android) shows "Import coffee", one tap to add the coffee. Without the app, a web page on speed224.dev shows the coffee.
+- Coffees without a photo show a generated label, in one of 8 colours or Automatic. Choose the colour in the coffee form.
+- The coffee details travel after the "#" of the link and never reach a server.
+
+### Changed
+- The share card's "Photo" switch is now "Image".
+- Database v18 and export v18 (label colour).
+
 ## [1.0.0-rc.17] - 2026-12-04
 
 ### Changed

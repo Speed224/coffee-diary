@@ -13,6 +13,10 @@ String backupFileName(DateTime now) =>
 String brewsCsvFileName(DateTime now) =>
     'coffee-diary-brews-${exportStamp(now.toLocal())}.csv';
 
+/// Name of a QR card image: `coffee-diary-qr-YYYYMMDD-HHmm.png` (local time).
+String qrCardFileName(DateTime now) =>
+    'coffee-diary-qr-${exportStamp(now.toLocal())}.png';
+
 /// Name of a share card image: `coffee-diary-card-YYYYMMDD-HHmm.png` (local
 /// time).
 String shareCardFileName(DateTime now) =>

@@ -78,13 +78,14 @@ void main() {
       photoPath: 'photos/a.jpg',
       altitudeMinM: 1800,
       altitudeMaxM: 2100,
+      labelColor: 'sage',
       createdAt: t1,
       updatedAt: t2,
     );
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
       'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
-      'altitudeMinM', 'altitudeMaxM', 'createdAt', 'updatedAt',
+      'altitudeMinM', 'altitudeMaxM', 'labelColor', 'createdAt', 'updatedAt',
     });
     expect((json['altitudeMinM'], json['altitudeMaxM']), (1800, 2100));
     expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);

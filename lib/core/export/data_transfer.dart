@@ -140,11 +140,17 @@ class DataTransfer {
   }
 
   /// Shares or saves [file]; true when shared, or when saved (false = the
-  /// user cancelled).
-  Future<bool> deliver(File file, ExportDestination to, String mimeType) async {
+  /// user cancelled). [text] travels with a share only (a coffee import
+  /// link); a save ignores it.
+  Future<bool> deliver(
+    File file,
+    ExportDestination to,
+    String mimeType, {
+    String? text,
+  }) async {
     switch (to) {
       case ExportDestination.share:
-        await _files.share(file, mimeType: mimeType);
+        await _files.share(file, mimeType: mimeType, text: text);
         return true;
       case ExportDestination.saveAs:
         return _files.saveAs(

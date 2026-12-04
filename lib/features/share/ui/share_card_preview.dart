@@ -1,18 +1,19 @@
 part of 'share_card_screen.dart';
 
 class _Preview extends ConsumerStatefulWidget {
-  const _Preview({required this.data});
+  const _Preview({required this.data, required this.target});
 
   final ShareCardData data;
+  final ShareTarget target;
 
   @override
   ConsumerState<_Preview> createState() => _PreviewState();
 }
 
-class _PreviewState extends ConsumerState<_Preview> {
+class _PreviewState extends ConsumerState<_Preview>
+    with ImageShareActions<_Preview> {
   final _boundary = GlobalKey();
   ShareCardOptions? _options;
-  bool _busy = false;
 
   /// Whether the card has been shown: until the photo is decoded and the
   /// text fit has settled, a progress indicator takes its place, so the card
@@ -69,88 +70,25 @@ class _PreviewState extends ConsumerState<_Preview> {
     }
   }
 
-  /// Captures the settled card and writes it to `exports/`.
-  Future<(Uint8List, File)> _capture() async {
-    await _untilSettled();
-    final bytes = await captureShareCard(
-      _boundary,
-      background: ShareCard.backgroundOf(_options!),
-    );
-    final file = await ref
-        .read(dataTransferProvider)
-        .newExportFile(shareCardFileName(DateTime.now()));
-    await file.writeAsBytes(bytes, flush: true);
-    return (bytes, file);
-  }
+  @override
+  GlobalKey get boundaryKey => _boundary;
 
-  /// Captures the card and hands it to [to]; any failure is one message.
-  Future<void> _run(
-    Future<void> Function(Uint8List bytes, File file, ScaffoldMessengerState m)
-    to,
-  ) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      final (bytes, file) = await runWithProgress(
-        context,
-        message: l10n.shareCardWorking,
-        task: _capture,
-      );
-      await to(bytes, file, messenger);
-    } on Exception {
-      snackOn(messenger, l10n.shareCardFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  @override
+  Color get imageBackground => ShareCard.backgroundOf(_options!);
 
-  Future<void> _share() => _run(
-    (_, file, _) => ref
-        .read(dataTransferProvider)
-        .deliver(file, ExportDestination.share, 'image/png'),
-  );
+  @override
+  String imageFileName(DateTime now) => shareCardFileName(now);
 
-  Future<void> _saveAs(File file, ScaffoldMessengerState messenger) async {
-    final done = context.l10n.exportSaved;
-    final saved = await ref
-        .read(dataTransferProvider)
-        .deliver(file, ExportDestination.saveAs, 'image/png');
-    if (saved) snackOn(messenger, done);
-  }
+  @override
+  Future<void> beforeCapture() => _untilSettled();
 
-  /// Asks Gallery or a location, then saves there.
-  Future<void> _save() async {
-    final l10n = context.l10n;
-    final pick = await showPickSheet<bool>(
-      context: context,
-      title: l10n.shareCardSaveTitle,
-      options: const [true, false],
-      labelOf: (g) => g ? l10n.shareCardSaveGallery : l10n.shareCardSaveChoose,
-      leadingOf: (g) =>
-          Icon(g ? Icons.photo_library_outlined : Icons.folder_outlined),
-    );
-    if (pick == null || !mounted) return;
-    final gallery = pick.value;
-    await _run((bytes, file, messenger) async {
-      if (!gallery) return _saveAs(file, messenger);
-      final status = await ref
-          .read(fileTransferProvider)
-          .saveImageToGallery(
-            bytes,
-            fileName: file.uri.pathSegments.last,
-            album: backupFolderName,
-          );
-      switch (status) {
-        case GallerySaveStatus.saved:
-          snackOn(messenger, l10n.shareCardSavedGallery);
-        case GallerySaveStatus.denied:
-          snackOn(messenger, l10n.shareCardGalleryDenied);
-        case GallerySaveStatus.unsupported:
-          snackOn(messenger, l10n.shareCardGalleryUnsupported);
-          await _saveAs(file, messenger);
-      }
-    });
+  /// The import link text of a coffee card while its switch is on.
+  @override
+  String? get imageShareText {
+    final link = widget.data.link;
+    return link == null || !_options!.link
+        ? null
+        : context.l10n.coffeeShareText(widget.data.title, link);
   }
 
   /// The card for the current inputs, reusing the previous instance when
@@ -177,73 +115,49 @@ class _PreviewState extends ConsumerState<_Preview> {
     return _card = next;
   }
 
-  /// The exact image on a lifted frame: an outline and a shadow keep a card
-  /// in the app's own theme visible.
-  Widget _frame(ShareCard card) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(border: Border.all(color: scheme.outline)),
-      child: Material(
-        elevation: Spacing.s,
-        shadowColor: scheme.shadow,
-        child: RepaintBoundary(key: _boundary, child: card),
-      ),
-    );
-  }
-
-  /// Photo and Notes switches with the card theme toggle on the hand's side.
-  Widget _controls({required bool photoSwitch}) {
+  /// Photo, Notes, Water and Link switches with the card theme toggle.
+  Widget _controls() {
     final l10n = context.l10n;
     final options = _options!;
     final data = widget.data;
-    final dark = options.brightness == Brightness.dark;
-    final left = ref.watch(handednessProvider).leftSide;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
-      child: Row(
-        // The hand does not mirror in RTL: the toggle sits on its edge.
-        textDirection: left ? TextDirection.ltr : TextDirection.rtl,
+    return CardControls(
+      brightness: options.brightness,
+      onBrightness: (b) =>
+          setState(() => _options = options.copyWith(brightness: b)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            isSelected: dark,
-            icon: const Icon(Icons.light_mode_outlined),
-            selectedIcon: const Icon(Icons.dark_mode_outlined),
-            tooltip: l10n.shareCardDark,
-            onPressed: () => setState(
-              () => _options = options.copyWith(
-                brightness: dark ? Brightness.light : Brightness.dark,
-              ),
+          if (data.hasImage)
+            SwitchListTile(
+              title: Text(l10n.shareCardPhoto),
+              value: options.photo,
+              onChanged: (v) =>
+                  setState(() => _options = options.copyWith(photo: v)),
             ),
-          ),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (photoSwitch)
-                  SwitchListTile(
-                    title: Text(l10n.shareCardPhoto),
-                    value: options.photo,
-                    onChanged: (v) =>
-                        setState(() => _options = options.copyWith(photo: v)),
-                  ),
-                if (data.hasNotes)
-                  SwitchListTile(
-                    title: Text(l10n.shareCardNotes),
-                    value: options.notes,
-                    onChanged: (v) =>
-                        setState(() => _options = options.copyWith(notes: v)),
-                  ),
-                if (data.hasWater)
-                  SwitchListTile(
-                    title: Text(l10n.shareCardWater),
-                    value: options.water,
-                    onChanged: (v) =>
-                        setState(() => _options = options.copyWith(water: v)),
-                  ),
-              ],
+          if (data.hasNotes)
+            SwitchListTile(
+              title: Text(l10n.shareCardNotes),
+              value: options.notes,
+              onChanged: (v) =>
+                  setState(() => _options = options.copyWith(notes: v)),
             ),
-          ),
+          if (data.link != null)
+            SwitchListTile(
+              title: Text(l10n.shareCardLink),
+              subtitle: data.linkShortened && options.link
+                  ? Text(l10n.coffeeQrShortened)
+                  : null,
+              value: options.link,
+              onChanged: (v) =>
+                  setState(() => _options = options.copyWith(link: v)),
+            ),
+          if (data.hasWater)
+            SwitchListTile(
+              title: Text(l10n.shareCardWater),
+              value: options.water,
+              onChanged: (v) =>
+                  setState(() => _options = options.copyWith(water: v)),
+            ),
         ],
       ),
     );
@@ -262,7 +176,17 @@ class _PreviewState extends ConsumerState<_Preview> {
     final card = _cardFor(data, photo);
     bool ready(ShareCard? settled) => !precaching && identical(settled, card);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.shareCardTitle)),
+      appBar: AppBar(
+        title: Text(l10n.shareCardTitle),
+        actions: [
+          if (widget.target case ShareCoffee(:final coffeeId))
+            IconButton(
+              icon: const Icon(Icons.qr_code_2),
+              tooltip: l10n.coffeeQrAction,
+              onPressed: () => context.push(AppRoutes.coffeeQr(coffeeId)),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -277,7 +201,9 @@ class _PreviewState extends ConsumerState<_Preview> {
                       valueListenable: _settled,
                       // The card stays laid out (its fit needs layout) but
                       // hidden until it is complete.
-                      child: FittedBox(child: _frame(card)),
+                      child: FittedBox(
+                        child: CardFrame(boundary: _boundary, child: card),
+                      ),
                       builder: (context, settled, framed) {
                         if (ready(settled)) _revealed = true;
                         return Stack(
@@ -294,23 +220,23 @@ class _PreviewState extends ConsumerState<_Preview> {
               ),
             ),
           ),
-          _controls(photoSwitch: photo != null),
+          _controls(),
           ValueListenableBuilder(
             valueListenable: _settled,
             builder: (context, settled, _) {
-              final on = !_busy && ready(settled);
+              final on = !busy && ready(settled);
               return HandedActionArea(
                 child: HandedActionPair(
                   primary: IconActionButton(
                     icon: Icons.share_outlined,
                     label: l10n.exportShare,
-                    onPressed: on ? _share : null,
+                    onPressed: on ? shareImage : null,
                   ),
                   secondary: IconActionButton(
                     tonal: true,
                     icon: Icons.save_alt,
                     label: l10n.shareCardSaveTitle,
-                    onPressed: on ? _save : null,
+                    onPressed: on ? saveImage : null,
                   ),
                 ),
               );

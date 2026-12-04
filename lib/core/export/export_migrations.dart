@@ -30,6 +30,7 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   14: _v14To15,
   15: _v15To16,
   16: _v16To17,
+  17: _same, // v18 added coffees.labelColor (null in v17 = Automatic, ADR-0052)
 };
 
 JsonMap _same(JsonMap json) => json;

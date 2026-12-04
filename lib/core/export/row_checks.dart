@@ -12,6 +12,7 @@ import '../equipment/water_values.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/altitude.dart';
+import '../stock/label_color.dart';
 import '../stock/lot_rules.dart';
 import '../sync/sync_ids.dart';
 import '../sync/sync_targets.dart';
@@ -33,10 +34,12 @@ void checkCatalogItem(CatalogItem row) {
   }
 }
 
-/// A coffee needs a name and a valid altitude (ADR-0042).
+/// A coffee needs a name, a valid altitude (ADR-0042) and a label colour that
+/// is null or 1-32 characters (ADR-0052).
 void checkCoffee(Coffee row) {
   requireName(row.name);
   checkAltitude(row.altitudeMinM, row.altitudeMaxM);
+  checkLabelColor(row.labelColor);
 }
 
 /// A bag's numbers must be in range.

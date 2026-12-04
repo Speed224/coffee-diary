@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/equipment/method_icon.dart';
+import '../../../core/ui/coffee_label_art.dart';
 
 /// Everything a share card shows, already localized; built by the mappers and
 /// drawn by `ShareCard`.
@@ -19,6 +20,9 @@ class ShareCardData {
     this.flavors = const [],
     this.notes,
     this.photoPath,
+    this.label,
+    this.link,
+    this.linkShortened = false,
     this.water,
   });
 
@@ -55,11 +59,23 @@ class ShareCardData {
   /// Relative `photos/<uuid>.jpg` of the coffee.
   final String? photoPath;
 
+  /// The generated label drawn in the band when there is no usable photo.
+  final CoffeeLabelData? label;
+
+  /// The coffee import link (coffee card only); sent as share text.
+  final String? link;
+
+  /// Whether details were left out of [link] to fit the QR code.
+  final bool linkShortened;
+
   /// `Aurora · TDS 158 mg/L · Hardness 11.8 °f` (brew card with a water).
   final String? water;
 
   /// Whether the card has a photo to show.
   bool get hasPhoto => photoPath != null;
+
+  /// Whether the card has an image band to show: the photo or the label.
+  bool get hasImage => photoPath != null || label != null;
 
   /// Whether the card has notes to show.
   bool get hasNotes => notes != null;
@@ -77,6 +93,7 @@ class ShareCardOptions {
     this.photo = true,
     this.notes = true,
     this.water = true,
+    this.link = true,
   });
 
   /// Light or dark card.
@@ -91,16 +108,21 @@ class ShareCardOptions {
   /// Whether the water line is drawn.
   final bool water;
 
+  /// Whether the import link is sent with the image (coffee card only).
+  final bool link;
+
   /// A copy with the given fields replaced.
   ShareCardOptions copyWith({
     Brightness? brightness,
     bool? photo,
     bool? notes,
     bool? water,
+    bool? link,
   }) => ShareCardOptions(
     brightness: brightness ?? this.brightness,
     photo: photo ?? this.photo,
     notes: notes ?? this.notes,
     water: water ?? this.water,
+    link: link ?? this.link,
   );
 }

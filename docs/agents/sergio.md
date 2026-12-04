@@ -564,3 +564,20 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Moves in a time-sorted list = permute the sorted start slots (each step keeps its own length); a Blooming has a fixed start so it keeps its time and a rule error appears instead of a silent fix.
 - Shared drag list lives in core/ui/reorder_list.dart (used by pours and guided steps); `StepRow.leading` takes the handle.
 - A test for "rule broke" must really break one: a step tied with the Blooming at 0 sorts after it and is valid.
+## 2026-12-04 (R15 S2: native launch + App Links)
+- One no-UI trampoline serves shortcut and link: the exported `activity-alias` carries the verified VIEW filter, the class stays unexported; it forwards with fixed flags and no data URI so callers' flags never clear the task.
+- `flutter_deeplinking_enabled=false` on MainActivity keeps Flutter's `go`-based deep linking away from the stack.
+- Channel value is `{action, link}` on Android and a plain string on iOS: `parseLaunchRequest` accepts both and drops `openLink` without a link.
+- A first `flutter build apk --debug` failed while other agents shared the checkout and passed unchanged on rerun: rerun before digging.
+- Adding a named param to an interface method means updating `test/helpers/fake_file_transfer.dart` in the same change.
+## 2026-12-04 (R15 S1: coffee link codec, schema v18)
+- Dart `Uri.fragment` is not what you want for the link payload: slice the raw string after the first `#`. Decoder never throws (catch `FormatException` once at the top); partial = a dropped field, blank/unknown-colour are not partial.
+- A pure-Dart file must not import `app_database` (drift pulls Flutter-free but not pure): `effectiveLabelColor(Coffee)` and `coffeeLabelData` live in `core/stock/coffee_label.dart`; `label_color.dart` stays pure. `core` never imports `features`, so `coffeeLabelData` takes `Coffee` + the origin `CatalogItem`, not a `CoffeeView`.
+- Import normalizer turns blank text into null before the row check, so an empty `labelColor` is accepted as Automatic; only 33+ characters are refused.
+- Schema bump again: save `app_database.dart`, cut `onUpgrade`/steps import, `build_runner` + `make-migrations`, restore, rerun both (second run clean).
+- BSD sed has no `\b`; edit with python scripts from the scratchpad. `dart format lib test` in the shared checkout reformats other agents' WIP: format only own paths.
+## 2026-12-04 (R15 S3: import, QR, share wiring)
+- A flutter test that fails can hang on teardown ("Cannot close sink while adding stream"): always run with `timeout`, and kill only your own `dartvm` PID (no `pkill`, the checkout is shared). `sed -i` on macOS needs `''`.
+- One capture/share/save implementation: `ImageShareActions` mixin on a `ConsumerState` (hooks: boundary key, background, pixel ratio, file name, share text, `finishImage` for the PNG density); `CardFrame` + `CardControls` hold the shared frame and the theme-toggle row. Brew/coffee share and the QR screen only supply their hooks.
+- Always building the photo slot with a label fallback changes old assertions: a coffee name now appears twice on a detail (header + label), a Stock card always has a `PhotoThumb`, the "Image" switch shows as soon as a label exists (not after the photo decodes: wait for the progress indicator to go instead).
+- Importer: one `_resolve(create:)` serves `plan` (transient `CatalogItem`s, `new:` ids) and `apply` (creates via `CatalogRepository.createCustom`, inside one transaction); `foldForSearch` does not trim.

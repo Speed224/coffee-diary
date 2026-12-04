@@ -32,11 +32,13 @@ import '../features/settings/ui/privacy_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/settings/ui/source_form_screen.dart';
 import '../features/settings/ui/sources_screen.dart';
+import '../features/share/ui/qr_card_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
+import '../features/stock/ui/coffee_import_screen.dart';
 import '../features/stock/ui/lot_form_screen.dart';
 import '../features/stock/ui/stock_screen.dart';
 import 'app_shell.dart';
@@ -92,8 +94,14 @@ abstract final class AppRoutes {
   /// Share card preview of brew [id].
   static String brewShare(String id) => '/brews/$id/share';
 
+  /// Import preview of a coffee link (`extra`: the link, a `String`).
+  static const String coffeeImport = '/coffees/import';
+
   /// Share card preview of coffee [id].
   static String coffeeShare(String id) => '/coffees/$id/share';
+
+  /// QR code card of coffee [id].
+  static String coffeeQr(String id) => '/coffees/$id/qr';
 
   /// Detail of coffee [id].
   static String coffee(String id) => '/coffees/$id';
@@ -227,6 +235,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             CoffeeFormScreen(startWith: state.extra as PhotoSource?),
       ),
       GoRoute(
+        path: AppRoutes.coffeeImport,
+        // Opened without its link (restored state): go back to the diary.
+        redirect: (context, state) =>
+            state.extra is String ? null : AppRoutes.diary,
+        builder: (context, state) =>
+            CoffeeImportScreen(link: state.extra as String),
+      ),
+      GoRoute(
         path: AppRoutes.scan,
         // Opened without its request (restored state, deep link): go back.
         redirect: (context, state) =>
@@ -271,6 +287,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ShareCardScreen(
           target: ShareCoffee(state.pathParameters['coffeeId']!),
         ),
+      ),
+      GoRoute(
+        path: '/coffees/:coffeeId/qr',
+        builder: (context, state) =>
+            QrCardScreen(coffeeId: state.pathParameters['coffeeId']!),
       ),
       GoRoute(
         path: '/coffees/:coffeeId/lots/new',

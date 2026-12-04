@@ -11,8 +11,8 @@ import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/snack.dart';
 import '../data/coffees_providers.dart';
 
-/// The menu of a coffee: edit, share (unless the screen shows it already) and
-/// delete; [onDeleted] runs after a delete (the detail screen leaves). A
+/// The menu of a coffee: edit, share (unless the screen shows it already), QR
+/// code and delete; [onDeleted] runs after a delete (the detail screen leaves). A
 /// delete refused because brews use the coffee says so with [coffeeName] and
 /// the brew count (the bag menus keep their "archive the bag" text).
 List<EntityAction> coffeeActions(
@@ -37,6 +37,11 @@ List<EntityAction> coffeeActions(
         label: l10n.shareCardAction,
         onSelected: (ctx) => ctx.push(AppRoutes.coffeeShare(coffeeId)),
       ),
+    EntityAction(
+      icon: Icons.qr_code_2,
+      label: l10n.coffeeQrAction,
+      onSelected: (ctx) => ctx.push(AppRoutes.coffeeQr(coffeeId)),
+    ),
     EntityAction(
       icon: Icons.delete_outline,
       label: l10n.coffeeDelete,

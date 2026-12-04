@@ -10,6 +10,8 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
 import '../../../../core/stock/altitude.dart';
 import '../../../../core/stock/altitude_label.dart';
+import '../../../../core/stock/coffee_label.dart';
+import '../../../../core/ui/coffee_label_art.dart';
 import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/coffees_repository.dart';
@@ -53,9 +55,10 @@ class CoffeeHeader extends ConsumerWidget {
       if (coffee.farm != null) (l10n.fieldFarm, coffee.farm!),
     ];
     final photoPath = coffee.photoPath;
-    final photo = photoPath == null
+    final file = photoPath == null
         ? null
         : ref.watch(photoStoreProvider).fileOf(photoPath);
+    final photo = file != null && file.existsSync() ? file : null;
     final flavors = view.items[CatalogKind.flavor] ?? const [];
     return Padding(
       padding: const EdgeInsets.all(Spacing.m),
@@ -63,21 +66,24 @@ class CoffeeHeader extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Spacing.s,
         children: [
-          if (photo != null)
-            if (photo.existsSync())
-              PhotoField(
-                file: photo,
-                addLabel: l10n.photoAdd,
-                semanticLabel: l10n.photoSemantic,
-                onTap: () => context.push(AppRoutes.photo, extra: photo.path),
-              )
-            else
-              PhotoField(
-                file: null,
-                addLabel: l10n.photoUnavailable,
-                semanticLabel: l10n.photoUnavailable,
-                onTap: null,
+          // A coffee without a usable photo shows its generated label.
+          PhotoField(
+            file: photo,
+            addLabel: l10n.photoAdd,
+            semanticLabel: photo == null
+                ? l10n.coffeeLabelSemantics(coffee.name)
+                : l10n.photoSemantic,
+            onTap: photo == null
+                ? null
+                : () => context.push(AppRoutes.photo, extra: photo.path),
+            fallback: CoffeeLabelArt(
+              data: coffeeLabelData(
+                l10n,
+                coffee,
+                origin: view.items[CatalogKind.origin]?.firstOrNull,
               ),
+            ),
+          ),
           Text(coffee.name, style: theme.textTheme.headlineSmall),
           for (final (label, value) in rows)
             Text.rich(

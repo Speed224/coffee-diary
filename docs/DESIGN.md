@@ -675,6 +675,35 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   wrapping at large text; one label (`mapLegendScale`). `MapScaleSwatch(shade)` is the one swatch, reused by the country rows.
 - **Attribution:** `mapAttribution` caption (`bodySmall`, `onSurfaceVariant`) first on the map page, above the legend.
 
+## QR card, generated label and swatches (R15, ADR-0051, ADR-0052)
+- **`CoffeeLabelArt`** (`core/ui/coffee_label_art.dart`): the "label" picture of a coffee without a photo, drawn on
+  the fly from `CoffeeLabelData` (name, roaster, origin, `LabelColor`), never stored. One widget, layout by size:
+  **compact** (shortest side < 96 dp, Stock thumbnail: up to two initials, 38 % of the side), **band** (width/height >
+  1.8, share card: text left, mark right, name 2 lines), **full** (detail, import preview: hairline inner frame like a
+  paper label, small mark top right, origin / name up to 3 lines / roaster, centred). It is a picture: fixed sizes,
+  `MediaQuery.withNoTextScaling`, text shrinks (`FittedBox.scaleDown`) and never overflows. Only the swatch colours:
+  all text in full ink (alpha would break the 4.5 : 1 rule on Terracotta and Forest); alpha only on the hairline and
+  the mark's cup. It keeps its colours in light and dark, like a photo.
+- **Swatches** (`labelSwatchOf` in `theme.dart`, the only place of their hex values): Paper `#F3EADB`, Latte `#E3CBA8`,
+  Ochre `#D9A441`, Sage `#BCC9A8`, Sky `#BCCFD8` (all Carta ink), Terracotta `#9E4F37`, Forest `#4D6B3F` (paper ink),
+  Espresso `#2B1E18` (night ink). **Rule: ink on background >= 4.5 : 1 for every swatch** (measured 5.42 to 13.52;
+  `coffee_label_art_test.dart` checks the table). Names: `labelColorName` (EN Paper... Espresso, IT Carta, Latte, Ocra,
+  Salvia, Cielo, Terracotta, Bosco, Espresso); "Automatic" is `labelColorAuto`.
+- **Fallback slot:** `PhotoField.fallback` / `PhotoThumb.fallback` replace the empty/broken state; `PhotoThumb.file` is
+  nullable. A screen never builds a second picture widget; the coffee form passes no fallback ("Add a photo").
+- **`QrCodeView`** (`core/ui/qr_code_view.dart`): QR of `data` with the `qr` package, level H, quiet zone 4 modules, dark
+  modules as one `Path` (horizontal runs merged, anti-alias off), module size floored to whole physical pixels at
+  `snapRatio` and centred. Centre knockout of the odd number of modules >= 22 % of the side (>= 8 modules from every
+  edge, so never on a finder), filled with paper, `paintCoffeeMark` at 80 % inside. No text, colours = arguments.
+- **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px
+  (600 dpi: 5.0 x 5.0 cm printed at native size). Own theme, no text scaling, rounded surface card with transparent
+  corners. Always dark code on a light paper tile (`BrandColors.ink` on `paper`): light = tile blends with the card,
+  dark = light tile in a night-paper frame (inverted codes are not read by every scanner). No name or roaster under
+  the code (owner). Semantics: `coffeeQrSemantics(name)` on the preview.
+- **Share card band:** `ShareCardData.label` fills the image band when there is no usable photo (same min-height rule
+  as the photo); `hasImage` = photo or label; the "Photo" switch is now "Image" (`shareCardPhoto`), and
+  `ShareCardOptions.link` + `shareCardLink` ("Import link") is the coffee card's switch (default on).
+
 ## Water judgement (R5, ADR-0040)
 - **Verdict chip:** a `StatusChip` with `waterVerdictTone` (`water_labels.dart`): Excellent and Good positive, Light
   neutral, Only for blending warning, Not recommended danger, Not enough data neutral. Full label

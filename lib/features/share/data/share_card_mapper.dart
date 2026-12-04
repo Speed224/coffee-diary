@@ -17,9 +17,12 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/ratings_repository.dart';
 import '../../../core/stock/altitude.dart';
 import '../../../core/stock/altitude_label.dart';
+import '../../../core/stock/coffee_label.dart';
+import '../../../core/ui/coffee_label_art.dart';
 import '../../../core/utils/durations.dart';
 import '../../../core/utils/text.dart';
 import '../../stock/data/coffees_repository.dart';
+import 'coffee_link_mapper.dart';
 import 'share_card_data.dart';
 
 /// Most recipe chips on a card.
@@ -69,6 +72,7 @@ ShareCardData brewCardData(
     flavors: _flavors(l10n, rating?.flavors ?? const []),
     notes: blankToNull(rating?.rating.notes),
     photoPath: coffee?.coffee.photoPath,
+    label: coffee == null ? null : _label(l10n, coffee),
     water: switch (brew.water) {
       final w? => waterLine(l10n, locale, w),
       null => null,
@@ -83,6 +87,7 @@ ShareCardData coffeeCardData(
   CoffeeView coffee,
 ) {
   final row = coffee.coffee;
+  final link = coffeeLinkUrl(l10n, coffee);
   return ShareCardData(
     icon: MethodIcon.mug,
     eyebrow: blankToNull(row.roaster),
@@ -91,8 +96,18 @@ ShareCardData coffeeCardData(
     flavors: _flavors(l10n, coffee.items[CatalogKind.flavor] ?? const []),
     notes: blankToNull(row.notes),
     photoPath: row.photoPath,
+    label: _label(l10n, coffee),
+    link: link.url,
+    linkShortened: link.shortened,
   );
 }
+
+CoffeeLabelData _label(AppLocalizations l10n, CoffeeView view) =>
+    coffeeLabelData(
+      l10n,
+      view.coffee,
+      origin: view.items[CatalogKind.origin]?.firstOrNull,
+    );
 
 /// Origin (flag, label, region, farm), process and roast, varieties and
 /// altitude; blanks skipped, at most [maxCardLines].

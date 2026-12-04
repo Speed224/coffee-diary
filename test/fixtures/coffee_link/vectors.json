@@ -1,0 +1,901 @@
+{
+  "description": "Shared by the app (Dart) and the web page (JS) decoders: decode each url and compare with result. result.status = ok | invalid | tooNew; ok has partial and coffee (origin/process/roastLevel/varieties/flavors hold {key} or {label}; altitude is [min, max] metres; labelColor is the LabelColor name). defaultColor: FNV-1a 32-bit over utf8(fold(name) + newline + fold(roaster or empty)) modulo 8 in the order paper, latte, ochre, sage, sky, terracotta, forest, espresso. humanize: label shown for an unknown built-in key (Dart lookaround split before capitals and digits, first letter upper-case, rest lower-case). swatches: label colours and brand colours as #RRGGBB.",
+  "decode": [
+    {
+      "name": "realistic coffee",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Ethiopia+Guji+Hambela~Gardelli+Specialty+Coffees~ET~Guji~Hambela+Wamena~1900-2200~washed~light~ethiopianLandrace~jasmine,bergamot,peach,honey~o",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Ethiopia Guji Hambela",
+          "roaster": "Gardelli Specialty Coffees",
+          "origin": {
+            "key": "ET"
+          },
+          "region": "Guji",
+          "farm": "Hambela Wamena",
+          "altitude": [
+            1900,
+            2200
+          ],
+          "process": {
+            "key": "washed"
+          },
+          "roastLevel": {
+            "key": "light"
+          },
+          "varieties": [
+            {
+              "key": "ethiopianLandrace"
+            }
+          ],
+          "flavors": [
+            {
+              "key": "jasmine"
+            },
+            {
+              "key": "bergamot"
+            },
+            {
+              "key": "peach"
+            },
+            {
+              "key": "honey"
+            }
+          ],
+          "labelColor": "ochre"
+        }
+      }
+    },
+    {
+      "name": "name only",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Guji",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Guji",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "path without the trailing slash",
+      "url": "https://speed224.dev/coffee-diary/c#1~Guji",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Guji",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "scheme and host in capitals",
+      "url": "HTTPS://SPEED224.DEV/coffee-diary/c/#1~Guji",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Guji",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "accents and escaped separators",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Caf%C3%A9+%7E%2C+%2B%2A%25~Torrefazione+%E2%80%93+Roma",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Café ~, +*%",
+          "roaster": "Torrefazione – Roma",
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "four-byte character",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Vulc%F0%9F%8C%8Bno",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Vulc🌋no",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "custom values and a gap of empty fields",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~R~*Costa+Rica~~~~*Anaerobic+Honey~~*Geisha+1931,bourbon~*Rose+hip,jasmine~l",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": "R",
+          "origin": {
+            "label": "Costa Rica"
+          },
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": {
+            "label": "Anaerobic Honey"
+          },
+          "roastLevel": null,
+          "varieties": [
+            {
+              "label": "Geisha 1931"
+            },
+            {
+              "key": "bourbon"
+            }
+          ],
+          "flavors": [
+            {
+              "label": "Rose hip"
+            },
+            {
+              "key": "jasmine"
+            }
+          ],
+          "labelColor": "latte"
+        }
+      }
+    },
+    {
+      "name": "single altitude",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~2000",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": [
+            2000,
+            2000
+          ],
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "altitude min above max is dropped",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~ET~~~2200-1600~washed",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": {
+            "key": "ET"
+          },
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": {
+            "key": "washed"
+          },
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "altitude out of range is dropped",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~7000",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "altitude not a number is dropped",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~high",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "origin key of three letters is dropped",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~ETH~Guji",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": "Guji",
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "origin key in lower case is upper-cased",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~et",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": {
+            "key": "ET"
+          },
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "built-in key with a symbol is dropped",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~wash-ed~light",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": {
+            "key": "light"
+          },
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "bad escape drops the field, the rest is kept",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Name~%E0%A4%A~ET",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "Name",
+          "roaster": null,
+          "origin": {
+            "key": "ET"
+          },
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "invalid UTF-8 drops the field",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Name~%FF~ET",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "Name",
+          "roaster": null,
+          "origin": {
+            "key": "ET"
+          },
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "bad escape in the name",
+      "url": "https://speed224.dev/coffee-diary/c/#1~%ZZ~R",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "blank name",
+      "url": "https://speed224.dev/coffee-diary/c/#1~",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "name of spaces only",
+      "url": "https://speed224.dev/coffee-diary/c/#1~+++",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "control characters removed, spaces collapsed",
+      "url": "https://speed224.dev/coffee-diary/c/#1~Na%00me%0A+++x",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Name x",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "bidi overrides, isolates and zero-width characters removed",
+      "url": "https://speed224.dev/coffee-diary/c/#1~A%E2%80%AEb%E2%80%8Bc%E2%81%A6d%E2%80%8F%E2%80%AA",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Abcd",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "name cut at 200 characters",
+      "url": "https://speed224.dev/coffee-diary/c/#1~aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "unknown colour is null and not partial",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~~~z",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "extra tail fields are ignored",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~~~l~extra~more",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": "latte"
+        }
+      }
+    },
+    {
+      "name": "duplicates removed",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~bourbon,typica,bourbon,*Typica~jasmine,jasmine",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [
+            {
+              "key": "bourbon"
+            },
+            {
+              "key": "typica"
+            },
+            {
+              "label": "Typica"
+            }
+          ],
+          "flavors": [
+            {
+              "key": "jasmine"
+            }
+          ],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "lists keep 10 entries, more is partial",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11,k12,k13,k14,k15,k16,k17,k18,k19,k20,k21,k22",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [
+            {
+              "key": "k1"
+            },
+            {
+              "key": "k2"
+            },
+            {
+              "key": "k3"
+            },
+            {
+              "key": "k4"
+            },
+            {
+              "key": "k5"
+            },
+            {
+              "key": "k6"
+            },
+            {
+              "key": "k7"
+            },
+            {
+              "key": "k8"
+            },
+            {
+              "key": "k9"
+            },
+            {
+              "key": "k10"
+            }
+          ],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "a list of exactly 10 is not partial",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [
+            {
+              "key": "k1"
+            },
+            {
+              "key": "k2"
+            },
+            {
+              "key": "k3"
+            },
+            {
+              "key": "k4"
+            },
+            {
+              "key": "k5"
+            },
+            {
+              "key": "k6"
+            },
+            {
+              "key": "k7"
+            },
+            {
+              "key": "k8"
+            },
+            {
+              "key": "k9"
+            },
+            {
+              "key": "k10"
+            }
+          ],
+          "flavors": [
+            {
+              "key": "k1"
+            },
+            {
+              "key": "k2"
+            },
+            {
+              "key": "k3"
+            },
+            {
+              "key": "k4"
+            },
+            {
+              "key": "k5"
+            },
+            {
+              "key": "k6"
+            },
+            {
+              "key": "k7"
+            },
+            {
+              "key": "k8"
+            },
+            {
+              "key": "k9"
+            },
+            {
+              "key": "k10"
+            }
+          ],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "blank custom label is dropped without a warning",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~*+",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "version 2",
+      "url": "https://speed224.dev/coffee-diary/c/#2~N",
+      "result": {
+        "status": "tooNew"
+      }
+    },
+    {
+      "name": "version 10",
+      "url": "https://speed224.dev/coffee-diary/c/#10~N",
+      "result": {
+        "status": "tooNew"
+      }
+    },
+    {
+      "name": "version zero",
+      "url": "https://speed224.dev/coffee-diary/c/#0~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "version not a number",
+      "url": "https://speed224.dev/coffee-diary/c/#x~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "empty fragment",
+      "url": "https://speed224.dev/coffee-diary/c/#",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "no fragment",
+      "url": "https://speed224.dev/coffee-diary/c/",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "wrong host",
+      "url": "https://example.com/coffee-diary/c/#1~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "http scheme",
+      "url": "http://speed224.dev/coffee-diary/c/#1~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "wrong path",
+      "url": "https://speed224.dev/coffee-diary/x/#1~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "data in the query, not the fragment",
+      "url": "https://speed224.dev/coffee-diary/c/?1~N",
+      "result": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "not a link",
+      "url": "hello",
+      "result": {
+        "status": "invalid"
+      }
+    }
+  ],
+  "defaultColor": [
+    {
+      "name": "Ethiopia Guji Hambela",
+      "roaster": "Gardelli Specialty Coffees",
+      "color": "ochre"
+    },
+    {
+      "name": "Yirgacheffe",
+      "roaster": null,
+      "color": "sky"
+    },
+    {
+      "name": "Kivu Washed",
+      "roaster": "Tostatura Uno",
+      "color": "espresso"
+    },
+    {
+      "name": "Café Ñandú",
+      "roaster": "Brûlerie",
+      "color": "paper"
+    },
+    {
+      "name": "CAFE NANDU",
+      "roaster": "brulerie",
+      "color": "paper"
+    },
+    {
+      "name": "",
+      "roaster": null,
+      "color": "terracotta"
+    }
+  ],
+  "humanize": [
+    {
+      "key": "pinkBourbon",
+      "label": "Pink bourbon"
+    },
+    {
+      "key": "sl28",
+      "label": "Sl 28"
+    },
+    {
+      "key": "a1b2",
+      "label": "A 1 b 2"
+    },
+    {
+      "key": "ABC",
+      "label": "Abc"
+    },
+    {
+      "key": "wushWush",
+      "label": "Wush wush"
+    },
+    {
+      "key": "ruiru11",
+      "label": "Ruiru 11"
+    },
+    {
+      "key": "x",
+      "label": "X"
+    }
+  ],
+  "swatches": {
+    "note": "LabelColor name -> background and ink (#RRGGBB) of labelSwatchOf; brand = BrandColors. Same values as the web page.",
+    "labels": {
+      "paper": {
+        "background": "#F3EADB",
+        "ink": "#2B1E18"
+      },
+      "latte": {
+        "background": "#E3CBA8",
+        "ink": "#2B1E18"
+      },
+      "ochre": {
+        "background": "#D9A441",
+        "ink": "#2B1E18"
+      },
+      "sage": {
+        "background": "#BCC9A8",
+        "ink": "#2B1E18"
+      },
+      "sky": {
+        "background": "#BCCFD8",
+        "ink": "#2B1E18"
+      },
+      "terracotta": {
+        "background": "#9E4F37",
+        "ink": "#FAF7F2"
+      },
+      "forest": {
+        "background": "#4D6B3F",
+        "ink": "#FAF7F2"
+      },
+      "espresso": {
+        "background": "#2B1E18",
+        "ink": "#F1E9E2"
+      }
+    },
+    "brand": {
+      "paper": "#FAF7F2",
+      "ink": "#2B1E18",
+      "nightInk": "#F1E9E2",
+      "nightPaper": "#16120F",
+      "red": "#A8323A",
+      "nightRed": "#E0676D"
+    }
+  }
+}

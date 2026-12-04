@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/coffee_label_art.dart';
 import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/fit_text_height.dart';
 import '../../../core/ui/status_chip.dart';
@@ -30,7 +31,9 @@ const double shareCardPhotoMinFraction = 1 / 3;
 /// takes all the height the text does not need (at least
 /// [shareCardPhotoMinFraction] of the card); past that the text shrinks.
 class ShareCard extends StatelessWidget {
-  /// Creates a card; [photo] is shown only when [ShareCardOptions.photo] is on.
+  /// Creates a card; the band (the [photo], or the generated label of
+  /// [ShareCardData.label] when there is no photo) is shown only when
+  /// [ShareCardOptions.photo] is on.
   const ShareCard({
     required this.data,
     required this.options,
@@ -55,17 +58,13 @@ class ShareCard extends StatelessWidget {
   /// The card's own background (the capture checks it is there), for
   /// [options].
   static Color backgroundOf(ShareCardOptions options) =>
-      _themeOf(options).colorScheme.surface;
-
-  static ThemeData _themeOf(ShareCardOptions options) =>
-      options.brightness == Brightness.dark
-      ? AppTheme.dark()
-      : AppTheme.light();
+      AppTheme.of(options.brightness).colorScheme.surface;
 
   @override
   Widget build(BuildContext context) {
-    final theme = _themeOf(options);
-    final showPhoto = options.photo && photo != null;
+    final theme = AppTheme.of(options.brightness);
+    final label = data.label;
+    final showPhoto = options.photo && (photo != null || label != null);
     final body = _Body(
       data: data,
       showIcon: !showPhoto,
@@ -90,7 +89,16 @@ class ShareCard extends StatelessWidget {
                 if (showPhoto)
                   Expanded(
                     child: _PhotoAndBody(
-                      photo: photo!,
+                      band: photo != null
+                          ? Image(
+                              image: photo!,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              excludeFromSemantics: true,
+                            )
+                          : ExcludeSemantics(
+                              child: CoffeeLabelArt(data: label!),
+                            ),
                       body: Padding(padding: inset, child: body),
                       onSettled: onSettled,
                     ),
@@ -120,17 +128,17 @@ class ShareCard extends StatelessWidget {
   }
 }
 
-/// The photo band over the text: the text keeps its natural height up to
-/// what leaves the band its minimum, the band fills the rest (cover, centered
-/// crop, never stretched).
+/// The image band (photo, or generated label) over the text: the text keeps
+/// its natural height up to what leaves the band its minimum, the band fills
+/// the rest (a photo is covered and cropped, never stretched).
 class _PhotoAndBody extends StatelessWidget {
   const _PhotoAndBody({
-    required this.photo,
+    required this.band,
     required this.body,
     required this.onSettled,
   });
 
-  final ImageProvider photo;
+  final Widget band;
   final Widget body;
   final ValueChanged<bool>? onSettled;
 
@@ -141,14 +149,7 @@ class _PhotoAndBody extends StatelessWidget {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Image(
-              image: photo,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              excludeFromSemantics: true,
-            ),
-          ),
+          Expanded(child: band),
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: (constraints.maxHeight - minPhoto).clamp(

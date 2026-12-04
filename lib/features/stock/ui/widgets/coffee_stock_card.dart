@@ -8,7 +8,9 @@ import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/photos/photo_providers.dart';
+import '../../../../core/stock/coffee_label.dart';
 import '../../../../core/ui/capped_list.dart';
+import '../../../../core/ui/coffee_label_art.dart';
 import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/photo_thumb.dart';
 import '../../../../core/ui/record_actions.dart';
@@ -93,7 +95,18 @@ class _CoffeeStockCardState extends ConsumerState<CoffeeStockCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ListTile(
-                leading: photo == null ? null : PhotoThumb(file: photo),
+                leading: ExcludeSemantics(
+                  child: PhotoThumb(
+                    file: photo,
+                    fallback: CoffeeLabelArt(
+                      data: coffeeLabelData(
+                        l10n,
+                        coffee,
+                        origin: origins.firstOrNull,
+                      ),
+                    ),
+                  ),
+                ),
                 title: Text(coffee.name, style: theme.textTheme.titleMedium),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
                 trailing: actions.isEmpty

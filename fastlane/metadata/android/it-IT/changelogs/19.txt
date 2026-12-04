@@ -1,0 +1,1 @@
+Condividi un caffè: la card invia un link di importazione e un'etichetta QR si scansiona per importarlo; i caffè senza foto hanno un'etichetta generata nel colore che scegli.

@@ -43,6 +43,8 @@ Owner feedback round 13 (rc.16, 2026-12-03) ☑: guided recipe steps reorder by 
 
 Owner feedback round 14 (rc.17, 2026-12-04) ☑: guided brew screen keeps the timer on top and lists every step done and to come, more compact current card, "over the plan" inside the card, fixes for duplicate-time steps and end-of-plan overflow. See CHANGELOG.
 
+Owner feedback round 15 (rc.18, 2026-12-04) ☑: coffee import links (Android App Links, web page fallback), QR card as a 5×5 cm label, generated label with a colour chosen in the coffee form, database v18 (ADR-0050, ADR-0051, ADR-0052). See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

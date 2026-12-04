@@ -18,7 +18,8 @@ class ShareCardCaptureException implements Exception {
   String toString() => 'ShareCardCaptureException: $message';
 }
 
-/// PNG bytes of the `RepaintBoundary` under [key], at 1080 x 1350 (ADR-0030).
+/// PNG bytes of the `RepaintBoundary` under [key], at [pixelRatio] (default
+/// 1080 x 1350 for the share card, ADR-0030).
 ///
 /// Waits two frames so the capture sees a painted, settled card, then checks
 /// the pixels: a capture where the card [background] is (almost) missing or
@@ -28,6 +29,7 @@ class ShareCardCaptureException implements Exception {
 Future<Uint8List> captureShareCard(
   GlobalKey key, {
   required Color background,
+  double pixelRatio = shareCardPixelRatio,
 }) async {
   for (var attempt = 0; ; attempt++) {
     await WidgetsBinding.instance.endOfFrame;
@@ -37,9 +39,7 @@ Future<Uint8List> captureShareCard(
     if (boundary == null || !boundary.hasSize || boundary.size.isEmpty) {
       throw const ShareCardCaptureException('Share card is not on screen');
     }
-    final ui.Image image = await boundary.toImage(
-      pixelRatio: shareCardPixelRatio,
-    );
+    final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
     try {
       final rgba = await image.toByteData();
       if (rgba == null) {

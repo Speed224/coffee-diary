@@ -32,21 +32,48 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Flutter's own deep linking would `go` to the path and drop the stack: links
+                 arrive through LaunchTrampolineActivity and coffee_diary/launch (ADR-0050). -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
             <!-- Static "New brew" shortcut (ADR-0045). -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
-        <!-- Target of the "New brew" shortcut: takes the launcher's NEW_TASK|CLEAR_TASK in a
-             throwaway task and forwards to MainActivity, so a running app keeps its stack
-             (ADR-0045). Same empty affinity as MainActivity; no UI, never in Recents. -->
+        <!-- Target of the "New brew" shortcut and of coffee links: takes the caller's
+             NEW_TASK|CLEAR_TASK in a throwaway task and forwards to MainActivity, so a running
+             app keeps its stack (ADR-0045, ADR-0050). Same empty affinity as MainActivity; no
+             UI, never in Recents. Not exported: the launcher starts shortcuts as the app. -->
         <activity
-            android:name=".ShortcutTrampolineActivity"
+            android:name=".LaunchTrampolineActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Old component name of the trampoline: a "New brew" shortcut pinned to the home screen
+             on rc.17 stores it, so it must keep resolving. Not exported, like the target. -->
+        <activity-alias
+            android:name=".ShortcutTrampolineActivity"
+            android:targetActivity=".LaunchTrampolineActivity"
+            android:exported="false" />
+        <!-- Verified App Link for coffee import links (ADR-0050). Exported, VIEW only; the
+             alias inherits the trampoline's flags and theme. The path is matched exactly,
+             with and without the trailing slash; the data sits in the fragment. -->
+        <activity-alias
+            android:name=".CoffeeLinkActivity"
+            android:targetActivity=".LaunchTrampolineActivity"
+            android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="speed224.dev" android:path="/coffee-diary/c/" />
+                <data android:scheme="https" android:host="speed224.dev" android:path="/coffee-diary/c" />
+            </intent-filter>
+        </activity-alias>
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false"/>

@@ -31,4 +31,8 @@ class Coffees extends Table with EntityColumns {
 
   /// Highest growing altitude in metres above sea level (v12, ADR-0042).
   IntColumn get altitudeMaxM => integer().nullable()();
+
+  /// The generated label's colour (v18, ADR-0052): a `LabelColor` name; null =
+  /// Automatic. Unknown names (a newer palette) are kept and drawn as Automatic.
+  TextColumn get labelColor => text().nullable()();
 }
