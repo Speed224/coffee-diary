@@ -223,18 +223,28 @@ class _Session {
         throw _error(res.statusCode, body);
       }
       var count = 0;
+      final limit = d._transferLimit(size);
+      final clock = Stopwatch()..start();
+      // A stall (no bytes for [timeout]) or a body slower than the limit fails
+      // the stream itself, so the sink is never closed while bound to it.
+      final body = res
+          .timeout(
+            d.timeout,
+            onTimeout: (s) {
+              s.addError(TimeoutException('Download stalled'));
+              s.close();
+            },
+          )
+          .map((chunk) {
+            if (clock.elapsed > limit) {
+              throw TimeoutException('Download too slow');
+            }
+            count += chunk.length;
+            return chunk;
+          });
       final sink = part.openWrite();
       try {
-        await sink
-            .addStream(
-              res.map((chunk) {
-                count += chunk.length;
-                return chunk;
-              }),
-            )
-            .timeout(d._transferLimit(size));
-      } on TimeoutException {
-        throw const DriveUploadTimeout();
+        await sink.addStream(body);
       } finally {
         await sink.close();
       }
