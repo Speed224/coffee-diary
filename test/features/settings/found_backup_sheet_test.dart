@@ -5,7 +5,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/settings/ui/backup_status.dart';
-import 'package:coffee_diary/features/settings/ui/drive_found_sheet.dart';
+import 'package:coffee_diary/features/settings/ui/found_backup_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +31,8 @@ void main() {
     overrides: [
       initialSettingsProvider.overrideWithValue(AppSettings(handedness: hand)),
     ],
-    child: DriveFoundSheet(
+    child: FoundBackupSheet(
+      texts: foundBackupTexts(lookupAppLocalizations(const Locale('en')), null),
       modified: modified,
       size: 48200,
       plan: plan,
@@ -42,7 +43,7 @@ void main() {
   testWidgets('shows date, size, counts and both choices', (tester) async {
     await pumpKit(tester, sheet(plan: plan));
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.driveFoundTitle), findsOneWidget);
+    expect(find.text(l10n.folderFoundTitle), findsOneWidget);
     expect(find.textContaining('48 KB'), findsOneWidget);
     expect(find.text(l10n.importCountCoffees(0)), findsNothing);
     expect(find.textContaining(l10n.importCountCoffees(0)), findsOneWidget);

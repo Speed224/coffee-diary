@@ -403,6 +403,94 @@ void main() {
       expect(fake().writes, isEmpty);
     });
   });
+
+  group('a backup is already in the picked folder (ADR-0053)', () {
+    final found = FolderBackup(
+      modifiedTime: DateTime.utc(2026, 11, 20),
+      size: 3,
+    );
+
+    setUp(() {
+      fake()
+        ..chosen = _loc
+        ..found = found
+        ..backupBytes = [7, 7, 7];
+    });
+
+    test('a folder this location did not write: held, nothing written, the '
+        'backup returned; no automatic trigger writes', () async {
+      await service.start();
+      final r = await service.chooseLocation(BackupTarget.folder);
+      expect(r.existing, same(found));
+      expect(r.state.location, _loc);
+      expect(r.state.auto, isTrue);
+      expect(store.state.paused, isTrue);
+      changes.add(null);
+      expect(timers.pending, isEmpty);
+      service.appHidden();
+      await settle();
+      expect(fake().writes, isEmpty);
+    });
+
+    test('another folder before is no consent either', () async {
+      store.state = const BackupState(
+        location: BackupLocation(ref: 'ref-0', label: 'Old'),
+        auto: true,
+      );
+      await service.start();
+      final r = await service.chooseLocation(BackupTarget.folder);
+      expect(r.existing, same(found));
+      expect(r.state.paused, isTrue);
+      expect(fake().writes, isEmpty);
+    });
+
+    test(
+      'the folder this location already writes: no guard, it writes',
+      () async {
+        await setUpAuto();
+        final r = await service.chooseLocation(BackupTarget.folder);
+        expect(r.existing, isNull);
+        expect(r.state.paused, isFalse);
+        expect(fake().writes, [_loc]);
+      },
+    );
+
+    test('the same folder again while held shows the guard again', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.folder);
+      final r = await service.chooseLocation(BackupTarget.folder);
+      expect(r.existing, same(found));
+      expect(r.state.paused, isTrue);
+      expect(fake().writes, isEmpty);
+    });
+
+    test('Restore reads the folder backup; the applied import resumes with no '
+        'write until the next change', () async {
+      await service.start();
+      final r = await service.chooseLocation(BackupTarget.folder);
+      final to = File('${dir.path}/restore/${BackupService.fileName}');
+      await service.downloadBackup(r.existing!, to);
+      expect(to.readAsBytesSync(), [7, 7, 7]);
+      expect(fake().reads, [_loc]);
+      await service.resume(keepPrevious: false);
+      expect(store.state.paused, isFalse);
+      expect(fake().writes, isEmpty);
+      changes.add(null);
+      timers.advance(BackupService.debounce);
+      await settle();
+      expect(fake().writes, [_loc]);
+    });
+
+    test('Replace: resume and back up now overwrite the folder', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.folder);
+      await service.resume();
+      await service.backUpNow();
+      expect(fake().writes, [_loc]);
+      expect(service.state.paused, isFalse);
+      expect(service.state.lastSuccessAt, clock);
+    });
+  });
 }
 
 class _FailingStore extends MemoryBackupStateStore {

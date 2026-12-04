@@ -181,8 +181,13 @@ Restore from Google Drive (R16, ADR-0053):
   `choose`/versions/download/copy results and failures, records calls) through `driveBackupProvider`:
   `drive_restore_test.dart` (guard → Restore → data present, not paused; Replace → `keepPrevious` before `write`;
   Cancel → paused rows, nothing written; version list order and tags → preview; offline → SnackBar),
-  `drive_found_sheet_test.dart` (sheet with a plan and with a problem), `brew_diary_test.dart` (Home link opens
+  `found_backup_sheet_test.dart` (sheet with a plan and with a problem), `brew_diary_test.dart` (Home link opens
   Backup & export, hidden once a coffee exists). No test reaches the real network (`network_guard_test` unchanged).
+- Folder guard (ADR-0053 addendum): `backup_service_test.dart` group "a backup is already in the picked folder"
+  (held + nothing written + `existing`; another folder before; same folder → writes; re-pick while held; Restore
+  reads and resumes; Replace writes) with `FakeFileTransfer.found` / `backupBytes`; `folder_guard_test.dart`
+  (guard → Restore, Replace with the folder texts, Cancel); `file_transfer_test.dart` (`existing` map,
+  `readBackup` arguments). The native SAF / iOS detection is checked on devices, not by unit tests.
 - Review fixes (Undo re-holds, `exists` after "Back up now" shows paused, re-pick while held shows the guard,
   `storageFull` message, stalled download) each get one regression test in these files.
 - The Android backup exclusions (`backup_rules.xml`, `data_extraction_rules.xml`) are XML: checked in review and on

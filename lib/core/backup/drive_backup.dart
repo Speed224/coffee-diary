@@ -24,7 +24,7 @@ enum DriveVersionKind {
 }
 
 /// One backup on Drive the user can restore.
-class DriveBackupVersion {
+class DriveBackupVersion implements FoundBackup {
   /// Creates a version.
   const DriveBackupVersion({
     required this.fileId,
@@ -42,12 +42,14 @@ class DriveBackupVersion {
   final DriveVersionKind kind;
 
   /// When it was saved (UTC, from Drive).
+  @override
   final DateTime modifiedTime;
 
   /// The revision id; null for [DriveVersionKind.current] and `previous`.
   final String? revisionId;
 
   /// Bytes; null when Drive does not say.
+  @override
   final int? size;
 
   /// Whether the revision is already pinned (an unpin must not undo that).

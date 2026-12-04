@@ -23,6 +23,32 @@ class BackupLocation {
   Map<String, Object?> toJson() => {'ref': ref, 'label': label};
 }
 
+/// A backup file already at a location the user just picked, one this
+/// location did not write itself (ADR-0053): it is never overwritten before
+/// the user chooses.
+abstract interface class FoundBackup {
+  /// When it was saved; null when the location does not say.
+  DateTime? get modifiedTime;
+
+  /// Bytes; null when the location does not say.
+  int? get size;
+}
+
+/// A backup file found in a picked folder.
+class FolderBackup implements FoundBackup {
+  /// Creates the description.
+  const FolderBackup({this.modifiedTime, this.size});
+
+  @override
+  final DateTime? modifiedTime;
+
+  @override
+  final int? size;
+}
+
+/// A picked backup location and the backup file already there, if any.
+typedef BackupChoice = ({BackupLocation location, FoundBackup? existing});
+
 /// How writing the backup file went.
 enum BackupWriteStatus {
   /// Written.
@@ -42,7 +68,8 @@ enum BackupWriteStatus {
   storageFull,
 
   /// Drive only: a backup file the location did not know is already there;
-  /// nothing was written. The native channels never send it.
+  /// nothing was written. The native channels never send it (a folder's
+  /// found backup is reported by [FileTransfer.chooseBackupLocation]).
   exists,
 }
 
@@ -106,8 +133,20 @@ abstract interface class FileTransfer {
 
   /// Lets the user pick a folder for the automatic backup; null when
   /// cancelled. The platform creates or reuses a [folderName] folder inside
-  /// the pick and puts [fileName] there.
-  Future<BackupLocation?> chooseBackupLocation({
+  /// the pick and creates an empty [fileName] there when missing; a
+  /// non-empty [fileName] already there is left untouched and returned as
+  /// `existing` (ADR-0053).
+  Future<BackupChoice?> chooseBackupLocation({
+    required String fileName,
+    required String folderName,
+  });
+
+  /// Copies the [fileName] backup in the [folderName] folder of [at] to the
+  /// local file [to] (in the app's temporary directory). Throws when it is
+  /// missing or unreadable.
+  Future<void> readBackup(
+    BackupLocation at,
+    File to, {
     required String fileName,
     required String folderName,
   });
@@ -203,7 +242,7 @@ class ChannelFileTransfer implements FileTransfer {
   }
 
   @override
-  Future<BackupLocation?> chooseBackupLocation({
+  Future<BackupChoice?> chooseBackupLocation({
     required String fileName,
     required String folderName,
   }) async {
@@ -214,8 +253,39 @@ class ChannelFileTransfer implements FileTransfer {
     final ref = map?['ref'];
     final label = map?['label'];
     if (ref is! String || label is! String) return null;
-    return BackupLocation(ref: ref, label: label);
+    final found = map?['existing'];
+    return (
+      location: BackupLocation(ref: ref, label: label),
+      existing: found is Map
+          ? FolderBackup(
+              modifiedTime: switch (found['modified']) {
+                final int ms => DateTime.fromMillisecondsSinceEpoch(
+                  ms,
+                  isUtc: true,
+                ),
+                _ => null,
+              },
+              size: switch (found['size']) {
+                final int n => n,
+                _ => null,
+              },
+            )
+          : null,
+    );
   }
+
+  @override
+  Future<void> readBackup(
+    BackupLocation at,
+    File to, {
+    required String fileName,
+    required String folderName,
+  }) => _invoke<void>('readBackup', {
+    'ref': at.ref,
+    'path': to.path,
+    'fileName': fileName,
+    'folderName': folderName,
+  });
 
   @override
   Future<({BackupWriteStatus status, BackupLocation? refreshed})> writeBackup(

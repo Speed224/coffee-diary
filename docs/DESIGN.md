@@ -157,7 +157,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
   `BackupSummary(plan)` (same file) is that "Made on" + counts block, shared with the Drive sheet.
-- **Drive found sheet** (R16, `drive_found_sheet.dart`, pure `DriveFoundSheet`, `showDriveFoundSheet`): built like the
+- **Found backup sheet** (R16, `found_backup_sheet.dart`, pure `FoundBackupSheet`, `showFoundBackupSheet`; Drive and
+  device folder, the location-dependent title, Replace hint and confirm come from `foundBackupTexts`): built like the
   import sheet. Title, "Saved on {date} · {size}" (`formatBytes`, decimal KB/MB), `BackupSummary` (or the problem
   text in error color when the file is unreadable: then only Replace shows), handed primary **Restore this backup**
   + hint, then secondary **Replace it with this phone's data** in error color + hint; Replace always confirms in a

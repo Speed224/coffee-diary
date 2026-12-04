@@ -80,6 +80,7 @@ Append dated bullets. Keep it under ~200 lines; Carlo prunes it (pass 2026-12-04
 - Every release-safety invariant in Android XML gets a static Dart test.
 - A `flutter_local_notifications`-style plugin was rejected for an own channel (ADR-0014 precedent). Keep-awake via own MethodChannel.
 - Sync and import: `catch` every error at the top of a user action with a generic "failed, nothing changed" message.
+- 2026-12-04 (folder guard): generalize a Drive-only type with a neutral interface the Drive type implements (`FoundBackup` <- `DriveBackupVersion`, `FolderBackup`); records are covariant, so `Future<DriveChoice?>` still satisfies `Future<BackupChoice?>`. Per-location sheet text = a texts record built by one function (`foundBackupTexts`, like `forgetTexts`), never a bool in the widget. Folder detection belongs at pick time, before the native side creates the file; an empty file left by an earlier pick is not a backup. iOS bookmarks of the same folder can differ: the guard showing is the safe side. Guard flow now lives in `backup_guard.dart`, temp dir `backup-restore/`.
 
 ## Widgets and forms
 - FormPage: no lazy ListView (validators of off-screen fields skip); no per-screen saving/discard/try-catch. `FormPage` seeds dirty from `controller.dirty` in `initState`; clears dirty before `onSave` and restores it in `finally` unless the save completed (Error too). Hints that must stay visible are `helperText`.

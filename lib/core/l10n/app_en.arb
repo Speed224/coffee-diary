@@ -3846,6 +3846,22 @@
   "@driveReplaceConfirm": {
     "description": "Confirm button of the Drive replace dialog."
   },
+  "folderFoundTitle": "There’s already a backup in this folder",
+  "@folderFoundTitle": {
+    "description": "Title of the sheet shown when the picked backup folder already holds a backup this phone did not write."
+  },
+  "folderFoundReplaceHint": "The backup in this folder is overwritten; no copy is kept.",
+  "@folderFoundReplaceHint": {
+    "description": "Hint under Replace in the folder found sheet: no copy is kept in a folder."
+  },
+  "folderReplaceConfirmTitle": "Replace the backup in this folder?",
+  "@folderReplaceConfirmTitle": {
+    "description": "Confirm title before overwriting the backup found in the picked folder."
+  },
+  "folderReplaceConfirmMessage": "It’s overwritten with what is on this phone now. To keep it, restore it first or copy it somewhere else.",
+  "@folderReplaceConfirmMessage": {
+    "description": "Confirm message before overwriting the backup found in the picked folder."
+  },
   "backupOverwriteDriveMessage": "The backup on Drive is replaced with what is on this phone now. It's saved first as \"coffee-diary-backup (previous).zip\".",
   "@backupOverwriteDriveMessage": {
     "description": "Warning before resuming or backing up by hand while paused, on Drive."
