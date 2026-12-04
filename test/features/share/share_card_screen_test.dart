@@ -235,11 +235,11 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNotNull);
     expect(find.widgetWithText(SwitchListTile, 'Notes'), findsOneWidget);
-    expect(find.widgetWithText(SwitchListTile, 'Photo'), findsOneWidget);
+    expect(find.widgetWithText(SwitchListTile, 'Image'), findsOneWidget);
     await tester.tap(find.widgetWithText(SwitchListTile, 'Notes'));
     await tester.pumpAndSettle();
     expect(find.text('Sweet and clean'), findsNothing);
-    await tester.tap(find.widgetWithText(SwitchListTile, 'Photo'));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Image'));
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsNothing);
   });
