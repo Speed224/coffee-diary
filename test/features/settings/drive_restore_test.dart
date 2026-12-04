@@ -2,7 +2,9 @@ import 'package:coffee_diary/core/backup/backup_providers.dart';
 import 'package:coffee_diary/core/backup/backup_state.dart';
 import 'package:coffee_diary/core/backup/drive_backup.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/l10n/generated/app_localizations_en.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/features/settings/ui/drive_restore.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +82,26 @@ void main() {
 
   final latest = _version(DriveVersionKind.current, DateTime.utc(2026, 11, 20));
 
+  test('driveFailureText names a full Drive', () {
+    final l10n = AppLocalizationsEn();
+    expect(
+      driveFailureText(
+        l10n,
+        const DriveFailure(BackupWriteStatus.storageFull),
+        'fallback',
+      ),
+      l10n.backupErrorStorageFull,
+    );
+    expect(
+      driveFailureText(
+        l10n,
+        const DriveFailure(BackupWriteStatus.failed),
+        'fallback',
+      ),
+      'fallback',
+    );
+  });
+
   group('Google Drive restore (R16)', () {
     testWidgets('connect finds a backup: guard shows what it holds, Restore '
         'imports it and resumes without a copy', (t) async {
@@ -150,6 +172,68 @@ void main() {
       expect(find.text('Resume automatic backup'), findsOneWidget);
       expect(find.text('Restore from Google Drive'), findsOneWidget);
       expect(find.text('Import a backup'), findsOneWidget);
+    });
+
+    testWidgets('Restore, then Undo: the backup is held again and nothing is '
+        'uploaded', (t) async {
+      final db = createTestDb();
+      await _fill(db, 'Mine');
+      final file = await backupOf(t, (o) => _fill(o, 'Theirs'));
+      drive.downloadBytes = file.readAsBytesSync();
+      final rig = await pump(t, found: latest, db: db);
+
+      await connect(t);
+      await _tapBusy(t, find.text('Restore this backup'));
+      await _tap(t, find.text('Replace all data'));
+      await t.tap(find.widgetWithText(FilledButton, 'Replace'));
+      await untilIdle(t);
+      expect(await _coffees(t, db), ['Theirs']);
+      expect(rig.store.state.paused, isFalse);
+
+      await _tapBusy(t, find.text('Undo'));
+      expect(await _coffees(t, db), ['Mine']);
+      expect(rig.store.state.paused, isTrue);
+      expect(drive.calls, isNot(contains('write')));
+    });
+
+    testWidgets('Back up now ending in exists: no "Backup saved", the paused '
+        'message instead', (t) async {
+      drive.writeResults.add((
+        status: BackupWriteStatus.exists,
+        refreshed: null,
+      ));
+      final rig = await pump(
+        t,
+        state: const BackupState(location: _location, auto: true),
+      );
+      await seeText(t, 'Back up now');
+      await t.tap(find.text('Back up now'));
+      await untilIdle(t);
+      // untilIdle's final settle may have dismissed the SnackBar: look at the
+      // state and that no success was ever shown.
+      expect(rig.store.state.paused, isTrue);
+      expect(find.text('Backup saved'), findsNothing);
+      expect(drive.calls.where((c) => c == 'write'), hasLength(1));
+    });
+
+    testWidgets('picking Cloud backup again while held shows the guard again', (
+      t,
+    ) async {
+      final rig = await pump(
+        t,
+        found: latest,
+        state: const BackupState(location: _location, auto: true, paused: true),
+      );
+      drive.downloadBytes = (await backupOf(
+        t,
+        (o) => _fill(o, 'Theirs'),
+      )).readAsBytesSync();
+
+      await seeText(t, 'Cloud backup');
+      await _tapBusy(t, find.text('Cloud backup'));
+      expect(find.text("There's already a backup on Google Drive"), findsOne);
+      expect(rig.store.state.paused, isTrue);
+      expect(drive.calls, isNot(contains('write')));
     });
 
     testWidgets('Restore from Google Drive lists versions newest first and '

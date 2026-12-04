@@ -239,6 +239,19 @@ void main() {
       expect(server.items[file]!.bytes, 'z'.codeUnits);
     });
 
+    test('picking the same Drive file again while held offers the guard again '
+        'and writes nothing', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      expect(service.state.paused, isTrue);
+      final r = await service.chooseLocation(BackupTarget.drive);
+      expect(r.existing?.fileId, file);
+      expect(r.state.paused, isTrue);
+      expect(store.state.paused, isTrue);
+      expect(server.uploadRequests, isEmpty);
+      expect(server.items[file]!.bytes, [7]);
+    });
+
     test('resume copies the backup before the flag clears; the first write '
         'follows; no copy without keepPrevious', () async {
       await service.start();
