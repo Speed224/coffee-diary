@@ -576,3 +576,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Import normalizer turns blank text into null before the row check, so an empty `labelColor` is accepted as Automatic; only 33+ characters are refused.
 - Schema bump again: save `app_database.dart`, cut `onUpgrade`/steps import, `build_runner` + `make-migrations`, restore, rerun both (second run clean).
 - BSD sed has no `\b`; edit with python scripts from the scratchpad. `dart format lib test` in the shared checkout reformats other agents' WIP: format only own paths.
+## 2026-12-04 (R15 S3: import, QR, share wiring)
+- A flutter test that fails can hang on teardown ("Cannot close sink while adding stream"): always run with `timeout`, and kill only your own `dartvm` PID (no `pkill`, the checkout is shared). `sed -i` on macOS needs `''`.
+- One capture/share/save implementation: `ImageShareActions` mixin on a `ConsumerState` (hooks: boundary key, background, pixel ratio, file name, share text, `finishImage` for the PNG density); `CardFrame` + `CardControls` hold the shared frame and the theme-toggle row. Brew/coffee share and the QR screen only supply their hooks.
+- Always building the photo slot with a label fallback changes old assertions: a coffee name now appears twice on a detail (header + label), a Stock card always has a `PhotoThumb`, the "Image" switch shows as soon as a label exists (not after the photo decodes: wait for the progress indicator to go instead).
+- Importer: one `_resolve(create:)` serves `plan` (transient `CatalogItem`s, `new:` ids) and `apply` (creates via `CatalogRepository.createCustom`, inside one transaction); `foldForSearch` does not trim.
