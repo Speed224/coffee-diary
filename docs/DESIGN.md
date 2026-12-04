@@ -704,7 +704,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   modules as one `Path` (horizontal runs merged, anti-alias off), module size floored to whole physical pixels at
   `snapRatio` and centred. Centre knockout of the odd number of modules >= 22 % of the side (>= 8 modules from every
   edge, so never on a finder), the mark's own silhouette (`coffeeMarkSilhouette()`:
-  saucer, cup, handle as a filled disc, ribbon, one source shared with `paintCoffeeMark`) grown by a 0.7-module band
+  saucer, cup, handle as a filled disc, ribbon, one source shared with `paintCoffeeMark`) grown by a 1.0-module band
   (`knockoutMargin`, miter joins so the cup's corners stay), filled with paper over the modules; `paintCoffeeMark` at
   80 % inside. No text, colours = arguments.
 - **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px

@@ -184,7 +184,7 @@ this file is the checklist. When the owner decides something new, add a line her
   follows the card's rounded shape exactly, so nothing shows outside its corners, also in the shared image.
 - QR logo (2026-12-04): "se invece facessi la zona bianca con la forma della tazza?" (instead of the rounded
   square, which he did not like square); then "ricalca meglio la forma di tazza così è tanto arrotondata". The paper
-  area around the logo follows the cup's shape closely: a thin even band (0.7 module) around the mark's outline
+  area around the logo follows the cup's shape closely: an even band (1.0 module, "dai più margine") around the mark's outline
   with mitered corners, not a bubble.
 
 ## Restore from Google Drive (R16, 2026-12-04)

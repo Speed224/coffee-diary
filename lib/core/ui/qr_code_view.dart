@@ -34,7 +34,7 @@ class QrCodeView extends StatefulWidget {
   /// Clear paper band around the mark's outline, in modules: thin enough to
   /// trace the cup, wide enough that no module comes closer than this to the
   /// mark (the mark's ink lies inside the silhouette).
-  static const double knockoutMargin = 0.7;
+  static const double knockoutMargin = 1.0;
 
   /// The text to encode.
   final String data;
