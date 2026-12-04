@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:coffee_diary/core/coffee_link/coffee_link.dart';
+import 'package:coffee_diary/core/ui/coffee_mark.dart';
 import 'package:coffee_diary/core/ui/qr_code_view.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
 import 'package:coffee_diary/features/share/ui/card_preview_parts.dart';
@@ -78,26 +79,18 @@ void main() {
     }
   });
 
-  test('the logo knockout is a rounded square', () {
-    const n = 57;
-    final k = QrCodeView.knockoutModules(n);
-    final first = (n - k) ~/ 2;
-    final last = first + k - 1;
-    // The corner module sits outside the curve and stays; the middle of every
-    // side and the centre are inside.
-    expect(QrCodeView.insideKnockout(n, first, first), isFalse);
-    expect(QrCodeView.insideKnockout(n, last, last), isFalse);
-    expect(QrCodeView.insideKnockout(n, first, first + k ~/ 2), isTrue);
-    expect(QrCodeView.insideKnockout(n, first + k ~/ 2, last), isTrue);
-    expect(
-      QrCodeView.insideKnockout(n, first + k ~/ 2, first + k ~/ 2),
-      isTrue,
-    );
-    expect(QrCodeView.insideKnockout(n, first - 1, first + k ~/ 2), isFalse);
+  test('the logo area follows the cup: handle filled, corners outside', () {
+    final shape = coffeeMarkSilhouette();
+    expect(shape.contains(const Offset(29, 45)), isTrue); // cup body
+    expect(shape.contains(const Offset(52, 40)), isTrue); // inside the handle
+    expect(shape.contains(const Offset(30, 66)), isTrue); // saucer
+    expect(shape.contains(const Offset(26, 18)), isTrue); // ribbon
+    expect(shape.contains(const Offset(1, 20)), isFalse); // corner of the box
+    expect(shape.contains(const Offset(60, 20)), isFalse);
   });
 
-  testWidgets('a dark corner module outside the curve is painted, the knockout '
-      'centre is paper', (tester) async {
+  testWidgets('a dark corner module of the old square stays, the cup body is '
+      'paper around the mark', (tester) async {
     // Find data whose symbol is dark at the knockout corner.
     late String data;
     late QrImage image;
@@ -149,12 +142,17 @@ void main() {
       return bytes.getUint8((y * side.toInt() + x) * 4);
     }
 
-    // Just inside the corner module's own corner pixel: still on the module
-    // but outside the curve, so it stays ink.
+    // The corner module of the old square is far from the cup: it stays ink.
     expect(red(first + 0.1, first + 0.1), 0);
-    // The centre of the knockout is paper (the mark is drawn at its middle,
-    // so look at a point between the centre and an edge, off the mark).
-    expect(red(first + 0.5, first + k / 2), 255);
+    // A point left of the cup body, within the margin, is paper.
+    final unit = k * 0.8 / 72; // modules per design unit
+    expect(
+      red(
+        first + k / 2 + (2 - 32.1) * unit,
+        first + k / 2 + (45 - 41.25) * unit,
+      ),
+      255,
+    );
   });
 
   testWidgets('CardFrame follows the card shape: outline, shadow and no '

@@ -47,6 +47,73 @@ class CoffeeMarkColors {
 // The mark is drawn in a 72 x 72 design box, scaled to the canvas.
 const double _box = 72;
 
+// The parts, in design units; the painter and the silhouette share them.
+const Offset _saucerFrom = Offset(4, 66);
+const Offset _saucerTo = Offset(60, 66);
+const double _saucerWidth = 5;
+const Offset _handleCentre = Offset(52, 40);
+const double _handleRadius = 8;
+const double _handleWidth = 5.5;
+final RRect _cup = RRect.fromLTRBAndCorners(
+  6,
+  24,
+  52,
+  59,
+  topLeft: const Radius.circular(4),
+  topRight: const Radius.circular(4),
+  bottomLeft: const Radius.circular(20),
+  bottomRight: const Radius.circular(20),
+);
+
+Path _ribbonPath() => Path()
+  ..moveTo(20, 14)
+  ..lineTo(32, 14)
+  ..lineTo(32, 46)
+  ..lineTo(26, 40)
+  ..lineTo(20, 46)
+  ..close();
+
+/// Maps the design box onto [size]: the mark centred, occupying [fill] of the
+/// shortest side. Content spans x 1.5..62.75 and y 14..68.5 of the box.
+void alignCoffeeMark(Canvas canvas, Size size, double fill) {
+  canvas.translate(size.width / 2, size.height / 2);
+  canvas.scale(coffeeMarkScale(size, fill));
+  canvas.translate(-32.1, -41.25);
+}
+
+/// Canvas units per design unit used by [alignCoffeeMark].
+double coffeeMarkScale(Size size, double fill) =>
+    size.shortestSide * fill / _box;
+
+/// The mark's outline as one solid shape in design units (saucer, cup, the
+/// handle as a filled disc and the ribbon), for backgrounds that follow it.
+/// Draw it after [alignCoffeeMark].
+Path coffeeMarkSilhouette() {
+  const saucerHalf = _saucerWidth / 2;
+  final parts = <Path>[
+    Path()..addRRect(
+      RRect.fromLTRBR(
+        _saucerFrom.dx - saucerHalf,
+        _saucerFrom.dy - saucerHalf,
+        _saucerTo.dx + saucerHalf,
+        _saucerTo.dy + saucerHalf,
+        const Radius.circular(_saucerWidth / 2),
+      ),
+    ),
+    Path()..addRRect(_cup),
+    Path()..addOval(
+      Rect.fromCircle(
+        center: _handleCentre,
+        radius: _handleRadius + _handleWidth / 2,
+      ),
+    ),
+    _ribbonPath(),
+  ];
+  return parts.reduce(
+    (all, part) => Path.combine(PathOperation.union, all, part),
+  );
+}
+
 /// Paints the brand mark (an ink cup with a red bookmark ribbon) into [size].
 ///
 /// The mark is centred and occupies [fill] of the shortest side (0.61 keeps it
@@ -64,12 +131,8 @@ void paintCoffeeMark(
   if (paper != null) {
     canvas.drawRect(Offset.zero & size, Paint()..color = paper);
   }
-  final scale = size.shortestSide * fill / _box;
   canvas.save();
-  canvas.translate(size.width / 2, size.height / 2);
-  canvas.scale(scale);
-  // Content spans x 1.5..62.75 and y 14..68.5 of the box: centre it.
-  canvas.translate(-32.1, -41.25);
+  alignCoffeeMark(canvas, size, fill);
 
   // Parts are drawn opaque into an inner layer that carries the ink's alpha.
   final solid = colors.ink.withValues(alpha: 1);
@@ -85,33 +148,15 @@ void paintCoffeeMark(
     bounds,
     Paint()..color = solid.withValues(alpha: colors.ink.a),
   );
-  canvas.drawLine(
-    const Offset(4, 66),
-    const Offset(60, 66),
-    stroke..strokeWidth = 5,
+  canvas.drawLine(_saucerFrom, _saucerTo, stroke..strokeWidth = _saucerWidth);
+  canvas.drawCircle(
+    _handleCentre,
+    _handleRadius,
+    stroke..strokeWidth = _handleWidth,
   );
-  canvas.drawCircle(const Offset(52, 40), 8, stroke..strokeWidth = 5.5);
-  canvas.drawRRect(
-    RRect.fromLTRBAndCorners(
-      6,
-      24,
-      52,
-      59,
-      topLeft: const Radius.circular(4),
-      topRight: const Radius.circular(4),
-      bottomLeft: const Radius.circular(20),
-      bottomRight: const Radius.circular(20),
-    ),
-    ink,
-  );
+  canvas.drawRRect(_cup, ink);
   canvas.restore();
-  final ribbon = Path()
-    ..moveTo(20, 14)
-    ..lineTo(32, 14)
-    ..lineTo(32, 46)
-    ..lineTo(26, 40)
-    ..lineTo(20, 46)
-    ..close();
+  final ribbon = _ribbonPath();
   // A gap around the ribbon keeps it readable on the cup, even in one color.
   canvas.drawPath(
     ribbon,

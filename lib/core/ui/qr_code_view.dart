@@ -7,7 +7,7 @@ import 'coffee_mark.dart';
 
 /// A QR code of [data] (ADR-0051), painted by us: error correction level H,
 /// a quiet zone of four modules, the dark modules as one path without
-/// anti-aliasing (no seams), and the brand mark in a rounded paper square in
+/// anti-aliasing (no seams), and the brand mark in a cup-shaped paper area in
 /// the centre.
 ///
 /// It paints into the shortest side of its box and holds no text. The colours
@@ -31,11 +31,9 @@ class QrCodeView extends StatefulWidget {
   /// Smallest share of the symbol side the logo knockout covers.
   static const double knockoutShare = 0.22;
 
-  /// Corner radius of the logo knockout as a share of its side. 30% reads as
-  /// clearly rounded (a plain 10% looks square at card size) while the
-  /// knockout area stays about 92% of the square one, so the error
-  /// correction (level H, 30%) keeps its margin.
-  static const double knockoutRadiusShare = 0.3;
+  /// Clear paper around the mark's outline, in modules. Wide enough that no
+  /// module touches the mark and the saucer, cup and handle read as a cup.
+  static const double knockoutMargin = 1.4;
 
   /// The text to encode.
   final String data;
@@ -62,30 +60,6 @@ class QrCodeView extends StatefulWidget {
     var k = (moduleCount * knockoutShare).ceil();
     if (k.isEven) k++;
     return k;
-  }
-
-  /// Whether module ([r], [c]) lies fully inside the rounded logo knockout of
-  /// a symbol of [moduleCount] modules per side. Modules that only cross the
-  /// curve are not inside: they are painted and then cut by the paper.
-  static bool insideKnockout(int moduleCount, int r, int c) {
-    final k = knockoutModules(moduleCount);
-    final first = (moduleCount - k) ~/ 2;
-    final radius = k * knockoutRadiusShare;
-    bool corner(double x, double y) {
-      // Position in the knockout box, then the distance past the arc centres.
-      final dx = math.max(radius - x, x - (k - radius));
-      final dy = math.max(radius - y, y - (k - radius));
-      if (x < 0 || y < 0 || x > k || y > k) return false;
-      if (dx <= 0 || dy <= 0) return true;
-      return dx * dx + dy * dy <= radius * radius + 1e-9;
-    }
-
-    final x = (c - first).toDouble();
-    final y = (r - first).toDouble();
-    return corner(x, y) &&
-        corner(x + 1, y) &&
-        corner(x, y + 1) &&
-        corner(x + 1, y + 1);
   }
 
   @override
@@ -185,7 +159,6 @@ class QrCodePainter extends CustomPainter {
     final k = QrCodeView.knockoutModules(n);
     final first = (n - k) ~/ 2;
     assert(first >= 8, 'the logo must not touch a finder pattern');
-    bool inLogo(int r, int c) => QrCodeView.insideKnockout(n, r, c);
 
     final dark = Path();
     final start =
@@ -194,12 +167,12 @@ class QrCodePainter extends CustomPainter {
     for (var r = 0; r < n; r++) {
       var c = 0;
       while (c < n) {
-        if (!image.isDark(r, c) || inLogo(r, c)) {
+        if (!image.isDark(r, c)) {
           c++;
           continue;
         }
         final from = c;
-        while (c < n && image.isDark(r, c) && !inLogo(r, c)) {
+        while (c < n && image.isDark(r, c)) {
           c++;
         }
         dark.addRect(
@@ -225,23 +198,30 @@ class QrCodePainter extends CustomPainter {
       k * module,
       k * module,
     );
-    // Modules crossing the curve were painted whole; the paper cuts them clean.
-    canvas.drawRRect(
-      RRect.fromRectXY(
-        logo,
-        k * QrCodeView.knockoutRadiusShare * module,
-        k * QrCodeView.knockoutRadiusShare * module,
-      ),
-      Paint()..color = paper,
-    );
+    final markSize = Size.square(math.min(logo.width, logo.height));
+    const markFill = 0.8;
     canvas.save();
     canvas.translate(logo.left, logo.top);
-    paintCoffeeMark(
-      canvas,
-      Size.square(math.min(logo.width, logo.height)),
-      markColors,
-      fill: 0.8,
+    // The paper area is the mark's outline grown by the margin (modules
+    // inside it are hidden, the ones crossing it are cut cleanly).
+    canvas.save();
+    alignCoffeeMark(canvas, markSize, markFill);
+    final silhouette = coffeeMarkSilhouette();
+    final cleared = Paint()..color = paper;
+    canvas.drawPath(silhouette, cleared);
+    canvas.drawPath(
+      silhouette,
+      cleared
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth =
+            2 *
+            QrCodeView.knockoutMargin *
+            module /
+            coffeeMarkScale(markSize, markFill),
     );
+    canvas.restore();
+    paintCoffeeMark(canvas, markSize, markColors, fill: markFill);
     canvas.restore();
   }
 
