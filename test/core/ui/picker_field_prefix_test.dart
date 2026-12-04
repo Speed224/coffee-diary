@@ -6,20 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  for (final brightness in Brightness.values) {
+  for (final direction in TextDirection.values) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('prefix dot stays 24 dp inside the field '
-          '(${brightness.name}, x$scale)', (tester) async {
+          '(${direction.name}, x$scale)', (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.of(brightness),
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(scale)),
-              child: child!,
+            theme: AppTheme.of(Brightness.dark),
+            builder: (context, child) => Directionality(
+              textDirection: direction,
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
             ),
             home: Scaffold(
               body: Padding(
@@ -40,6 +43,12 @@ void main() {
         expect(dot.left, greaterThanOrEqualTo(field.left + 8));
         expect(dot.top, greaterThanOrEqualTo(field.top + 8));
         expect(dot.bottom, lessThanOrEqualTo(field.bottom - 8));
+        expect(dot.right, lessThanOrEqualTo(field.right - 8));
+        // On the start side: left in LTR, right in RTL.
+        final start = direction == TextDirection.ltr
+            ? dot.left - field.left
+            : field.right - dot.right;
+        expect(start, lessThan(48));
       });
     }
   }
