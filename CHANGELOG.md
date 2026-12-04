@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The bag screen has a History section with brews and removals, newest first. A removal can be deleted, with Undo.
 
 ### Changed
-- Export format 19: backups keep removed grams. Older backups still import. Removed grams do not count in Stats.
+- Database v19 and export v19: backups keep removed grams. Older backups still import. Removed grams do not count in Stats.
 
 ## [1.0.0-rc.20] - 2026-12-04
 
