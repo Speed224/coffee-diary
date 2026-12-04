@@ -180,6 +180,26 @@ this file is the checklist. When the owner decides something new, add a line her
 - Label colour: 8 Carta swatches or Automatic, picked in the coffee form ("Colore etichetta"); readable text on every
   swatch (ADR-0052).
 
+## Restore from Google Drive (R16, 2026-12-04)
+- Origin: the owner reinstalled the app, reconnected Drive and the first automatic backup overwrote his Drive
+  backup with the near-empty phone; he recovered it by hand from Drive's version history.
+- Connecting Drive when a backup is already there never writes first: the app shows what that backup holds
+  (date, coffees, bags, brews) and offers "Restore this backup" (recommended; opens the usual import preview with
+  Merge / Replace all and Undo), "Replace it with this phone's data" (confirm) or Cancel. Until a choice is made
+  the automatic backup leaves the Drive file alone.
+- "Restore from Google Drive" sits next to "Import a backup" in Settings → Restore when the backup is on Drive, and
+  lists the backup's versions Drive keeps (about 30 days), newest first, with date and size (owner: "Sì, mostra le
+  versioni").
+- Before "Replace it with this phone's data" overwrites a Drive backup, the app saves one copy
+  "coffee-diary-backup (previous).zip" in the same folder, with no expiry; the next replace overwrites that copy
+  (owner: "Sì, una copia").
+- The empty Home (first launch or reinstall) shows a discreet "Already have a backup? Restore it" link to Backup &
+  export; it disappears as soon as anything is added (owner: "Sì").
+- Everything here needs internet only because Drive does; offline the existing "No internet connection" message
+  shows and the rest of the app is unchanged. The backup format does not change.
+- Generated label (R15 fix): the app mark's cup, handle and saucer are tinted as one shape, so the handle ring no
+  longer shows through a translucent cup (owner report 2026-12-04).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.
