@@ -80,3 +80,4 @@ Append dated bullets. Keep it under ~100 lines; Carlo prunes it (pass 2026-12-04
 - Print-label sizes: 5×5 cm at 600 dpi = 1181 px (ADR-0051).
 - 2026-12-04: Side-edge safety is a token, `Spacing.edgeSafe` (24 dp): put it in `HandedActionArea` / `HandedFabLocation`, never per screen; tests assert `edgeSafe`, not literal 16.
 - 2026-12-04: In a widget test, `result?.add(await show(...))` skips the `await` (and the sheet) when `result` is null; await into a local first. Call `usePhoneView` before `pumpApp`, not after, or taps hit the old layout.
+- 2026-12-04: `InputDecoration.prefixIcon` forces min 48x48 and stretches the child; `PickerField` now centres every prefix at its own size (`Center(widthFactor: 1, heightFactor: 1)`), so pass plain 24 dp widgets, no per-caller Center.

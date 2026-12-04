@@ -51,7 +51,11 @@ class PickerField extends StatelessWidget {
           enabled: enabled,
           labelText: label,
           helperText: helperText,
-          prefixIcon: prefix,
+          // The icon slot is at least 48x48 and would stretch the prefix:
+          // centre it at its own size instead.
+          prefixIcon: prefix == null
+              ? null
+              : Center(widthFactor: 1, heightFactor: 1, child: prefix),
           suffixIcon: clear
               ? IconButton(
                   icon: const Icon(Icons.close),

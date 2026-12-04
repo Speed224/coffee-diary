@@ -29,7 +29,7 @@ class MethodIconField extends StatelessWidget {
     final l10n = context.l10n;
     return PickerField(
       label: l10n.methodIcon,
-      prefix: Center(widthFactor: 1, child: MethodIconView(value)),
+      prefix: MethodIconView(value),
       value: methodIconValueLabel(l10n, value),
       onTap: () async {
         final picked = await showMethodIconSheet(context, value);
