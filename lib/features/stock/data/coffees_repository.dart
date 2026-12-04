@@ -6,6 +6,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/photos/photo_janitor.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/stock/altitude.dart';
+import '../../../core/stock/label_color.dart';
 import '../../../core/stock/lots_repository.dart';
 import '../../../core/utils/ids.dart';
 import '../../../core/utils/text.dart';
@@ -21,6 +22,7 @@ class CoffeeDraft {
     this.notes,
     this.photoPath,
     this.altitude,
+    this.labelColor,
     this.itemIds = const {},
   });
 
@@ -44,6 +46,10 @@ class CoffeeDraft {
 
   /// Growing altitude (null = unknown), checked with [checkAltitude].
   final Altitude? altitude;
+
+  /// The generated label's colour as a `LabelColor` name (null = Automatic,
+  /// ADR-0052); checked with [checkLabelColor].
+  final String? labelColor;
 
   /// Selected catalog item ids per kind (at most one for single kinds).
   final Map<CatalogKind, List<String>> itemIds;
@@ -102,6 +108,7 @@ class CoffeesRepository {
               photoPath: Value(fields.photoPath),
               altitudeMinM: Value(draft.altitude?.minM),
               altitudeMaxM: Value(draft.altitude?.maxM),
+              labelColor: Value(draft.labelColor),
             ),
           );
       await _insertLinks(id, draft);
@@ -127,6 +134,7 @@ class CoffeesRepository {
           photoPath: Value(fields.photoPath),
           altitudeMinM: Value(draft.altitude?.minM),
           altitudeMaxM: Value(draft.altitude?.maxM),
+          labelColor: Value(draft.labelColor),
           updatedAt: Value(_now().toUtc()),
         ),
       );
@@ -221,6 +229,7 @@ class CoffeesRepository {
     final name = requireName(draft.name);
     checkSingleValued(draft.itemIds);
     checkAltitude(draft.altitude?.minM, draft.altitude?.maxM);
+    checkLabelColor(draft.labelColor);
     final photo = draft.photoPath;
     if (photo != null && !PhotoStore.pathPattern.hasMatch(photo)) {
       throw ArgumentError.value(photo, 'photoPath', 'not a photo path');

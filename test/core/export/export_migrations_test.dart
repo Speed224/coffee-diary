@@ -20,7 +20,7 @@ import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/sync/sync_content.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:coffee_diary/core/sync/sync_repository.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -412,6 +412,25 @@ void main() {
         ],
       }),
       throwsFormatException,
+    );
+  });
+
+  test('v17: a coffee has no label colour (Automatic); a colour round-trips '
+      '(ADR-0052)', () async {
+    final (db, plan) = await readFixture('v17.json');
+    expect(plan.sourceSchemaVersion, 17);
+    expect(plan.rows['coffees']!.cast<Coffee>().single.labelColor, isNull);
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    await (db.update(db.coffees))
+        .write(const CoffeesCompanion(labelColor: Value('forest')));
+    final other = createTestDb();
+    await replaceWith(other, await exportText(db));
+    expect(
+      (await other.select(other.coffees).getSingle()).labelColor,
+      'forest',
     );
   });
 

@@ -62,6 +62,24 @@ void main() {
     expect(await fx.db.select(fx.db.coffees).get(), isEmpty);
   });
 
+  test(
+    'label colour: stored on create and update, bad names refused',
+    () async {
+      final coffeeId = await repo.create(
+        const CoffeeDraft(name: 'Guji', labelColor: 'sage'),
+      );
+      Future<String?> stored() async =>
+          (await repo.watch(coffeeId).first)!.coffee.labelColor;
+      expect(await stored(), 'sage');
+      await repo.update(coffeeId, const CoffeeDraft(name: 'Guji'));
+      expect(await stored(), isNull);
+      await expectLater(
+        repo.update(coffeeId, CoffeeDraft(name: 'Guji', labelColor: 'x' * 33)),
+        throwsArgumentError,
+      );
+    },
+  );
+
   test('altitude: stored, cleared, and checked by the one rule', () async {
     final coffeeId = await repo.create(
       const CoffeeDraft(name: 'Huila', altitude: Altitude(1800, 2100)),

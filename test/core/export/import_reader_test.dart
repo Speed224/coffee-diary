@@ -506,6 +506,31 @@ void main() {
     }
   });
 
+  test('coffee label colour: null, any 1-32 character name kept, 33 refused '
+      '(ADR-0052)', () async {
+    Json v18(Object? colour) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v17.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 18;
+      rowsOf(json, 'coffees').first['labelColor'] = colour;
+      return json;
+    }
+
+    for (final ok in [null, 'sage', 'aNewerPaletteColour']) {
+      final plan = await read(v18(ok));
+      expect((plan.rows['coffees']!.single as Coffee).labelColor, ok);
+    }
+    for (final bad in ['x' * 33]) {
+      await expectRefused(
+        v18(bad),
+        ImportProblem.invalidData,
+        table: 'coffees',
+        row: 'coffee-1',
+      );
+    }
+  });
+
   group('waters (ADR-0039)', () {
     Json v9() =>
         jsonDecode(File('test/fixtures/export/v9.json').readAsStringSync())

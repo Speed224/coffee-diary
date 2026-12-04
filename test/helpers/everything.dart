@@ -130,6 +130,7 @@ extension FixturesEverything on Fixtures {
             notes: const Value('Sweet\nand clean'),
             altitudeMinM: const Value(1800),
             altitudeMaxM: const Value(2100),
+            labelColor: const Value('terracotta'),
             createdAt: t1,
             updatedAt: t2,
           ),
