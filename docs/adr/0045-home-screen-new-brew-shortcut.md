@@ -1,6 +1,8 @@
 # ADR-0045: "New brew" home-screen shortcut on an own launch channel
 
 - Status: Accepted · 2026-12-03 (R9, owner request). No schema change, no new permission, no dependency.
+  Partly superseded by ADR-0050 (2026-12-04): pending value `{action, link}`, trampoline renamed
+  `LaunchTrampolineActivity` with an exported link alias.
 - Builds on ADR-0017 (the reminder tap flow it copies: native keeps, Dart takes).
 
 ## Context
