@@ -6,6 +6,8 @@ import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/coffee_link/coffee_link.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
 import 'package:coffee_diary/features/share/ui/qr_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,13 +21,15 @@ import '../../helpers/temp_dir.dart';
 /// Opens the QR screen of a new coffee called [name] on the Stock tab.
 Future<(FakeFileTransfer, Directory)> _open(
   WidgetTester tester,
-  String name,
-) async {
+  String name, {
+  AppSettings settings = const AppSettings(),
+}) async {
   usePhoneView(tester);
   final files = FakeFileTransfer();
   final temp = createTestDir();
   final db = await pumpCoffeeDiary(
     tester,
+    settings: settings,
     overrides: [
       fileTransferProvider.overrideWithValue(files),
       tempDirProvider.overrideWithValue(() async => temp),
@@ -105,5 +109,14 @@ void main() {
       find.text('Some details were left out to fit the code.'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
   });
+
+  for (final hand in Handedness.values) {
+    testWidgets('Share sits at the ${hand.name} side', (tester) async {
+      await _open(tester, 'Kenya', settings: AppSettings(handedness: hand));
+      final x = tester.getCenter(find.byTooltip('Share\u2026')).dx;
+      expect(hand.leftSide ? x < 180 : x > 180, isTrue);
+    });
+  }
 }

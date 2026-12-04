@@ -59,4 +59,30 @@ void main() {
     await _pick(tester, find.textContaining('Automatic ('));
     expect((await _save(tester, db)).labelColor, isNull);
   });
+  testWidgets('an unknown stored colour shows Automatic and survives an edit', (
+    tester,
+  ) async {
+    useTallView(tester);
+    final db = createTestDb();
+    final id = await Fixtures(db).coffee(name: 'Huila');
+    await (db.update(db.coffees)..where((t) => t.id.equals(id))).write(
+      const CoffeesCompanion(labelColor: Value('neon')),
+    );
+    await pumpCoffeeDiary(tester, db: db);
+    ProviderScope.containerOf(tester.element(find.byType(CoffeeDiaryApp)))
+        .read(routerProvider)
+        .push(AppRoutes.coffeeEdit(id))
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Automatic ('), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Name'),
+      'Huila 2',
+    );
+    await endEditing(tester);
+    final saved = await _save(tester, db);
+    expect(saved.name, 'Huila 2');
+    expect(saved.labelColor, 'neon');
+  });
 }

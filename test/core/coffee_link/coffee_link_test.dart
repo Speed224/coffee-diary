@@ -199,4 +199,14 @@ void main() {
       expect(decodeCoffeeLink(r.url), isA<CoffeeLinkOk>());
     });
   });
+
+  test('the website decoder uses the same vectors file', () {
+    // Sibling checkout of the website; absent in CI, so nothing to compare.
+    final web = File('../Portfolio/src/lib/coffee-link.vectors.json');
+    if (!web.existsSync()) return;
+    expect(
+      web.readAsStringSync(),
+      File('test/fixtures/coffee_link/vectors.json').readAsStringSync(),
+    );
+  });
 }

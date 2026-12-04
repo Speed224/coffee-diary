@@ -6,9 +6,11 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/core/stock/label_color.dart';
+import 'package:coffee_diary/features/share/data/coffee_link_mapper.dart';
 import 'package:coffee_diary/features/stock/data/coffee_link_import.dart';
 import 'package:coffee_diary/features/stock/data/coffees_repository.dart';
 import 'package:drift/drift.dart' show Table, TableInfo;
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_db.dart';
@@ -153,6 +155,53 @@ void main() {
       );
       await importer.apply(same);
       expect(await count(db.coffees), 2);
+    },
+  );
+  test(
+    'a coffee shared from one database arrives intact in an empty one',
+    () async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final custom = await catalog.createCustom(CatalogKind.flavor, 'Ciliegia');
+      final sourceId = await coffees.create(
+        CoffeeDraft(
+          name: 'Guji \u00c8 caf\u00e9 ~ 1, 2+3',
+          roaster: 'Tim',
+          region: 'Guji',
+          farm: 'Hambela',
+          altitude: const Altitude(1900, 2200),
+          labelColor: 'terracotta',
+          itemIds: {
+            CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
+            CatalogKind.process: [id(CatalogKind.process, 'washed')],
+            CatalogKind.flavor: [id(CatalogKind.flavor, 'peach'), custom.id],
+          },
+        ),
+      );
+      final source = (await coffees.watch(sourceId).first)!;
+      final url = coffeeLinkUrl(l10n, source).url;
+
+      final other = createTestDb();
+      final target = CoffeeLinkImporter(
+        other,
+        CoffeesRepository(other),
+        CatalogRepository(other),
+        builtInLabelIndex([l10n]),
+      );
+      final decoded = decodeCoffeeLink(url) as CoffeeLinkOk;
+      final newId = await target.apply(decoded.coffee);
+      final got = (await CoffeesRepository(other).watch(newId).first)!;
+
+      final a = source.coffee, b = got.coffee;
+      expect(
+        [b.name, b.roaster, b.region, b.farm, b.altitudeMinM, b.altitudeMaxM],
+        [a.name, a.roaster, a.region, a.farm, a.altitudeMinM, a.altitudeMaxM],
+      );
+      expect(b.labelColor, 'terracotta');
+      expect(got.items[CatalogKind.origin]!.single.builtInKey, 'ET');
+      expect(got.items[CatalogKind.process]!.single.builtInKey, 'washed');
+      expect([
+        for (final i in got.items[CatalogKind.flavor]!) i.builtInKey ?? i.label,
+      ], unorderedEquals(['peach', 'Ciliegia']));
     },
   );
 }

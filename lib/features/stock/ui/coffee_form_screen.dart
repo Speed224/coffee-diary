@@ -88,6 +88,10 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     widget.view?.coffee.labelColor,
   );
 
+  /// Kept as stored until the user picks: an unknown name (newer palette)
+  /// shows as Automatic but must survive an edit (spec 5.5).
+  bool _labelColorPicked = false;
+
   /// Photo paths created in this session (deleted unless saved).
   final Set<String> _taken = {};
 
@@ -323,7 +327,9 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       notes: _notes.text,
       photoPath: _photo,
       altitude: _altitude.value,
-      labelColor: _labelColor?.name,
+      labelColor: _labelColorPicked
+          ? _labelColor?.name
+          : widget.view?.coffee.labelColor,
       itemIds: _ids,
     );
     final id = widget.view?.coffee.id;
@@ -353,7 +359,10 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       leadingOf: (c) => LabelSwatchDot(color: c ?? _auto),
     );
     if (picked == null || !mounted) return;
-    setState(() => _labelColor = picked.value);
+    setState(() {
+      _labelColor = picked.value;
+      _labelColorPicked = true;
+    });
     _page.markDirty();
   }
 

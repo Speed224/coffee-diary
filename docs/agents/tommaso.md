@@ -214,3 +214,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Import with a photo missing from the ZIP is refused at read (brokenReference); a non-image photo fails at apply (invalidData) and rolls back; export writes a null path for a missing file. All by design, now tested.
 - `FakeDriveServer.failPuts` answers the upload body (PUT) with 500 after the session started: a partial upload; `failNext` only hits the next request of any kind.
 - A failed Drive write leaves lastSuccessAt, location and pending untouched; unavailable (revoked) stops automatic writes until backUpNow or a new pick.
+
+## 2026-12-04 (R15 coffee link + QR tests)
+- Full suite after R15: 1045 passed, 1 skipped, 62 s. Most R15 spec section 9 cases already existed; real gaps were the unknown stored colour on edit, QR screen handedness, and an encode-to-import end-to-end.
+- Bug found: the coffee form wrote `_labelColor?.name`, so editing a coffee with an unknown (newer palette) colour reset it to null; spec 5.5 says unknown names are kept. Fixed with a `_labelColorPicked` flag (stored value kept until the user picks).
+- End-to-end in `coffee_link_import_test`: `coffeeLinkUrl` -> `decodeCoffeeLink` -> `apply` on a second in-memory DB. A second `createTestDb` only logs drift's multiple-database warning, harmless.
+- The web decoder vectors are a byte-identical copy; `coffee_link_test` compares it when `../Portfolio` exists (skips in CI). Portfolio `npm test`: 44 pass.
+- `Handedness` has only left/right in tests (`leftSide`); handedness tests there compare x with half the 360 dp view.
