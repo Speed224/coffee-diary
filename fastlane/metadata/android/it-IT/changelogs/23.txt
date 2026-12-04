@@ -1,0 +1,1 @@
+Il pallino colorato del campo Colore etichetta resta dentro il campo e non esce più dal bordo.
