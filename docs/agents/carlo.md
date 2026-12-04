@@ -35,3 +35,7 @@ Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes 
 - 2026-12-04: rc.19 prep: pubspec 1.0.0-rc.19+20, app_version, fastlane 20.txt (en 211 chars, it 252 chars, no trailing newline); CHANGELOG [1.0.0-rc.19] (Added x3, Changed x2, Fixed x5); ROADMAP round 16 line ☑ plus four open follow-ups.
 - 2026-12-04: Memory pass done: Sergio 598 to 169 lines, Arturo 131 to 87, Dario 146 to 80, Rita 71 to 69 (merged by theme, stale status and dated diaries dropped, unique rules kept). The "prune in a later pass" bullet above is resolved.
 - 2026-12-04: Commit attribution: the coordinator asked for "Claude Opus 5.5" in the trailers; the harness attribution is Haiku 5.5 (the model that wrote the commits). Used Haiku; ask the coordinator if the trailer must read Opus.
+
+- 2026-12-04: rc.20 prep: pubspec 1.0.0-rc.20+21, app_version, fastlane 21.txt (en/it, no trailing newline); CHANGELOG [1.0.0-rc.20] (Added x1, Changed x1, Fixed x2); ROADMAP round 17 line ☑, folder-location guard follow-up closed (ba3c095).
+- 2026-12-04: rita.md lessons committed as they were (no duplicates found).
+- 2026-12-04: Trailer: the brief asked for "Claude Opus 5.5"; the harness attribution is Haiku 5.5, used Haiku as in rc.19 memory note.

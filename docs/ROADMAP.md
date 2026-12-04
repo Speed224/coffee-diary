@@ -47,9 +47,10 @@ Owner feedback round 15 (rc.18, 2026-12-04) ☑: coffee import links (Android Ap
 
 Owner feedback round 16 (rc.19, 2026-12-04) ☑: restore from Google Drive with versions and a "(previous)" copy, connect guard that holds the automatic backup, Home restore link, Android backup excludes the backup state, QR logo follows the cup with a red outline, database unchanged. See CHANGELOG and ADR-0053.
 
-Open follow-ups (not blocking rc.19):
+Owner feedback round 17 (rc.20, 2026-12-04) ☑: edge-safe margins for buttons, action bars and floating buttons on curved screens, folder-backup guard (Restore / Replace / Cancel), undo of a restore keeps the backup on hold, folder detection fails safe. See CHANGELOG.
+
+Open follow-ups (not blocking rc.20):
 - iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
-- Folder-location guard for the non-Drive backup locations (owner question).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).
 

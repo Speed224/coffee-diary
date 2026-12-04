@@ -1,0 +1,1 @@
+Choosing a backup folder that already has a backup now asks first: restore it, replace it with this phone's data, or cancel. Undoing a restore keeps your backup safe, Drive included. Buttons keep a margin from curved screen edges.
