@@ -51,7 +51,9 @@ Owner feedback round 17 (rc.20, 2026-12-04) ☑: edge-safe margins for buttons, 
 
 Owner feedback round 18 (rc.21, 2026-12-04, spec R17) ☑: remove grams from a bag with a reason and Undo, bag History of brews and removals, removals in backups (export format 19), not counted in Stats. See CHANGELOG.
 
-Open follow-ups (not blocking rc.21):
+Owner feedback round 19 (rc.22, 2026-12-04) ☑: label colour dot stays inside its field, applies to every picker field with an icon. See CHANGELOG.
+
+Open follow-ups (not blocking rc.22):
 - iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).

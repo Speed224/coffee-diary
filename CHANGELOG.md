@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.22] - 2026-12-04
+
+### Fixed
+- The label colour dot in the coffee form stays inside its field and no longer spills over the border. This applies to every picker field with an icon.
+
 ## [1.0.0-rc.21] - 2026-12-04
 
 ### Added
