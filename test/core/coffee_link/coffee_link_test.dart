@@ -95,16 +95,16 @@ void main() {
     const coffee = CoffeeLink(
       name: 'Café ~, +*% \u{1F30B}',
       roaster: 'Torrefazione – Roma',
-      origin: const CoffeeLinkValue.custom('Costa Rica'),
+      origin: CoffeeLinkValue.custom('Costa Rica'),
       region: "L'Aquila",
-      altitude: const Altitude(2000, 2000),
-      process: const CoffeeLinkValue.custom('Anaerobic ~ Honey'),
-      roastLevel: const CoffeeLinkValue.builtIn('mediumDark'),
-      varieties: const [
+      altitude: Altitude(2000, 2000),
+      process: CoffeeLinkValue.custom('Anaerobic ~ Honey'),
+      roastLevel: CoffeeLinkValue.builtIn('mediumDark'),
+      varieties: [
         CoffeeLinkValue.custom('Geisha 1931'),
         CoffeeLinkValue.builtIn('bourbon'),
       ],
-      flavors: const [CoffeeLinkValue.custom('Rose, hip')],
+      flavors: [CoffeeLinkValue.custom('Rose, hip')],
       labelColor: LabelColor.espresso,
     );
     final r = encodeCoffeeLink(coffee);
@@ -112,7 +112,7 @@ void main() {
     expect(encodeCoffeeLink(coffee).url, r.url);
     final back = decodeCoffeeLink(r.url) as CoffeeLinkOk;
     expect(back.partial, isFalse);
-    expect(resultJson(back), resultJson(CoffeeLinkOk(coffee)));
+    expect(resultJson(back), resultJson(const CoffeeLinkOk(coffee)));
   });
 
   test('no colour chosen: no colour travels; trailing fields are trimmed', () {
