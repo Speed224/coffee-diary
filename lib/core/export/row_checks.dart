@@ -49,6 +49,11 @@ void checkLot(Lot row) => checkLotNumbers(
   price: row.price,
 );
 
+/// A removal's grams and reason follow [checkWithdrawal] (ADR-0054). The
+/// reason arrives in stored shape: the table's normalizer trims it.
+void checkLotWithdrawal(LotWithdrawal row) =>
+    checkWithdrawal(grams: row.grams, reason: row.reason);
+
 /// A grinder needs a name and valid click and RPM scales.
 void checkGrinder(Grinder row) {
   requireName(row.name);

@@ -44,8 +44,12 @@ stock of coffee bags that decreases as brews are logged.
   roast level, flavor notes, photo, notes.
 - **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, price, notes. Price per kg is shown
   and editable next to the price but derived, never stored (F1 OF8).
-- Remaining grams = lot weight − sum of doses of brews using the lot.
-- Using more than remaining: **warn, allow negative** (not an inventory system).
+- Remaining grams = lot weight − sum of doses of brews using the lot − grams removed from it (R17).
+- Using more than remaining: **warn, allow negative** (not an inventory system). Same for a removal.
+- **Remove grams** (R17, owner 2026-12-04): grams can leave a bag without a brew (given away, spilled…) from the
+  bag's menu (or the coffee's menu in Stock): grams + optional reason, one SnackBar with Undo, a row in the bag's
+  history (bag screen, with its brews; Delete gives the grams back), exported. Not counted in Stats. No "set
+  remaining" correction, no swipe. Details: [specs/r17-bag-remove-grams.md](specs/r17-bag-remove-grams.md).
 - Low-stock alert below a configurable threshold.
 - Finished lots are **archived** (hidden from pickers, kept in history). Setting
   "auto-archive finished lots": when on, a lot reaching ≤ 0 g is archived automatically; when off,

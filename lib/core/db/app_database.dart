@@ -26,6 +26,7 @@ import 'tables/catalog_items_table.dart';
 import 'tables/coffee_catalog_items_table.dart';
 import 'tables/coffees_table.dart';
 import 'tables/grinders_table.dart';
+import 'tables/lot_withdrawals_table.dart';
 import 'tables/lots_table.dart';
 import 'tables/rating_flavor_tags_table.dart';
 import 'tables/ratings_table.dart';
@@ -45,6 +46,7 @@ part 'app_database.g.dart';
     Coffees,
     CoffeeCatalogItems,
     Lots,
+    LotWithdrawals,
     Brews,
     Grinders,
     BrewMethods,
@@ -73,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 18;
+  static const int latestSchemaVersion = 19;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -215,6 +217,11 @@ class AppDatabase extends _$AppDatabase {
       from17To18: (m, schema) async {
         // The generated label's colour (ADR-0052); null = Automatic.
         await m.addColumn(schema.coffees, schema.coffees.labelColor);
+      },
+      from18To19: (m, schema) async {
+        // Grams removed without a brew (ADR-0054).
+        await m.create(schema.lotWithdrawals);
+        await m.create(schema.lotWithdrawalsLot);
       },
     ),
     beforeOpen: (details) async {

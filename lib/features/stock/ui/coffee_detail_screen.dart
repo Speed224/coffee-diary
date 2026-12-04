@@ -44,7 +44,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
     final bagCount = stock.active.length + stock.archived.length;
 
     Widget tile(LotStock s) {
-      final actions = lotActions(context, ref, s.lot);
+      final actions = lotActions(context, ref, s);
       return RecordActions(
         actions: actions,
         inUseMessage: l10n.stockInUseError,
@@ -81,6 +81,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
               coffeeId: coffeeId,
               coffeeName: view.coffee.name,
               bagCount: bagCount,
+              activeBags: active,
               share: false,
               onDeleted: () {
                 if (context.mounted) context.pop();

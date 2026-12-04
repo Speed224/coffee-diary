@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 final RegExp _decimal = RegExp(r'^[+-]?(\d+([.,]\d*)?|[.,]\d+)$');
@@ -25,3 +27,16 @@ String formatAmount(String locale, double value) =>
       locale: locale,
       decimalDigits: 2,
     ).format(value);
+
+/// Checks that [value] has at most [decimals] decimals (never rounded).
+/// [name] names the value in the error. Throws [ArgumentError].
+void checkDecimals(double value, int decimals, String name) {
+  final scaled = value * math.pow(10, decimals);
+  if ((scaled - scaled.round()).abs() > 1e-6) {
+    throw ArgumentError.value(
+      value,
+      name,
+      'more than $decimals decimal${decimals == 1 ? '' : 's'}',
+    );
+  }
+}

@@ -98,7 +98,8 @@ lib/
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
     stock/              # coffees, lots (F2); coffee link import: data/coffee_link_import.dart,
-                        # ui/coffee_import_screen.dart (R15, ADR-0050)
+                        # ui/coffee_import_screen.dart (R15, ADR-0050); remove grams (R17, ADR-0054):
+                        # ui/widgets/remove_grams_sheet.dart, data/bag_history.dart + ui/widgets/bag_history_tile.dart
     equipment/          # methods, grinders, waters, recipes (F3, R4)
     brew/               # diary, brew form, timer (ui/timer/) (F4)
     rating/             # rating screen, reminder host (F5)
@@ -134,8 +135,8 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **18** (R15: `coffees.labelColor`, ADR-0052;
-v17 = R12: guided recipes, the recipe
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **19** (R17: `lot_withdrawals`, ADR-0054;
+v18 = R15: `coffees.labelColor`, ADR-0052; v17 = R12: guided recipes, the recipe
 plan as one `recipes.steps` list, ADR-0049; v16 = grams per pour, bloom water
 grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
 sources and records, no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042;
@@ -147,6 +148,7 @@ v11 = water conductivity, ADR-0040).
 | `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
+| `lot_withdrawals` | (v19, R17) grams removed from a bag without a brew: lotId → lots (cascade; index `lot_withdrawals_lot`), grams (real, 0.1–100,000, ≤ 1 decimal), removedAt (UTC, set on create), reason (nullable, ≤ 100 chars). Rule `checkWithdrawal` (`core/stock/lot_rules.dart`); written only by `LotsRepository`. Not consumption: Stats ignore it. ADR-0054 |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
@@ -159,8 +161,10 @@ v11 = water conductivity, ADR-0040).
 | `sync_records` | id = `<sourceId>:<target>:<recordId>` (= the local row's id while linked), sourceId → sync_sources (cascade), target (`SyncTarget.key`), recordId, state (`linked` \| `released`), baseline (canonical content as sync last wrote it; null when released), goneUpstream. Index `sync_records_source`. Released rows = the dismissed list. ADR-0043 |
 
 ### Rules
-- **Remaining grams are derived**, never stored: `lot.weightGrams − Σ brews.doseGrams where lotId = lot.id`,
-  rounded to 0.1 g, read only through `LotsRepository`. Negative is allowed; the UI warns.
+- **Remaining grams are derived**, never stored: `lot.weightGrams − (Σ brews.doseGrams + Σ lot_withdrawals.grams)`
+  of the bag (`LotStock.takenGrams`, ADR-0054), rounded to 0.1 g, computed only in `LotStock.remainingGrams` and read
+  only through `LotsRepository` (brews joined, removals as a correlated subquery: never two joined child tables).
+  Negative is allowed; the UI warns. Removals run inside `DepletionService.track` like brews.
   Status: `< 0` overdrawn, `= 0` finished, `< threshold` low (threshold = lot override or setting; 0 = off).
 - **Depletion** (remaining crossing from > 0 to ≤ 0) is detected only by `DepletionService.track`;
   auto-archive or "Archive this bag?" per setting (ADR-0009). Archived lots are hidden from pickers.
@@ -368,7 +372,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":18,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":19,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -380,7 +384,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 }
 ```
 
-- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, grinders, waters, brewMethods,
+- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, lotWithdrawals, grinders, waters, brewMethods,
   recipes, brews, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
@@ -444,6 +448,10 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `bloomPourGrams` and `pourGrams` (`data/README.md`).
 - v18 (R15, ADR-0052) adds `coffees.labelColor` (string or null). `exportSteps[17]` is identity (absent = null;
   fixture `v17.json`). Import check: null or 1–32 characters. CSV unchanged.
+- v19 (R17, ADR-0054) adds the `lotWithdrawals` array after `lots` (`id, createdAt, updatedAt, lotId, grams,
+  removedAt, reason`). `exportSteps[18]` is identity (a v18 file has none; fixture `v18.json`). Import: `reason`
+  normalized (trimmed, blank → null), `checkLotWithdrawal` (`invalidData`), `lotId` must resolve in the file; merge by
+  id like every entity. CSV unchanged; not a sync target.
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;

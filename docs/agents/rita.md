@@ -78,3 +78,11 @@ Append dated bullets. Keep it under ~80 lines; Carlo prunes it (pass 2026-12-04:
   a failure path is untested.
 - 2026-12-04: a kit margin change (edge-safe 24 dp) leaves sibling sheets' text at 16 dp: check every sheet that
   uses `HandedActionArea` so the hint and button edges still line up.
+- 2026-12-04 (R17): a new free-text limit repeated the UTF-16 `length` bug (`checkWithdrawal`) while the field's
+  `maxLength` counts graphemes; the RangeError skipped `on Exception` and the sheet closed with nothing saved.
+  For every new `max*Length` rule, grep for `.characters.length` (precedent `recipe_plan_rules.dart`) and probe
+  the UI path with 60 emoji.
+- 2026-12-04 (R17): grep new widgets for unit literals (`suffixText: 'g'`, `'$x g'`): the kit has
+  `unitGramsSuffix` and `unitGramsDecimal`. The ` · ` join is the project convention, not a rule-5 issue.
+- 2026-12-04 (R17): "the chosen item is used" flow tests that assert `contains(id)` over all ids always pass:
+  ask for the exact id.

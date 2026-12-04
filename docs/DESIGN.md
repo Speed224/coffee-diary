@@ -748,3 +748,5 @@ actions, timer) pads by it, `HandedFabLocation` keeps every FAB that far from th
 action uses it too (the found-backup, import and reset sheets: title, body and hints). Left/right handedness still anchors at that margin, not at the edge. The
 bottom is handled by `SafeBottom`. Left as they were: full-width list rows and fields (16 dp page padding, text not cut)
 and `HandedAlign` inline text buttons (inside the page's own padding, label starts 12 dp further in).
+
+- Remove-grams sheet (R17): one labelled action button ("Remove" / "Togli") in `HandedActionArea` below the scrolling fields, so it sits at the hand side, edge-safe and stays visible with the keyboard up; more than what is left only warns (warning colour helper). `BagHistoryTile` is the one history row for brews and removals (icon, title, date and time, optional menu).

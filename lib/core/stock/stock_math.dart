@@ -62,6 +62,7 @@ class LotStock {
   const LotStock({
     required this.lot,
     required this.usedGrams,
+    this.withdrawnGrams = 0,
     this.lastBrewedAt,
   });
 
@@ -71,11 +72,17 @@ class LotStock {
   /// Sum of the doses of the brews that used this bag.
   final double usedGrams;
 
+  /// Sum of the grams removed from this bag without a brew (ADR-0054).
+  final double withdrawnGrams;
+
   /// When a brew last used this bag (UTC); null when never used.
   final DateTime? lastBrewedAt;
 
+  /// Grams that left the bag: brews plus removals.
+  double get takenGrams => usedGrams + withdrawnGrams;
+
   /// Grams left, rounded to 0.1 g; negative when overdrawn.
-  double get remainingGrams => roundGrams(lot.weightGrams - usedGrams);
+  double get remainingGrams => roundGrams(lot.weightGrams - takenGrams);
 
   /// The effective low-stock threshold, given the settings default.
   int thresholdWith(int defaultGrams) =>

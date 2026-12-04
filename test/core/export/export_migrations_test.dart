@@ -17,6 +17,7 @@ import 'package:coffee_diary/core/export/import_normalizer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/sync/sync_content.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
 import 'package:coffee_diary/core/sync/sync_repository.dart';
@@ -431,6 +432,26 @@ void main() {
     expect(
       (await other.select(other.coffees).getSingle()).labelColor,
       'forest',
+    );
+  });
+
+  test('v18: no removals; they round-trip from v19 on (ADR-0054)', () async {
+    final (db, plan) = await readFixture('v18.json');
+    expect(plan.sourceSchemaVersion, 18);
+    expect(plan.rows['lotWithdrawals'], isEmpty);
+    expect(plan.rows['lots'], hasLength(1));
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
+    final text = await exportText(db);
+    expect(text, contains('"schemaVersion":19'));
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(
+      (await other.select(other.lotWithdrawals).getSingle()).reason,
+      'Spilled',
     );
   });
 

@@ -531,6 +531,76 @@ void main() {
     }
   });
 
+  group('lot withdrawals (ADR-0054)', () {
+    Json v19(void Function(Json row) change) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v18.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 19;
+      final row = <String, dynamic>{
+        'id': 'w-1',
+        'createdAt': '2026-02-01T09:00:00.000Z',
+        'updatedAt': '2026-02-01T09:00:00.000Z',
+        'lotId': 'lot-1',
+        'grams': 18.0,
+        'removedAt': '2026-02-01T09:00:00.000Z',
+        'reason': '  ',
+      };
+      change(row);
+      json['lotWithdrawals'] = [row];
+      return json;
+    }
+
+    test('a valid removal imports, a blank reason becomes null', () async {
+      final plan = await read(v19((_) {}));
+      final w = plan.rows['lotWithdrawals']!.single as LotWithdrawal;
+      expect((w.grams, w.reason), (18.0, null));
+    });
+
+    test(
+      'the reason counts characters: 100 emoji import, 101 refused',
+      () async {
+        final plan = await read(v19((r) => r['reason'] = '\u{1F600}' * 100));
+        final w = plan.rows['lotWithdrawals']!.single as LotWithdrawal;
+        expect(w.reason!.runes, hasLength(100));
+        await expectRefused(
+          v19((r) => r['reason'] = '\u{1F600}' * 101),
+          ImportProblem.invalidData,
+          table: 'lotWithdrawals',
+          row: 'w-1',
+        );
+      },
+    );
+
+    test('a removal of a bag missing from the file is refused', () async {
+      await expectRefused(
+        v19((r) => r['lotId'] = 'nope'),
+        ImportProblem.brokenReference,
+        table: 'lotWithdrawals',
+        row: 'w-1',
+      );
+    });
+
+    test(
+      '0, 2 decimals, too many grams and a long reason are refused',
+      () async {
+        for (final change in <void Function(Json)>[
+          (r) => r['grams'] = 0,
+          (r) => r['grams'] = 1.25,
+          (r) => r['grams'] = 100000.5,
+          (r) => r['reason'] = 'x' * 101,
+        ]) {
+          await expectRefused(
+            v19(change),
+            ImportProblem.invalidData,
+            table: 'lotWithdrawals',
+            row: 'w-1',
+          );
+        }
+      },
+    );
+  });
+
   group('waters (ADR-0039)', () {
     Json v9() =>
         jsonDecode(File('test/fixtures/export/v9.json').readAsStringSync())

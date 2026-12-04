@@ -216,6 +216,15 @@ this file is the checklist. When the owner decides something new, add a line her
 - Generated label (R15 fix): the app mark's cup, handle and saucer are tinted as one shape, so the handle ring no
   longer shows through a translucent cup (owner report 2026-12-04).
 
+## Remove grams from a bag (R17, 2026-12-04)
+- Owner: "devo poter scaricare la quantità di un sacchetto senza fare un caffè". "Remove grams" / "Togli grammi"
+  is in the bag's menu, next to Archive (coffee detail; in Stock through the coffee's menu, which picks the bag when
+  there are several). You enter the grams (e.g. 18 g) and an optional reason ("Regalato, rovesciato…"). It leaves a
+  row in the bag's history (bag screen, "Storico", together with its brews), it can be undone (SnackBar Undo, or
+  Delete on the history row), and it is in the export. No "set remaining" correction, no swipe action (owner).
+  Coordinator decisions (to validate): more than what is left is allowed with a warning, as for brews; removals
+  never count in Stats; the sheet's "Togli" button sits at the hand side (spec r17, ADR-0054).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

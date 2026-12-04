@@ -1,7 +1,49 @@
+import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('LotStock with removals (ADR-0054)', () {
+    Lot lot(int weight) => Lot(
+      id: 'l',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      coffeeId: 'c',
+      weightGrams: weight,
+      archived: false,
+    );
+
+    test('remaining is weight minus brews and removals', () {
+      final stock = LotStock(
+        lot: lot(250),
+        usedGrams: 36,
+        withdrawnGrams: 18.5,
+      );
+      expect(stock.takenGrams, 54.5);
+      expect(stock.remainingGrams, 195.5);
+      expect(LotStock(lot: lot(250), usedGrams: 36).remainingGrams, 214);
+    });
+
+    test('0.1 + 0.2 is rounded to 0.1 g; negative is allowed', () {
+      expect(
+        LotStock(
+          lot: lot(1),
+          usedGrams: 0.1,
+          withdrawnGrams: 0.2,
+        ).remainingGrams,
+        0.7,
+      );
+      expect(
+        LotStock(
+          lot: lot(10),
+          usedGrams: 4,
+          withdrawnGrams: 6.5,
+        ).remainingGrams,
+        -0.5,
+      );
+    });
+  });
+
   group('stockStatusOf', () {
     test('truth table', () {
       const o = StockStatus.overdrawn;

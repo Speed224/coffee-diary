@@ -1,0 +1,1 @@
+Togli grammi da un sacchetto senza registrare un caffè, con un motivo facoltativo e Annulla. Lo Storico del sacchetto mostra caffè e grammi tolti; uno scarico si può cancellare. I grammi tolti non contano nelle statistiche.

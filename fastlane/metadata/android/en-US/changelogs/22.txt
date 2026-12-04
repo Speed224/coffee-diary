@@ -1,0 +1,1 @@
+Remove grams from a bag, with an optional reason, and Undo. The bag's History lists brews and removals; a removal can be deleted. Removed grams do not count in Stats.

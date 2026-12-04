@@ -75,17 +75,25 @@ class LotsRepository {
   _stockQuery({bool withCoffee = false}) {
     final used = _db.brews.doseGrams.sum();
     final last = _db.brews.brewedAt.max();
+    // A correlated subquery, never a second join: two joined child tables
+    // would multiply the sums (ADR-0054).
+    final withdrawn = subqueryExpression<double>(
+      _db.selectOnly(_db.lotWithdrawals)
+        ..addColumns([_db.lotWithdrawals.grams.sum()])
+        ..where(_db.lotWithdrawals.lotId.equalsExp(_db.lots.id)),
+    );
     final query = _db.select(_db.lots).join([
       leftOuterJoin(_db.brews, _db.brews.lotId.equalsExp(_db.lots.id)),
       if (withCoffee)
         innerJoin(_db.coffees, _db.coffees.id.equalsExp(_db.lots.coffeeId)),
-    ])..addColumns([used, last]);
+    ])..addColumns([used, last, withdrawn]);
     query.groupBy([_db.lots.id]);
     return (
       query: query,
       read: (row) => LotStock(
         lot: row.readTable(_db.lots),
         usedGrams: row.read(used) ?? 0,
+        withdrawnGrams: row.read(withdrawn) ?? 0,
         lastBrewedAt: row.read(last),
       ),
     );
@@ -108,7 +116,8 @@ class LotsRepository {
     );
   }
 
-  /// Grams left in [lotId] (weight minus brews), rounded to 0.1 g.
+  /// Grams left in [lotId] (weight minus brews and removals), rounded to
+  /// 0.1 g.
   Future<double> remainingGrams(String lotId) async {
     final used = _db.brews.doseGrams.sum();
     final usedRow =
@@ -116,12 +125,19 @@ class LotsRepository {
               ..addColumns([used])
               ..where(_db.brews.lotId.equals(lotId)))
             .getSingle();
+    final withdrawn = _db.lotWithdrawals.grams.sum();
+    final withdrawnRow =
+        await (_db.selectOnly(_db.lotWithdrawals)
+              ..addColumns([withdrawn])
+              ..where(_db.lotWithdrawals.lotId.equals(lotId)))
+            .getSingle();
     final lot = await (_db.select(
       _db.lots,
     )..where((t) => t.id.equals(lotId))).getSingle();
     return LotStock(
       lot: lot,
       usedGrams: usedRow.read(used) ?? 0,
+      withdrawnGrams: withdrawnRow.read(withdrawn) ?? 0,
     ).remainingGrams;
   }
 
@@ -189,4 +205,58 @@ class LotsRepository {
     if (used.isNotEmpty) throw const StockInUseException();
     await (_db.delete(_db.lots)..where((t) => t.id.equals(id))).go();
   }
+
+  /// Records [grams] removed from bag [lotId] now; returns the stored row.
+  ///
+  /// Throws [NotFoundException] for a missing bag, [ArgumentError] or
+  /// [RangeError] through [checkWithdrawal].
+  Future<LotWithdrawal> removeGrams(
+    String lotId,
+    double grams, {
+    String? reason,
+  }) async {
+    final checked = checkWithdrawal(grams: grams, reason: reason);
+    final bag = await (_db.select(
+      _db.lots,
+    )..where((t) => t.id.equals(lotId))).getSingleOrNull();
+    if (bag == null) throw const NotFoundException();
+    final now = _utcNow;
+    final row = LotWithdrawal(
+      id: newId(),
+      createdAt: now,
+      updatedAt: now,
+      lotId: lotId,
+      grams: checked.grams,
+      removedAt: now,
+      reason: checked.reason,
+    );
+    await _db.into(_db.lotWithdrawals).insert(row);
+    return row;
+  }
+
+  /// Deletes removal [id]; returns the deleted row (for Undo), null if
+  /// missing.
+  Future<LotWithdrawal?> deleteWithdrawal(String id) =>
+      _db.transaction(() async {
+        final query = _db.select(_db.lotWithdrawals)
+          ..where((t) => t.id.equals(id));
+        final row = await query.getSingleOrNull();
+        if (row != null) await _db.delete(_db.lotWithdrawals).delete(row);
+        return row;
+      });
+
+  /// Puts a deleted removal back exactly (same id, grams, reason, times).
+  /// A plain insert: it throws when the bag is gone.
+  Future<void> restoreWithdrawal(LotWithdrawal row) =>
+      _db.into(_db.lotWithdrawals).insert(row);
+
+  /// The removals of bag [lotId], newest first.
+  Stream<List<LotWithdrawal>> watchWithdrawals(String lotId) =>
+      (_db.select(_db.lotWithdrawals)
+            ..where((t) => t.lotId.equals(lotId))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.removedAt),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ]))
+          .watch();
 }

@@ -220,7 +220,7 @@
   "@stockCoffeeNoBags": {
     "description": "Line on a coffee card that has no active bag."
   },
-  "stockOverdrawnHint": "You logged more coffee than this bag held. Check its weight or your brews.",
+  "stockOverdrawnHint": "More coffee left this bag than it held. Check its weight, your brews or the grams you removed.",
   "@stockOverdrawnHint": {
     "description": "Hint on a bag whose brews used more than its weight."
   },
@@ -411,11 +411,101 @@
   "@lotDepletedMessage": {
     "description": "Body of the bag-finished dialog."
   },
-  "lotWeightBelowUsed": "Brews already used {used} g, more than this weight.",
+  "lotWeightBelowUsed": "Brews and removed grams already took {used} g, more than this weight.",
   "@lotWeightBelowUsed": {
     "description": "Helper when the new bag weight is below the grams already used.",
     "placeholders": {
       "used": {
+        "type": "int"
+      }
+    }
+  },
+  "lotRemoveGrams": "Remove grams",
+  "@lotRemoveGrams": {
+    "description": "Title of the remove-grams sheet and menu action of a bag."
+  },
+  "lotRemoveGramsField": "Grams",
+  "@lotRemoveGramsField": {
+    "description": "Label of the grams field of the remove-grams sheet."
+  },
+  "lotRemoveReason": "Reason (optional)",
+  "@lotRemoveReason": {
+    "description": "Label of the optional reason field when removing grams."
+  },
+  "lotRemoveReasonHint": "Gave it away, spilled…",
+  "@lotRemoveReasonHint": {
+    "description": "Hint of the reason field when removing grams."
+  },
+  "lotRemoveAction": "Remove",
+  "@lotRemoveAction": {
+    "description": "Button that removes the typed grams from the bag."
+  },
+  "lotRemoveMoreThanLeft": "More than the {left} g left: the bag will be overdrawn.",
+  "@lotRemoveMoreThanLeft": {
+    "description": "Warning under the grams field when more than what is left is typed.",
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "lotGramsRemoved": "{grams} g removed",
+  "@lotGramsRemoved": {
+    "description": "SnackBar after grams were removed from a bag.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "lotGramsRemovedArchived": "{grams} g removed · bag finished and archived",
+  "@lotGramsRemovedArchived": {
+    "description": "SnackBar after grams were removed and the bag was archived as finished.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "lotGramsBack": "{grams} g back in the bag",
+  "@lotGramsBack": {
+    "description": "SnackBar after a removal was deleted from the bag history.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "lotHistory": "History",
+  "@lotHistory": {
+    "description": "Header of the bag history (brews and removals)."
+  },
+  "lotHistoryRemoved": "Removed {grams} g",
+  "@lotHistoryRemoved": {
+    "description": "History row of grams removed without a brew.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "lotHistoryRemovedReason": "Removed {grams} g · {reason}",
+  "@lotHistoryRemovedReason": {
+    "description": "History row of grams removed, with the reason.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "lotBagChoice": "Bag {n}",
+  "@lotBagChoice": {
+    "description": "Name of a bag that has no roast or purchase date, by position.",
+    "placeholders": {
+      "n": {
         "type": "int"
       }
     }

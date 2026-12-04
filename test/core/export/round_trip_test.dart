@@ -27,6 +27,21 @@ void main() {
       ),
     );
     expect(first, contains('"bloomPourEndMs":10000'));
+    expect(
+      first,
+      contains(
+        '"lotId":"lot-full","grams":18.0,"removedAt":"2026-03-02T09:45:30.000Z",'
+        '"reason":"Regalato"}',
+      ),
+    );
+    expect(
+      first.indexOf('"lotWithdrawals"'),
+      greaterThan(first.indexOf('"lots"')),
+    );
+    expect(
+      first.indexOf('"lotWithdrawals"'),
+      lessThan(first.indexOf('"grinders"')),
+    );
 
     final target = createTestDb();
     await replaceWith(target, first);

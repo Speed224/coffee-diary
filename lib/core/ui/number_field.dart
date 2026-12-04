@@ -18,6 +18,8 @@ class NumberField extends StatelessWidget {
     this.suffixText,
     this.hintText,
     this.helperText,
+    this.helperStyle,
+    this.autofocus = false,
     this.extraValidator,
     super.key,
   });
@@ -49,6 +51,12 @@ class NumberField extends StatelessWidget {
   /// Helper text under the field (wraps up to three lines).
   final String? helperText;
 
+  /// Style of [helperText] (a warning colour); the theme's when null.
+  final TextStyle? helperStyle;
+
+  /// Whether the field takes focus (and the keyboard) when shown.
+  final bool autofocus;
+
   /// Extra check on the trimmed text, run after the built-in ones pass (also
   /// on an empty optional field); returns an error text or null.
   final String? Function(String text)? extraValidator;
@@ -79,6 +87,7 @@ class NumberField extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     return TextFormField(
       controller: controller,
+      autofocus: autofocus,
       keyboardType: TextInputType.numberWithOptions(decimal: decimals > 0),
       textInputAction: TextInputAction.next,
       inputFormatters: [
@@ -93,6 +102,7 @@ class NumberField extends StatelessWidget {
         suffixText: suffixText,
         hintText: hintText,
         helperText: helperText,
+        helperStyle: helperStyle,
         helperMaxLines: 3,
       ),
     );
