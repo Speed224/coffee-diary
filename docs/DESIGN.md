@@ -156,6 +156,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
+  `BackupSummary(plan)` (same file) is that "Made on" + counts block, shared with the Drive sheet.
+- **Drive found sheet** (R16, `drive_found_sheet.dart`, pure `DriveFoundSheet`, `showDriveFoundSheet`): built like the
+  import sheet. Title, "Saved on {date} · {size}" (`formatBytes`, decimal KB/MB), `BackupSummary` (or the problem
+  text in error color when the file is unreadable: then only Replace shows), handed primary **Restore this backup**
+  + hint, then secondary **Replace it with this phone's data** in error color + hint; Replace always confirms in a
+  destructive dialog above the sheet. Dismissing is Cancel (no button): the backup stays on hold. Empty Diary: the
+  `EntityListPage.emptyAction` slot holds a `TextButton` link ("Already have a backup? Restore it"), never a FAB.
+  The "Restore from Google Drive" row shows whenever Drive is available; its subtitle says "Connect Google Drive and
+  pick a backup" until connected.
 - **Coffee photo and label reading** (M7, spec m7 §5; kit widgets `PhotoField`, `PhotoThumb`, `PhotoViewerPage`
   are listed under Component kit):
   - **Stock tab:** a small secondary FAB (camera icon, tooltip "Add coffee from photo") stacked **above** the

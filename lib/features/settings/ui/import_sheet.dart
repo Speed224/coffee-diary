@@ -29,15 +29,6 @@ class _ImportSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final made = plan.exportedAt;
-    final version = plan.appVersion;
-    final counts = [
-      l10n.importCountCoffees(plan.count('coffees')),
-      l10n.importCountBags(plan.count('lots')),
-      l10n.importCountBrews(plan.count('brews')),
-      l10n.importCountRatings(plan.count('ratings')),
-    ].join(' · ');
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.only(top: Spacing.m),
@@ -51,20 +42,8 @@ class _ImportSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l10n.importTitle, style: theme.textTheme.titleMedium),
-                  if (made != null && version != null) ...[
-                    const SizedBox(height: Spacing.xs),
-                    Text(
-                      l10n.importMadeOn(
-                        DateFormat.yMMMd(locale)
-                            .add_Hm()
-                            .format(made.toLocal()),
-                        version,
-                      ),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
                   const SizedBox(height: Spacing.xs),
-                  Text(counts, style: theme.textTheme.bodyMedium),
+                  BackupSummary(plan),
                   const SizedBox(height: Spacing.m),
                   Text(l10n.importMergeHint),
                 ],
@@ -102,6 +81,47 @@ class _ImportSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What a backup holds: "Made on {date} · app {version}" (when known) and the
+/// counts line. Shared by the import sheet and the Drive found sheet.
+class BackupSummary extends StatelessWidget {
+  /// Creates the summary of [plan].
+  const BackupSummary(this.plan, {super.key});
+
+  /// The backup read from the file.
+  final ImportPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final made = plan.exportedAt;
+    final version = plan.appVersion;
+    final counts = [
+      l10n.importCountCoffees(plan.count('coffees')),
+      l10n.importCountBags(plan.count('lots')),
+      l10n.importCountBrews(plan.count('brews')),
+      l10n.importCountRatings(plan.count('ratings')),
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (made != null && version != null) ...[
+          Text(
+            l10n.importMadeOn(
+              DateFormat.yMMMd(locale).add_Hm().format(made.toLocal()),
+              version,
+            ),
+            style: style,
+          ),
+          const SizedBox(height: Spacing.xs),
+        ],
+        Text(counts, style: style),
+      ],
     );
   }
 }

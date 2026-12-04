@@ -29,6 +29,7 @@ is persisted outside `backup_state.json`); localized (EN + IT); one-hand (`Hande
 | DR10 | Empty Home (Diary) shows a discreet "Already have a backup? Restore it" link → Backup & export; hidden while loading and as soon as any coffee, bag, brew, grinder, water or recipe exists. | Owner (link) + CD (what counts as data) |
 | DR11 | iOS and phones without Play services: no guard, no Drive list; the Home link still leads to Backup & export → "Import a backup". | Owner (ADR-0037) |
 | DR12 | Generated label (R15 fix): the mark's cup, handle and saucer are tinted as one shape. **Done** on this branch (407aeb4, Sergio): `paintCoffeeMark` draws the parts opaque in an inner `saveLayer` carrying the ink alpha, then clears the ribbon gap and paints the ribbon; `test/core/ui/coffee_mark_test.dart`. | Owner |
+| DR13 | "Restore from Google Drive" is shown whenever the Drive option is available (Play services), also before Drive is connected; tapping it unconnected runs the Drive connect flow, which then shows the guard sheet. Subtitle `driveRestoreConnectHint` until connected. | CD 2026-12-04 |
 
 ## 1. States (Drive location; persisted fields in **bold**)
 
@@ -230,6 +231,7 @@ import sheet and the guard sheet both use it (no second counts layout).
 | `homeRestoreLink` | Already have a backup? Restore it | Hai già un backup? Ripristinalo |
 | `driveRestore` | Restore from Google Drive | Ripristina da Google Drive |
 | `driveRestoreHint` | Versions Drive keeps for about 30 days | Versioni che Drive conserva per circa 30 giorni |
+| `driveRestoreConnectHint` | Connect Google Drive and pick a backup | Collega Google Drive e scegli un backup |
 | `driveVersionsTitle` | Backup versions | Versioni del backup |
 | `driveVersionLatest` | Latest | Più recente |
 | `driveVersionPrevious` | Copy saved before replacing | Copia salvata prima della sostituzione |

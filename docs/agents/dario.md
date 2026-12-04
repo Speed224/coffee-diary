@@ -134,3 +134,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - QR painting: merge horizontal runs of dark modules into one non-AA `Path`, snap module size and offset to physical pixels at the capture ratio; verify with zxing2 on a captured `RepaintBoundary` (composite transparent corners on white first).
 - `Image.file` errors resolve only in real async time; test fallbacks with `file: null`, not a missing path.
 - `sed -i` on macOS needs `''`; never run `dart format lib` on a shared checkout (it touches teammates' files), pass explicit paths.
+
+## 2026-12-04 (R16 D1)
+- `DriveFoundSheet` takes plain `modified`/`size` (not `DriveBackupVersion`) so the widget compiles without the Drive client; the caller passes `existing.modifiedTime`/`existing.size`.
+- ARB edits by script (`json` load/dump, `ensure_ascii=False`, indent 2) keep the diff to the added keys; `aboutPrivacyBody` is changed in the same script as `privacy-policy.html`.
+- When a teammate's files do not compile, `flutter analyze lib | grep` my paths still verifies my part; widget tests wait.
