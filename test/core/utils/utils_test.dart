@@ -14,6 +14,17 @@ void main() {
     });
   });
 
+  test('checkDecimals: at most N decimals, never rounded', () {
+    checkDecimals(18, 1, 'g');
+    checkDecimals(18.5, 1, 'g');
+    checkDecimals(0.1 + 0.2, 1, 'g');
+    checkDecimals(18.25, 2, 'g');
+    for (final bad in [18.25, 0.05, 1.0001]) {
+      expect(() => checkDecimals(bad, 1, 'g'), throwsArgumentError);
+    }
+    expect(() => checkDecimals(1.234, 2, 'g'), throwsArgumentError);
+  });
+
   group('parseDecimal', () {
     test('accepts comma and dot', () {
       expect(parseDecimal('12,5'), 12.5);

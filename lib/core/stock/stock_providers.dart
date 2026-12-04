@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../db/app_database.dart';
 import '../db/database_provider.dart';
 import '../settings/settings_providers.dart';
 import 'depletion.dart';
@@ -20,6 +21,12 @@ final lotStocksProvider = StreamProvider<List<LotStock>>(
 final lotChoicesProvider = StreamProvider<List<LotChoice>>(
   (ref) => ref.watch(lotsRepositoryProvider).watchChoices(),
 );
+
+/// The removals of one bag, newest first (ADR-0054).
+final lotWithdrawalsProvider =
+    StreamProvider.family<List<LotWithdrawal>, String>(
+      (ref, lotId) => ref.watch(lotsRepositoryProvider).watchWithdrawals(lotId),
+    );
 
 /// The depletion check, reading the auto-archive setting when it runs.
 final depletionServiceProvider = Provider<DepletionService>(

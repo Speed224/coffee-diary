@@ -223,6 +223,14 @@ Object? _storedSteps(Object? value) {
   }
 }
 
+/// A removal's `reason` as the repository stores it (ADR-0054): trimmed,
+/// blank is null. A value that is not text is kept for the row check.
+Object? _storedReason(Object? value) {
+  if (value is! String) return value;
+  final text = value.trim();
+  return text.isEmpty ? null : text;
+}
+
 /// Every exported table, parents first.
 final List<ExportTable> exportTables = [
   ExportTable<CatalogItem>(
@@ -249,6 +257,13 @@ final List<ExportTable> exportTables = [
     table: (db) => db.lots,
     fromJson: (j) => Lot.fromJson(j, serializer: exportSerializer),
     check: checkLot,
+  ),
+  ExportTable<LotWithdrawal>(
+    key: 'lotWithdrawals',
+    table: (db) => db.lotWithdrawals,
+    fromJson: (j) => LotWithdrawal.fromJson(j, serializer: exportSerializer),
+    check: checkLotWithdrawal,
+    columnNormalizers: {'reason': _storedReason},
   ),
   ExportTable<Grinder>(
     key: 'grinders',
@@ -336,6 +351,7 @@ const Map<String, Set<String>> dateOnlyColumns = {
 const Map<String, Map<String, String>> exportReferences = {
   'coffeeCatalogItems': {'coffeeId': 'coffees', 'itemId': 'catalogItems'},
   'lots': {'coffeeId': 'coffees'},
+  'lotWithdrawals': {'lotId': 'lots'},
   'recipes': {'methodId': 'brewMethods', 'grinderId': 'grinders'},
   'brews': {
     'lotId': 'lots',

@@ -7,6 +7,7 @@ import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
+import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,6 +178,83 @@ void main() {
         expect((await coffeeById(loser)).name, 'Loser');
       },
     );
+  });
+
+  group('merge of lot withdrawals (ADR-0054)', () {
+    late String lotId;
+    late LotWithdrawal device;
+    setUp(() async {
+      final f = Fixtures(db);
+      lotId = await f.lot(await f.coffee());
+      device = await LotsRepository(
+        db,
+        now: () => DateTime.utc(2026, 3, 1, 12),
+      ).removeGrams(lotId, 10, reason: 'Device');
+    });
+
+    Json row(String id, double grams, String updatedAt, {String? lot}) => {
+      'id': id,
+      'createdAt': '2026-01-01T00:00:00.000Z',
+      'updatedAt': updatedAt,
+      'lotId': lot ?? lotId,
+      'grams': grams,
+      'removedAt': '2026-01-01T00:00:00.000Z',
+      'reason': ' File ',
+    };
+
+    Future<List<LotWithdrawal>> merge(List<Json> rows) async {
+      final lots = await db.select(db.lots).get();
+      await importer.apply(
+        await plan({
+          'format': 'coffee-diary',
+          'schemaVersion': 19,
+          'coffees': [
+            for (final c in await db.select(db.coffees).get())
+              {
+                'id': c.id,
+                'name': c.name,
+                'createdAt': '2026-01-01T00:00:00.000Z',
+                'updatedAt': '2026-01-01T00:00:00.000Z',
+              },
+          ],
+          'lots': [
+            for (final l in lots)
+              {
+                'id': l.id,
+                'coffeeId': l.coffeeId,
+                'weightGrams': l.weightGrams,
+                'archived': false,
+                'createdAt': '2026-01-01T00:00:00.000Z',
+                'updatedAt': '2026-01-01T00:00:00.000Z',
+              },
+          ],
+          'lotWithdrawals': rows,
+        }),
+        ImportMode.merge,
+      );
+      return (db.select(
+        db.lotWithdrawals,
+      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    }
+
+    test('a new removal is added, reason stored trimmed', () async {
+      final rows = await merge([row('new', 5, '2026-01-01T00:00:00.000Z')]);
+      expect(rows.map((r) => r.id).toSet(), {device.id, 'new'});
+      expect(rows.firstWhere((r) => r.id == 'new').reason, 'File');
+    });
+
+    test('newer updatedAt wins, older and a tie keep the device', () async {
+      for (final (stamp, wins) in [
+        ('2026-03-01T12:00:01.000Z', true),
+        ('2026-03-01T11:59:59.000Z', false),
+        ('2026-03-01T12:00:00.000Z', false),
+      ]) {
+        await db.delete(db.lotWithdrawals).go();
+        await db.into(db.lotWithdrawals).insert(device);
+        final rows = await merge([row(device.id, 99, stamp)]);
+        expect(rows.single.grams, wins ? 99 : 10, reason: stamp);
+      }
+    });
   });
 
   group('all or nothing', () {

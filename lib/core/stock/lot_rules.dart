@@ -1,3 +1,5 @@
+import '../utils/numbers.dart';
+
 /// The numeric fields of a bag, as stored.
 typedef LotNumbers = ({
   int weightGrams,
@@ -38,4 +40,28 @@ LotNumbers checkLotNumbers({
     lowStockThresholdGrams: lowStockThresholdGrams,
     price: price,
   );
+}
+
+/// Most characters of a removal's reason.
+const int maxWithdrawalReasonLength = 100;
+
+/// The one rule for a removal (repository and import): grams finite,
+/// 0.1-100000, at most 1 decimal (never rounded); reason trimmed, blank is
+/// null, at most [maxWithdrawalReasonLength] characters.
+///
+/// Throws [ArgumentError] or [RangeError]; returns the stored values.
+({double grams, String? reason}) checkWithdrawal({
+  required double grams,
+  String? reason,
+}) {
+  if (!grams.isFinite) throw ArgumentError.value(grams, 'grams', 'not finite');
+  if (grams < 0.1 || grams > 100000) {
+    throw RangeError.value(grams, 'grams', 'out of 0.1-100000');
+  }
+  checkDecimals(grams, 1, 'grams');
+  final text = reason?.trim();
+  if (text != null && text.length > maxWithdrawalReasonLength) {
+    throw RangeError.range(text.length, 0, maxWithdrawalReasonLength, 'reason');
+  }
+  return (grams: grams, reason: text == null || text.isEmpty ? null : text);
 }

@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import '../equipment/brew_field.dart';
+import '../utils/numbers.dart';
 
 // Grams of water per pour and the water rule (ADR-0047). Pure Dart: forms,
 // repositories and import share these rules.
@@ -22,10 +21,7 @@ void checkPourGrams(double grams, String name) {
   if (grams < 0 || grams > maxPourGrams) {
     throw RangeError.value(grams, name, 'out of 0-$maxPourGrams');
   }
-  final scaled = grams * math.pow(10, pourGramsDecimals);
-  if ((scaled - scaled.round()).abs() > 1e-6) {
-    throw ArgumentError.value(grams, name, 'more than 1 decimal');
-  }
+  checkDecimals(grams, pourGramsDecimals, name);
 }
 
 double _add(double a, double b) => a + b;

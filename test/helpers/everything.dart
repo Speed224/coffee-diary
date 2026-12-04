@@ -165,6 +165,24 @@ extension FixturesEverything on Fixtures {
           ),
         );
     final lotBare = await lot(coffeeBare, weight: 1000, createdAt: t1);
+    for (final (id, grams, reason) in [
+      ('withdrawal-reason', 18.0, ' Regalato '),
+      ('withdrawal-bare', 0.5, null),
+    ]) {
+      await db
+          .into(db.lotWithdrawals)
+          .insert(
+            LotWithdrawalsCompanion.insert(
+              id: id,
+              lotId: 'lot-full',
+              grams: grams,
+              removedAt: t2,
+              reason: Value(reason?.trim()),
+              createdAt: t2,
+              updatedAt: t3,
+            ),
+          );
+    }
 
     await db
         .into(db.grinders)

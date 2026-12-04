@@ -169,3 +169,4 @@ Append dated bullets. Keep it under ~200 lines; Carlo prunes it (pass 2026-12-04
 - Owner decisions live in `docs/OWNER_DECISIONS.md`; a new rule that overrides an earlier owner decision is expressed as data and checked against the earlier one first.
 - Android/iOS build gates are run only when native code or config changed (AGENTS speed rules).
 - Scratchpad is shared: use `sergio-` prefixed names.
+- 2026-12-04 (R17 S1/S2): a child-table sum next to an existing join goes in a correlated `subqueryExpression(selectOnly(...))`, never a second join; drift tracks the subquery's table, so `watchAll` re-emits on `lot_withdrawals` writes (pinned by a test). A new export table needs: registry entry (parents first), `exportReferences`, `exportSteps[N-1]: _same`, a fixture of the previous version, a line in `everything()` (round-trip), and a `columnNormalizers` entry when the repository normalises a value (reason trim).
