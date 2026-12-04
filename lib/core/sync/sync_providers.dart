@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../catalog/catalog_kind.dart';
-import '../catalog/catalog_labels.dart';
+import '../catalog/catalog_label_index.dart';
 import '../db/app_database.dart';
 import '../db/database_provider.dart';
-import '../l10n/l10n.dart';
 import 'https_fetcher.dart';
 import 'sync_engine.dart';
-import 'sync_ids.dart';
 import 'sync_repository.dart';
 import 'sync_targets.dart';
 
@@ -45,17 +43,10 @@ final httpsFetcherFactoryProvider = Provider<HttpsFetcher Function()>(
 /// The name keys of the built-in catalog values in every app locale, per
 /// `catalog.<kind>` target: a synced value with such a label is skipped.
 final syncBuiltInLabelsProvider = Provider<Map<String, Set<String>>>((ref) {
-  final l10ns = [
-    for (final locale in AppLocalizations.supportedLocales)
-      lookupAppLocalizations(locale),
-  ];
+  final index = ref.watch(builtInLabelIndexProvider);
   return {
     for (final kind in CatalogKind.values)
-      catalogTargetKey(kind): {
-        for (final l10n in l10ns)
-          for (final key in kind.builtInKeys)
-            syncNameKey(catalogBuiltInLabel(l10n, kind, key)),
-      },
+      catalogTargetKey(kind): index[kind]!.keys.toSet(),
   };
 });
 
