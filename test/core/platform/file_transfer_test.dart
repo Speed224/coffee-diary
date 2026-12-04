@@ -47,6 +47,15 @@ void main() {
     });
   });
 
+  test('share carries the optional text', () async {
+    await transfer.share(File('/x/a.png'), mimeType: 'image/png', text: 'Hi');
+    expect(calls.single.arguments, {
+      'path': '/x/a.png',
+      'mimeType': 'image/png',
+      'text': 'Hi',
+    });
+  });
+
   test('cancelled picks are false and null', () async {
     expect(
       await transfer.saveAs(File('a'), fileName: 'a', mimeType: 'x'),

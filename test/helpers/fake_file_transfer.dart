@@ -8,6 +8,9 @@ class FakeFileTransfer implements FileTransfer {
   /// Files passed to [share].
   final List<File> shared = [];
 
+  /// Texts passed to [share] (null when none), parallel to [shared].
+  final List<String?> sharedTexts = [];
+
   /// File names passed to [saveAs].
   final List<String> saved = [];
 
@@ -21,10 +24,15 @@ class FakeFileTransfer implements FileTransfer {
   Exception? deliverError;
 
   @override
-  Future<void> share(File file, {required String mimeType}) async {
+  Future<void> share(
+    File file, {
+    required String mimeType,
+    String? text,
+  }) async {
     final error = deliverError;
     if (error != null) throw error;
     shared.add(file);
+    sharedTexts.add(text);
   }
 
   @override

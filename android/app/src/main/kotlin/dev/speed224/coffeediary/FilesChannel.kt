@@ -97,6 +97,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             .setType(call.argument<String>("mimeType") ?: "application/octet-stream")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        call.argument<String>("text")?.let { send.putExtra(Intent.EXTRA_TEXT, it) }
         activity.startActivity(Intent.createChooser(send, null))
         result.success(null)
     }

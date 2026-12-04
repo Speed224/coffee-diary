@@ -29,7 +29,7 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     switch call.method {
     case "share":
       guard let path = args?["path"] as? String else { return bad(result) }
-      share(URL(fileURLWithPath: path), result)
+      share(URL(fileURLWithPath: path), text: args?["text"] as? String, result)
     case "saveAs":
       guard let path = args?["path"] as? String else { return bad(result) }
       saveAs(URL(fileURLWithPath: path), fileName: args?["fileName"] as? String, result)
@@ -136,14 +136,15 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
     top.present(picker, animated: true)
   }
 
-  private func share(_ url: URL, _ result: @escaping FlutterResult) {
+  private func share(_ url: URL, text: String?, _ result: @escaping FlutterResult) {
     guard pendingResult == nil else {
       return result(FlutterError(code: "busy", message: "A picker is already open", details: nil))
     }
     guard let top = topViewController() else {
       return result(FlutterError(code: "no_ui", message: "No view controller", details: nil))
     }
-    let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    let sheet = UIActivityViewController(
+      activityItems: text.map { [url, $0] } ?? [url], applicationActivities: nil)
     if let popover = sheet.popoverPresentationController {
       popover.sourceView = top.view
       popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)

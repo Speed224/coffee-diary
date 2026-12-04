@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart' show BuildContext, MaterialPage;
+import 'package:material_ui/material_ui.dart'
+    show BuildContext, MaterialPage, Scaffold;
 
 import '../core/catalog/catalog_kind.dart';
 import '../core/l10n/l10n.dart';
@@ -91,6 +92,9 @@ abstract final class AppRoutes {
 
   /// Share card preview of brew [id].
   static String brewShare(String id) => '/brews/$id/share';
+
+  /// Import preview of a coffee link (`extra`: the link, a `String`).
+  static const String coffeeImport = '/coffees/import';
 
   /// Share card preview of coffee [id].
   static String coffeeShare(String id) => '/coffees/$id/share';
@@ -225,6 +229,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.coffeeNew,
         builder: (context, state) =>
             CoffeeFormScreen(startWith: state.extra as PhotoSource?),
+      ),
+      GoRoute(
+        path: AppRoutes.coffeeImport,
+        // Opened without its link (restored state): go back to the diary.
+        redirect: (context, state) =>
+            state.extra is String ? null : AppRoutes.diary,
+        // TODO(S3): replace by CoffeeImportScreen(link: state.extra as String).
+        builder: (context, state) => const Scaffold(),
       ),
       GoRoute(
         path: AppRoutes.scan,

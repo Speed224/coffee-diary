@@ -77,8 +77,9 @@ class BackupLocationRejected implements Exception {
 /// [ChannelFileTransfer] is the implementation; `DataTransfer` and the backup
 /// service depend on the interface only.
 abstract interface class FileTransfer {
-  /// Opens the system share sheet for [file].
-  Future<void> share(File file, {required String mimeType});
+  /// Opens the system share sheet for [file]; [text] (a message, e.g. a coffee
+  /// import link) travels with it.
+  Future<void> share(File file, {required String mimeType, String? text});
 
   /// Opens the system "save as" picker; false when cancelled.
   Future<bool> saveAs(
@@ -154,8 +155,12 @@ class ChannelFileTransfer implements FileTransfer {
   }
 
   @override
-  Future<void> share(File file, {required String mimeType}) =>
-      _invoke<void>('share', {'path': file.path, 'mimeType': mimeType});
+  Future<void> share(File file, {required String mimeType, String? text}) =>
+      _invoke<void>('share', {
+        'path': file.path,
+        'mimeType': mimeType,
+        'text': ?text,
+      });
 
   @override
   Future<bool> saveAs(
