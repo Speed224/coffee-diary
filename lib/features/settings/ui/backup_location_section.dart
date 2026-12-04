@@ -204,12 +204,16 @@ Future<bool> backUpNow(
       message: l10n.backupRunning,
       task: service.backUpNow,
     );
-    if (!context.mounted) return after.lastError == null;
-    if (after.lastError == null) snack(context, l10n.backupDone);
+    // A same-named Drive file this phone did not write holds the backup again
+    // (`exists`): nothing was written, so no success.
+    final written = after.lastError == null && !after.paused;
+    if (!context.mounted) return written;
+    if (written) snack(context, l10n.backupDone);
+    if (after.paused) snack(context, l10n.backupPaused);
     if (after.lastError == BackupError.offline) {
       snack(context, l10n.backupDriveOffline);
     }
-    return after.lastError == null;
+    return written;
   } on Exception {
     // The service records its own failures; this is a picker or busy error.
     if (context.mounted) snack(context, l10n.commonSaveError);

@@ -133,7 +133,9 @@ class BackupService {
         !DriveRef.sameAccount(old.ref, picked.ref)) {
       await _safe(_release(old));
     }
-    final existing = _isUnknown(old, picked, choice.existing)
+    // A backup found while held is shown again, even when it is the file this
+    // location already knows: picking it is no consent to overwrite it.
+    final existing = _state.paused || _isUnknown(old, picked, choice.existing)
         ? choice.existing
         : null;
     _timer?.cancel();
