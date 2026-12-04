@@ -144,11 +144,11 @@ void main() {
 
     // The corner module of the old square is far from the cup: it stays ink.
     expect(red(first + 0.1, first + 0.1), 0);
-    // A point left of the cup body, within the margin, is paper.
+    // A point half the band left of the cup body is paper.
     final unit = k * 0.8 / 72; // modules per design unit
     expect(
       red(
-        first + k / 2 + (2 - 32.1) * unit,
+        first + k / 2 + (6 - 0.35 / unit - 32.1) * unit,
         first + k / 2 + (45 - 41.25) * unit,
       ),
       255,
