@@ -36,6 +36,10 @@ class QrCodeView extends StatefulWidget {
   /// mark (the mark's ink lies inside the silhouette).
   static const double knockoutMargin = 1.0;
 
+  /// Width of the accent outline on the outer edge of the paper band, in
+  /// modules (prototype).
+  static const double outlineWidth = 0.25;
+
   /// The text to encode.
   final String data;
 
@@ -208,20 +212,23 @@ class QrCodePainter extends CustomPainter {
     canvas.save();
     alignCoffeeMark(canvas, markSize, markFill);
     final silhouette = coffeeMarkSilhouette();
-    final cleared = Paint()..color = paper;
-    canvas.drawPath(silhouette, cleared);
+    final perUnit = module / coffeeMarkScale(markSize, markFill);
+    Paint band(Color color, double modules) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.miter
+      ..strokeMiterLimit = 3
+      ..strokeWidth = 2 * modules * perUnit;
+    // Accent outline on the outer edge, then the paper band over its inside.
     canvas.drawPath(
       silhouette,
-      cleared
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.miter
-        ..strokeMiterLimit = 3
-        ..strokeWidth =
-            2 *
-            QrCodeView.knockoutMargin *
-            module /
-            coffeeMarkScale(markSize, markFill),
+      band(
+        markColors.accent,
+        QrCodeView.knockoutMargin + QrCodeView.outlineWidth,
+      ),
     );
+    canvas.drawPath(silhouette, Paint()..color = paper);
+    canvas.drawPath(silhouette, band(paper, QrCodeView.knockoutMargin));
     canvas.restore();
     paintCoffeeMark(canvas, markSize, markColors, fill: markFill);
     canvas.restore();
