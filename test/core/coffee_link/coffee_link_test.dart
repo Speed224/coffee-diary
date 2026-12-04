@@ -92,7 +92,7 @@ void main() {
   });
 
   test('a full coffee survives encode and decode', () {
-    final coffee = CoffeeLink(
+    const coffee = CoffeeLink(
       name: 'Café ~, +*% \u{1F30B}',
       roaster: 'Torrefazione – Roma',
       origin: const CoffeeLinkValue.custom('Costa Rica'),
