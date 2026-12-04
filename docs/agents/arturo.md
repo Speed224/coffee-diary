@@ -4,7 +4,7 @@ Agent definition: [.claude/agents/arturo.md](../../.claude/agents/arturo.md).
 Append dated bullets. Keep it under ~100 lines; Carlo prunes it (pass 2026-12-04: merged by theme, milestone-by-milestone status dropped, it lives in ROADMAP and the specs).
 
 ## Workflow and numbering
-- ADR numbers: the next free one is in `docs/adr/` (0053 used by R16; next 0054). Gaps (0029) are reserved by parallel runs: check before numbering.
+- ADR numbers: the next free one is in `docs/adr/` (0054 used by R17; next 0055). Gaps (0029) are reserved by parallel runs: check before numbering.
 - Decision-ID prefixes (spec rules: P, B, R, E, O, ST, SC, G, RL, Q, OF, GD, WA, WP, SY, GR, IM, DR) must not collide with task IDs (S, D, T, C) or with each other; grep before adding a prefix.
 - Parallel Arturo instances split ADR ranges; check the index before writing.
 - Cross-spec: fold a later spec's change into the milestone where the shared piece first appears; mark the later spec's bullet "already applied".
@@ -85,3 +85,10 @@ Append dated bullets. Keep it under ~100 lines; Carlo prunes it (pass 2026-12-04
 - Test hooks that spec a fake (BrewClock, channel stub, fake file transfer) are listed in TESTING.md, owned by Tommaso.
 - State machines: define behaviour at clamps and after phase/config changes mid-run; state "every output passes the repository check" as a tested invariant.
 - Review of Rita rounds: amend the decision text and list each fix in Notes; device-check questions go in Notes as a TODO, mirrored in the spec.
+
+## 2026-12-04 (R17 remove grams)
+- Stock usage = brews + `lot_withdrawals` (ADR-0054, v19); the only formula stays `LotStock.remainingGrams` (`takenGrams`). Sum a second child table with a correlated subquery, never a second join (rows multiply).
+- Rejected "fake brew" for non-brew events: every brew reader (Diary, Stats, reminders, CSV, share) would need a filter. Rejected editing the bag weight: it changes price/kg and cost per cup and loses history.
+- An action with its own Undo plus a depletion follow-up shows ONE SnackBar: `resolveDepletion(message:, undo:)`, never two snacks.
+- Stock cards' compact bag rows have no menu; bag actions reach Stock through the coffee menu (with a bag choice), so ⋮ and long-press stay the same menu.
+- Decision prefix RG used (R17).

@@ -1,6 +1,7 @@
 # ADR-0009: Brews table skeleton in M2, and one transition-based depletion check
 
-- Status: Accepted · 2026-11-30 (implemented in M2)
+- Status: Accepted · 2026-11-30 (implemented in M2). Usage source partly superseded by ADR-0054 (2026-12-04):
+  remaining = weight − brews − grams removed; the depletion check is unchanged.
 - Builds on ADR-0002 (remaining stock is derived, never stored).
 
 ## Context
