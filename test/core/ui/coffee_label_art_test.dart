@@ -94,12 +94,12 @@ void main() {
 
     await pumpKit(
       tester,
-      PhotoField(
+      const PhotoField(
         file: null,
         addLabel: 'Add',
         semanticLabel: 'Photo',
         onTap: null,
-        fallback: const Text('field-fb'),
+        fallback: Text('field-fb'),
       ),
     );
     expect(find.text('field-fb'), findsOneWidget);
