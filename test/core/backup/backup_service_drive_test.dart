@@ -24,15 +24,9 @@ void main() {
   late StreamController<void> changes;
   late BackupService service;
 
-  setUp(() async {
-    server = await FakeDriveServer.start();
-    auth = FakeGoogleAuth();
-    files = FakeFileTransfer();
-    timers = FakeTimers();
-    store = MemoryBackupStateStore();
-    changes = StreamController<void>.broadcast(sync: true);
+  BackupService makeService() {
     final dir = createTestDir();
-    service = BackupService(
+    return BackupService(
       store: store,
       files: files,
       drive: server.client(auth),
@@ -41,6 +35,16 @@ void main() {
       changes: changes.stream,
       startTimer: timers.startTimer,
     );
+  }
+
+  setUp(() async {
+    server = await FakeDriveServer.start();
+    auth = FakeGoogleAuth();
+    files = FakeFileTransfer();
+    timers = FakeTimers();
+    store = MemoryBackupStateStore();
+    changes = StreamController<void>.broadcast(sync: true);
+    service = makeService();
   });
 
   /// Fires the debounce timer and waits for that backup to end.
@@ -179,4 +183,129 @@ void main() {
       },
     );
   });
+
+  group('another backup is already on Drive (ADR-0053)', () {
+    late String file;
+    late String folder;
+
+    setUp(() {
+      folder = server.add('Coffee Diary', 'application/vnd.google-apps.folder');
+      file = server.add(
+        BackupService.fileName,
+        'application/zip',
+        parents: [folder],
+        bytes: [7],
+      );
+    });
+
+    test('connecting holds the backup: no upload after a change, the debounce, '
+        'the app going to background or a restart', () async {
+      await service.start();
+      final r = await service.chooseLocation(BackupTarget.drive);
+      expect(r.existing!.fileId, file);
+      expect(r.state.paused, isTrue);
+      expect(r.state.auto, isTrue);
+      expect(DriveRef.parse(r.state.location!.ref)!.fileId, file);
+      expect(server.uploadRequests, isEmpty);
+
+      changes.add(null);
+      expect(timers.active, isNull);
+      service.appHidden();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // A new service on the same store (the app restarted).
+      service.dispose();
+      service = makeService();
+      await service.start();
+      expect(service.state.paused, isTrue);
+      expect(timers.active, isNull);
+      service.appHidden();
+      service.appResumed();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(timers.active, isNull);
+      expect(server.uploadRequests, isEmpty);
+      expect(server.items[file]!.bytes, [7]);
+    });
+
+    test('the same account and file id again is no hold: it writes', () async {
+      await service.start();
+      await service.resume(); // no-op, not paused
+      await service.chooseLocation(BackupTarget.drive);
+      await service.resume(keepPrevious: false);
+      server.clearLog();
+      final r = await service.chooseLocation(BackupTarget.drive);
+      expect(r.existing, isNull);
+      expect(r.state.paused, isFalse);
+      expect(server.items[file]!.bytes, 'z'.codeUnits);
+    });
+
+    test('resume copies the backup before the flag clears; the first write '
+        'follows; no copy without keepPrevious', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      await service.resume();
+      expect(service.state.paused, isFalse);
+      expect(server.contentWrites, isEmpty);
+      final copies = server.idsNamed(BackupService.previousFileName);
+      expect(server.items[copies.single]!.bytes, [7]);
+      final copyAt = server.log.indexWhere((l) => l.endsWith('/copy'));
+      expect(copyAt, isNonNegative);
+
+      await service.backUpNow();
+      expect(server.items[file]!.bytes, 'z'.codeUnits);
+      expect(server.items[copies.single]!.bytes, [7]);
+      expect(
+        server.log.indexWhere((l) => l.startsWith('PATCH /upload/')),
+        greaterThan(copyAt),
+      );
+    });
+
+    test('resume(keepPrevious: false) makes no copy', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      await service.resume(keepPrevious: false);
+      expect(service.state.paused, isFalse);
+      expect(server.idsNamed(BackupService.previousFileName), isEmpty);
+      expect(server.log.where((l) => l.endsWith('/copy')), isEmpty);
+    });
+
+    test('a failed copy keeps the backup paused and writes nothing', () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      server.failNext.addAll([(500, null), (500, null)]);
+      await expectLater(service.resume(), throwsA(isA<DriveFailure>()));
+      expect(service.state.paused, isTrue);
+      expect(store.state.paused, isTrue);
+      expect(server.uploadRequests, isEmpty);
+      expect(server.items[file]!.bytes, [7]);
+    });
+  });
+
+  test(
+    'a run that finds an unknown backup pauses instead of writing',
+    () async {
+      await service.start();
+      await service.chooseLocation(BackupTarget.drive);
+      final at = service.state.location!;
+      // The cached file id is lost: only the folder is known.
+      final ref = DriveRef.parse(at.ref)!;
+      final folderOnly = BackupLocation(
+        ref: DriveRef(account: ref.account, folderId: ref.folderId).ref,
+        label: at.label,
+      );
+      store.state = store.state.copyWith(location: folderOnly);
+      service.dispose();
+      service = makeService();
+      await service.start();
+      server.items[ref.fileId!]!.bytes = [7];
+      server.clearLog();
+      changes.add(null);
+      await fire();
+      expect(service.state.paused, isTrue);
+      expect(service.state.lastError, isNull);
+      expect(service.state.pending, isTrue);
+      expect(server.contentWrites, isEmpty);
+      expect(server.items[ref.fileId!]!.bytes, [7]);
+    },
+  );
 }
