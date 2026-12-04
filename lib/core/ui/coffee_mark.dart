@@ -51,7 +51,9 @@ const double _box = 72;
 ///
 /// The mark is centred and occupies [fill] of the shortest side (0.61 keeps it
 /// inside the Android adaptive-icon safe zone). A non-null `colors.paper` fills
-/// the whole canvas first. Pure: usable from tools.
+/// the whole canvas first. The cup, handle and saucer are tinted as one shape,
+/// so a translucent `colors.ink` keeps one even alpha where they overlap. Pure:
+/// usable from tools.
 void paintCoffeeMark(
   Canvas canvas,
   Size size,
@@ -69,13 +71,20 @@ void paintCoffeeMark(
   // Content spans x 1.5..62.75 and y 14..68.5 of the box: centre it.
   canvas.translate(-32.1, -41.25);
 
-  final ink = Paint()..color = colors.ink;
+  // Parts are drawn opaque into an inner layer that carries the ink's alpha.
+  final solid = colors.ink.withValues(alpha: 1);
+  final ink = Paint()..color = solid;
   final stroke = Paint()
-    ..color = colors.ink
+    ..color = solid
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
 
-  canvas.saveLayer(const Rect.fromLTWH(-10, 0, 90, 80), Paint());
+  const bounds = Rect.fromLTWH(-10, 0, 90, 80);
+  canvas.saveLayer(bounds, Paint());
+  canvas.saveLayer(
+    bounds,
+    Paint()..color = solid.withValues(alpha: colors.ink.a),
+  );
   canvas.drawLine(
     const Offset(4, 66),
     const Offset(60, 66),
@@ -95,6 +104,7 @@ void paintCoffeeMark(
     ),
     ink,
   );
+  canvas.restore();
   final ribbon = Path()
     ..moveTo(20, 14)
     ..lineTo(32, 14)

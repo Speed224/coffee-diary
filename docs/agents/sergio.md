@@ -581,3 +581,5 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - One capture/share/save implementation: `ImageShareActions` mixin on a `ConsumerState` (hooks: boundary key, background, pixel ratio, file name, share text, `finishImage` for the PNG density); `CardFrame` + `CardControls` hold the shared frame and the theme-toggle row. Brew/coffee share and the QR screen only supply their hooks.
 - Always building the photo slot with a label fallback changes old assertions: a coffee name now appears twice on a detail (header + label), a Stock card always has a `PhotoThumb`, the "Image" switch shows as soon as a label exists (not after the photo decodes: wait for the progress indicator to go instead).
 - Importer: one `_resolve(create:)` serves `plan` (transient `CatalogItem`s, `new:` ids) and `apply` (creates via `CatalogRepository.createCustom`, inside one transaction); `foldForSearch` does not trim.
+## 2026-12-04 (label mark fix)
+- Translucent paint on overlapping parts compounds alpha: draw the parts opaque inside an inner `saveLayer` whose Paint carries the alpha, never alpha on each part.
