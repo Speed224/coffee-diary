@@ -1968,9 +1968,9 @@
   "@shareCardTitle": {
     "description": "Title of the share card preview screen."
   },
-  "shareCardPhoto": "Photo",
+  "shareCardPhoto": "Image",
   "@shareCardPhoto": {
-    "description": "Switch: show the coffee photo on the card."
+    "description": "Switch: show the coffee image (photo or generated label) on the card."
   },
   "shareCardNotes": "Notes",
   "@shareCardNotes": {
@@ -2162,7 +2162,7 @@
   "@linkOpenFailed": {
     "description": "Snack bar when no browser can open a web link."
   },
-  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nWhen you tap Sync online, the app downloads public data files (waters, grinders, brew methods, recipes, coffee values) from the sources listed in Settings, by default the Coffee Diary repository on GitHub. Nothing about you or your data is sent; like any download, the server sees your IP address.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
+  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nWhen you tap Sync online, the app downloads public data files (waters, grinders, brew methods, recipes, coffee values) from the sources listed in Settings, by default the Coffee Diary repository on GitHub. Nothing about you or your data is sent; like any download, the server sees your IP address.\n\nShared coffee links carry the coffee’s details after the # sign, which browsers never send to a server. Opening one in the app needs no internet.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
   "@aboutPrivacyBody": {
     "description": "Privacy page text; paragraphs separated by a blank line."
   },
@@ -3648,6 +3648,128 @@
         "type": "int"
       },
       "time": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeImportTitle": "Import coffee",
+  "@coffeeImportTitle": {
+    "description": "Screen title of the coffee import preview."
+  },
+  "coffeeImportAction": "Import coffee",
+  "@coffeeImportAction": {
+    "description": "Tooltip of the button that imports the previewed coffee."
+  },
+  "coffeeImportDone": "Coffee imported",
+  "@coffeeImportDone": {
+    "description": "Snack after a coffee was imported."
+  },
+  "coffeeImportExists": "You already have {name}.",
+  "@coffeeImportExists": {
+    "description": "Import preview: a coffee with the same name and roaster exists.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeImportOpen": "Open yours",
+  "@coffeeImportOpen": {
+    "description": "Button that opens the existing coffee."
+  },
+  "coffeeImportNewValues": "New in your lists: {values}",
+  "@coffeeImportNewValues": {
+    "description": "Import preview: list values the import adds to the user's lists.",
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeImportPartial": "Some details couldn’t be read and were left out.",
+  "@coffeeImportPartial": {
+    "description": "Import preview note when parts of the link were invalid."
+  },
+  "coffeeImportInvalid": "This link isn’t a Coffee Diary coffee.",
+  "@coffeeImportInvalid": {
+    "description": "Error when a link cannot be read."
+  },
+  "coffeeImportTooNew": "This coffee needs a newer version of Coffee Diary.",
+  "@coffeeImportTooNew": {
+    "description": "Error when the link format is newer than the app."
+  },
+  "coffeeImportHelp": "Imports the coffee’s details: name, roaster, origin, region, farm, altitude, process, roast, varieties and flavour notes. Bags, prices, ratings, brews, notes and the photo stay with the sender. You can edit everything after importing.",
+  "@coffeeImportHelp": {
+    "description": "Help text of the import preview."
+  },
+  "coffeeQrAction": "QR code",
+  "@coffeeQrAction": {
+    "description": "Menu entry and tooltip that open the coffee QR card."
+  },
+  "coffeeQrTitle": "QR code",
+  "@coffeeQrTitle": {
+    "description": "Title of the QR card screen."
+  },
+  "coffeeQrSemantics": "QR code to import {name}",
+  "@coffeeQrSemantics": {
+    "description": "Screen reader label of the QR card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeQrPrintHint": "Saved as a 5 × 5 cm label for printing.",
+  "@coffeeQrPrintHint": {
+    "description": "Hint on the QR card screen."
+  },
+  "coffeeQrShortened": "Some details were left out to fit the code.",
+  "@coffeeQrShortened": {
+    "description": "Hint when the coffee was too long for the QR code."
+  },
+  "coffeeShareText": "{name}: add it to your Coffee Diary {link}",
+  "@coffeeShareText": {
+    "description": "Text sent with the coffee share image; the link follows.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCardLink": "Import link",
+  "@shareCardLink": {
+    "description": "Switch: send the import link with the coffee card."
+  },
+  "labelColorField": "Label colour",
+  "@labelColorField": {
+    "description": "Coffee form field: background colour of the generated label."
+  },
+  "labelColorAuto": "Automatic ({color})",
+  "@labelColorAuto": {
+    "description": "Label colour value when none is chosen; the colour name in brackets.",
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "labelColorName": "{key, select, paper{Paper} latte{Latte} ochre{Ochre} sage{Sage} sky{Sky} terracotta{Terracotta} forest{Forest} espresso{Espresso} other{}}",
+  "@labelColorName": {
+    "description": "Name of a label swatch.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeLabelSemantics": "Label of {name}",
+  "@coffeeLabelSemantics": {
+    "description": "Screen reader label of the generated label picture.",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

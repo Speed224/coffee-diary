@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../stock/label_color.dart';
 import 'page_transitions.dart';
 import 'tokens.dart';
 
@@ -109,6 +110,56 @@ abstract final class BrandColors {
   /// Cherry red on night paper.
   static const Color nightRed = Color(0xFFE0676D);
 }
+
+/// Background and ink of one generated-label swatch (ADR-0052).
+@immutable
+class LabelSwatch {
+  /// Creates a swatch.
+  const LabelSwatch({required this.background, required this.ink});
+
+  /// Fill of the label.
+  final Color background;
+
+  /// Text and mark colour; at least 4.5 : 1 against [background] (tested).
+  final Color ink;
+}
+
+/// The swatch of [color]. A label stands for a physical label, so it keeps
+/// these colours in the light and the dark app theme (like a photo).
+LabelSwatch labelSwatchOf(LabelColor color) => switch (color) {
+  LabelColor.paper => const LabelSwatch(
+    background: Color(0xFFF3EADB),
+    ink: BrandColors.ink,
+  ),
+  LabelColor.latte => const LabelSwatch(
+    background: Color(0xFFE3CBA8),
+    ink: BrandColors.ink,
+  ),
+  LabelColor.ochre => const LabelSwatch(
+    background: Color(0xFFD9A441),
+    ink: BrandColors.ink,
+  ),
+  LabelColor.sage => const LabelSwatch(
+    background: Color(0xFFBCC9A8),
+    ink: BrandColors.ink,
+  ),
+  LabelColor.sky => const LabelSwatch(
+    background: Color(0xFFBCCFD8),
+    ink: BrandColors.ink,
+  ),
+  LabelColor.terracotta => const LabelSwatch(
+    background: Color(0xFF9E4F37),
+    ink: BrandColors.paper,
+  ),
+  LabelColor.forest => const LabelSwatch(
+    background: Color(0xFF4D6B3F),
+    ink: BrandColors.paper,
+  ),
+  LabelColor.espresso => const LabelSwatch(
+    background: Color(0xFF2B1E18),
+    ink: BrandColors.nightInk,
+  ),
+};
 
 final ColorScheme _lightScheme =
     ColorScheme.fromSeed(seedColor: BrandColors.red).copyWith(

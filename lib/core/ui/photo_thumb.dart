@@ -5,19 +5,24 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 /// A small square picture (Stock card, review sides). With [onTap] it is a
-/// button of at least 48 dp; a missing or unreadable file shows a neutral box.
+/// button of at least 48 dp; a missing or unreadable file shows [fallback] or a neutral box.
 class PhotoThumb extends StatelessWidget {
   /// Creates the thumbnail.
   const PhotoThumb({
     required this.file,
+    this.fallback,
     this.size = 56,
     this.onTap,
     this.semanticLabel,
     super.key,
   });
 
-  /// The picture.
-  final File file;
+  /// The picture, or null for none.
+  final File? file;
+
+  /// Shown when there is no picture or it cannot be read (the generated
+  /// label of a coffee); null shows a neutral box.
+  final Widget? fallback;
 
   /// Side in dp.
   final double size;
@@ -32,22 +37,27 @@ class PhotoThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    Widget neutral() =>
+        fallback ??
+        ColoredBox(
+          color: scheme.surfaceContainerHigh,
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: scheme.onSurfaceVariant,
+          ),
+        );
     final box = ClipRRect(
       borderRadius: BorderRadius.circular(Radii.field),
       child: SizedBox.square(
         dimension: size,
-        child: Image.file(
-          file,
-          fit: BoxFit.cover,
-          cacheWidth: (size * dpr).round(),
-          errorBuilder: (_, _, _) => ColoredBox(
-            color: scheme.surfaceContainerHigh,
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        child: file == null
+            ? neutral()
+            : Image.file(
+                file!,
+                fit: BoxFit.cover,
+                cacheWidth: (size * dpr).round(),
+                errorBuilder: (_, _, _) => neutral(),
+              ),
       ),
     );
     final tap = size < Sizes.minTouch ? Sizes.minTouch : size;

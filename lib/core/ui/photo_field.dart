@@ -15,6 +15,7 @@ class PhotoField extends StatelessWidget {
     required this.addLabel,
     required this.semanticLabel,
     required this.onTap,
+    this.fallback,
     super.key,
   });
 
@@ -46,6 +47,11 @@ class PhotoField extends StatelessWidget {
 
   /// Called when the area is tapped; null makes it non-interactive.
   final VoidCallback? onTap;
+
+  /// Shown instead of the empty state when there is no picture or it cannot
+  /// be read (e.g. the generated label of a coffee); null keeps the empty
+  /// state.
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -80,15 +86,15 @@ class PhotoField extends StatelessWidget {
           ),
         );
         final image = file == null
-            ? empty()
+            ? fallback ?? empty()
             : Image(
                 image: imageOf(file!, width, dpr),
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => empty(),
+                errorBuilder: (_, _, _) => fallback ?? empty(),
               );
         return Semantics(
           button: onTap != null,
-          label: file == null ? addLabel : semanticLabel,
+          label: file == null && fallback == null ? addLabel : semanticLabel,
           excludeSemantics: true,
           onTap: onTap,
           child: ClipRRect(
