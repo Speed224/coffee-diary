@@ -159,6 +159,24 @@ this file is the checklist. When the owner decides something new, add a line her
 - "Sync online" is a small icon-only app-bar button with a tooltip in each section; manual only. Nothing syncs on
   its own and the app works fully without it.
 
+## Import and QR (R15, 2026-12-04)
+- A coffee is shared as an https link `speed224.dev/coffee-diary/c/#…`; its details sit after `#`, so no server
+  receives or stores them. With the app installed (Android) the link opens "Import coffee"; otherwise a web page
+  shows the coffee and links to the app. iPhone: the web page until we have an Apple account (ADR-0050).
+- Only the coffee "scheda" travels (name, roaster, origin, region, farm, altitude, process, roast, varieties,
+  flavours, the chosen label colour); never bags, prices, ratings, brews, notes or the photo.
+- Import is one tap: read-only preview, floating `+` at the hand side; colour and everything else are edited later in
+  the coffee form ("il colore lo scegli in un secondo momento"). Coordinator decisions (to validate): `+` icon,
+  "You already have it · Open yours" still allows a copy, unknown values become your own list values.
+- The coffee share card's Share also sends the link as text ("Import link" switch, on by default).
+- QR card: a separate card from the coffee menu ("QR code") and from the coffee share preview; app logo in the
+  centre, high error correction, Carta light/dark; saved as a square 5 × 5 cm label (1181 px, 600 dpi). No name or
+  roaster under the QR (open option, off).
+- Every coffee without a photo shows a generated label (name, roaster, origin on a coloured card) wherever a photo
+  would be: detail, Stock thumbnail, share card, import preview. Drawn on the fly, never stored.
+- Label colour: 8 Carta swatches or Automatic, picked in the coffee form ("Colore etichetta"); readable text on every
+  swatch (ADR-0052).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

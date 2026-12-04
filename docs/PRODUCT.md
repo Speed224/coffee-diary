@@ -17,7 +17,7 @@ stock of coffee bags that decreases as brews are logged.
 | # | Requirement |
 |---|---|
 | N1 | All data exportable in a structured format, and re-importable. |
-| N2 | Works fully offline. Online features are optional (Google Drive backup, dataset sync). |
+| N2 | Works fully offline. Online features are optional (Google Drive backup, dataset sync). Coffee links need no network in the app; only the optional web page for people without the app is online (R15). |
 | N3 | Lightweight install size and memory footprint. |
 | N4 | Versioned on git (private GitHub repo). |
 | N5 | Theme: light / dark / system. |
@@ -429,6 +429,26 @@ stock of coffee bags that decreases as brews are logged.
   - SY12: Manual only, with progress, Cancel and a result summary; offline it says so and changes nothing.
   - SY13: First dataset: the 12 waters; CI validates every data file.
   - SY14: Not in R8: roasters, translated labels for synced values, background sync, uploading to a source.
+
+### Owner feedback round 15 (R15) — Share a coffee to import it, QR card, generated label
+- Owner request 2026-12-04: sharing a stock card also lets others import that coffee; a custom QR to scan or print
+  does the same; coffees without a photo get a generated label whose colour the user can pick. Details filled in by
+  the architect are **pending owner validation**. Details: [specs/r15-coffee-qr-import.md](specs/r15-coffee-qr-import.md)
+  §0; ADR-0050, ADR-0051, ADR-0052.
+  - IM1–IM3: An https link on speed224.dev with the coffee in the part after `#` (never sent to a server). Android
+    App Links open the app's Import preview; without the app (and on iPhone for now) a web page shows the coffee
+    with links to Google Play and GitHub.
+  - IM2: The link carries name, roaster, origin, region, farm, altitude, process, roast, varieties, flavour notes
+    and the label colour if chosen; never bags, prices, ratings, brews, notes or the photo.
+  - IM4–IM7: Read-only preview, one `+` tap imports; an existing coffee with the same name and roaster is pointed
+    out ("Open yours"); unknown list values are added as your own; broken or newer links say so.
+  - IM8–IM12: QR card from the coffee menu and the coffee share preview: logo in the centre, high error
+    correction, light/dark, a 5 × 5 cm print-ready PNG; long coffees leave out details in a fixed order to fit.
+  - IM13: The coffee share card's Share adds the link as text (switch "Import link", on by default).
+  - IM14–IM16: Generated label for coffees without a photo, everywhere a photo shows; 8 colours or Automatic,
+    chosen in the coffee form; the share card's "Photo" switch becomes "Image".
+  - IM17–IM18: Static web page with no external requests; privacy policy explains the links.
+  - IM20: Not in R15: in-app QR scanning, pasting a link, links for recipes or waters, iPhone universal links.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial

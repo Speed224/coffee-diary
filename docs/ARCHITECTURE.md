@@ -23,14 +23,19 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | Photos | Own platform channel `coffee_diary/photos` — capture (camera intent / `UIImagePickerController`, system photo picker), upright + resize to 1600 px + strip metadata (JPEG q85) | No `image_picker`. ADR-0022 |
 | OCR | Own platform channel `coffee_diary/ocr` — Android bundled ML Kit Latin (`com.google.mlkit:text-recognition`, Gradle, no Flutter plugin), iOS Vision | No `google_mlkit_text_recognition`. Android arm64 release APK +13.37 MB (22,087,235 → 35,457,199 B; M7 budget 14 MB). ML Kit telemetry blocked by network_security_config pins (ADR-0037); the datatransport scheduler and `ACCESS_NETWORK_STATE` stay (uploads fail the pin). ADR-0023 |
 | Google Drive backup (Android, optional, online) | Own channel `coffee_diary/google_auth` (`play-services-auth` AuthorizationClient, `drive.file`) + Drive REST v3 on `dart:io` `HttpClient` | No `googleapis`/`http`/`google_sign_in`. Arm64 release +279,709 B (dex +78 KB; Dart +192 KB, mostly the dart:io HTTP client that was tree-shaken before). ADR-0037 |
+| QR codes | `qr` ^4.0.1 (pure Dart encoder, level H) painted by our `QrCodeView` with the brand mark in the centre; dev-only `zxing2` decodes it back in a test | No `qr_flutter`. ADR-0051 |
+| Coffee import links | `https://speed224.dev/coffee-diary/c/#1~…` (data in the fragment), own codec; Android App Links on the `coffee_diary/launch` channel via an exported alias of `LaunchTrampolineActivity`; Flutter deep linking off | No `app_links`. iOS universal links later. ADR-0050 |
 | Online dataset sync (optional, manual) | `dart:io` `HttpClient` behind `HttpsFetcher` (`core/sync/https_fetcher.dart`), own JSON format (manifest + datasets), one generic engine | No `http` package. HTTPS enforced in Dart (Dart ignores the Network Security Config). iOS gains the Dart HTTP stack (~190 KB). ADR-0043 |
 
 Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
 `flutter_local_notifications`).
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
 Home-screen "New brew" shortcut: static Android shortcut / iOS quick action, routed on our own
-`coffee_diary/launch` channel; on Android through a no-UI `ShortcutTrampolineActivity` so a running app keeps its
-stack (ADR-0045, no `quick_actions`).
+`coffee_diary/launch` channel; on Android through a no-UI `LaunchTrampolineActivity` so a running app keeps its
+stack (ADR-0045, no `quick_actions`). Coffee links (R15, ADR-0050) use the same channel and trampoline (exported
+alias `.CoffeeLinkActivity` with the `autoVerify` filter); the pending value is `{action, link}` and Dart pushes
+`/coffees/import` (replacing an import already on top) so open forms survive. `flutter_deeplinking_enabled` is
+false on `MainActivity`.
 Timer vibration and sound: own channel `coffee_diary/timer_cues` + generated WAVs (ADR-0034); sound follows the
 notification stream (muted in silent/vibrate mode), vibration uses alarm usage on Android (works with touch
 feedback off).
@@ -42,12 +47,16 @@ lib/
   main.dart
   app/                  # App widget, router, theme wiring
   core/
+    coffee_link/        # coffee_link.dart: link format v1 codec, pure Dart (ADR-0050)
     data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041)
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
                         # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
+                        # catalog_label_index.dart (built-in labels in every locale → key; sync + import)
                         # country_flag.dart (emoji flag of a built-in origin, share card)
-    stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009)
+    stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009);
+                        # label_color.dart (LabelColor, Automatic default) + coffee_label.dart (label data)
+                        # (ADR-0052)
     equipment/          # brew fields, built-in methods, methods/grinders/waters/recipes repos, pickers,
                         # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035);
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
@@ -81,10 +90,12 @@ lib/
     l10n/               # ARB files, l10n.dart (context.l10n); generated/ is git-ignored
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
-                        # coffee_mark.dart = the brand mark painter (ADR-0031)
+                        # coffee_mark.dart = the brand mark painter (ADR-0031); qr_code_view.dart (ADR-0051);
+                        # coffee_label_art.dart = the generated label (ADR-0052)
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
-    stock/              # coffees, lots          (F2)
+    stock/              # coffees, lots (F2); coffee link import: data/coffee_link_import.dart,
+                        # ui/coffee_import_screen.dart (R15, ADR-0050)
     equipment/          # methods, grinders, waters, recipes (F3, R4)
     brew/               # diary, brew form, timer (ui/timer/) (F4)
     rating/             # rating screen, reminder host (F5)
@@ -95,7 +106,9 @@ lib/
                         # (F8, ADR-0025, ADR-0026); origins map (F10): asset decoder + hit test
                         # (data/world_map.dart), origin rows (data/origin_stats.dart), painter (ui/map/),
                         # map page (ui/origins_map_screen.dart) (ADR-0027, ADR-0028)
-    share/              # share card: data (model, mappers), ui (card, capture, preview) (F9, ADR-0030)
+    share/              # share card: data (model, mappers, coffee_link_mapper), ui (card, capture, preview,
+                        # image_share_actions shared with the QR card, qr_card + qr_card_screen) (F9, ADR-0030,
+                        # ADR-0051)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
@@ -116,7 +129,8 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **17** (R12: guided recipes, the recipe
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **18** (R15: `coffees.labelColor`, ADR-0052;
+v17 = R12: guided recipes, the recipe
 plan as one `recipes.steps` list, ADR-0049; v16 = grams per pour, bloom water
 grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
 sources and records, no preset waters, ADR-0043; v13 = pours as intervals, ADR-0044; v12 = coffee altitude, ADR-0042;
@@ -125,7 +139,7 @@ v11 = water conductivity, ADR-0040).
 | Table | Key fields |
 |---|---|
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042) |
+| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
@@ -279,9 +293,20 @@ v11 = water conductivity, ADR-0040).
 - **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
-  is persisted (ADR-0030).
+  is persisted (ADR-0030). The QR card is 360 × 360 captured to 1181 × 1181 px with a 600 dpi `pHYs` chunk
+  (`core/export/png_density.dart`) = 5 × 5 cm (ADR-0051).
+- **Generated label** (ADR-0052): a coffee without a usable photo is drawn by `CoffeeLabelArt` through the
+  `fallback` slot of `PhotoField`/`PhotoThumb`; never stored. Its colour = `effectiveLabelColor` (the stored
+  `labelColor`, else FNV-1a of folded name + roaster); swatch hex values only in `theme.dart`, ink contrast ≥ 4.5.
+- **Coffee links** (ADR-0050): `lib/core/coffee_link/coffee_link.dart` is the only codec in the app (the web page has
+  a JS twin kept equal by `test/fixtures/coffee_link/vectors.json`). Link ≤ 280 bytes (QR v17 at level H); fixed
+  cap and drop order; decode never throws. Built-in values travel as keys, customs as labels. Import
+  (`CoffeeLinkImporter`) resolves key → built-in, label → built-in in any locale → existing custom/synced value →
+  new custom, and creates the coffee through `CoffeesRepository.create` in one transaction; nothing is written by
+  the preview. An imported coffee is an ordinary row (no provenance).
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind`, `SyncState` or `RecipeStepKind` bumps `schemaVersion`
-  (an empty step is fine) so older apps reject the export; `MethodIcon` is plain text with a fallback.
+  (an empty step is fine) so older apps reject the export; `MethodIcon` and `LabelColor` are plain text with a
+  fallback.
 - **Method icon value** (ADR-0048): `brew_methods.icon` is `<MethodIcon name>` (`pourOver`) or `emoji:<emoji>`
   (`emoji:👩‍🍳`), one grapheme cluster, ≤ 16 UTF-16 units, with an emoji mark (`methodEmoji`). Import and sync
   keep any text (unknown names fall back to the cup when shown); the `icon` column normalizer canonicalizes a
@@ -303,7 +328,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":17,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":18,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -377,6 +402,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   the DB step (which also bumps `updatedAt`); the new keys are absent (none) in v15 (fixture `v15.json`). Import runs
   `checkBrewTiming` (grams) and `checkRecipe` (`checkPourPlan`). The `recipes` sync target is record schema 2 with
   `bloomPourGrams` and `pourGrams` (`data/README.md`).
+- v18 (R15, ADR-0052) adds `coffees.labelColor` (string or null). `exportSteps[17]` is identity (absent = null;
+  fixture `v17.json`). Import check: null or 1–32 characters. CSV unchanged.
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
@@ -421,3 +448,6 @@ gate 1b. Offline, the Drive backup waits ("Waiting for internet") and retries on
 says "No internet connection" and changes nothing. The release build has `INTERNET` for these two; ML Kit telemetry is blocked by a Network
 Security Config pin (gate 1b). Every other backup location uses the OS file pickers (ADR-0021, ADR-0036).
 Timer cues add only `VIBRATE` (normal permission, ADR-0034).
+Coffee links (ADR-0050) need no network in the app: App Links are verified by the OS, the data sit in the URL
+fragment, import is local. The only server part is the static page `speed224.dev/coffee-diary/c/` for people without
+the app; it receives no coffee data (fragments are never sent) and makes no external request.
