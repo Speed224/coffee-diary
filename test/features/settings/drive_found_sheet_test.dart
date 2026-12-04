@@ -3,11 +3,13 @@ import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/settings/ui/backup_status.dart';
 import 'package:coffee_diary/features/settings/ui/drive_found_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show FilledButton, TextButton;
 
 import '../../helpers/pump_kit.dart';
 
@@ -21,8 +23,14 @@ void main() {
   );
   final modified = DateTime.utc(2026, 11, 20, 9, 30);
 
-  Widget sheet({ImportPlan? plan, ImportException? problem}) => ProviderScope(
-    overrides: [initialSettingsProvider.overrideWithValue(const AppSettings())],
+  Widget sheet({
+    ImportPlan? plan,
+    ImportException? problem,
+    Handedness hand = Handedness.right,
+  }) => ProviderScope(
+    overrides: [
+      initialSettingsProvider.overrideWithValue(AppSettings(handedness: hand)),
+    ],
     child: DriveFoundSheet(
       modified: modified,
       size: 48200,
@@ -41,6 +49,27 @@ void main() {
     expect(find.text(l10n.driveFoundRestore), findsOneWidget);
     expect(find.text(l10n.driveFoundReplace), findsOneWidget);
   });
+
+  for (final hand in Handedness.values) {
+    testWidgets('actions keep the edge-safe margin ($hand)', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpKit(tester, sheet(plan: plan, hand: hand));
+      for (final finder in [
+        find.byType(FilledButton),
+        find.byType(TextButton),
+      ]) {
+        final r = tester.getRect(finder);
+        expect(
+          r.left,
+          greaterThanOrEqualTo(Spacing.edgeSafe),
+          reason: '$finder',
+        );
+        expect(360 - r.right, greaterThanOrEqualTo(Spacing.edgeSafe));
+      }
+    });
+  }
 
   testWidgets('an unreadable file shows the reason and only Replace', (
     tester,

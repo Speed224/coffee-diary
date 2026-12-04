@@ -14,6 +14,12 @@ abstract final class Spacing {
 
   /// 32 dp.
   static const double xl = 32;
+
+  /// Safe margin from the left and right screen edges (24 dp) for buttons,
+  /// links and their labels: curved and rounded displays cut what sits closer
+  /// (owner, 2026-12-04). Alignment by handedness stays, never flush to the
+  /// edge. Used by `HandedActionArea`, `HandedFabLocation` and sheet bodies.
+  static const double edgeSafe = l;
 }
 
 /// Corner radii in dp. Buttons, chips and the FAB are stadium shaped.

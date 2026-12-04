@@ -40,7 +40,7 @@ void main() {
           expect(tester.takeException(), isNull);
           switch (h) {
             case Handedness.left:
-              expect(p.left, closeTo(Spacing.m, 0.01));
+              expect(p.left, closeTo(Spacing.edgeSafe, 0.01));
               expect(s.left, closeTo(p.right + Spacing.m, 0.01));
             case Handedness.centerLeft:
               expect(s.left, closeTo(p.right + Spacing.m, 0.01));
@@ -49,7 +49,7 @@ void main() {
               expect(s.right, closeTo(p.left - Spacing.m, 0.01));
               expect((s.left + p.right) / 2, greaterThan(180));
             case Handedness.right:
-              expect(p.right, closeTo(360 - Spacing.m, 0.01));
+              expect(p.right, closeTo(360 - Spacing.edgeSafe, 0.01));
               expect(s.right, closeTo(p.left - Spacing.m, 0.01));
           }
         });

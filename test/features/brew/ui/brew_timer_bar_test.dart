@@ -219,7 +219,7 @@ void main() {
       // Left hand: the big button at the left edge, the rest inwards.
       expect(_row(tester), labels);
       final rects = [for (final l in labels) tester.getRect(find.byTooltip(l))];
-      expect(rects.first.left, closeTo(Spacing.m, 0.01));
+      expect(rects.first.left, closeTo(Spacing.edgeSafe, 0.01));
       expect(rects.first.height, greaterThanOrEqualTo(Sizes.timerHeight));
       for (var i = 0; i < rects.length; i++) {
         expect(rects[i].right, lessThanOrEqualTo(360));

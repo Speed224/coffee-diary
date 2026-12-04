@@ -87,14 +87,14 @@ void main() {
           final rect = tester.getRect(find.byKey(_key));
           switch (h) {
             case Handedness.left:
-              expect(rect.left, closeTo(Spacing.m, 0.01));
+              expect(rect.left, closeTo(Spacing.edgeSafe, 0.01));
             case Handedness.centerLeft || Handedness.centerRight:
               // The free space beside the action splits 40 / 60.
-              final free = width - 2 * Spacing.m - 100;
+              final free = width - 2 * Spacing.edgeSafe - 100;
               final share = h == Handedness.centerLeft ? 0.4 : 0.6;
-              expect(rect.left, closeTo(Spacing.m + free * share, 0.01));
+              expect(rect.left, closeTo(Spacing.edgeSafe + free * share, 0.01));
             case Handedness.right:
-              expect(rect.right, closeTo(width - Spacing.m, 0.01));
+              expect(rect.right, closeTo(width - Spacing.edgeSafe, 0.01));
           }
         });
       }

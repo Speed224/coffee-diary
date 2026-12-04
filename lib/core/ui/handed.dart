@@ -95,11 +95,11 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
   @override
   double getOffsetX(ScaffoldPrelayoutGeometry geometry, double adjustment) {
     final fab = geometry.floatingActionButtonSize.width;
-    final left = Spacing.m + geometry.minInsets.left;
+    final left = Spacing.edgeSafe + geometry.minInsets.left;
     final right =
         geometry.scaffoldSize.width -
         fab -
-        Spacing.m -
+        Spacing.edgeSafe -
         geometry.minInsets.right;
     return left + (right - left) * (x + 1) / 2;
   }
@@ -211,7 +211,7 @@ class HandedActionArea extends ConsumerWidget {
       child: SafeBottom(
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: Spacing.m,
+            horizontal: Spacing.edgeSafe,
             vertical: dense ? Spacing.s : Spacing.m,
           ),
           child: Align(

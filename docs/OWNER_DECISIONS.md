@@ -38,6 +38,10 @@ this file is the checklist. When the owner decides something new, add a line her
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
 - Bottom sheets and bottom content keep a safe margin above the system inset on rounded screens (R3).
+- Touch targets keep a safe margin from the left and right screen edges too (`Spacing.edgeSafe`, 24 dp): buttons, links
+  and their labels get cut on curved displays. Handedness alignment stays, but never flush to the edge. Owner,
+  2026-12-04: "Ricordati che sui telefoni con schermo curvo nell'angolo vengono tagliate". Kit: `HandedActionArea`,
+  `HandedFabLocation`; never per screen.
 - Snackbars dismiss themselves (R2).
 - Multi-choice sheets apply on dismiss (tap outside, swipe, Back); no Done button (F1).
 - Filter and choice sheets have no OK/Done: changes apply live and the sheet closes on dismiss; "Clear filters"

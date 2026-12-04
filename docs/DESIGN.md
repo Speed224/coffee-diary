@@ -738,3 +738,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   one row per band (range left, level right, `bodyMedium`), built from `WaterMetric.bands` only, so no threshold is
   in an ARB string. Levels: label (`titleSmall`) + meaning (`bodyMedium`). Why and Sources: `bodyMedium` paragraphs,
   sources one per line in `onSurfaceVariant`.
+
+## Edge-safe margins (owner, 2026-12-04)
+
+Curved and rounded displays cut what sits near the corners and side edges. `Spacing.edgeSafe` (24 dp, = `Spacing.l`) is the
+minimum horizontal distance of a button, link or label from the screen's left/right edge. `HandedActionArea` (bars, sheet
+actions, timer) pads by it, `HandedFabLocation` keeps every FAB that far from the edge, and sheet text beside such an
+action (e.g. the Drive guard hints) uses it too. Left/right handedness still anchors at that margin, not at the edge. The
+bottom is handled by `SafeBottom`. Left as they were: full-width list rows and fields (16 dp page padding, text not cut)
+and `HandedAlign` inline text buttons (inside the page's own padding, label starts 12 dp further in).

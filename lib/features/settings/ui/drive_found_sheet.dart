@@ -87,7 +87,7 @@ class DriveFoundSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.edgeSafe),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -154,7 +154,7 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+    padding: const EdgeInsets.symmetric(horizontal: Spacing.edgeSafe),
     child: Text(text),
   );
 }
