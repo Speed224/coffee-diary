@@ -182,8 +182,10 @@ this file is the checklist. When the owner decides something new, add a line her
 - QR card, dark mode (2026-12-04): "la modalità notte del QR crea un bordo lasciando gli angoli dell'immagine
   bianchi… Per la preview arrotonda esattamente come la card". The preview frame (outline, shadow, background)
   follows the card's rounded shape exactly, so nothing shows outside its corners, also in the shared image.
-- QR logo (2026-12-04): "L'area bianca intorno al logo del QR si può arrotondare? non mi piace quadrata". The
-  logo area is a rounded square (radius 30% of its side).
+- QR logo (2026-12-04): "se invece facessi la zona bianca con la forma della tazza?" (instead of the rounded
+  square, which he did not like square); then "ricalca meglio la forma di tazza così è tanto arrotondata". The paper
+  area around the logo follows the cup's shape closely: a thin even band (0.7 module) around the mark's outline
+  with mitered corners, not a bubble.
 
 ## Restore from Google Drive (R16, 2026-12-04)
 - Origin: the owner reinstalled the app, reconnected Drive and the first automatic backup overwrote his Drive

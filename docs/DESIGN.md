@@ -703,9 +703,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **`QrCodeView`** (`core/ui/qr_code_view.dart`): QR of `data` with the `qr` package, level H, quiet zone 4 modules, dark
   modules as one `Path` (horizontal runs merged, anti-alias off), module size floored to whole physical pixels at
   `snapRatio` and centred. Centre knockout of the odd number of modules >= 22 % of the side (>= 8 modules from every
-  edge, so never on a finder), a rounded square (radius 30 % of its side, `knockoutRadiusShare`): modules fully inside
-  are skipped, the ones crossing the curve are painted then cut by the paper fill; `paintCoffeeMark` at 80 % inside.
-  No text, colours = arguments.
+  edge, so never on a finder), the mark's own silhouette (`coffeeMarkSilhouette()`:
+  saucer, cup, handle as a filled disc, ribbon, one source shared with `paintCoffeeMark`) grown by a 0.7-module band
+  (`knockoutMargin`, miter joins so the cup's corners stay), filled with paper over the modules; `paintCoffeeMark` at
+  80 % inside. No text, colours = arguments.
 - **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px
   (600 dpi: 5.0 x 5.0 cm printed at native size). Own theme, no text scaling, rounded surface card with transparent
   corners. Always dark code on a light paper tile (`BrandColors.ink` on `paper`): light = tile blends with the card,

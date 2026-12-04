@@ -31,9 +31,10 @@ class QrCodeView extends StatefulWidget {
   /// Smallest share of the symbol side the logo knockout covers.
   static const double knockoutShare = 0.22;
 
-  /// Clear paper around the mark's outline, in modules. Wide enough that no
-  /// module touches the mark and the saucer, cup and handle read as a cup.
-  static const double knockoutMargin = 1.4;
+  /// Clear paper band around the mark's outline, in modules: thin enough to
+  /// trace the cup, wide enough that no module comes closer than this to the
+  /// mark (the mark's ink lies inside the silhouette).
+  static const double knockoutMargin = 0.7;
 
   /// The text to encode.
   final String data;
@@ -213,7 +214,8 @@ class QrCodePainter extends CustomPainter {
       silhouette,
       cleared
         ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 3
         ..strokeWidth =
             2 *
             QrCodeView.knockoutMargin *
