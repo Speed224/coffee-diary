@@ -21,6 +21,7 @@ import '../../stats/ui/stats_providers.dart';
 import 'backup_location_section.dart';
 import 'backup_status.dart';
 import 'data_actions.dart';
+import 'drive_restore.dart';
 
 /// The last section of the data page: "Reset local data" (ADR-0041).
 List<Widget> resetSection(BuildContext context, WidgetRef ref) {
@@ -38,11 +39,12 @@ List<Widget> resetSection(BuildContext context, WidgetRef ref) {
 }
 
 /// The Settings rows under "Backup & export" while the automatic backup is
-/// paused after a reset: import a backup, or resume.
-List<Widget> pausedBackupRows(BuildContext context, WidgetRef ref) => [
-  importBackupTile(context, ref),
-  resumeTile(context, ref),
-];
+/// paused after a reset: the restore rows, or resume.
+List<Widget> pausedBackupRows(
+  BuildContext context,
+  WidgetRef ref,
+  BackupState state,
+) => [...restoreTiles(context, ref, state), resumeTile(context, ref)];
 
 /// What the user picked in the first step.
 enum _Step { backUp, saveCopy, skip }

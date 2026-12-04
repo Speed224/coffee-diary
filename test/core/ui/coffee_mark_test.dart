@@ -49,4 +49,35 @@ void main() {
       }
     });
   });
+
+  testWidgets('translucent ink tints cup and handle as one shape', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      paintCoffeeMark(
+        ui.Canvas(recorder),
+        const ui.Size.square(144),
+        CoffeeMarkColors(
+          ink: BrandColors.ink.withValues(alpha: 0.8),
+          accent: BrandColors.red,
+        ),
+      );
+      final image = await recorder.endRecording().toImage(144, 144);
+      final data = (await image.toByteData())!;
+      // Design box -> pixels: scale 2, centred, content offset (32.1, 41.25).
+      List<int> at(double x, double y) {
+        final px = (72 + (x - 32.1) * 2).round();
+        final py = (72 + (y - 41.25) * 2).round();
+        final o = (py * 144 + px) * 4;
+        return [for (var i = 0; i < 4; i++) data.getUint8(o + i)];
+      }
+
+      final overlap = at(46, 40); // handle ring over the cup
+      final plain = at(20, 52); // cup only
+      expect(overlap, plain);
+      expect(plain[3], inInclusiveRange(202, 206)); // alpha 0.8
+      image.dispose();
+    });
+  });
 }

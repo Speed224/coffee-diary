@@ -51,6 +51,23 @@ void main() {
       expect(find.text('Your first cup will show up here.'), findsOneWidget);
     });
 
+    testWidgets('empty install: the restore link opens Backup & export and '
+        'is gone once any data exists', (tester) async {
+      final rig = await BrewRig.pump(tester);
+      expect(find.text('Already have a backup? Restore it'), findsOneWidget);
+
+      await tester.tap(find.text('Already have a backup? Restore it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import a backup'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await rig.fx.coffee(name: 'Kenya');
+      await tester.pumpAndSettle();
+      expect(find.text('No brews yet'), findsOneWidget);
+      expect(find.text('Already have a backup? Restore it'), findsNothing);
+    });
+
     testWidgets('grouped by day, newest first, subtitle parts', (tester) async {
       await BrewRig.pump(
         tester,

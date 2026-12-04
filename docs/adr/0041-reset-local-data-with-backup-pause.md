@@ -1,7 +1,9 @@
 # ADR-0041: Reset local data, with automatic backup paused so the last backup survives
 
 - Status: Accepted · 2026-12-02 (owner request: "reset the local data, not the backups"). Amended 2026-12-03
-  (no auto-resume after an import, see "Amendment").
+  (no auto-resume after an import, see "Amendment"). **Partly superseded by ADR-0053** (R16, 2026-12-04): an
+  applied import from the connected Drive backup and a confirmed "Back up now" also end the pause; on Drive the
+  pause doubles as the connect guard's hold.
 - Builds on ADR-0021 (one rolling backup file, written after changes), ADR-0036/0037 (folder and Drive
   locations), ADR-0020 (replace import in one transaction), ADR-0022 (photo files).
 

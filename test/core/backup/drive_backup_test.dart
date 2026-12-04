@@ -40,7 +40,7 @@ void main() {
   Future<BackupLocation> choose() async => (await drive.choose(
     folderName: 'Coffee Diary',
     fileName: 'coffee-diary-backup.zip',
-  ))!;
+  ))!.location;
 
   test('choose creates the folder; the label holds the email', () async {
     final at = await choose();
@@ -48,7 +48,7 @@ void main() {
     expect(at.label, 'Google Drive · me@example.com › Coffee Diary');
     expect(ref.account, 'me@example.com');
     expect(server.items[ref.folderId]!.mimeType, _folderMime);
-    expect(server.log.last, 'POST /drive/v3/files');
+    expect(server.log, contains('POST /drive/v3/files'));
     expect(auth.requests, ['true:null']);
     expect(server.auth, everyElement('Bearer tok'));
   });
@@ -163,5 +163,229 @@ void main() {
     expect((await write(at)).status, BackupWriteStatus.storageFull);
     server.failNext.add((500, null));
     expect((await write(at)).status, BackupWriteStatus.failed);
+  });
+
+  group('restore (ADR-0053)', () {
+    const previousName = 'coffee-diary-backup (previous).zip';
+    final t0 = DateTime.utc(2026, 3, 1, 10);
+
+    /// An existing backup in the app folder, as left by another install.
+    ({String folder, String file}) existingBackup(List<int> bytes) {
+      final folder = server.add('Coffee Diary', _folderMime);
+      final file = server.add(
+        'coffee-diary-backup.zip',
+        'application/zip',
+        parents: [folder],
+        bytes: bytes,
+        modifiedTime: t0,
+      );
+      return (folder: folder, file: file);
+    }
+
+    Future<List<DriveBackupVersion>> versions(BackupLocation at) =>
+        drive.versions(
+          at,
+          fileName: 'coffee-diary-backup.zip',
+          previousName: previousName,
+        );
+
+    Future<void> keepPrevious(BackupLocation at) => drive.keepPrevious(
+      at,
+      fileName: 'coffee-diary-backup.zip',
+      previousName: previousName,
+    );
+
+    test('reinstall: choose finds the old backup and a write never replaces '
+        'it (owner incident)', () async {
+      final old = existingBackup([7, 7, 7]);
+      final choice = (await drive.choose(
+        folderName: 'Coffee Diary',
+        fileName: 'coffee-diary-backup.zip',
+      ))!;
+      expect(choice.existing!.fileId, old.file);
+      expect(choice.existing!.kind, DriveVersionKind.current);
+      expect(choice.existing!.modifiedTime, t0);
+      expect(choice.existing!.size, 3);
+      expect(DriveRef.parse(choice.location.ref)!.fileId, old.file);
+      expect(server.uploadRequests, isEmpty);
+
+      // A location that does not know the file (no cached id) must not PATCH.
+      final folderOnly = BackupLocation(
+        ref: DriveRef(account: 'me@example.com', folderId: old.folder).ref,
+        label: 'x',
+      );
+      final r = await write(folderOnly);
+      expect(r.status, BackupWriteStatus.exists);
+      expect(DriveRef.parse(r.refreshed!.ref)!.fileId, old.file);
+      expect(server.contentWrites, isEmpty);
+      expect(server.uploadRequests, isEmpty);
+      expect(server.items[old.file]!.bytes, [7, 7, 7]);
+    });
+
+    test('keepPrevious twice leaves one copy with the latest bytes and '
+        'modifiedTime; the source is untouched', () async {
+      final old = existingBackup([1]);
+      final at = (await drive.choose(
+        folderName: 'Coffee Diary',
+        fileName: 'coffee-diary-backup.zip',
+      ))!.location;
+      await keepPrevious(at);
+      final t1 = DateTime.utc(2026, 4, 2, 8);
+      server.setContent(old.file, [2, 2], modifiedTime: t1);
+      await keepPrevious(at);
+
+      final copies = server.idsNamed(previousName);
+      expect(copies, hasLength(1));
+      final copy = server.items[copies.single]!;
+      expect(copy.bytes, [2, 2]);
+      expect(copy.modifiedTime, t1);
+      expect(copy.parents, [old.folder]);
+      expect(server.items[old.file]!.bytes, [2, 2]);
+      expect(server.items[old.file]!.modifiedTime, t1);
+    });
+
+    test(
+      'versions: current, revisions and the previous copy, newest first',
+      () async {
+        final old = existingBackup([1]);
+        server.setContent(old.file, [
+          2,
+          2,
+        ], modifiedTime: DateTime.utc(2026, 3, 5));
+        server.setContent(old.file, [
+          3,
+          3,
+          3,
+        ], modifiedTime: DateTime.utc(2026, 3, 9));
+        server.add(
+          previousName,
+          'application/zip',
+          parents: [old.folder],
+          bytes: [9, 9, 9, 9],
+          modifiedTime: DateTime.utc(2026, 3, 7),
+        );
+        final at = (await drive.choose(
+          folderName: 'Coffee Diary',
+          fileName: 'coffee-diary-backup.zip',
+        ))!.location;
+
+        final v = await versions(at);
+        expect(v.map((e) => e.kind), [
+          DriveVersionKind.current,
+          DriveVersionKind.previous,
+          DriveVersionKind.revision,
+          DriveVersionKind.revision,
+        ]);
+        expect(v.map((e) => e.modifiedTime), [
+          DateTime.utc(2026, 3, 9),
+          DateTime.utc(2026, 3, 7),
+          DateTime.utc(2026, 3, 5),
+          t0,
+        ]);
+        expect(v.map((e) => e.size), [3, 4, 2, 1]);
+        expect(v[0].revisionId, isNull);
+        expect(v[2].revisionId, isNotNull);
+        // The head revision is not listed twice.
+        expect(
+          v.where(
+            (e) => e.revisionId == server.items[old.file]!.headRevisionId,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test('versions is empty before any backup exists', () async {
+      final at = await choose();
+      expect(await versions(at), isEmpty);
+    });
+
+    test('download writes exact bytes; a pin-needing revision is pinned then '
+        'unpinned, an already pinned one stays pinned', () async {
+      final old = existingBackup([1, 1]);
+      server.setContent(old.file, [2, 2, 2]);
+      server.revisionsNeedPin = true;
+      final at = (await drive.choose(
+        folderName: 'Coffee Diary',
+        fileName: 'coffee-diary-backup.zip',
+      ))!.location;
+      final v = await versions(at);
+      final dir = createTestDir().path;
+
+      final current = File('$dir/current.zip');
+      await drive.download(at, v.first, current);
+      expect(current.readAsBytesSync(), [2, 2, 2]);
+      expect(File('${current.path}.part').existsSync(), isFalse);
+
+      final rev = v.last;
+      expect(rev.kind, DriveVersionKind.revision);
+      final item = server.items[old.file]!;
+      server.clearLog();
+      final out = File('$dir/rev.zip');
+      await drive.download(at, rev, out);
+      expect(out.readAsBytesSync(), [1, 1]);
+      expect(item.revisions.first.keepForever, isFalse);
+      expect(
+        server.requests.where((r) => r.method == 'PATCH').map((r) => r.body),
+        ['{"keepForever":true}', '{"keepForever":false}'],
+      );
+
+      // Already pinned by the user: downloads straight and stays pinned.
+      item.revisions.first.keepForever = true;
+      server.clearLog();
+      final again = File('$dir/rev2.zip');
+      final pinned = DriveBackupVersion(
+        fileId: rev.fileId,
+        kind: rev.kind,
+        modifiedTime: rev.modifiedTime,
+        revisionId: rev.revisionId,
+        size: rev.size,
+        keepForever: true,
+      );
+      await drive.download(at, pinned, again);
+      expect(again.readAsBytesSync(), [1, 1]);
+      expect(item.revisions.first.keepForever, isTrue);
+      expect(server.log.where((l) => l.startsWith('PATCH')), isEmpty);
+    });
+
+    test('a size mismatch or a failed download leaves no file', () async {
+      final old = existingBackup([1, 2, 3]);
+      final at = (await drive.choose(
+        folderName: 'Coffee Diary',
+        fileName: 'coffee-diary-backup.zip',
+      ))!.location;
+      final v = (await versions(at)).single;
+      final out = File('${createTestDir().path}/x.zip');
+
+      server.items[old.file]!.reportedSize = 99;
+      await expectLater(
+        drive.download(
+          at,
+          DriveBackupVersion(
+            fileId: v.fileId,
+            kind: v.kind,
+            modifiedTime: v.modifiedTime,
+            size: 99,
+          ),
+          out,
+        ),
+        throwsA(isA<DriveFailure>()),
+      );
+      expect(out.existsSync(), isFalse);
+      expect(File('${out.path}.part').existsSync(), isFalse);
+
+      server.failNext.add((500, null));
+      await expectLater(
+        drive.download(at, v, out),
+        throwsA(
+          isA<DriveFailure>().having(
+            (e) => e.status,
+            'status',
+            BackupWriteStatus.failed,
+          ),
+        ),
+      );
+      expect(out.existsSync(), isFalse);
+    });
   });
 }

@@ -156,6 +156,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   ` · `, the merge hint and a handed primary **Merge** (`HandedActionArea`), then the replace hint and a
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
+  `BackupSummary(plan)` (same file) is that "Made on" + counts block, shared with the Drive sheet.
+- **Drive found sheet** (R16, `drive_found_sheet.dart`, pure `DriveFoundSheet`, `showDriveFoundSheet`): built like the
+  import sheet. Title, "Saved on {date} · {size}" (`formatBytes`, decimal KB/MB), `BackupSummary` (or the problem
+  text in error color when the file is unreadable: then only Replace shows), handed primary **Restore this backup**
+  + hint, then secondary **Replace it with this phone's data** in error color + hint; Replace always confirms in a
+  destructive dialog above the sheet. Dismissing is Cancel (no button): the backup stays on hold. Empty Diary: the
+  `EntityListPage.emptyAction` slot holds a `TextButton` link ("Already have a backup? Restore it"), never a FAB.
+  The "Restore from Google Drive" row shows whenever Drive is available; its subtitle says "Connect Google Drive and
+  pick a backup" until connected.
 - **Coffee photo and label reading** (M7, spec m7 §5; kit widgets `PhotoField`, `PhotoThumb`, `PhotoViewerPage`
   are listed under Component kit):
   - **Stock tab:** a small secondary FAB (camera icon, tooltip "Add coffee from photo") stacked **above** the
@@ -694,12 +703,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **`QrCodeView`** (`core/ui/qr_code_view.dart`): QR of `data` with the `qr` package, level H, quiet zone 4 modules, dark
   modules as one `Path` (horizontal runs merged, anti-alias off), module size floored to whole physical pixels at
   `snapRatio` and centred. Centre knockout of the odd number of modules >= 22 % of the side (>= 8 modules from every
-  edge, so never on a finder), filled with paper, `paintCoffeeMark` at 80 % inside. No text, colours = arguments.
+  edge, so never on a finder), the mark's own silhouette (`coffeeMarkSilhouette()`:
+  saucer, cup, handle as a filled disc, ribbon, one source shared with `paintCoffeeMark`) grown by a 1.0-module band
+  (`knockoutMargin`, miter joins so the cup's corners stay), filled with paper over the modules; `paintCoffeeMark` at
+  80 % inside. A thin line in the mark's accent (the ribbon's red, `markColors.accent`) runs along the band's outer
+  edge: 0.25 module wide (`outlineWidth`), drawn as a stroke of `knockoutMargin + outlineWidth` under the paper band,
+  so it sits outside the clear band and never over the mark (owner, 2026-12-04). No text, colours = arguments.
 - **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px
   (600 dpi: 5.0 x 5.0 cm printed at native size). Own theme, no text scaling, rounded surface card with transparent
   corners. Always dark code on a light paper tile (`BrandColors.ink` on `paper`): light = tile blends with the card,
   dark = light tile in a night-paper frame (inverted codes are not read by every scanner). No name or roaster under
   the code (owner). Semantics: `coffeeQrSemantics(name)` on the preview.
+- **`CardFrame`** (`card_preview_parts.dart`): the preview frame of every share card. Outline (`ShapeDecoration`) and
+  elevation shadow use the card's `shape` (default `cardTheme.shape`, same for both cards) over a transparent
+  `Material`, so no square corner shows around a rounded card, in light or dark (owner, 2026-12-04).
 - **Share card band:** `ShareCardData.label` fills the image band when there is no usable photo (same min-height rule
   as the photo); `hasImage` = photo or label; the "Photo" switch is now "Image" (`shareCardPhoto`), and
   `ShareCardOptions.link` + `shareCardLink` ("Import link") is the coffee card's switch (default on).

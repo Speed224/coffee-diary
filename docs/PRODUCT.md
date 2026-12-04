@@ -232,7 +232,7 @@ stock of coffee bags that decreases as brews are logged.
     a folder", where a "Coffee Diary" folder is created; iOS — only the folder, "Coffee Diary" created inside
     (F1 OF13, ADR-0036, F2). One destination is active; choosing it turns automatic backup on and backs up at
     once. *(Owner request 2026-12-01, rc.5: cloud backup is an explicit row, not inside "Backup location";
-    switching destination asks first.)*
+    switching destination asks first.)* *(R16: on Google Drive, not when a backup is already there — DR1.)*
   - E11: Backup 2 minutes after the last change while the app is open, right away when the app is left, or on
     the next start if the app was closed first. No schedule. "Back up now" always available.
   - E12: One rolling backup file, replaced each time (a safety copy, not a history); Export makes copies to
@@ -449,6 +449,37 @@ stock of coffee bags that decreases as brews are logged.
     chosen in the coffee form; the share card's "Photo" switch becomes "Image".
   - IM17–IM18: Static web page with no external requests; privacy policy explains the links.
   - IM20: Not in R15: in-app QR scanning, pasting a link, links for recipes or waters, iPhone universal links.
+
+### Owner feedback round 16 (R16) — Restore from Google Drive
+- Owner request 2026-12-04 after a reinstall overwrote his Drive backup with a near-empty phone (binding decisions in
+  [OWNER_DECISIONS.md](OWNER_DECISIONS.md)). Items marked **CD** are coordinator decisions, **pending owner
+  validation**. Details: [specs/r16-drive-restore.md](specs/r16-drive-restore.md) §0; ADR-0053. No new
+  dependency, no schema or export change.
+  - DR1–DR2: Connecting Google Drive when a backup is already there never writes first: a sheet shows its date,
+    size and counts and offers "Restore this backup" (recommended, the usual preview with Merge / Replace all and
+    Undo), "Replace it with this phone's data" (confirm) or Cancel. **CD:** Cancel, Back or closing the app leaves
+    Drive connected with the automatic backup paused; picking Cloud backup again shows the sheet again.
+  - DR3: Before Replace overwrites the Drive backup, one copy "coffee-diary-backup (previous).zip" is saved in the
+    same folder, no expiry; the next replace overwrites it. **CD:** the copy is made first, then older copies go.
+  - DR4–DR5 **(CD):** "Resume automatic backup" and "Back up now" while paused on Drive also save that copy first;
+    "Back up now" while paused ends the pause.
+  - DR6 **(CD):** Restoring from the Drive backup (sheet or list) ends the pause; Undo of that restore pauses it
+    again. Any other import keeps it paused.
+  - DR7–DR8: "Restore from Google Drive" next to "Import a backup" lists the latest backup, the versions Drive
+    keeps (about 30 days) and the "(previous)" copy, newest first, with date and size; any of them opens the
+    usual preview. **CD:** an older version Drive will only give out pinned is pinned for the download and
+    unpinned afterwards.
+  - DR9 **(CD):** The automatic backup never overwrites a Drive backup file it did not write itself; it pauses
+    instead.
+  - DR10: The empty Diary shows a discreet "Already have a backup? Restore it" link to Backup & export. **CD:** it
+    hides as soon as any coffee, bag, brew, grinder, water or recipe exists.
+  - DR11: iPhone and phones without Play services: no Drive sheet or list; the link leads to "Import a backup".
+  - DR12: Generated label fix: the mark's cup, handle and saucer are tinted as one shape.
+  - DR13 **(CD):** "Restore from Google Drive" shows whenever Drive is available, also before connecting; tapping
+    it connects first.
+  - Safety (review, 2026-12-04): Android's own device backup no longer brings back where the automatic backup
+    goes, so a phone restored that way asks again (and Drive shows the sheet) instead of overwriting the backup.
+  - Offline: only the Drive actions need internet; offline they say "No internet connection" and change nothing.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial

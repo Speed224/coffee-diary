@@ -3,6 +3,8 @@
 - Status: Accepted · 2026-12-01 (to be implemented in F2, spec `docs/specs/f2-drive-backup.md`)
   "Only `drive_backup.dart` opens connections" and "Drive is the only online feature" are **superseded by
   ADR-0043** (optional online dataset sync, R8). The telemetry pin stays; gate 1b gains the base-config checks.
+  **Partly superseded by ADR-0053** (R16, 2026-12-04): the write path never overwrites a same-named backup file
+  it did not know ("find it, or create it"), and Drive gains read/copy calls for restore.
 - Supersedes:
   - ADR-0036, **Android "Google Drive" option** only (single SAF document, "tap New folder yourself"). The
     folder option, the iOS flow and `backupFolderName` stay.

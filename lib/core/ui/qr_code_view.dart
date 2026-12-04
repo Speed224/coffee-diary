@@ -7,8 +7,8 @@ import 'coffee_mark.dart';
 
 /// A QR code of [data] (ADR-0051), painted by us: error correction level H,
 /// a quiet zone of four modules, the dark modules as one path without
-/// anti-aliasing (no seams), and the brand mark in a paper square in the
-/// centre.
+/// anti-aliasing (no seams), and the brand mark in a cup-shaped paper area in
+/// the centre.
 ///
 /// It paints into the shortest side of its box and holds no text. The colours
 /// are the arguments only: [ink] on [paper] (keep them dark on light, not
@@ -30,6 +30,15 @@ class QrCodeView extends StatefulWidget {
 
   /// Smallest share of the symbol side the logo knockout covers.
   static const double knockoutShare = 0.22;
+
+  /// Clear paper band around the mark's outline, in modules: thin enough to
+  /// trace the cup, wide enough that no module comes closer than this to the
+  /// mark (the mark's ink lies inside the silhouette).
+  static const double knockoutMargin = 1.0;
+
+  /// Width of the accent outline on the outer edge of the paper band, in
+  /// modules.
+  static const double outlineWidth = 0.25;
 
   /// The text to encode.
   final String data;
@@ -155,8 +164,6 @@ class QrCodePainter extends CustomPainter {
     final k = QrCodeView.knockoutModules(n);
     final first = (n - k) ~/ 2;
     assert(first >= 8, 'the logo must not touch a finder pattern');
-    bool inLogo(int r, int c) =>
-        r >= first && r < first + k && c >= first && c < first + k;
 
     final dark = Path();
     final start =
@@ -165,12 +172,12 @@ class QrCodePainter extends CustomPainter {
     for (var r = 0; r < n; r++) {
       var c = 0;
       while (c < n) {
-        if (!image.isDark(r, c) || inLogo(r, c)) {
+        if (!image.isDark(r, c)) {
           c++;
           continue;
         }
         final from = c;
-        while (c < n && image.isDark(r, c) && !inLogo(r, c)) {
+        while (c < n && image.isDark(r, c)) {
           c++;
         }
         dark.addRect(
@@ -196,14 +203,34 @@ class QrCodePainter extends CustomPainter {
       k * module,
       k * module,
     );
+    final markSize = Size.square(math.min(logo.width, logo.height));
+    const markFill = 0.8;
     canvas.save();
     canvas.translate(logo.left, logo.top);
-    paintCoffeeMark(
-      canvas,
-      Size.square(math.min(logo.width, logo.height)),
-      markColors,
-      fill: 0.8,
+    // The paper area is the mark's outline grown by the margin (modules
+    // inside it are hidden, the ones crossing it are cut cleanly).
+    canvas.save();
+    alignCoffeeMark(canvas, markSize, markFill);
+    final silhouette = coffeeMarkSilhouette();
+    final perUnit = module / coffeeMarkScale(markSize, markFill);
+    Paint band(Color color, double modules) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.miter
+      ..strokeMiterLimit = 3
+      ..strokeWidth = 2 * modules * perUnit;
+    // Accent outline on the outer edge, then the paper band over its inside.
+    canvas.drawPath(
+      silhouette,
+      band(
+        markColors.accent,
+        QrCodeView.knockoutMargin + QrCodeView.outlineWidth,
+      ),
     );
+    canvas.drawPath(silhouette, Paint()..color = paper);
+    canvas.drawPath(silhouette, band(paper, QrCodeView.knockoutMargin));
+    canvas.restore();
+    paintCoffeeMark(canvas, markSize, markColors, fill: markFill);
     canvas.restore();
   }
 

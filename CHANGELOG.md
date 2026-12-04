@@ -5,6 +5,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.19] - 2026-12-04
+
+### Added
+- Restore from Google Drive: "Restore from Google Drive" next to "Import a backup" lists the versions Drive keeps, newest first, with date and size, and a "(previous)" copy of the backup before a replace.
+- Connecting Drive when a backup is already there asks first: Restore (recommended), Replace with this phone's data, or Cancel.
+- Empty Home shows "Already have a backup? Restore it".
+
+### Changed
+- The QR card's logo area follows the cup's shape, with a red outline.
+- The QR preview frame follows the card's rounded corners.
+
+### Fixed
+- Reconnecting Drive after a reinstall no longer overwrites your Drive backup.
+- The generated label's handle no longer shows through the cup.
+- Empty lists scroll at large text instead of overflowing.
+- A stalled Drive download reports an error instead of hanging.
+- "Back up now" no longer claims success while the backup is held.
+
 ## [1.0.0-rc.18] - 2026-12-04
 
 ### Added

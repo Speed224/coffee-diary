@@ -27,8 +27,8 @@ Mandatory tests:
 
 Commands: `flutter analyze`, `flutter test`, `flutter test integration_test -d flutter-tester` (headless, no
 device; runs in CI after `flutter test`). On a device/emulator: `flutter test integration_test -d <id>`.
-- Run **one** `flutter test` process per worktree, with the default concurrency (about 50 s for the whole
-  suite). It builds the sqlite3 native asset once and shares it, so it does not race (checked 2026-12-02 from a
+- Run **one** `flutter test` process per worktree, with the default concurrency (about 65 s for the whole
+  suite, 2026-12-04). It builds the sqlite3 native asset once and shares it, so it does not race (checked 2026-12-02 from a
   deleted `build/native_assets`). Two `flutter test` processes at once in the same worktree DO race on
   `build/native_assets` (libsqlite3) and unrelated files fail. CI runs one `flutter test`: nothing to change.
 - Timing: `flutter test -j 1 --file-reporter json:<file>` gives one test at a time with start/done times per
@@ -127,37 +127,24 @@ Statistics (M8):
   `STATS_BACKUP_OUT=/absolute/path/stats.zip STATS_BACKUP_BREWS=2500 flutter test test/tool/stats_backup_test.dart`
   (`STATS_BACKUP_BREWS` defaults to 2500). Import the ZIP in Settings > Data (replace). Without
   `STATS_BACKUP_OUT` the file only checks the generator on 60 brews.
-## Lean suite (owner, 2026-11-30)
+## Suite size and speed (owner rule, OWNER_DECISIONS "Tests")
 
-The suite had ~2000 tests; the owner finds that far too many for this app. **Target: about 500 tests
-in total, full suite under ~4 minutes.** Every agent follows these rules when adding tests.
+Tests grow with features, but **each test must check real behaviour, and the suite must stay fast**; slow tests
+are fixed or removed. There is no fixed count (the old "~500 tests" target of 2026-11-30 is retired). Current
+suite: about **1086 tests in ~65 s** (default `flutter test`, 2026-12-04).
 
-- **Keep** (always): data-integrity tests (export/import round trip, migrations, stock math, timer
-  state machine, parsers such as the OCR label parser, import validation); per screen one happy path
-  plus the key edge cases (data loss, discard guard, Save reachable with the keyboard open at 360 dp);
-  one localization/theme smoke test overall.
-- **One combination:** do not multiply tests over EN/IT x light/dark x handedness unless the test is
-  about l10n, theme or handedness itself. Pick one (EN, light) and cover the rest by the smoke test.
-- **No duplicates:** the same behaviour is asserted in one place only (repository, widget or flow,
-  not all three).
-- **Table-driven:** many near-identical cases become one test looping over a table, or a few
-  representative cases. Property-style tests use a handful of seeds (about 10), not hundreds.
-- **Do not test** trivial getters, generated code, pixel/size micro-assertions, or the wording of
-  every string.
-- New feature budget: a handful of tests per feature (one flow + edge cases + its data-integrity
-  case). If a new test pushes the count up, merge or drop an older, weaker one.
-- Count with `flutter test --reporter=json | grep -c '"type":"testDone"'` (includes one
-  "loading" entry per file).
-
-Second lean pass (2026-12-01): 1167 -> about 510 tests, full suite about 55 s. Untouched on purpose: round trip,
-migrations, real-label fixtures, release keep rules. Property tests run 2 seeds; EN/IT x theme x handedness
-matrices are one combination each. Count includes the Drive-target picker test in `data_flow_test`.
-
-Speed pass (2026-12-02, owner: the count may grow with features, slow tests are the problem): 810 -> 796 tests.
-`-j 1`: 216 s -> 159 s wall, test bodies 145 s -> 89 s (the rest is ~69 s of per-file compile); slowest test
-14.3 s -> 1.6 s, slowest file `data_flow_test` 32.6 s -> 4.0 s. Default `flutter test`: about 52 s. The cause was
-the 10 ms sleep per pump in `untilIdle`/`untilTrue`; removed tests were parameter copies of one code path
-(iOS variants of platform-agnostic keyboard cases, per-handedness copies of kit placement, EN+IT empty states).
+- **Keep** (always): data-integrity tests (export/import round trip, migrations, stock math, timer state machine,
+  parsers, import validation); per screen one happy path plus the key edges (data loss, discard guard, Save
+  reachable with the keyboard open at 360 dp); regressions for review findings; golden-rule guards.
+- **One combination:** do not multiply tests over EN/IT x light/dark x handedness unless the test is about l10n,
+  theme or handedness itself (pick EN, light; kit widgets get one locale/theme pass).
+- **No duplicates / no parameter copies:** a behaviour is asserted in one place (repository, widget or flow); near-
+  identical cases become one table-driven test; property tests use a few seeds.
+- **Do not test** trivial getters, generated code, pixel micro-assertions or the wording of every string.
+- **Speed:** while working run only your area (`flutter test test/<area>`); the full suite runs once before review
+  and in CI. Find slow tests with `-j 1 --file-reporter json:<file>` (above). Count with
+  `flutter test --reporter=json | grep -c '"type":"testDone"'` (includes one "loading" entry per file).
+- History: lean passes 2026-12-01 (1167 → ~510) and 2026-12-02 (sleep-per-pump removed, 216 s → 159 s at `-j 1`).
 
 Owner feedback (F1):
 - `FakeTimerCues` (`test/helpers/`) is in `testOverrides` and records `(cue, vibrate, sound)`; only
@@ -179,6 +166,24 @@ Origins map (M10):
 - Map interactions are tested through painter semantics nodes and the `TransformationController` state
   (double-tap 2.5×, reset); no goldens.
 
-Lean suite (owner rule 2026-11-30): about **500 tests in total**; per screen one happy path plus the key edges
-(regressions, golden-rule guards); no EN/IT × light/dark matrices (one locale/theme pass per kit widget is
-enough). Full rules: Tommaso's lean-suite change.
+Restore from Google Drive (R16, ADR-0053):
+- Drive client tests (`test/core/backup/drive_backup_test.dart`, plain `test()`) run against
+  `test/helpers/fake_drive_server.dart`, extended with `fields` on files get/list (`modifiedTime`, `size`,
+  `headRevisionId`), one revision per upload, `revisions` list/get/`alt=media`/PATCH, `files/{id}/copy`, `DELETE`,
+  and `revisionsNeedPin` (403 on an unpinned revision download). They pin the owner incident (a write with no cached
+  id and a same-named file → `exists`, no PATCH/PUT in the request log), `keepPrevious` twice → one copy with the
+  latest bytes and source `modifiedTime`, version order and kinds, exact download bytes with pin → unpin (a user
+  pin stays), and no file left after a size mismatch or a failed download.
+- Service tests (`backup_service_drive_test.dart`): the hold survives a change, the debounce, `appHidden` and a new
+  service on the same store with no upload; same account + file id → no hold; `resume()` copies before the first
+  write, a failed copy keeps `paused`; `resume(keepPrevious: false)` makes no copy; a run hitting `exists` pauses.
+- Widget tests use `test/helpers/fake_drive_backup.dart` (`FakeDriveBackup` implements `DriveBackup`: scripted
+  `choose`/versions/download/copy results and failures, records calls) through `driveBackupProvider`:
+  `drive_restore_test.dart` (guard → Restore → data present, not paused; Replace → `keepPrevious` before `write`;
+  Cancel → paused rows, nothing written; version list order and tags → preview; offline → SnackBar),
+  `drive_found_sheet_test.dart` (sheet with a plan and with a problem), `brew_diary_test.dart` (Home link opens
+  Backup & export, hidden once a coffee exists). No test reaches the real network (`network_guard_test` unchanged).
+- Review fixes (Undo re-holds, `exists` after "Back up now" shows paused, re-pick while held shows the guard,
+  `storageFull` message, stalled download) each get one regression test in these files.
+- The Android backup exclusions (`backup_rules.xml`, `data_extraction_rules.xml`) are XML: checked in review and on
+  the device (spec r16 §10), not by a unit test.

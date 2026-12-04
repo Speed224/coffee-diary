@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older Auto Backup (ADR-0053). backup_state.json holds the Drive file the
+     backup writes to and its "not paused" flag: restored on a new install it would let the app
+     overwrite a Drive backup without the guard. getApplicationSupportDirectory() is files/.
+     The database and the photos stay backed up. -->
+<full-backup-content>
+    <exclude domain="file" path="backup_state.json" />
+    <exclude domain="file" path="backup_state.json.tmp" />
+</full-backup-content>

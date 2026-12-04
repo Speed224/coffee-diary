@@ -41,3 +41,12 @@ String backupStatusText(
   final day = diaryDayLabel(l10n, locale, last, now: now);
   return l10n.backupLast('$day ${DateFormat.Hm(locale).format(last)}');
 }
+
+/// A file size in decimal units (1 KB = 1000 B): whole KB (at least 1) below a
+/// megabyte, else MB with one decimal. [locale] is a language tag.
+String formatBytes(AppLocalizations l10n, String locale, int bytes) {
+  if (bytes < 1000000) {
+    return l10n.sizeKb('${(bytes / 1000).round().clamp(1, 999)}');
+  }
+  return l10n.sizeMb(NumberFormat('0.0', locale).format(bytes / 1000000));
+}

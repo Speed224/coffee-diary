@@ -80,7 +80,7 @@ Future<bool> exportData(
 }
 
 /// Shows [error] as an import problem, whatever its type.
-Future<void> _importProblem(BuildContext context, Exception error) =>
+Future<void> showImportProblem(BuildContext context, Exception error) =>
     showImportError(
       context,
       error is ImportException
@@ -103,18 +103,15 @@ const IconData exportIcon = Icons.upload_file;
 /// The icon of importing a backup.
 const IconData importIcon = Icons.file_open_outlined;
 
-/// Picks a backup file, shows what it holds and imports it (merge or
-/// replace); the result SnackBar offers Undo.
+/// Picks a backup file and goes on with [importPlan].
 Future<void> importBackup(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final transfer = ref.read(dataTransferProvider);
-  final container = ProviderScope.containerOf(context);
-  final messenger = ScaffoldMessenger.of(context);
   final File? file;
   try {
     file = await ref.read(fileTransferProvider).openFile();
   } on Exception catch (e) {
-    if (context.mounted) await _importProblem(context, e);
+    if (context.mounted) await showImportProblem(context, e);
     return;
   }
   if (file == null || !context.mounted) return;
@@ -126,12 +123,30 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
       task: () => transfer.readImport(file!),
     );
   } on Exception catch (e) {
-    if (context.mounted) await _importProblem(context, e);
+    if (context.mounted) await showImportProblem(context, e);
     return;
   }
   if (!context.mounted) return;
+  await importPlan(context, ref, plan);
+}
+
+/// The one import continuation, for a backup from the file picker, from
+/// Google Drive's guard and from Drive's version list: shows what [plan]
+/// holds, imports it (merge or replace); the result SnackBar offers Undo.
+/// [onUndone] runs after an Undo succeeded (Drive restores hold the backup
+/// again). Returns true when the import was applied.
+Future<bool> importPlan(
+  BuildContext context,
+  WidgetRef ref,
+  ImportPlan plan, {
+  Future<void> Function()? onUndone,
+}) async {
+  final l10n = context.l10n;
+  final transfer = ref.read(dataTransferProvider);
+  final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
   final mode = await showImportSheet(context, plan);
-  if (mode == null || !context.mounted) return;
+  if (mode == null || !context.mounted) return false;
   try {
     await runWithProgress(
       context,
@@ -139,8 +154,8 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
       task: () => transfer.applyImport(plan, mode),
     );
   } on Exception catch (e) {
-    if (context.mounted) await _importProblem(context, e);
-    return;
+    if (context.mounted) await showImportProblem(context, e);
+    return false;
   } finally {
     container.invalidate(importSnapshotDateProvider);
   }
@@ -155,10 +170,17 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     action: SnackBarAction(
       label: after.commonUndo,
       onPressed: () => unawaited(
-        _undo(context, l10n: after, messenger: messenger, container: container),
+        _undo(
+          context,
+          l10n: after,
+          messenger: messenger,
+          container: container,
+          onUndone: onUndone,
+        ),
       ),
     ),
   );
+  return true;
 }
 
 /// The persistent row replaces all the data with one tap, so it asks first
@@ -187,6 +209,7 @@ Future<void> _undo(
   required AppLocalizations l10n,
   required ScaffoldMessengerState messenger,
   required ProviderContainer container,
+  Future<void> Function()? onUndone,
 }) async {
   final transfer = container.read(dataTransferProvider);
   try {
@@ -211,6 +234,14 @@ Future<void> _undo(
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
+  }
+  if (onUndone != null) {
+    try {
+      await onUndone();
+    } on Exception {
+      snackOn(messenger, l10n.commonSaveError);
+      return;
+    }
   }
   snackOn(messenger, l10n.importUndone);
 }

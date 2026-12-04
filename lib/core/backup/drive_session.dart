@@ -49,7 +49,7 @@ class _Session {
       req.add(bytes);
     } else if (file != null) {
       final length = await file.length();
-      wait = d._uploadLimit(length);
+      wait = d._transferLimit(length);
       req.headers.contentType = ContentType.parse(DriveBackup._zipMime);
       req.contentLength = length;
     }
@@ -72,48 +72,189 @@ class _Session {
     } on FormatException {
       if (!error) rethrow;
     }
-    if (error) {
-      final err = body is Map ? body['error'] : null;
-      final errors = err is Map ? err['errors'] : null;
-      throw DriveHttpException(res.statusCode, [
-        if (errors is List)
-          for (final e in errors)
-            if (e is Map && e['reason'] is String) e['reason'] as String,
-      ]);
-    }
+    if (error) throw _error(res.statusCode, body);
     return body is Map<String, Object?> ? body : const {};
   }
 
-  /// Whether [id] exists and is not in the trash.
-  Future<bool> alive(String id) async {
+  static DriveHttpException _error(int status, Object? body) {
+    final err = body is Map ? body['error'] : null;
+    final errors = err is Map ? err['errors'] : null;
+    return DriveHttpException(status, [
+      if (errors is List)
+        for (final e in errors)
+          if (e is Map && e['reason'] is String) e['reason'] as String,
+    ]);
+  }
+
+  /// The [fields] of file [id]; null when it is gone or in the trash.
+  Future<Map<String, Object?>?> meta(
+    String id, {
+    String fields = 'id,trashed',
+  }) async {
     try {
       final f = await send(
         'GET',
-        DriveBackup._at(d._api, 'files/$id', {'fields': 'id,trashed'}),
+        DriveBackup._at(d._api, 'files/$id', {
+          'fields': fields.contains('trashed') ? fields : '$fields,trashed',
+        }),
       );
-      return f['trashed'] != true;
+      return f['trashed'] == true ? null : f;
     } on DriveHttpException catch (e) {
-      if (e.status == 404) return false;
+      if (e.status == 404) return null;
       rethrow;
     }
   }
 
-  /// The id of the first match of [q], or null.
-  Future<String?> find(String q, {bool spaces = false}) async {
+  /// Whether [id] exists and is not in the trash.
+  Future<bool> alive(String id) async => await meta(id) != null;
+
+  /// Every match of [q] (oldest first), each with the [fields] asked for.
+  Future<List<Map<String, Object?>>> list(
+    String q, {
+    String fields = 'id',
+    bool spaces = false,
+    int pageSize = 100,
+  }) async {
     final r = await send(
       'GET',
       DriveBackup._at(d._api, 'files', {
         'q': q,
         'orderBy': 'createdTime',
-        'pageSize': '1',
-        'fields': 'files(id)',
+        'pageSize': '$pageSize',
+        'fields': 'files($fields)',
         if (spaces) 'spaces': 'drive',
       }),
     );
     final files = r['files'];
     if (files is! List) throw const FormatException('No files');
-    final id = files.isEmpty ? null : (files.first as Map?)?['id'];
-    return id is String ? id : null;
+    return [
+      for (final f in files)
+        if (f is Map<String, Object?>) f,
+    ];
+  }
+
+  /// The first match of [q], or null.
+  Future<Map<String, Object?>?> find(
+    String q, {
+    String fields = 'id',
+    bool spaces = false,
+  }) async {
+    final all = await list(q, fields: fields, spaces: spaces, pageSize: 1);
+    return all.isEmpty ? null : all.first;
+  }
+
+  /// The query for [name] (not trashed) inside [folder].
+  static String inFolder(String name, String folder) =>
+      "name = '${_quote(name)}' and '${_quote(folder)}' in parents "
+      'and trashed = false';
+
+  /// The backup [name] this [ref] points at (the cached id when alive, else
+  /// the one in the folder), with [fields]; null when there is none. Never
+  /// creates anything.
+  Future<Map<String, Object?>?> resolve(
+    DriveRef ref,
+    String name, {
+    required String fields,
+  }) async {
+    final cached = ref.fileId;
+    if (cached != null) {
+      final f = await meta(cached, fields: fields);
+      if (f != null) return f;
+    }
+    if (!await alive(ref.folderId)) return null;
+    return find(inFolder(name, ref.folderId), fields: fields);
+  }
+
+  /// Copies [id] to [name] in [folder], keeping [modified]; the new id.
+  Future<String> copy(
+    String id,
+    String name,
+    String folder,
+    Object? modified,
+  ) async => _id(
+    await send(
+      'POST',
+      DriveBackup._at(d._api, 'files/$id/copy', {'fields': 'id'}),
+      json: {
+        'name': name,
+        'parents': [folder],
+        'modifiedTime': ?modified,
+      },
+    ),
+  );
+
+  /// Deletes [id] for good (no trash).
+  Future<void> delete(String id) async {
+    await send('DELETE', DriveBackup._at(d._api, 'files/$id'));
+  }
+
+  /// Sets Keep Forever on a revision.
+  Future<void> pin(String id, String revision, {required bool on}) async {
+    await send(
+      'PATCH',
+      DriveBackup._at(d._api, 'files/$id/revisions/$revision', {
+        'fields': 'id',
+      }),
+      json: {'keepForever': on},
+    );
+  }
+
+  /// Streams the body of [uri] into [to] (through `<to>.part`). Redirects are
+  /// not followed: the token never leaves the API host. A status other than
+  /// 200 is [DriveHttpException]; a wrong byte count, [FormatException].
+  Future<void> fetch(Uri uri, File to, {int? size}) async {
+    final part = File('${to.path}.part');
+    try {
+      final req = await client.openUrl('GET', uri).timeout(d.timeout);
+      req.followRedirects = false;
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      final res = await req.close().timeout(d.timeout);
+      if (res.statusCode != 200) {
+        final text = await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(d.timeout);
+        Object? body;
+        try {
+          body = text.isEmpty ? null : jsonDecode(text);
+        } on FormatException {
+          // The status alone is enough.
+        }
+        throw _error(res.statusCode, body);
+      }
+      var count = 0;
+      final limit = d._transferLimit(size);
+      final clock = Stopwatch()..start();
+      // A stall (no bytes for [timeout]) or a body slower than the limit fails
+      // the stream itself, so the sink is never closed while bound to it.
+      final body = res
+          .timeout(
+            d.timeout,
+            onTimeout: (s) {
+              s.addError(TimeoutException('Download stalled'));
+              s.close();
+            },
+          )
+          .map((chunk) {
+            if (clock.elapsed > limit) {
+              throw TimeoutException('Download too slow');
+            }
+            count += chunk.length;
+            return chunk;
+          });
+      final sink = part.openWrite();
+      try {
+        await sink.addStream(body);
+      } finally {
+        await sink.close();
+      }
+      if (size != null && count != size) {
+        throw const FormatException('Incomplete download');
+      }
+      await part.rename(to.path);
+    } finally {
+      if (part.existsSync()) part.deleteSync();
+    }
   }
 
   /// The app's [name] folder in My Drive, created when missing.
@@ -123,7 +264,7 @@ class _Session {
       'and trashed = false',
       spaces: true,
     );
-    if (found != null) return found;
+    if (found != null) return _id(found);
     final r = await send(
       'POST',
       DriveBackup._at(d._api, 'files', {'fields': 'id'}),
@@ -132,8 +273,9 @@ class _Session {
     return _id(r);
   }
 
-  /// Uploads [file]; the ref with the ids actually used.
-  Future<DriveRef> put(
+  /// Uploads [file]; the ref with the ids actually used. A same-named file
+  /// the ref did not know is never overwritten (`exists`, ADR-0053).
+  Future<({DriveRef ref, bool exists})> put(
     DriveRef ref,
     File file, {
     required String folderName,
@@ -142,22 +284,30 @@ class _Session {
     final cached = ref.fileId;
     if (cached != null && await alive(cached)) {
       await upload('PATCH', 'files/$cached', const {}, file);
-      return ref;
+      return (ref: ref, exists: false);
     }
     var folder = ref.folderId;
     if (!await alive(folder)) folder = await this.folder(folderName);
-    final found = await find(
-      "name = '${_quote(fileName)}' and '${_quote(folder)}' in parents "
-      'and trashed = false',
+    final found = await find(inFolder(fileName, folder));
+    if (found != null) {
+      return (
+        ref: DriveRef(
+          account: ref.account,
+          folderId: folder,
+          fileId: _id(found),
+        ),
+        exists: true,
+      );
+    }
+    final id = await upload('POST', 'files', {
+      'name': fileName,
+      'parents': [folder],
+      'mimeType': DriveBackup._zipMime,
+    }, file);
+    return (
+      ref: DriveRef(account: ref.account, folderId: folder, fileId: id),
+      exists: false,
     );
-    final id = found != null
-        ? await upload('PATCH', 'files/$found', const {}, file)
-        : await upload('POST', 'files', {
-            'name': fileName,
-            'parents': [folder],
-            'mimeType': DriveBackup._zipMime,
-          }, file);
-    return DriveRef(account: ref.account, folderId: folder, fileId: id);
   }
 
   /// A resumable upload: start the session, then send the bytes once.

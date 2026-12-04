@@ -95,6 +95,7 @@ class EntityListPage extends ConsumerWidget {
     required this.emptyTitle,
     this.failed = false,
     this.emptyMessage,
+    this.emptyAction,
     this.addLabel,
     this.onAdd,
     this.inUseMessage,
@@ -119,6 +120,9 @@ class EntityListPage extends ConsumerWidget {
 
   /// Hint of the empty state.
   final String? emptyMessage;
+
+  /// Optional discreet action under the empty state (a link, not a button).
+  final Widget? emptyAction;
 
   /// Label of the add button.
   final String? addLabel;
@@ -189,6 +193,7 @@ class EntityListPage extends ConsumerWidget {
         icon: emptyIcon,
         title: emptyTitle,
         message: emptyMessage,
+        action: emptyAction,
       );
     }
     // Consecutive plain sections share ONE lazy list: a sliver per section

@@ -2,10 +2,15 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:coffee_diary/core/coffee_link/coffee_link.dart';
+import 'package:coffee_diary/core/ui/coffee_mark.dart';
+import 'package:coffee_diary/core/ui/qr_code_view.dart';
+import 'package:coffee_diary/core/ui/theme.dart';
+import 'package:coffee_diary/features/share/ui/card_preview_parts.dart';
 import 'package:coffee_diary/features/share/ui/qr_card.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr/qr.dart';
 import 'package:zxing2/qrcode.dart';
 
 String _link(int length) =>
@@ -72,6 +77,115 @@ void main() {
     for (final b in Brightness.values) {
       expect(await _scan(tester, link, b), link, reason: '$b');
     }
+  });
+
+  test('the logo area follows the cup: handle filled, corners outside', () {
+    final shape = coffeeMarkSilhouette();
+    expect(shape.contains(const Offset(29, 45)), isTrue); // cup body
+    expect(shape.contains(const Offset(52, 40)), isTrue); // inside the handle
+    expect(shape.contains(const Offset(30, 66)), isTrue); // saucer
+    expect(shape.contains(const Offset(26, 18)), isTrue); // ribbon
+    expect(shape.contains(const Offset(1, 20)), isFalse); // corner of the box
+    expect(shape.contains(const Offset(60, 20)), isFalse);
+  });
+
+  testWidgets('a dark corner module of the old square stays, the cup body is '
+      'paper around the mark', (tester) async {
+    // Find data whose symbol is dark at the knockout corner.
+    late String data;
+    late QrImage image;
+    for (var i = 0; ; i++) {
+      data = 'https://speed224.dev/coffee-diary/c/#1.corner$i${'x' * 60}';
+      image = QrImage(
+        QrCode(
+          payload: QrPayload.fromString(data),
+          errorCorrectLevel: QrErrorCorrectLevel.high,
+        ),
+      );
+      final k = QrCodeView.knockoutModules(image.moduleCount);
+      final f = (image.moduleCount - k) ~/ 2;
+      if (image.isDark(f, f)) break;
+    }
+    final n = image.moduleCount;
+    final k = QrCodeView.knockoutModules(n);
+    final first = (n - k) ~/ 2;
+    const side = 600.0;
+    final key = GlobalKey();
+    const ink = Color(0xFF000000);
+    const paper = Color(0xFFFFFFFF);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox(
+              width: side,
+              height: side,
+              child: QrCodeView(data: data, ink: ink, paper: paper),
+            ),
+          ),
+        ),
+      ),
+    );
+    late ByteData bytes;
+    await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      bytes = (await image.toByteData())!;
+    });
+    final module = side / (n + 2 * QrCodeView.quietZone);
+    int red(double mx, double my) {
+      final x = ((QrCodeView.quietZone + mx) * module).floor();
+      final y = ((QrCodeView.quietZone + my) * module).floor();
+      return bytes.getUint8((y * side.toInt() + x) * 4);
+    }
+
+    // The corner module of the old square is far from the cup: it stays ink.
+    expect(red(first + 0.1, first + 0.1), 0);
+    // A point half the band left of the cup body is paper.
+    final unit = k * 0.8 / 72; // modules per design unit
+    expect(
+      red(
+        first + k / 2 + (6 - 0.35 / unit - 32.1) * unit,
+        first + k / 2 + (45 - 41.25) * unit,
+      ),
+      255,
+    );
+  });
+
+  testWidgets('CardFrame follows the card shape: outline, shadow and no '
+      'square corner', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.of(Brightness.dark),
+        home: CardFrame(
+          boundary: GlobalKey(),
+          child: const SizedBox(width: 100, height: 100),
+        ),
+      ),
+    );
+    final material = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(CardFrame),
+        matching: find.byType(Material),
+      ),
+    );
+    final cardShape = AppTheme.of(Brightness.dark).cardTheme.shape!;
+    final expected = (cardShape as RoundedRectangleBorder).borderRadius;
+    expect((material.shape! as RoundedRectangleBorder).borderRadius, expected);
+    expect(material.color, Colors.transparent);
+    final outline = tester.widget<DecoratedBox>(
+      find.descendant(
+        of: find.byType(CardFrame),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    final deco = outline.decoration as ShapeDecoration;
+    final border = deco.shape as RoundedRectangleBorder;
+    expect(border.borderRadius, expected);
+    expect(border.side.width, greaterThan(0));
   });
 
   test('the card is 5 cm at 600 dpi', () {

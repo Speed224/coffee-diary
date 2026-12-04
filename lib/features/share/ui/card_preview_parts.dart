@@ -8,9 +8,19 @@ import '../../../core/ui/tokens.dart';
 
 /// The exact image on a lifted frame: an outline and a shadow keep a card in
 /// the app's own theme visible. [boundary] marks what is captured.
+///
+/// The outline and the shadow follow the card's [shape] exactly and nothing is
+/// filled behind it, so no corner of the frame shows outside the card's rounded
+/// corners (the saved image keeps those corners transparent too).
 class CardFrame extends StatelessWidget {
-  /// Frames [child] (the card), captured through [boundary].
-  const CardFrame({required this.boundary, required this.child, super.key});
+  /// Frames [child] (the card), captured through [boundary]. [shape] is the
+  /// card's own shape; null = the card theme shape the share cards use.
+  const CardFrame({
+    required this.boundary,
+    required this.child,
+    this.shape,
+    super.key,
+  });
 
   /// Key of the `RepaintBoundary` around [child].
   final GlobalKey boundary;
@@ -18,15 +28,26 @@ class CardFrame extends StatelessWidget {
   /// The card.
   final Widget child;
 
+  /// The card's shape; null = `Theme.of(context).cardTheme.shape`.
+  final ShapeBorder? shape;
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final card =
+        shape ?? theme.cardTheme.shape ?? const RoundedRectangleBorder();
+    final outlined = card is OutlinedBorder
+        ? card.copyWith(side: BorderSide(color: scheme.outline))
+        : card;
     return DecoratedBox(
       position: DecorationPosition.foreground,
-      decoration: BoxDecoration(border: Border.all(color: scheme.outline)),
+      decoration: ShapeDecoration(shape: outlined),
       child: Material(
+        color: Colors.transparent,
         elevation: Spacing.s,
         shadowColor: scheme.shadow,
+        shape: card,
         child: RepaintBoundary(key: boundary, child: child),
       ),
     );

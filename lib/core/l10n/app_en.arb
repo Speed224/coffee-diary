@@ -2158,7 +2158,7 @@
   "@linkOpenFailed": {
     "description": "Snack bar when no browser can open a web link."
   },
-  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nWhen you tap Sync online, the app downloads public data files (waters, grinders, brew methods, recipes, coffee values) from the sources listed in Settings, by default the Coffee Diary repository on GitHub. Nothing about you or your data is sent; like any download, the server sees your IP address.\n\nShared coffee links carry the coffee’s details after the # sign, which browsers never send to a server. Opening one in the app needs no internet.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
+  "aboutPrivacyBody": "Coffee Diary keeps all your data on this device. There is no sign-up, no advertising, no analytics and no tracking, and nothing is ever sent to us.\n\nLabel photos are read on the device and stored without location or camera details. Usage diagnostics of the text-recognition library are blocked inside the app.\n\nYour data leaves the device only when you choose to: when you share a card or an export, save a file, or turn on the automatic backup to a place you pick. On Android you can pick Google Drive: the app then asks Google for access to the files it creates in your Drive (nothing else), uploads the backup file there over the internet and downloads it when you restore it, and keeps your account name on this device to show where the backup goes. \"Disconnect Google Drive\" removes that access. The terms of the service you pick (for example iCloud Drive or Google Drive) apply to the copies stored there.\n\nWhen you tap Sync online, the app downloads public data files (waters, grinders, brew methods, recipes, coffee values) from the sources listed in Settings, by default the Coffee Diary repository on GitHub. Nothing about you or your data is sent; like any download, the server sees your IP address.\n\nShared coffee links carry the coffee’s details after the # sign, which browsers never send to a server. Opening one in the app needs no internet.\n\nYour phone's own device backup may include the app's data. Uninstalling the app deletes its data from the phone.",
   "@aboutPrivacyBody": {
     "description": "Privacy page text; paragraphs separated by a blank line."
   },
@@ -3766,6 +3766,104 @@
     "description": "Screen reader label of the generated label picture.",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRestoreLink": "Already have a backup? Restore it",
+  "@homeRestoreLink": {
+    "description": "Empty Diary link to Backup & export."
+  },
+  "driveRestore": "Restore from Google Drive",
+  "@driveRestore": {
+    "description": "Row that lists the backup versions on Google Drive."
+  },
+  "driveRestoreHint": "Versions Drive keeps for about 30 days",
+  "@driveRestoreHint": {
+    "description": "Subtitle of the Drive restore row when Drive is connected."
+  },
+  "driveRestoreConnectHint": "Connect Google Drive and pick a backup",
+  "@driveRestoreConnectHint": {
+    "description": "Subtitle of the Drive restore row before Drive is connected."
+  },
+  "driveVersionsTitle": "Backup versions",
+  "@driveVersionsTitle": {
+    "description": "Title of the sheet listing Drive backup versions."
+  },
+  "driveVersionLatest": "Latest",
+  "@driveVersionLatest": {
+    "description": "Tag of the current Drive backup."
+  },
+  "driveVersionPrevious": "Copy saved before replacing",
+  "@driveVersionPrevious": {
+    "description": "Tag of the copy kept before a replace."
+  },
+  "driveVersionsEmpty": "No backup on Google Drive yet.",
+  "@driveVersionsEmpty": {
+    "description": "SnackBar when Drive holds no backup."
+  },
+  "driveFoundTitle": "There's already a backup on Google Drive",
+  "@driveFoundTitle": {
+    "description": "Title of the sheet shown when connecting Drive finds a backup."
+  },
+  "driveFoundSaved": "Saved on {date} · {size}",
+  "@driveFoundSaved": {
+    "description": "Date and size of the backup found on Drive.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "driveFoundRestore": "Restore this backup",
+  "@driveFoundRestore": {
+    "description": "Button: restore the backup found on Drive."
+  },
+  "driveFoundRestoreHint": "Recommended. Shows what it holds before importing; you can undo.",
+  "@driveFoundRestoreHint": {
+    "description": "Hint under the restore button."
+  },
+  "driveFoundReplace": "Replace it with this phone's data",
+  "@driveFoundReplace": {
+    "description": "Button: overwrite the Drive backup with this phone."
+  },
+  "driveFoundReplaceHint": "The backup on Drive is kept as a copy.",
+  "@driveFoundReplaceHint": {
+    "description": "Hint under the replace button."
+  },
+  "driveReplaceConfirmTitle": "Replace the backup on Google Drive?",
+  "@driveReplaceConfirmTitle": {
+    "description": "Confirm title before overwriting the Drive backup."
+  },
+  "driveReplaceConfirmMessage": "It's saved first as \"coffee-diary-backup (previous).zip\" in the same folder, replacing any older copy with that name.",
+  "@driveReplaceConfirmMessage": {
+    "description": "Confirm message before overwriting the Drive backup."
+  },
+  "driveReplaceConfirm": "Replace",
+  "@driveReplaceConfirm": {
+    "description": "Confirm button of the Drive replace dialog."
+  },
+  "backupOverwriteDriveMessage": "The backup on Drive is replaced with what is on this phone now. It's saved first as \"coffee-diary-backup (previous).zip\".",
+  "@backupOverwriteDriveMessage": {
+    "description": "Warning before resuming or backing up by hand while paused, on Drive."
+  },
+  "sizeKb": "{value} KB",
+  "@sizeKb": {
+    "description": "File size in kilobytes (1 KB = 1000 bytes).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMb": "{value} MB",
+  "@sizeMb": {
+    "description": "File size in megabytes (1 MB = 1,000,000 bytes).",
+    "placeholders": {
+      "value": {
         "type": "String"
       }
     }
