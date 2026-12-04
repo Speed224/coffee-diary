@@ -119,6 +119,17 @@ void main() {
       expect(await fx.db.select(fx.db.lotWithdrawals).get(), hasLength(2));
     });
 
+    test('the reason counts characters: 100 emoji pass, 101 fail', () async {
+      init();
+      final lot = await bag();
+      final ok = await repo.removeGrams(lot, 1, reason: '\u{2615}' * 100);
+      expect(ok.reason!.runes, hasLength(100));
+      await expectLater(
+        repo.removeGrams(lot, 1, reason: '\u{2615}' * 101),
+        throwsA(isA<RangeError>()),
+      );
+    });
+
     test('2 brews x 2 removals: the sums are not multiplied', () async {
       init();
       final lot = await bag();

@@ -557,6 +557,21 @@ void main() {
       expect((w.grams, w.reason), (18.0, null));
     });
 
+    test(
+      'the reason counts characters: 100 emoji import, 101 refused',
+      () async {
+        final plan = await read(v19((r) => r['reason'] = '\u{1F600}' * 100));
+        final w = plan.rows['lotWithdrawals']!.single as LotWithdrawal;
+        expect(w.reason!.runes, hasLength(100));
+        await expectRefused(
+          v19((r) => r['reason'] = '\u{1F600}' * 101),
+          ImportProblem.invalidData,
+          table: 'lotWithdrawals',
+          row: 'w-1',
+        );
+      },
+    );
+
     test('a removal of a bag missing from the file is refused', () async {
       await expectRefused(
         v19((r) => r['lotId'] = 'nope'),

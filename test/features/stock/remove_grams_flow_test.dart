@@ -66,10 +66,12 @@ void main() {
     await _tap(tester, find.byType(ChoiceChip).last);
     await _removeFromSheet(tester, '5,5');
     final row = (await db.select(db.lotWithdrawals).getSingle());
-    final lots = await db.select(db.lots).get()
-      ..sort((a, b) => a.id.compareTo(b.id));
+    // The last chip is the newer roast (2 February).
+    final newer = await (db.select(
+      db.lots,
+    )..where((l) => l.roastDate.equals(DateTime.utc(2026, 2, 2)))).getSingle();
     expect(row.grams, 5.5);
-    expect(lots.map((l) => l.id), contains(row.lotId));
+    expect(row.lotId, newer.id);
     expect(await LotsRepository(db).remainingGrams(row.lotId), 244.5);
   });
 

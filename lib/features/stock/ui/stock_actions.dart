@@ -127,6 +127,10 @@ Future<void> removeGrams(
   } on Exception {
     snackOn(messenger, l10n.commonSaveError);
     return;
+  } on ArgumentError {
+    // A value the repository's rule refuses (RangeError included).
+    snackOn(messenger, l10n.commonSaveError);
+    return;
   }
   if (!context.mounted) return;
   final grams = formatFieldDecimal(locale, input.grams);

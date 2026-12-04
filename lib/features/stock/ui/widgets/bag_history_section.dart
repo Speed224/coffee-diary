@@ -44,7 +44,10 @@ class BagHistorySection extends ConsumerWidget {
             if (brew != null) {
               return BagHistoryTile(
                 leading: MethodIconView(brew.method.methodIcon),
-                title: '${methodLabel(l10n, brew.method)} · $grams g',
+                title: [
+                  methodLabel(l10n, brew.method),
+                  l10n.unitGramsDecimal(e.grams),
+                ].join(' · '),
                 at: e.at,
                 onTap: () => context.push(AppRoutes.brew(brew.brew.id)),
               );

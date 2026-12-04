@@ -39,7 +39,9 @@ Future<void> resolveDepletion(
   }
 
   for (final id in result.proposed) {
-    if (!context.mounted) return;
+    // A gone screen skips the questions only; an undoable change still gets
+    // its one SnackBar (the messenger was read above).
+    if (!context.mounted) break;
     final archive = await showConfirmDialog(
       context: context,
       title: l10n.lotDepletedTitle,

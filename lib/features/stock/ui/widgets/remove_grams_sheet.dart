@@ -113,15 +113,14 @@ class _RemoveGramsSheetState extends State<_RemoveGramsSheet> {
                     min: 0.1,
                     max: 100000,
                     required: true,
-                    suffixText: 'g',
+                    suffixText: l10n.unitGramsSuffix,
                     helperText: over
                         ? l10n.lotRemoveMoreThanLeft(
                             formatFieldDecimal(locale, left < 0 ? 0 : left),
                           )
-                        : l10n.stockRemaining(
-                            left.round(),
-                            bag.lot.weightGrams,
-                          ),
+                        : left == left.roundToDouble()
+                        ? l10n.stockRemaining(left.round(), bag.lot.weightGrams)
+                        : l10n.unitGramsDecimal(left),
                     helperStyle: helperStyle,
                     autofocus: true,
                   ),

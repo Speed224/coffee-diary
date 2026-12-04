@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show StringCharacters;
+
 import '../utils/numbers.dart';
 
 /// The numeric fields of a bag, as stored.
@@ -60,8 +62,10 @@ const int maxWithdrawalReasonLength = 100;
   }
   checkDecimals(grams, 1, 'grams');
   final text = reason?.trim();
-  if (text != null && text.length > maxWithdrawalReasonLength) {
-    throw RangeError.range(text.length, 0, maxWithdrawalReasonLength, 'reason');
+  // Characters, like the sheet's maxLength (an emoji is one, not two units).
+  final length = text?.characters.length ?? 0;
+  if (length > maxWithdrawalReasonLength) {
+    throw RangeError.range(length, 0, maxWithdrawalReasonLength, 'reason');
   }
   return (grams: grams, reason: text == null || text.isEmpty ? null : text);
 }
