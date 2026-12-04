@@ -39,3 +39,7 @@ Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes 
 - 2026-12-04: rc.20 prep: pubspec 1.0.0-rc.20+21, app_version, fastlane 21.txt (en/it, no trailing newline); CHANGELOG [1.0.0-rc.20] (Added x1, Changed x1, Fixed x2); ROADMAP round 17 line ☑, folder-location guard follow-up closed (ba3c095).
 - 2026-12-04: rita.md lessons committed as they were (no duplicates found).
 - 2026-12-04: Trailer: the brief asked for "Claude Opus 5.5"; the harness attribution is Haiku 5.5, used Haiku as in rc.19 memory note.
+
+- 2026-12-04: rc.21 prep: pubspec 1.0.0-rc.21+22, app_version, fastlane 22.txt (en 166, it 204 chars, no trailing newline); CHANGELOG [1.0.0-rc.21] (Added x2, Changed x1); ROADMAP round 18 line ☑ (spec R17). Round numbers and spec R-numbers differ (round 17 = rc.20 = R16 folders), so the line cites the spec ID.
+- 2026-12-04: rc.21 brief asked for `flutter analyze` and `test/core/export`; Carlo ran them once as requested, otherwise Carlo still does not run tests.
+- 2026-12-04: rita.md is 88 lines, committed as-is on request; Rita's next pass should bring it under ~60.

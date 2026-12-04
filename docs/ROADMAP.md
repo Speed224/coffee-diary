@@ -49,7 +49,9 @@ Owner feedback round 16 (rc.19, 2026-12-04) ☑: restore from Google Drive with 
 
 Owner feedback round 17 (rc.20, 2026-12-04) ☑: edge-safe margins for buttons, action bars and floating buttons on curved screens, folder-backup guard (Restore / Replace / Cancel), undo of a restore keeps the backup on hold, folder detection fails safe. See CHANGELOG.
 
-Open follow-ups (not blocking rc.20):
+Owner feedback round 18 (rc.21, 2026-12-04, spec R17) ☑: remove grams from a bag with a reason and Undo, bag History of brews and removals, removals in backups (export format 19), not counted in Stats. See CHANGELOG.
+
+Open follow-ups (not blocking rc.21):
 - iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).

@@ -1,0 +1,1 @@
+Rimuovi grammi da una confezione, con un motivo facoltativo e Annulla. La cronologia della confezione mostra bevute e rimozioni; una rimozione si può eliminare. Le rimozioni non contano nelle statistiche.
