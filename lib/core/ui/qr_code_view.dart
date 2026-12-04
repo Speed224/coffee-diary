@@ -37,7 +37,7 @@ class QrCodeView extends StatefulWidget {
   static const double knockoutMargin = 1.0;
 
   /// Width of the accent outline on the outer edge of the paper band, in
-  /// modules (prototype).
+  /// modules.
   static const double outlineWidth = 0.25;
 
   /// The text to encode.
