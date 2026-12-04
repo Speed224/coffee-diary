@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart'
-    show BuildContext, MaterialPage, Scaffold;
+    show BuildContext, MaterialPage;
 
 import '../core/catalog/catalog_kind.dart';
 import '../core/l10n/l10n.dart';
@@ -38,6 +38,7 @@ import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
 import '../features/stock/ui/coffee_form_screen.dart';
+import '../features/stock/ui/coffee_import_screen.dart';
 import '../features/stock/ui/lot_form_screen.dart';
 import '../features/stock/ui/stock_screen.dart';
 import 'app_shell.dart';
@@ -235,8 +236,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Opened without its link (restored state): go back to the diary.
         redirect: (context, state) =>
             state.extra is String ? null : AppRoutes.diary,
-        // TODO(S3): replace by CoffeeImportScreen(link: state.extra as String).
-        builder: (context, state) => const Scaffold(),
+        builder: (context, state) =>
+            CoffeeImportScreen(link: state.extra as String),
       ),
       GoRoute(
         path: AppRoutes.scan,

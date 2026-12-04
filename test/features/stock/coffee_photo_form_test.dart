@@ -1,3 +1,4 @@
+import 'package:coffee_diary/core/ui/coffee_label_art.dart';
 import 'package:coffee_diary/core/ui/photo_field.dart';
 import 'package:coffee_diary/core/ui/photo_thumb.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,7 +97,8 @@ void main() {
       await rig.open();
       await rig.seed('Snap', photo: true);
       await rig.seed('Plain');
-      expect(find.byType(PhotoThumb), findsOneWidget); // only the photo one
+      expect(find.byType(PhotoThumb), findsNWidgets(2));
+      expect(find.byType(CoffeeLabelArt), findsOneWidget); // only Plain
 
       await tapText(tester, 'Snap');
       expect(find.byType(PhotoField), findsOneWidget);
@@ -109,7 +111,12 @@ void main() {
 
       await goBack(tester);
       await tapText(tester, 'Plain');
-      expect(find.byType(PhotoField), findsNothing);
+      // No photo: the generated label sits in the photo slot, not tappable.
+      expect(find.byType(PhotoField), findsOneWidget);
+      expect(find.byType(CoffeeLabelArt), findsOneWidget);
+      await tester.tap(find.byType(PhotoField));
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsNothing);
     });
   });
 }

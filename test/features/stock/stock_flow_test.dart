@@ -92,7 +92,7 @@ void main() {
       await _tap(tester, find.byTooltip('Save'));
 
       // Lands on the detail of the new coffee.
-      expect(find.text('Yirgacheffe'), findsOneWidget);
+      expect(find.text('Yirgacheffe'), findsWidgets);
       expect(find.text('Origin: Ethiopia', findRichText: true), findsOneWidget);
       expect(find.text('250 of 250 g left'), findsOneWidget);
 
@@ -137,7 +137,7 @@ void main() {
 
       // Lands on the detail of the new coffee.
       expect(find.text('New coffee'), findsNothing);
-      expect(find.text('Yirgacheffe'), findsOneWidget);
+      expect(find.text('Yirgacheffe'), findsWidgets);
     });
 
     testWidgets('empty name is rejected with the Required message', (
@@ -321,7 +321,7 @@ void main() {
       await _openStock(tester, db: db);
       await _openFirstCoffee(tester);
 
-      expect(find.text('Kenya AA'), findsOneWidget);
+      expect(find.text('Kenya AA'), findsWidgets);
       expect(
         find.text('Roaster: Tim Wendelboe', findRichText: true),
         findsOneWidget,
