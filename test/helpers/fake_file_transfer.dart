@@ -75,6 +75,18 @@ class FakeFileTransfer implements FileTransfer {
   /// What [chooseBackupLocation] returns (null = cancelled).
   BackupLocation? chosen;
 
+  /// The backup [chooseBackupLocation] finds in [chosen] (null = none).
+  FolderBackup? found;
+
+  /// The bytes [readBackup] copies.
+  List<int> backupBytes = const [];
+
+  /// Thrown by [readBackup] when set.
+  Object? readError;
+
+  /// Locations passed to [readBackup], in order.
+  final List<BackupLocation> reads = [];
+
   /// Set to make [chooseBackupLocation] throw [BackupLocationRejected].
   bool rejectChoice = false;
 
@@ -104,13 +116,27 @@ class FakeFileTransfer implements FileTransfer {
   final List<String> chosenFolders = [];
 
   @override
-  Future<BackupLocation?> chooseBackupLocation({
+  Future<BackupChoice?> chooseBackupLocation({
     required String fileName,
     required String folderName,
   }) async {
     chosenFolders.add(folderName);
     if (rejectChoice) throw const BackupLocationRejected();
-    return chosen;
+    final at = chosen;
+    return at == null ? null : (location: at, existing: found);
+  }
+
+  @override
+  Future<void> readBackup(
+    BackupLocation at,
+    File to, {
+    required String fileName,
+    required String folderName,
+  }) async {
+    reads.add(at);
+    if (readError case final e?) throw e;
+    to.parent.createSync(recursive: true);
+    to.writeAsBytesSync(backupBytes);
   }
 
   @override

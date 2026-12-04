@@ -126,7 +126,7 @@ class _ResetSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.edgeSafe),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -15,6 +15,7 @@ import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/snack.dart';
+import 'backup_guard.dart';
 import 'backup_status.dart';
 import 'drive_restore.dart';
 
@@ -141,9 +142,9 @@ Future<void> chooseLocation(
     );
     final existing = result.existing;
     if (existing != null) {
-      // Another backup is on Drive: nothing was written and the backup is
-      // held until the user chooses (R16).
-      if (context.mounted) await driveGuard(context, ref, existing);
+      // Another backup is there (Drive or folder): nothing was written and
+      // the backup is held until the user chooses (R16).
+      if (context.mounted) await backupGuard(context, ref, existing);
       return;
     }
     final after = result.state;

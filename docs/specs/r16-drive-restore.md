@@ -310,7 +310,7 @@ files get/list (`modifiedTime`, `size`, `headRevisionId`), revisions per file (e
 Order: D1 and S1 in parallel → S2 → T1 → full suite → Rita → doc pass → S3.
 
 ## 9. Not in R16
-A guard for folder locations (needs native "file exists" reporting; open owner question), pinning versions from
+A "(previous)" copy and a version list for folder locations (see §11), pinning versions from
 the app, choosing which revisions Drive keeps, a Wi-Fi-only switch, iOS Drive API.
 
 ## 10. Review fixes and device check (2026-12-04)
@@ -334,3 +334,28 @@ answers in ADR-0053 Notes:
 - [ ] Silent token after reinstall? After uninstall + reinstall (and after an Auto Backup restore, if possible),
       does the non-interactive token come back, does the backup show Off, and does picking Drive show the guard
       with no upload before a choice?
+
+## 11. Device folders (addendum 2026-12-04, ADR-0053 "Addendum: device folders")
+
+Owner: the same guard for a folder location ("Va bene se è per il locale come dici aggiungilo").
+- Picking a folder whose "Coffee Diary" folder already holds a non-empty `coffee-diary-backup.zip` that this
+  location did not write (another folder before, none, or the backup held) commits the location with
+  `paused: true`, writes nothing and shows the same sheet: title `folderFoundTitle`, date and size from the file,
+  counts; **Restore this backup** (import preview, Merge / Replace all; applied → resume without a copy; Undo →
+  held), **Replace it with this phone's data** (confirm `folderReplaceConfirmTitle` / `folderReplaceConfirmMessage`
+  → resume → Back up now), Cancel / dismiss → held. Hint under Replace: `folderFoundReplaceHint`.
+- Re-picking the folder being written: no guard, it writes. Automatic runs and "Back up now" overwrite as before.
+- No version list and no "(previous)" copy for folders (ADR-0053 addendum §4).
+- Platform: `chooseBackupLocation` → `BackupChoice` (`existing: FolderBackup?`), new `readBackup` (Android SAF,
+  iOS coordinated read). Code: `backup_guard.dart`, `found_backup_sheet.dart` (generalized from the Drive sheet).
+
+| Key | EN | IT |
+|---|---|---|
+| `folderFoundTitle` | There’s already a backup in this folder | C’è già un backup in questa cartella |
+| `folderFoundReplaceHint` | The backup in this folder is overwritten; no copy is kept. | Il backup in questa cartella viene sovrascritto, senza conservarne una copia. |
+| `folderReplaceConfirmTitle` | Replace the backup in this folder? | Sostituire il backup in questa cartella? |
+| `folderReplaceConfirmMessage` | It’s overwritten with what is on this phone now. To keep it, restore it first or copy it somewhere else. | Viene sovrascritto con i dati ora su questo telefono. Per conservarlo, prima ripristinalo o copialo altrove. |
+
+Device check (TODO, coordinator): Android emulator/phone with a folder already holding a backup (local storage and
+the Google Drive app's SAF provider): guard shows, nothing written until a choice; same on iOS with iCloud Drive
+(incl. a file not downloaded on the phone).

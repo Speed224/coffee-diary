@@ -61,6 +61,11 @@ class DataTransfer {
   /// File name of the safety copy kept for Undo.
   static const String snapshotName = 'before-import.zip';
 
+  /// Marker next to the safety copy: the import it undoes was a restore from
+  /// the backup location (ADR-0053), so undoing it must hold the automatic
+  /// backup. Device-local like the copy; replaced and deleted with it.
+  static const String restoreMarkerName = 'before-import.restore';
+
   /// Folder of the temporary directory the automatic backup is built in.
   static const String backupBuildDir = 'backup';
 
@@ -167,13 +172,22 @@ class DataTransfer {
   Future<File> _snapshotFile() async =>
       File('${(await _supportDir()).path}/safety/$snapshotName');
 
+  Future<File> _restoreMarker() async =>
+      File('${(await _supportDir()).path}/safety/$restoreMarkerName');
+
   Importer get _importer =>
       Importer(_db, cancelReminders: _cancelReminders, janitor: _janitor);
 
   /// Keeps a safety copy of the current data, then applies [plan]. The copy
-  /// replaces the previous one only when the import succeeds. A replace also
-  /// publishes the file's settings.
-  Future<void> applyImport(ImportPlan plan, ImportMode mode) async {
+  /// replaces the previous one only when the import succeeds, and with it the
+  /// restore marker: set when [restore] (the plan came from the backup
+  /// location, see [undoLastImport]). A replace also publishes the file's
+  /// settings.
+  Future<void> applyImport(
+    ImportPlan plan,
+    ImportMode mode, {
+    bool restore = false,
+  }) async {
     final target = await _snapshotFile();
     final fresh = await buildBackup(
       dir: target.parent,
@@ -186,6 +200,12 @@ class DataTransfer {
     } finally {
       if (applied) {
         await fresh.rename(target.path);
+        final marker = await _restoreMarker();
+        if (restore) {
+          await marker.writeAsString('');
+        } else if (marker.existsSync()) {
+          await marker.delete();
+        }
       } else if (fresh.existsSync()) {
         await fresh.delete();
       }
@@ -236,12 +256,20 @@ class DataTransfer {
   }
 
   /// Swaps the data with the safety copy: the current data becomes the new
-  /// safety copy, so the undo can itself be undone. Throws
-  /// [ImportException] (`failed`) when there is nothing to undo.
-  Future<void> undoLastImport() async {
+  /// safety copy, so the undo can itself be undone. Returns true when the
+  /// undone import was a restore from the backup location (the marker stays,
+  /// so undoing this undo says so too): the caller holds the automatic backup.
+  /// Throws [ImportException] (`failed`) when there is nothing to undo.
+  Future<bool> undoLastImport() async {
     final file = await _snapshotFile();
     if (!file.existsSync()) throw const ImportException(ImportProblem.failed);
-    await applyImport(await readImport(file), ImportMode.replace);
+    final restore = (await _restoreMarker()).existsSync();
+    await applyImport(
+      await readImport(file),
+      ImportMode.replace,
+      restore: restore,
+    );
+    return restore;
   }
 }
 

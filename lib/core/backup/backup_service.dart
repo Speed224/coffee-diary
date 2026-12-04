@@ -115,13 +115,13 @@ class BackupService {
   }
 
   /// Lets the user pick the location, turns automatic backup on and writes
-  /// once. Returns the new state (unchanged when cancelled). On Drive,
-  /// `existing` is a backup there that this location did not write itself:
+  /// once. Returns the new state (unchanged when cancelled). `existing` is a
+  /// backup there (Drive or folder) that this location did not write itself:
   /// the location is kept but paused and nothing is written (ADR-0053); the
   /// caller offers Restore or Replace. Throws [BackupLocationRejected] when
   /// the location cannot be kept, and a `GoogleAuthException` when Drive
   /// access could not be given.
-  Future<({BackupState state, DriveBackupVersion? existing})> chooseLocation(
+  Future<({BackupState state, FoundBackup? existing})> chooseLocation(
     BackupTarget target,
   ) async {
     final choice = await _choose(target);
@@ -153,14 +153,17 @@ class BackupService {
     return (state: _state, existing: existing);
   }
 
-  /// Whether [found] is a file the [old] location did not already write
-  /// (another account, another file id).
+  /// Whether [found] is a file the [old] location did not already write:
+  /// on Drive another account or file id, for a folder another folder (an
+  /// iOS bookmark of the same folder may differ: the guard shows, the safe
+  /// side).
   static bool _isUnknown(
     BackupLocation? old,
     BackupLocation picked,
-    DriveBackupVersion? found,
+    FoundBackup? found,
   ) {
     if (found == null) return false;
+    if (found is! DriveBackupVersion) return old?.ref != picked.ref;
     final before = old == null ? null : DriveRef.parse(old.ref);
     final now = DriveRef.parse(picked.ref);
     return before == null ||
@@ -231,11 +234,23 @@ class BackupService {
         .versions(at!, fileName: fileName, previousName: previousFileName);
   }
 
-  /// Downloads [version] from Google Drive to [to]. Throws [DriveFailure];
-  /// [StateError] without a Drive location.
-  Future<void> downloadDrive(DriveBackupVersion version, File to) {
+  /// Copies [backup] of the current location to the local file [to]: a Drive
+  /// version is downloaded (throws [DriveFailure]), a folder's backup is read
+  /// through the platform. [StateError] without a matching location.
+  Future<void> downloadBackup(FoundBackup backup, File to) {
     final at = _state.location;
-    return _driveOf(at).download(at!, version, to);
+    if (backup is DriveBackupVersion) {
+      return _driveOf(at).download(at!, backup, to);
+    }
+    if (at == null || DriveBackup.owns(at)) {
+      throw StateError('No folder location');
+    }
+    return _files.readBackup(
+      at,
+      to,
+      fileName: fileName,
+      folderName: backupFolderName,
+    );
   }
 
   DriveBackup _driveOf(BackupLocation? at) {
@@ -374,16 +389,15 @@ class BackupService {
     }
   }
 
-  Future<DriveChoice?> _choose(BackupTarget target) async {
+  Future<BackupChoice?> _choose(BackupTarget target) {
     final drive = _drive;
     if (target == BackupTarget.drive && drive != null) {
       return drive.choose(folderName: backupFolderName, fileName: fileName);
     }
-    final picked = await _files.chooseBackupLocation(
+    return _files.chooseBackupLocation(
       fileName: fileName,
       folderName: backupFolderName,
     );
-    return picked == null ? null : (location: picked, existing: null);
   }
 
   Future<({BackupWriteStatus status, BackupLocation? refreshed})> _write(

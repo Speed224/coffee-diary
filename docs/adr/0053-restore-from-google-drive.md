@@ -1,7 +1,8 @@
 # ADR-0053: Restore from Google Drive: connect guard, a "(previous)" copy and Drive's own versions
 
 - Status: Accepted · 2026-12-04 · implemented in R16 (spec `docs/specs/r16-drive-restore.md`; no schema change,
-  no new dependency). Amended in place 2026-12-04 after Rita's review (see Notes).
+  no new dependency). Amended in place 2026-12-04 after Rita's review (see Notes). **Addendum 2026-12-04: the
+  connect guard also covers device folders** (owner decision, section "Addendum: device folders").
 - Supersedes:
   - ADR-0037 "Folder and file", the sentence "find `coffee-diary-backup.zip` in it, or create it" **for the write
     path**: a backup file the location does not already know is never overwritten by an automatic write. Folder
@@ -9,8 +10,8 @@
   - ADR-0041 §4 / amendment 2026-12-03, "No import resumes the backup" and "only that confirmed Resume lifts the
     pause", **for two cases only**: an import whose file came from the connected Drive backup ends the pause, and a
     confirmed "Back up now" while paused ends it too (below). Every other import keeps the backup paused.
-  - ADR-0041 "Consequences", the "Not covered: a fresh install … still writes at once" line, **for Drive** (the
-    folder locations stay not covered, see Open items).
+  - ADR-0041 "Consequences", the "Not covered: a fresh install … still writes at once" line, for Drive and, since
+    the addendum, for device folders too.
 - Builds on ADR-0021 (one rolling file, device-local state), ADR-0037 (Drive REST on `dart:io`, scope
   `drive.file`, no package), ADR-0041 (the `paused` flag), ADR-0020 (import preview, Merge / Replace all, Undo).
 
@@ -139,13 +140,58 @@ overwrites it. An empty Home shows "Already have a backup? Restore it". Backup f
 - Privacy text: "uploads the backup file" gains "and downloads it when you restore it". Play Data safety unchanged.
 
 ## Open items
-- Folder locations (Android tree, iOS Files incl. the Google Drive provider) still write at once into a folder that
-  already holds a backup (ADR-0041 consequence). A guard there needs native "file exists" reporting: owner question.
-  **iOS device backup:** `<app-support>` (`Library/Application Support`) is in the iCloud / Finder device backup,
+- ~~Folder locations still write at once into a folder that already holds a backup~~: done, see "Addendum: device
+  folders".
+- **iOS device backup:** `<app-support>` (`Library/Application Support`) is in the iCloud / Finder device backup,
   so a restore to a new or reset iPhone brings back `backup_state.json` with the folder bookmark; if the bookmark
   resolves, the next change writes the restored data into that folder at once, over a possibly newer backup.
   Fix (not done in R16): set `NSURLIsExcludedFromBackupKey` (`URLResourceValues.isExcludedFromBackup`) on
   `backup_state.json` from the `coffee_diary/files` channel, like the Android exclusion (M11 RL8).
+
+## Addendum: device folders (2026-12-04)
+Owner (after the rc.19 emulator test showed a picked folder's backup overwritten at once): "Va bene se è per il
+locale come dici aggiungilo". Binding text in `docs/OWNER_DECISIONS.md` (R16, last bullets).
+
+1. **Detection is native, at pick time.** `chooseBackupLocation` already resolves the "Coffee Diary" folder; it now
+   looks for `coffee-diary-backup.zip` there **before** creating it. Found and non-empty → left untouched and
+   returned as `existing` (`{modified: ms, size}`; either may be missing). Android: `DocumentsContract` child query,
+   `COLUMN_SIZE` / `COLUMN_LAST_MODIFIED` (a provider without a size counts as a backup). iOS: a coordinated
+   metadata-only read (`.immediatelyAvailableMetadataOnly`), so an iCloud file not on the phone is not downloaded;
+   its `.icloud` placeholder counts (date and size unknown). An empty file (left by an earlier pick whose first
+   write failed) is not a backup: no guard.
+2. **Same rule as Drive** (`_isUnknown`): the guard shows when the picked folder is not the location this phone
+   already writes (another tree URI / bookmark, or none) or when the backup is held. Re-picking the folder being
+   written: no guard, it writes. On iOS a new bookmark of the same folder may differ byte-for-byte from the stored
+   one: the guard then shows (safe side). Automatic runs and "Back up now" on the chosen folder overwrite as before:
+   `put()`'s `exists` stays Drive-only.
+3. **One type, one guard.** `FoundBackup` (interface: `modifiedTime?`, `size?`) is implemented by `FolderBackup` and
+   `DriveBackupVersion`; `chooseLocation` returns `FoundBackup? existing`; `BackupService.downloadBackup(found, to)`
+   downloads a Drive version or copies the folder's file through the new `FileTransfer.readBackup` (read only, into
+   the app's cache, `.part` then rename). `backupGuard`, `showFoundBackupSheet` and `applyRestoredPlan` serve both;
+   only the title, the Replace hint and the Replace confirm differ (`foundBackupTexts`, four `folder*` keys).
+   Restore, Undo (re-holds) and Cancel (stays held) behave exactly as for Drive.
+4. **No "(previous)" copy in a folder.** Rejected as not cheap and safe on every provider: SAF has no portable
+   server-side copy (`DocumentsContract.copyDocument` only where the provider sets `FLAG_SUPPORTS_COPY`), so the
+   phone would stream the whole ZIP through itself (for cloud providers a download plus an upload, tens of MB);
+   `createDocument` with a taken name auto-renames ("… (1).zip") on many providers, so "exactly one copy" needs
+   find-then-truncate per provider; a half-written copy would sit next to the backup. iOS could do it cheaply, but
+   the two platforms would then differ. Instead the sheet says "no copy is kept" and the confirm suggests
+   restoring or copying the file first. Revisit if the owner asks.
+5. **Every Undo of a restore holds the backup** (emulator finding, 2026-12-04: the persistent "Undo the last
+   import" row skipped the SnackBar's re-hold, and the next automatic run wrote the pre-restore data over the
+   folder backup; Drive had the same gap). `importPlan(…, restore: true)` → `DataTransfer.applyImport(…, restore:
+   true)` writes a marker `before-import.restore` next to the safety copy (`<app-support>/safety/`); it is
+   replaced with the copy (a plain import deletes it), removed with it by a local reset, and kept by an undo (so
+   undoing the undo says the same). `undoLastImport()` returns whether the marker was set, and the one `_undo`
+   (SnackBar and row, also after a restart) then calls `BackupService.pause()`. The marker is device-local like
+   the safety copy: ADR-0021's exception applies, no export change. Replaces the `onUndone` callback.
+6. **Fail closed on detection** (Rita, 2026-12-04). Android: a found file whose metadata cannot be read, a listing
+   still loading (`EXTRA_LOADING`) and a create the provider renamed ("… (1).zip", deleted again) all count as a
+   backup with unknown date and size; a 0-byte file is "no backup" only on local storage
+   (`com.android.externalstorage.documents`). iOS: a failed file coordination counts as a backup.
+7. **Consequences.** `FileTransfer` gains `readBackup` and `chooseBackupLocation` returns `BackupChoice?`
+   (channel: `existing` map; `readBackup` method). No new permission, no persisted field, no export change.
+   Unverified on devices: SAF metadata of third-party providers (Drive app, OneDrive), iCloud placeholders.
 
 ## Notes
 - 2026-12-04 (Rita review, R16): amended in place before release. (1) Android Auto Backup / device transfer

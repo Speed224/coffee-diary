@@ -114,8 +114,8 @@ lib/
                         # ADR-0051)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6); data_actions.importPlan (the one
-                        # import continuation), drive_found_sheet (connect guard) + drive_restore (Drive
-                        # version list) (ADR-0053)
+                        # import continuation), backup_guard + found_backup_sheet (connect guard, Drive and
+                        # folder) + drive_restore (Drive version list) (ADR-0053)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
 data/                   # the default sync source: manifest.json + dataset files (waters, recipes) + README (ADR-0043);
                         # validated by test/data/data_files_test.dart
@@ -280,7 +280,7 @@ v11 = water conductivity, ADR-0040).
   `paused` (no new field). `DriveBackup.choose` returns the backup file it finds in the app folder; when it is not
   the file this location already writes, or the backup is held, `BackupService.chooseLocation` commits the
   location with that file id and `paused: true`, writes nothing, and the UI downloads it to
-  `<temp>/drive-restore/`, reads it with `readImport` and shows the guard sheet (Restore / Replace / Cancel). The
+  `<temp>/backup-restore/`, reads it with `readImport` and shows the guard sheet (Restore / Replace / Cancel). The
   write path never PATCHes a same-named file it did not know: `put()` returns `BackupWriteStatus.exists` (Dart
   only) and the service pauses; "Back up now" then shows "paused", not "saved". Every confirmed overwrite of a
   held Drive backup (Replace, Resume, Back up now) first calls `keepPrevious`: server-side `files.copy` to
@@ -289,10 +289,23 @@ v11 = water conductivity, ADR-0040).
   backup" on the data page and in the paused rows; shown whenever Drive is available, unconnected it runs the
   connect flow) lists `driveVersions()` = current file + Drive revisions + the "(previous)" copy, newest first;
   a revision Drive refuses (403) is pinned, downloaded, unpinned. Every Drive restore goes through
-  `importPlan(…, onUndone: service.pause)`: applied → the hold ends without a copy; Undo → held again. Read and
+  `importPlan(…, restore: true)`: applied → the hold ends without a copy; any Undo → held again. Read and
   copy errors are `DriveFailure(status)`, a stalled download included; one SnackBar mapping
   (`driveFailureText`: offline, Drive access, storage full, else generic). The empty Diary shows "Already have a
   backup? Restore it" (`EntityListPage.emptyAction`) while `hasUserDataProvider` is false.
+- **Folder connect guard** (ADR-0053 addendum, 2026-12-04; Android tree and iOS folder): the same guard for a device
+  folder. `FileTransfer.chooseBackupLocation` returns a `BackupChoice` = `(location, existing)`: the native side
+  leaves a non-empty `coffee-diary-backup.zip` already in the "Coffee Diary" folder untouched and reports it as
+  `existing` (`FolderBackup`: last-modified, size; an empty file left by an earlier pick does not count).
+  `FoundBackup` is the neutral interface of a found backup (`FolderBackup`, `DriveBackupVersion`).
+  `chooseLocation` holds (`paused`) and writes nothing when the folder is not the one this location already
+  writes (another tree URI / bookmark) or when the backup is held. `BackupService.downloadBackup(found, to)` copies
+  either kind locally (`FileTransfer.readBackup` for folders: read only, into the app's cache), then one guard
+  (`backupGuard`, `showFoundBackupSheet` with per-location texts `foundBackupTexts`) and one apply path
+  (`applyRestoredPlan`: applied → resume without a copy). Any Undo of such a restore (SnackBar or the persistent
+  row, after a restart too) holds the backup: `importPlan(restore: true)` leaves a device-local marker
+  `safety/before-import.restore` next to the undo copy and `undoLastImport()` reports it. No "(previous)" copy in a folder. Automatic
+  runs and "Back up now" on the chosen folder overwrite as before.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
   removed photo is deleted only **after the commit** and only when no row references it and no open form has

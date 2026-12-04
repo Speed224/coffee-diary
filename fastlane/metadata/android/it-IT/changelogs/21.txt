@@ -1,0 +1,1 @@
+Scegliendo una cartella di backup che contiene già un backup, l'app ora chiede prima: ripristinarlo, sostituirlo con i dati di questo telefono o annullare. Se annulli un ripristino, il backup resta al sicuro, anche su Drive. I pulsanti hanno un margine dai bordi curvi dello schermo.

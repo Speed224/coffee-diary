@@ -14,6 +14,8 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
   private var pendingKind: Kind?
   /// The brand folder created inside the picked one (ADR-0036), passed with the choose call.
   private var pendingFolderName = "Coffee Diary"
+  /// The backup file's name, passed with the choose call (a found one is reported, ADR-0053).
+  private var pendingFileName = "coffee-diary-backup.zip"
   private var backgroundTasks: [Int: UIBackgroundTaskIdentifier] = [:]
   private let queue = DispatchQueue(label: "coffee_diary.files", qos: .utility)
 
@@ -42,6 +44,7 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
         kind: .open, result)
     case "chooseBackupLocation":
       pendingFolderName = (args?["folderName"] as? String) ?? "Coffee Diary"
+      pendingFileName = (args?["fileName"] as? String) ?? "coffee-diary-backup.zip"
       present(
         UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false),
         kind: .choose, result)
@@ -51,6 +54,16 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       }
       queue.async {
         let reply = self.writeBackup(URL(fileURLWithPath: path), ref: ref)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "readBackup":
+      guard let ref = args?["ref"] as? String, let path = args?["path"] as? String,
+        let fileName = args?["fileName"] as? String
+      else { return bad(result) }
+      let folderName = (args?["folderName"] as? String) ?? "Coffee Diary"
+      queue.async {
+        let reply = self.readBackup(
+          ref: ref, to: URL(fileURLWithPath: path), fileName: fileName, folderName: folderName)
         DispatchQueue.main.async { result(reply) }
       }
     case "releaseBackupLocation":
@@ -217,14 +230,19 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
       do {
         let name = pendingFolderName
         // Create (or reuse) the Coffee Diary folder now so a refused location is reported at once.
-        guard backupFolder(in: url, named: name) != nil else {
+        guard let folder = backupFolder(in: url, named: name) else {
           return finish(
             FlutterError(code: "notPersistable", message: "cannot create \(name)", details: nil))
         }
         let bookmark = try url.bookmarkData(options: .minimalBookmark)
         let label =
           url.lastPathComponent == name ? name : "\(url.lastPathComponent) \u{203A} \(name)"
-        finish(["ref": bookmark.base64EncodedString(), "label": label])
+        var reply: [String: Any] = ["ref": bookmark.base64EncodedString(), "label": label]
+        // A backup already there is reported and left untouched (ADR-0053).
+        if let found = foundBackup(folder.appendingPathComponent(pendingFileName)) {
+          reply["existing"] = found
+        }
+        finish(reply)
       } catch {
         finish(FlutterError(code: "notPersistable", message: error.localizedDescription, details: nil))
       }
@@ -256,6 +274,82 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
           at: destination, withIntermediateDirectories: true)) != nil
     }
     return created && coordinationError == nil ? sub : nil
+  }
+
+  /// Size and modification time (ms) of a non-empty backup file at [file], read as metadata only (an
+  /// iCloud file that is not downloaded is not fetched; its placeholder counts, size unknown). Nil when
+  /// there is none; a failed coordination counts as a backup (unknown metadata). Call inside the
+  /// security scope of the picked folder.
+  private func foundBackup(_ file: URL) -> [String: Any]? {
+    var found: [String: Any]?
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(
+      readingItemAt: file, options: .immediatelyAvailableMetadataOnly, error: &coordinationError
+    ) { url in
+      let fm = FileManager.default
+      if fm.fileExists(atPath: url.path) {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let size = values?.fileSize
+        if size == 0 { return }
+        var out: [String: Any] = [:]
+        if let size = size { out["size"] = size }
+        if let date = values?.contentModificationDate {
+          out["modified"] = Int(date.timeIntervalSince1970 * 1000)
+        }
+        found = out
+        return
+      }
+      let placeholder = url.deletingLastPathComponent()
+        .appendingPathComponent(".\(url.lastPathComponent).icloud")
+      if fm.fileExists(atPath: placeholder.path) { found = [:] }
+    }
+    // Fail closed: when the coordinator could not look, assume a backup with unknown metadata.
+    if found == nil, coordinationError != nil { return [:] }
+    return found
+  }
+
+  /// Copies the backup file of the bookmarked folder [ref] to [to] (the guard's Restore, ADR-0053):
+  /// a coordinated read, which downloads an iCloud file first. Read only; [to] must be in the app's
+  /// container.
+  private func readBackup(ref: String, to: URL, fileName: String, folderName: String) -> Any? {
+    let home = URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL.path
+    guard to.standardizedFileURL.path.hasPrefix(home + "/") else {
+      return FlutterError(code: "bad_args", message: "path must be in the app container", details: nil)
+    }
+    guard let data = Data(base64Encoded: ref) else {
+      return FlutterError(code: "io", message: "bad bookmark", details: nil)
+    }
+    var stale = false
+    guard
+      let picked = try? URL(
+        resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale),
+      picked.startAccessingSecurityScopedResource()
+    else { return FlutterError(code: "io", message: "location unavailable", details: nil) }
+    defer { picked.stopAccessingSecurityScopedResource() }
+    let folder =
+      picked.lastPathComponent == folderName
+      ? picked : picked.appendingPathComponent(folderName, isDirectory: true)
+    let source = folder.appendingPathComponent(fileName)
+    let part = to.appendingPathExtension("part")
+    var failure: Error?
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(readingItemAt: source, options: [], error: &coordinationError) {
+      url in
+      do {
+        let fm = FileManager.default
+        try? fm.removeItem(at: part)
+        try? fm.removeItem(at: to)
+        try fm.copyItem(at: url, to: part)
+        try fm.moveItem(at: part, to: to)
+      } catch {
+        try? FileManager.default.removeItem(at: part)
+        failure = error
+      }
+    }
+    if let error = failure ?? coordinationError {
+      return FlutterError(code: "io", message: error.localizedDescription, details: nil)
+    }
+    return nil
   }
 
   /// Writes [file] into the bookmarked folder under its own name, replacing the previous one.

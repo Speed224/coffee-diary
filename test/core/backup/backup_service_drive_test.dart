@@ -202,7 +202,7 @@ void main() {
         'the app going to background or a restart', () async {
       await service.start();
       final r = await service.chooseLocation(BackupTarget.drive);
-      expect(r.existing!.fileId, file);
+      expect((r.existing! as DriveBackupVersion).fileId, file);
       expect(r.state.paused, isTrue);
       expect(r.state.auto, isTrue);
       expect(DriveRef.parse(r.state.location!.ref)!.fileId, file);
@@ -245,7 +245,7 @@ void main() {
       await service.chooseLocation(BackupTarget.drive);
       expect(service.state.paused, isTrue);
       final r = await service.chooseLocation(BackupTarget.drive);
-      expect(r.existing?.fileId, file);
+      expect((r.existing! as DriveBackupVersion).fileId, file);
       expect(r.state.paused, isTrue);
       expect(store.state.paused, isTrue);
       expect(server.uploadRequests, isEmpty);

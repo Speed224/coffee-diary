@@ -68,6 +68,7 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
                 "openFile" -> openFile(result)
                 "chooseBackupLocation" -> chooseBackupLocation(call, result)
                 "writeBackup" -> writeBackup(call, result)
+                "readBackup" -> readBackup(call, result)
                 "releaseBackupLocation" -> {
                     release(call.argument<String>("ref"))
                     result.success(null)
@@ -282,12 +283,13 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             return result.error("notPersistable", e.message, null)
         }
         background(result) {
-            val file = try {
-                resolveTarget(tree, fileName, folderName)
+            // A backup already there is left untouched and reported (ADR-0053): never overwritten before a choice.
+            val pick = try {
+                inspectTarget(tree, fileName, folderName)
             } catch (e: Exception) {
                 null
             }
-            if (file == null) {
+            if (pick == null) {
                 if (!alreadyGranted) release(tree.toString())
                 throw TreeRejected()
             }
@@ -296,7 +298,109 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
             val provider = providerLabel(tree)
             val label = listOfNotNull(provider?.takeIf { it.isNotEmpty() }, picked.takeIf { it.isNotEmpty() })
                 .joinToString(" \u00b7 ")
-            mapOf("ref" to tree.toString(), "label" to (if (picked == folderName) label else "$label \u203a $folderName"))
+            mapOf(
+                "ref" to tree.toString(),
+                "label" to (if (picked == folderName) label else "$label \u203a $folderName"),
+                "existing" to pick.found,
+            )
+        }
+    }
+
+    /** The outcome of a pick: [found] is the backup already there (null = none, the file is ready). */
+    private class Pick(val found: Map<String, Any?>?)
+
+    /** A backup whose size and date are unknown: still a backup (fail closed). */
+    private val unknownBackup: Map<String, Any?> = mapOf("size" to null, "modified" to null)
+
+    /**
+     * Finds or creates the folder, then reports a backup file already there or creates an empty one.
+     * Fails closed: a listing still loading, or a create the provider renamed ("… (1).zip": a same-named
+     * file exists that the listing did not show) counts as a backup with unknown metadata. Null when the
+     * provider refuses the folder or the file.
+     */
+    private fun inspectTarget(tree: Uri, fileName: String, folderName: String): Pick? {
+        val dir = resolveDir(tree, folderName) ?: return null
+        val dirId = DocumentsContract.getDocumentId(dir)
+        findChild(tree, dirId, fileName, directory = false)?.let { return Pick(foundBackup(tree, it)) }
+        if (childrenLoading(tree, dirId)) return Pick(unknownBackup)
+        val created = DocumentsContract.createDocument(activity.contentResolver, dir, "application/zip", fileName)
+            ?: return null
+        if (displayName(created) == fileName) return Pick(null)
+        try {
+            DocumentsContract.deleteDocument(activity.contentResolver, created)
+        } catch (e: Exception) {
+            // Best effort: an empty stray file.
+        }
+        return Pick(unknownBackup)
+    }
+
+    /** Whether the provider is still loading the children of [parentId] (a cloud listing). */
+    private fun childrenLoading(tree: Uri, parentId: String): Boolean {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+        return try {
+            activity.contentResolver.query(children, arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)
+                ?.use { it.extras?.getBoolean(DocumentsContract.EXTRA_LOADING) == true } ?: false
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Size and last-modified time (ms) of a backup file already in the folder. Fails closed: anything the
+     * provider does not say is null, and the file still counts. Only on local storage is a 0-byte file
+     * "no backup" (an earlier pick created it and nothing was written); a cloud provider may report 0
+     * for a file it has not fetched.
+     */
+    private fun foundBackup(tree: Uri, file: Uri): Map<String, Any?>? {
+        val local = tree.authority == "com.android.externalstorage.documents"
+        val projection = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+        try {
+            activity.contentResolver.query(file, projection, null, null, null)?.use { c ->
+                if (c.extras?.getBoolean(DocumentsContract.EXTRA_LOADING) == true) return unknownBackup
+                if (!c.moveToFirst()) return unknownBackup
+                val size = if (c.isNull(0)) null else c.getLong(0)
+                if (size == 0L && local) return null
+                val modified = if (c.isNull(1)) null else c.getLong(1).takeIf { it > 0 }
+                return mapOf("size" to size?.takeIf { it > 0 }, "modified" to modified)
+            }
+        } catch (e: Exception) {
+            return unknownBackup
+        }
+        return unknownBackup
+    }
+
+    /**
+     * Copies the backup file of the location [ref] to the app-cache path [path] (the guard's Restore,
+     * ADR-0053). Read only: nothing is created in the folder; a missing file is an error.
+     */
+    private fun readBackup(call: MethodCall, result: MethodChannel.Result) {
+        val uri = Uri.parse(call.argument<String>("ref") ?: return bad(result))
+        val target = File(call.argument<String>("path") ?: return bad(result))
+        val fileName = call.argument<String>("fileName") ?: return bad(result)
+        val folderName = call.argument<String>("folderName") ?: DEFAULT_FOLDER
+        val cache = activity.cacheDir.canonicalFile
+        // Only into the app's own cache.
+        if (!target.canonicalPath.startsWith(cache.path + File.separator)) {
+            return result.error("bad_args", "path must be under the cache directory", null)
+        }
+        background(result) {
+            val source = if (DocumentsContract.isTreeUri(uri)) {
+                val dir = findDir(uri, folderName) ?: throw FileNotFoundException(folderName)
+                findChild(uri, DocumentsContract.getDocumentId(dir), fileName, directory = false)
+                    ?: throw FileNotFoundException(fileName)
+            } else {
+                uri
+            }
+            val part = File(target.path + ".part")
+            try {
+                activity.contentResolver.openInputStream(source)!!.use { input ->
+                    part.outputStream().use { copyLimited(input, it) }
+                }
+                if (!part.renameTo(target)) throw IOException("rename failed")
+            } finally {
+                part.delete()
+            }
+            null
         }
     }
 
@@ -308,19 +412,25 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
      * Null when the provider refuses to create it.
      */
     private fun resolveTarget(tree: Uri, fileName: String, folderName: String): Uri? {
-        val resolver = activity.contentResolver
+        val dir = resolveDir(tree, folderName) ?: return null
+        return findChild(tree, DocumentsContract.getDocumentId(dir), fileName, directory = false)
+            ?: DocumentsContract.createDocument(activity.contentResolver, dir, "application/zip", fileName)
+    }
+
+    /** The "Coffee Diary" folder of [tree] (see [resolveTarget]), created when missing; null when refused. */
+    private fun resolveDir(tree: Uri, folderName: String): Uri? {
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val root = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
-        val dir = if (displayName(root) == folderName) {
-            root
-        } else {
-            findChild(tree, rootId, folderName, directory = true)
-                ?: DocumentsContract.createDocument(resolver, root, Document.MIME_TYPE_DIR, folderName)
-                ?: return null
-        }
-        val dirId = DocumentsContract.getDocumentId(dir)
-        return findChild(tree, dirId, fileName, directory = false)
-            ?: DocumentsContract.createDocument(resolver, dir, "application/zip", fileName)
+        return findDir(tree, folderName)
+            ?: DocumentsContract.createDocument(activity.contentResolver, root, Document.MIME_TYPE_DIR, folderName)
+    }
+
+    /** The "Coffee Diary" folder of [tree] when it exists: the picked folder itself or its child. */
+    private fun findDir(tree: Uri, folderName: String): Uri? {
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val root = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
+        if (displayName(root) == folderName) return root
+        return findChild(tree, rootId, folderName, directory = true)
     }
 
     /** A child of [parentId] under [tree] with exactly [name]; null when none. */

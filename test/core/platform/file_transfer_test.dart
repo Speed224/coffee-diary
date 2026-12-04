@@ -74,9 +74,50 @@ void main() {
       fileName: 'a.zip',
       folderName: 'F',
     );
-    expect(location!.ref, 'content://x');
-    expect(location.label, 'Drive · a.zip');
+    expect(location!.location.ref, 'content://x');
+    expect(location.location.label, 'Drive · a.zip');
+    expect(location.existing, isNull);
     expect(calls.single.arguments, {'fileName': 'a.zip', 'folderName': 'F'});
+  });
+
+  test('chooseBackupLocation reports a backup already in the folder; '
+      'readBackup sends the documented arguments', () async {
+    reply = (_) => {
+      'ref': 'content://x',
+      'label': 'Docs',
+      'existing': {'modified': 1764000000000, 'size': 48200},
+    };
+    final choice = await transfer.chooseBackupLocation(
+      fileName: 'a.zip',
+      folderName: 'F',
+    );
+    expect(
+      choice!.existing!.modifiedTime,
+      DateTime.fromMillisecondsSinceEpoch(1764000000000, isUtc: true),
+    );
+    expect(choice.existing!.size, 48200);
+    // A provider that says neither still reports the file.
+    reply = (_) => {'ref': 'r', 'label': 'l', 'existing': <String, Object?>{}};
+    final bare = await transfer.chooseBackupLocation(
+      fileName: 'a.zip',
+      folderName: 'F',
+    );
+    expect(bare!.existing, isNotNull);
+    expect(bare.existing!.modifiedTime, isNull);
+    reply = (_) => null;
+    await transfer.readBackup(
+      at,
+      File('/tmp/x.zip'),
+      fileName: 'a.zip',
+      folderName: 'F',
+    );
+    expect(calls.last.method, 'readBackup');
+    expect(calls.last.arguments, {
+      'ref': 'ref-1',
+      'path': '/tmp/x.zip',
+      'fileName': 'a.zip',
+      'folderName': 'F',
+    });
   });
 
   test('notPersistable becomes BackupLocationRejected', () async {

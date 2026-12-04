@@ -276,8 +276,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           if (hasMarks)
             Positioned(
               top: 1,
-              left: Spacing.m,
-              right: Spacing.m,
+              left: Spacing.edgeSafe,
+              right: Spacing.edgeSafe,
               child: BrewTimeline(
                 segments: segments,
                 bloomOpen: t.bloomOpen,

@@ -189,9 +189,9 @@ void main() {
           centres[h] = rect.center.dx;
           switch (h) {
             case Handedness.left:
-              expect(rect.left, closeTo(Spacing.m, 0.01));
+              expect(rect.left, closeTo(Spacing.edgeSafe, 0.01));
             case Handedness.right:
-              expect(rect.right, closeTo(width - Spacing.m, 0.01));
+              expect(rect.right, closeTo(width - Spacing.edgeSafe, 0.01));
             case Handedness.centerLeft || Handedness.centerRight:
               break;
           }

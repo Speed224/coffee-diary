@@ -1,15 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_providers.dart';
-import '../../../core/backup/backup_service.dart';
 import '../../../core/backup/backup_state.dart';
 import '../../../core/backup/drive_backup.dart';
-import '../../../core/export/export_providers.dart';
-import '../../../core/export/import_exception.dart';
 import '../../../core/export/import_reader.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
@@ -17,10 +12,10 @@ import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/snack.dart';
+import 'backup_guard.dart';
 import 'backup_location_section.dart';
 import 'backup_status.dart';
 import 'data_actions.dart';
-import 'drive_found_sheet.dart';
 
 /// The rows of "Restore": import a file and, when Google Drive is offered or
 /// is the backup location, restore from Drive. One list for the Backup &
@@ -71,45 +66,6 @@ String driveFailureText(
   _ => fallback,
 };
 
-/// Runs [body] with a fresh temporary folder for downloaded backups and
-/// deletes it afterwards (a plan reads its photos from the file when applied,
-/// so [body] must cover the whole import).
-Future<T> withDriveRestoreDir<T>(
-  WidgetRef ref,
-  Future<T> Function(Directory dir) body,
-) async {
-  final base = await ref.read(tempDirProvider)();
-  final dir = Directory('${base.path}/drive-restore');
-  if (dir.existsSync()) dir.deleteSync(recursive: true);
-  dir.createSync(recursive: true);
-  try {
-    return await body(dir);
-  } finally {
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
-  }
-}
-
-/// Downloads [version] into [dir] and reads it, with progress. Throws
-/// [DriveFailure] or [ImportException].
-Future<ImportPlan> readDriveBackup(
-  BuildContext context,
-  WidgetRef ref,
-  DriveBackupVersion version,
-  Directory dir,
-) {
-  final service = ref.read(backupServiceProvider);
-  final transfer = ref.read(dataTransferProvider);
-  return runWithProgress(
-    context,
-    message: context.l10n.importReading,
-    task: () async {
-      final file = File('${dir.path}/${BackupService.fileName}');
-      await service.downloadDrive(version, file);
-      return transfer.readImport(file);
-    },
-  );
-}
-
 /// Lists the backups on Google Drive (latest, older versions, the copy kept
 /// before a replace), downloads the picked one and opens the usual import
 /// preview. An applied import ends a hold (DR6).
@@ -154,11 +110,11 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
     ].nonNulls.join(' · '),
   );
   if (picked == null || !context.mounted) return;
-  await withDriveRestoreDir(ref, (dir) async {
+  await withRestoreDir(ref, (dir) async {
     if (!context.mounted) return;
     final ImportPlan plan;
     try {
-      plan = await readDriveBackup(context, ref, picked.value, dir);
+      plan = await readFoundBackup(context, ref, picked.value, dir);
     } on DriveFailure catch (e) {
       if (context.mounted) {
         snack(context, driveFailureText(l10n, e, l10n.commonLoadError));
@@ -169,75 +125,6 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
       return;
     }
     if (!context.mounted) return;
-    await _applyDrivePlan(context, ref, plan);
+    await applyRestoredPlan(context, ref, plan);
   });
-}
-
-/// The guard of R16: connecting Drive found a backup this phone does not
-/// write. The backup is already held; shows what the Drive file holds and
-/// lets the user restore it, replace it (a copy is kept) or cancel (still
-/// held).
-Future<void> driveGuard(
-  BuildContext context,
-  WidgetRef ref,
-  DriveBackupVersion found,
-) async {
-  final l10n = context.l10n;
-  await withDriveRestoreDir(ref, (dir) async {
-    if (!context.mounted) return;
-    ImportPlan? plan;
-    ImportException? problem;
-    try {
-      plan = await readDriveBackup(context, ref, found, dir);
-    } on ImportException catch (e) {
-      problem = e;
-    } on DriveFailure catch (e) {
-      if (context.mounted) {
-        snack(context, driveFailureText(l10n, e, l10n.commonLoadError));
-      }
-      return;
-    } on Exception {
-      if (context.mounted) snack(context, l10n.commonLoadError);
-      return;
-    }
-    if (!context.mounted) return;
-    final choice = await showDriveFoundSheet(
-      context,
-      modified: found.modifiedTime.toLocal(),
-      size: found.size,
-      plan: plan,
-      problem: problem,
-    );
-    if (choice == null || !context.mounted) return;
-    switch (choice) {
-      case DriveFoundChoice.restore:
-        await _applyDrivePlan(context, ref, plan!);
-      case DriveFoundChoice.replace:
-        // The paused branch of backUpNow saves the copy first.
-        await backUpNow(context, ref, confirmed: true);
-    }
-  });
-}
-
-/// Imports a plan read from Drive. An applied import ends the hold (DR6) with
-/// no copy kept (the data was just restored from that backup); Undo holds the
-/// backup again, so the data from before the restore never overwrites Drive.
-Future<void> _applyDrivePlan(
-  BuildContext context,
-  WidgetRef ref,
-  ImportPlan plan,
-) async {
-  final l10n = context.l10n;
-  final service = ref.read(backupServiceProvider);
-  final applied = await importPlan(context, ref, plan, onUndone: service.pause);
-  if (!applied || !service.state.paused || !context.mounted) return;
-  try {
-    await service.resume(keepPrevious: false);
-  } on DriveFailure catch (e) {
-    if (context.mounted) {
-      snack(context, driveFailureText(l10n, e, l10n.commonSaveError));
-    }
-  } on Exception {
-    if (context.mounted) snack(context, l10n.commonSaveError);
-  }
 }

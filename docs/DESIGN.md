@@ -157,7 +157,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   secondary **Replace all data** in error color that always confirms (destructive dialog). Scrollable at
   360×640. Import errors are a dialog: title, reason, and a small table/row details line when known.
   `BackupSummary(plan)` (same file) is that "Made on" + counts block, shared with the Drive sheet.
-- **Drive found sheet** (R16, `drive_found_sheet.dart`, pure `DriveFoundSheet`, `showDriveFoundSheet`): built like the
+- **Found backup sheet** (R16, `found_backup_sheet.dart`, pure `FoundBackupSheet`, `showFoundBackupSheet`; Drive and
+  device folder, the location-dependent title, Replace hint and confirm come from `foundBackupTexts`): built like the
   import sheet. Title, "Saved on {date} · {size}" (`formatBytes`, decimal KB/MB), `BackupSummary` (or the problem
   text in error color when the file is unreadable: then only Replace shows), handed primary **Restore this backup**
   + hint, then secondary **Replace it with this phone's data** in error color + hint; Replace always confirms in a
@@ -738,3 +739,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   one row per band (range left, level right, `bodyMedium`), built from `WaterMetric.bands` only, so no threshold is
   in an ARB string. Levels: label (`titleSmall`) + meaning (`bodyMedium`). Why and Sources: `bodyMedium` paragraphs,
   sources one per line in `onSurfaceVariant`.
+
+## Edge-safe margins (owner, 2026-12-04)
+
+Curved and rounded displays cut what sits near the corners and side edges. `Spacing.edgeSafe` (24 dp, = `Spacing.l`) is the
+minimum horizontal distance of a button, link or label from the screen's left/right edge. `HandedActionArea` (bars, sheet
+actions, timer) pads by it, `HandedFabLocation` keeps every FAB that far from the edge, and sheet text beside such an
+action uses it too (the found-backup, import and reset sheets: title, body and hints). Left/right handedness still anchors at that margin, not at the edge. The
+bottom is handled by `SafeBottom`. Left as they were: full-width list rows and fields (16 dp page padding, text not cut)
+and `HandedAlign` inline text buttons (inside the page's own padding, label starts 12 dp further in).

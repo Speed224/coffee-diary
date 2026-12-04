@@ -722,6 +722,10 @@
   "driveReplaceConfirmTitle": "Sostituire il backup su Google Drive?",
   "driveReplaceConfirmMessage": "Prima viene salvato come «coffee-diary-backup (previous).zip» nella stessa cartella, al posto di una copia precedente con lo stesso nome.",
   "driveReplaceConfirm": "Sostituisci",
+  "folderFoundTitle": "C’è già un backup in questa cartella",
+  "folderFoundReplaceHint": "Il backup in questa cartella viene sovrascritto, senza conservarne una copia.",
+  "folderReplaceConfirmTitle": "Sostituire il backup in questa cartella?",
+  "folderReplaceConfirmMessage": "Viene sovrascritto con i dati ora su questo telefono. Per conservarlo, prima ripristinalo o copialo altrove.",
   "backupOverwriteDriveMessage": "Il backup su Drive viene sostituito con i dati ora sul telefono. Prima viene salvato come «coffee-diary-backup (previous).zip».",
   "sizeKb": "{value} KB",
   "sizeMb": "{value} MB"

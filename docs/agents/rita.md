@@ -59,6 +59,12 @@ Append dated bullets. Keep it under ~80 lines; Carlo prunes it (pass 2026-12-04:
 - QR cap (280 bytes) probed with the real alphabet (`%XX`, `~`, `,`, `*`, `+`).
 - Android Auto Backup restores `files/` with device-local state: "after a reinstall" guards keyed on local state can be skipped. Ask for exclusions in `fullBackupContent` and `dataExtractionRules`.
 - "Cannot repeat" claims must hold against OS restores (token survives a reinstall through the non-interactive AuthorizationClient call).
+- 2026-12-04: native "is something there?" probes must fail closed. A null or empty cursor, a provider's size 0, or an
+  NSFileCoordinator error must count as "found, unknown", never as "absent".
+- 2026-12-04: SAF find-then-`createDocument` trusts one child query. Cloud providers return partial lists
+  (`EXTRA_LOADING`) and auto-rename ("(1)") or duplicate names: check the created document's display name.
+- 2026-12-04: a race of a running write against a location change: check that `_runOnce` captures the location
+  before its first await, and that the loop checks `paused` again before every iteration.
 
 ## Workflow habits
 - Reproduce CI in a clean clone under the scratchpad; diff `ci.yml` against the spec snippet.
@@ -67,3 +73,8 @@ Append dated bullets. Keep it under ~80 lines; Carlo prunes it (pass 2026-12-04:
 - Accepted deviations change the ADR consequences and the spec AC/DoD too.
 - Milestone reviews are one round; minor findings are fixed and verified by Tommaso's tests.
 - Lesson: check every claim in a hand-off against the actual diff before approving.
+- 2026-12-04: margin asserts under `pumpKit` (which pads 16 dp) pass with the old value too: assert the exact
+  offset at full screen width, or mutate the token and expect red. Fake hooks that no test sets (`readError`) mean
+  a failure path is untested.
+- 2026-12-04: a kit margin change (edge-safe 24 dp) leaves sibling sheets' text at 16 dp: check every sheet that
+  uses `HandedActionArea` so the hint and button edges still line up.

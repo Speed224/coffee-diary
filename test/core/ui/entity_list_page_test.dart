@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/ui/entity_list_page.dart';
 import 'package:coffee_diary/core/ui/section_header.dart';
+import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -167,9 +168,9 @@ void main() {
       const width = 360.0;
       switch (h) {
         case Handedness.left:
-          expect(fab.left, closeTo(16, 0.01));
+          expect(fab.left, closeTo(Spacing.edgeSafe, 0.01));
         case Handedness.right:
-          expect(fab.right, closeTo(width - 16, 0.01));
+          expect(fab.right, closeTo(width - Spacing.edgeSafe, 0.01));
         case Handedness.centerLeft:
           expect(fab.center.dx, inExclusiveRange(width / 4, width / 2));
         case Handedness.centerRight:

@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.20] - 2026-12-04
+
+### Added
+- Choosing a backup folder that already holds a backup asks first: Restore (recommended), Replace with this phone's data, or Cancel. Nothing is overwritten until you choose.
+
+### Changed
+- Buttons, action bars and floating buttons keep a margin from the screen sides, so curved-screen phones no longer cut them. Sheet texts line up with the buttons.
+
+### Fixed
+- Undoing a restore from "Undo the last import" now keeps the backup on hold, so the next automatic backup cannot overwrite it. This applies to Google Drive too.
+- Backup folder detection asks first when the app cannot read the found file's details.
+
 ## [1.0.0-rc.19] - 2026-12-04
 
 ### Added
