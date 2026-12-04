@@ -127,3 +127,10 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Tests draw with Ahem (about 1 em per glyph), so card heights are far off; `test/helpers/real_font.dart` loads the SDK Roboto for layout checks (R13 numbers were Ahem).
 - A fixed-position list around one card: two `Expanded` halves + `ClipRect` + `OverflowBox(alignment toward the card)` + `ShaderMask` fade; `FormPage(expand:)` replaced `centered:` so the view has a bounded height.
 - Time-changing text (over the plan) must stay out of the live-region label.
+
+## 2026-12-04 (R15 D1)
+- Label text stays in full ink on every swatch: any alpha on text drops Terracotta (5.42) and Forest (5.63) below 4.5:1; alpha only for hairline and mark.
+- A picture widget must ignore text scale and shrink its text (`FittedBox.scaleDown` over a fixed-width column), so one widget serves 56 dp thumbs and full headers.
+- QR painting: merge horizontal runs of dark modules into one non-AA `Path`, snap module size and offset to physical pixels at the capture ratio; verify with zxing2 on a captured `RepaintBoundary` (composite transparent corners on white first).
+- `Image.file` errors resolve only in real async time; test fallbacks with `file: null`, not a missing path.
+- `sed -i` on macOS needs `''`; never run `dart format lib` on a shared checkout (it touches teammates' files), pass explicit paths.
