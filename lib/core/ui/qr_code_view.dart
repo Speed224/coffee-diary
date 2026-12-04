@@ -7,8 +7,8 @@ import 'coffee_mark.dart';
 
 /// A QR code of [data] (ADR-0051), painted by us: error correction level H,
 /// a quiet zone of four modules, the dark modules as one path without
-/// anti-aliasing (no seams), and the brand mark in a paper square in the
-/// centre.
+/// anti-aliasing (no seams), and the brand mark in a rounded paper square in
+/// the centre.
 ///
 /// It paints into the shortest side of its box and holds no text. The colours
 /// are the arguments only: [ink] on [paper] (keep them dark on light, not
@@ -30,6 +30,12 @@ class QrCodeView extends StatefulWidget {
 
   /// Smallest share of the symbol side the logo knockout covers.
   static const double knockoutShare = 0.22;
+
+  /// Corner radius of the logo knockout as a share of its side. 30% reads as
+  /// clearly rounded (a plain 10% looks square at card size) while the
+  /// knockout area stays about 92% of the square one, so the error
+  /// correction (level H, 30%) keeps its margin.
+  static const double knockoutRadiusShare = 0.3;
 
   /// The text to encode.
   final String data;
@@ -56,6 +62,30 @@ class QrCodeView extends StatefulWidget {
     var k = (moduleCount * knockoutShare).ceil();
     if (k.isEven) k++;
     return k;
+  }
+
+  /// Whether module ([r], [c]) lies fully inside the rounded logo knockout of
+  /// a symbol of [moduleCount] modules per side. Modules that only cross the
+  /// curve are not inside: they are painted and then cut by the paper.
+  static bool insideKnockout(int moduleCount, int r, int c) {
+    final k = knockoutModules(moduleCount);
+    final first = (moduleCount - k) ~/ 2;
+    final radius = k * knockoutRadiusShare;
+    bool corner(double x, double y) {
+      // Position in the knockout box, then the distance past the arc centres.
+      final dx = math.max(radius - x, x - (k - radius));
+      final dy = math.max(radius - y, y - (k - radius));
+      if (x < 0 || y < 0 || x > k || y > k) return false;
+      if (dx <= 0 || dy <= 0) return true;
+      return dx * dx + dy * dy <= radius * radius + 1e-9;
+    }
+
+    final x = (c - first).toDouble();
+    final y = (r - first).toDouble();
+    return corner(x, y) &&
+        corner(x + 1, y) &&
+        corner(x, y + 1) &&
+        corner(x + 1, y + 1);
   }
 
   @override
@@ -155,8 +185,7 @@ class QrCodePainter extends CustomPainter {
     final k = QrCodeView.knockoutModules(n);
     final first = (n - k) ~/ 2;
     assert(first >= 8, 'the logo must not touch a finder pattern');
-    bool inLogo(int r, int c) =>
-        r >= first && r < first + k && c >= first && c < first + k;
+    bool inLogo(int r, int c) => QrCodeView.insideKnockout(n, r, c);
 
     final dark = Path();
     final start =
@@ -195,6 +224,15 @@ class QrCodePainter extends CustomPainter {
       start.dy + first * module,
       k * module,
       k * module,
+    );
+    // Modules crossing the curve were painted whole; the paper cuts them clean.
+    canvas.drawRRect(
+      RRect.fromRectXY(
+        logo,
+        k * QrCodeView.knockoutRadiusShare * module,
+        k * QrCodeView.knockoutRadiusShare * module,
+      ),
+      Paint()..color = paper,
     );
     canvas.save();
     canvas.translate(logo.left, logo.top);

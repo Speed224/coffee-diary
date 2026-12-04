@@ -179,6 +179,11 @@ this file is the checklist. When the owner decides something new, add a line her
   would be: detail, Stock thumbnail, share card, import preview. Drawn on the fly, never stored.
 - Label colour: 8 Carta swatches or Automatic, picked in the coffee form ("Colore etichetta"); readable text on every
   swatch (ADR-0052).
+- QR card, dark mode (2026-12-04): "la modalità notte del QR crea un bordo lasciando gli angoli dell'immagine
+  bianchi… Per la preview arrotonda esattamente come la card". The preview frame (outline, shadow, background)
+  follows the card's rounded shape exactly, so nothing shows outside its corners, also in the shared image.
+- QR logo (2026-12-04): "L'area bianca intorno al logo del QR si può arrotondare? non mi piace quadrata". The
+  logo area is a rounded square (radius 30% of its side).
 
 ## Restore from Google Drive (R16, 2026-12-04)
 - Origin: the owner reinstalled the app, reconnected Drive and the first automatic backup overwrote his Drive

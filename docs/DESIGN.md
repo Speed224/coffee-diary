@@ -703,12 +703,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **`QrCodeView`** (`core/ui/qr_code_view.dart`): QR of `data` with the `qr` package, level H, quiet zone 4 modules, dark
   modules as one `Path` (horizontal runs merged, anti-alias off), module size floored to whole physical pixels at
   `snapRatio` and centred. Centre knockout of the odd number of modules >= 22 % of the side (>= 8 modules from every
-  edge, so never on a finder), filled with paper, `paintCoffeeMark` at 80 % inside. No text, colours = arguments.
+  edge, so never on a finder), a rounded square (radius 30 % of its side, `knockoutRadiusShare`): modules fully inside
+  are skipped, the ones crossing the curve are painted then cut by the paper fill; `paintCoffeeMark` at 80 % inside.
+  No text, colours = arguments.
 - **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px
   (600 dpi: 5.0 x 5.0 cm printed at native size). Own theme, no text scaling, rounded surface card with transparent
   corners. Always dark code on a light paper tile (`BrandColors.ink` on `paper`): light = tile blends with the card,
   dark = light tile in a night-paper frame (inverted codes are not read by every scanner). No name or roaster under
   the code (owner). Semantics: `coffeeQrSemantics(name)` on the preview.
+- **`CardFrame`** (`card_preview_parts.dart`): the preview frame of every share card. Outline (`ShapeDecoration`) and
+  elevation shadow use the card's `shape` (default `cardTheme.shape`, same for both cards) over a transparent
+  `Material`, so no square corner shows around a rounded card, in light or dark (owner, 2026-12-04).
 - **Share card band:** `ShareCardData.label` fills the image band when there is no usable photo (same min-height rule
   as the photo); `hasImage` = photo or label; the "Photo" switch is now "Image" (`shareCardPhoto`), and
   `ShareCardOptions.link` + `shareCardLink` ("Import link") is the coffee card's switch (default on).

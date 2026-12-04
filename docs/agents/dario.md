@@ -139,3 +139,8 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `DriveFoundSheet` takes plain `modified`/`size` (not `DriveBackupVersion`) so the widget compiles without the Drive client; the caller passes `existing.modifiedTime`/`existing.size`.
 - ARB edits by script (`json` load/dump, `ensure_ascii=False`, indent 2) keep the diff to the added keys; `aboutPrivacyBody` is changed in the same script as `privacy-policy.html`.
 - When a teammate's files do not compile, `flutter analyze lib | grep` my paths still verifies my part; widget tests wait.
+
+## 2026-12-04 (QR frame and rounded logo)
+- A preview frame around a rounded, transparent-cornered card must take the card's shape (outline via `ShapeDecoration`, shadow from a transparent `Material` with the same shape); a square frame or fill shows light corners in dark mode.
+- Rounded knockout in a module grid: skip modules whose four corners are all inside the rounded rect, paint the rest whole, then fill the RRect with paper; radius 30% of the side reads as clearly rounded and still decodes (CoreImage and zxing, 280-byte link).
+- `sed -i` needs `''` on macOS (a failed sed silently skipped one edit once).
