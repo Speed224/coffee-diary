@@ -564,3 +564,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Moves in a time-sorted list = permute the sorted start slots (each step keeps its own length); a Blooming has a fixed start so it keeps its time and a rule error appears instead of a silent fix.
 - Shared drag list lives in core/ui/reorder_list.dart (used by pours and guided steps); `StepRow.leading` takes the handle.
 - A test for "rule broke" must really break one: a step tied with the Blooming at 0 sorts after it and is valid.
+## 2026-12-04 (R15 S2: native launch + App Links)
+- One no-UI trampoline serves shortcut and link: the exported `activity-alias` carries the verified VIEW filter, the class stays unexported; it forwards with fixed flags and no data URI so callers' flags never clear the task.
+- `flutter_deeplinking_enabled=false` on MainActivity keeps Flutter's `go`-based deep linking away from the stack.
+- Channel value is `{action, link}` on Android and a plain string on iOS: `parseLaunchRequest` accepts both and drops `openLink` without a link.
+- A first `flutter build apk --debug` failed while other agents shared the checkout and passed unchanged on rerun: rerun before digging.
+- Adding a named param to an interface method means updating `test/helpers/fake_file_transfer.dart` in the same change.
