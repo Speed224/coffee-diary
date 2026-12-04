@@ -86,3 +86,5 @@ Append dated bullets. Keep it under ~80 lines; Carlo prunes it (pass 2026-12-04:
   `unitGramsSuffix` and `unitGramsDecimal`. The ` · ` join is the project convention, not a rule-5 issue.
 - 2026-12-04 (R17): "the chosen item is used" flow tests that assert `contains(id)` over all ids always pass:
   ask for the exact id.
+- 2026-12-04: `InputDecoration.prefixIcon` forces min 48x48 and stretches a fixed-size child; a `Center(widthFactor: 1)`
+  without `heightFactor` fills the max height (whole field in a bounded parent). Probe prefix rects LTR/RTL at x1/x2.
