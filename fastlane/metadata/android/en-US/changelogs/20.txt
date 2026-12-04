@@ -1,0 +1,1 @@
+Restore from Google Drive: pick your backup or an earlier version. Reconnecting Drive after a reinstall no longer overwrites your backup: the app asks first. New QR label look with the cup logo, and small fixes.

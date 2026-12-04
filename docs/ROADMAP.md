@@ -45,6 +45,14 @@ Owner feedback round 14 (rc.17, 2026-12-04) ☑: guided brew screen keeps the ti
 
 Owner feedback round 15 (rc.18, 2026-12-04) ☑: coffee import links (Android App Links, web page fallback), QR card as a 5×5 cm label, generated label with a colour chosen in the coffee form, database v18 (ADR-0050, ADR-0051, ADR-0052). See CHANGELOG.
 
+Owner feedback round 16 (rc.19, 2026-12-04) ☑: restore from Google Drive with versions and a "(previous)" copy, connect guard that holds the automatic backup, Home restore link, Android backup excludes the backup state, QR logo follows the cup with a red outline, database unchanged. See CHANGELOG and ADR-0053.
+
+Open follow-ups (not blocking rc.19):
+- iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
+- Folder-location guard for the non-Drive backup locations (owner question).
+- S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
+- In-app "Scan QR" (the phone camera already scans the QR card).
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Open questions

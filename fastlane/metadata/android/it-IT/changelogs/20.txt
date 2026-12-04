@@ -1,0 +1,1 @@
+Ripristino da Google Drive: scegli il tuo backup o una versione precedente. Ricollegare Drive dopo una reinstallazione non sovrascrive più il backup: l'app ti chiede prima. Nuovo aspetto dell'etichetta QR con la tazzina del logo, e piccole correzioni.
