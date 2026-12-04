@@ -185,7 +185,8 @@ this file is the checklist. When the owner decides something new, add a line her
 - QR logo (2026-12-04): "se invece facessi la zona bianca con la forma della tazza?" (instead of the rounded
   square, which he did not like square); then "ricalca meglio la forma di tazza così è tanto arrotondata". The paper
   area around the logo follows the cup's shape closely: an even band (1.0 module, "dai più margine") around the mark's outline
-  with mitered corners, not a bubble.
+  with mitered corners, not a bubble. A thin line in the ribbon's red (0.25 module) runs along the band's outer
+  edge ("se puoi fai una prova per dargli un bordo rosso esterno al margine" → "si con il rosso").
 
 ## Restore from Google Drive (R16, 2026-12-04)
 - Origin: the owner reinstalled the app, reconnected Drive and the first automatic backup overwrote his Drive
