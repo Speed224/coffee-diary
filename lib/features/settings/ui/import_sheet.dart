@@ -37,7 +37,7 @@ class _ImportSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.edgeSafe),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -56,7 +56,7 @@ class _ImportSheet extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.edgeSafe),
               child: Text(l10n.importReplaceHint),
             ),
             HandedActionArea(

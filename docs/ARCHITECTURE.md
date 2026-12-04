@@ -289,7 +289,7 @@ v11 = water conductivity, ADR-0040).
   backup" on the data page and in the paused rows; shown whenever Drive is available, unconnected it runs the
   connect flow) lists `driveVersions()` = current file + Drive revisions + the "(previous)" copy, newest first;
   a revision Drive refuses (403) is pinned, downloaded, unpinned. Every Drive restore goes through
-  `importPlan(…, onUndone: service.pause)`: applied → the hold ends without a copy; Undo → held again. Read and
+  `importPlan(…, restore: true)`: applied → the hold ends without a copy; any Undo → held again. Read and
   copy errors are `DriveFailure(status)`, a stalled download included; one SnackBar mapping
   (`driveFailureText`: offline, Drive access, storage full, else generic). The empty Diary shows "Already have a
   backup? Restore it" (`EntityListPage.emptyAction`) while `hasUserDataProvider` is false.
@@ -302,7 +302,9 @@ v11 = water conductivity, ADR-0040).
   writes (another tree URI / bookmark) or when the backup is held. `BackupService.downloadBackup(found, to)` copies
   either kind locally (`FileTransfer.readBackup` for folders: read only, into the app's cache), then one guard
   (`backupGuard`, `showFoundBackupSheet` with per-location texts `foundBackupTexts`) and one apply path
-  (`applyRestoredPlan`: applied → resume without a copy, Undo → held). No "(previous)" copy in a folder. Automatic
+  (`applyRestoredPlan`: applied → resume without a copy). Any Undo of such a restore (SnackBar or the persistent
+  row, after a restart too) holds the backup: `importPlan(restore: true)` leaves a device-local marker
+  `safety/before-import.restore` next to the undo copy and `undoLastImport()` reports it. No "(previous)" copy in a folder. Automatic
   runs and "Back up now" on the chosen folder overwrite as before.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or

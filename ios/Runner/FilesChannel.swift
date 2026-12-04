@@ -278,7 +278,8 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
 
   /// Size and modification time (ms) of a non-empty backup file at [file], read as metadata only (an
   /// iCloud file that is not downloaded is not fetched; its placeholder counts, size unknown). Nil when
-  /// there is none. Call inside the security scope of the picked folder.
+  /// there is none; a failed coordination counts as a backup (unknown metadata). Call inside the
+  /// security scope of the picked folder.
   private func foundBackup(_ file: URL) -> [String: Any]? {
     var found: [String: Any]?
     var coordinationError: NSError?
@@ -302,6 +303,8 @@ final class FilesChannel: NSObject, UIDocumentPickerDelegate {
         .appendingPathComponent(".\(url.lastPathComponent).icloud")
       if fm.fileExists(atPath: placeholder.path) { found = [:] }
     }
+    // Fail closed: when the coordinator could not look, assume a backup with unknown metadata.
+    if found == nil, coordinationError != nil { return [:] }
     return found
   }
 

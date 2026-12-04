@@ -745,6 +745,6 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 Curved and rounded displays cut what sits near the corners and side edges. `Spacing.edgeSafe` (24 dp, = `Spacing.l`) is the
 minimum horizontal distance of a button, link or label from the screen's left/right edge. `HandedActionArea` (bars, sheet
 actions, timer) pads by it, `HandedFabLocation` keeps every FAB that far from the edge, and sheet text beside such an
-action (e.g. the Drive guard hints) uses it too. Left/right handedness still anchors at that margin, not at the edge. The
+action uses it too (the found-backup, import and reset sheets: title, body and hints). Left/right handedness still anchors at that margin, not at the edge. The
 bottom is handled by `SafeBottom`. Left as they were: full-width list rows and fields (16 dp page padding, text not cut)
 and `HandedAlign` inline text buttons (inside the page's own padding, label starts 12 dp further in).

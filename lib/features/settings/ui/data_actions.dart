@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/backup/backup_providers.dart';
 import '../../../core/export/data_transfer.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/export/import_exception.dart';
@@ -131,15 +132,16 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
 }
 
 /// The one import continuation, for a backup from the file picker, from
-/// Google Drive's guard and from Drive's version list: shows what [plan]
-/// holds, imports it (merge or replace); the result SnackBar offers Undo.
-/// [onUndone] runs after an Undo succeeded (Drive restores hold the backup
-/// again). Returns true when the import was applied.
+/// the backup guard and from Drive's version list: shows what [plan] holds,
+/// imports it (merge or replace); the result SnackBar offers Undo. [restore]
+/// marks a plan read from the backup location: any later Undo of it (SnackBar
+/// or the persistent row, also after a restart) holds the automatic backup
+/// again (ADR-0053). Returns true when the import was applied.
 Future<bool> importPlan(
   BuildContext context,
   WidgetRef ref,
   ImportPlan plan, {
-  Future<void> Function()? onUndone,
+  bool restore = false,
 }) async {
   final l10n = context.l10n;
   final transfer = ref.read(dataTransferProvider);
@@ -151,7 +153,7 @@ Future<bool> importPlan(
     await runWithProgress(
       context,
       message: l10n.importApplying,
-      task: () => transfer.applyImport(plan, mode),
+      task: () => transfer.applyImport(plan, mode, restore: restore),
     );
   } on Exception catch (e) {
     if (context.mounted) await showImportProblem(context, e);
@@ -170,13 +172,7 @@ Future<bool> importPlan(
     action: SnackBarAction(
       label: after.commonUndo,
       onPressed: () => unawaited(
-        _undo(
-          context,
-          l10n: after,
-          messenger: messenger,
-          container: container,
-          onUndone: onUndone,
-        ),
+        _undo(context, l10n: after, messenger: messenger, container: container),
       ),
     ),
   );
@@ -203,25 +199,25 @@ Future<void> confirmUndo(BuildContext context, {required String date}) async {
 /// Swaps the data with the copy from before the last import (the current data
 /// becomes the new copy, so this can be undone too). Everything it needs is
 /// passed in: [context] is only used (if still mounted) to show progress, so
-/// Undo still works from a SnackBar after leaving the page.
+/// Undo still works from a SnackBar after leaving the page. Undoing a restore
+/// from the backup location holds the automatic backup, so the data from
+/// before the restore never overwrites that backup (ADR-0053).
 Future<void> _undo(
   BuildContext context, {
   required AppLocalizations l10n,
   required ScaffoldMessengerState messenger,
   required ProviderContainer container,
-  Future<void> Function()? onUndone,
 }) async {
   final transfer = container.read(dataTransferProvider);
+  final bool restore;
   try {
-    if (context.mounted) {
-      await runWithProgress(
-        context,
-        message: l10n.importApplying,
-        task: transfer.undoLastImport,
-      );
-    } else {
-      await transfer.undoLastImport();
-    }
+    restore = context.mounted
+        ? await runWithProgress(
+            context,
+            message: l10n.importApplying,
+            task: transfer.undoLastImport,
+          )
+        : await transfer.undoLastImport();
   } on Exception catch (e) {
     final problem = e is ImportException
         ? e
@@ -235,9 +231,9 @@ Future<void> _undo(
   } finally {
     container.invalidate(importSnapshotDateProvider);
   }
-  if (onUndone != null) {
+  if (restore) {
     try {
-      await onUndone();
+      await container.read(backupServiceProvider).pause();
     } on Exception {
       snackOn(messenger, l10n.commonSaveError);
       return;

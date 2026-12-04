@@ -93,6 +93,23 @@ void main() {
       },
     );
 
+    test('a restore from the backup location is remembered next to the '
+        'snapshot: its undo says so, a later plain import clears it', () async {
+      final other = createTestDb();
+      await Fixtures(other).coffee(name: 'A');
+      final plan = await t.transfer.readImport(
+        await incoming(null, await exportText(other)),
+      );
+      await t.transfer.applyImport(plan, ImportMode.merge, restore: true);
+      // A new instance on the same directories (the app restarted).
+      final again = TestTransfer(db, root: t.root);
+      expect(await again.transfer.undoLastImport(), isTrue);
+      // Undoing the undo still names a restore.
+      expect(await again.transfer.undoLastImport(), isTrue);
+      await again.transfer.applyImport(plan, ImportMode.merge);
+      expect(await again.transfer.undoLastImport(), isFalse);
+    });
+
     test('a failed import keeps the previous snapshot and the data', () async {
       final other = createTestDb();
       await Fixtures(other).coffee(name: 'A');

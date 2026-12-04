@@ -120,7 +120,7 @@ Future<void> applyRestoredPlan(
 ) async {
   final l10n = context.l10n;
   final service = ref.read(backupServiceProvider);
-  final applied = await importPlan(context, ref, plan, onUndone: service.pause);
+  final applied = await importPlan(context, ref, plan, restore: true);
   if (!applied || !service.state.paused || !context.mounted) return;
   try {
     await service.resume(keepPrevious: false);

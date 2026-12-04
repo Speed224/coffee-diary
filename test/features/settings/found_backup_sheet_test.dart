@@ -3,13 +3,15 @@ import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/ui/theme.dart';
 import 'package:coffee_diary/core/ui/tokens.dart';
 import 'package:coffee_diary/features/settings/ui/backup_status.dart';
 import 'package:coffee_diary/features/settings/ui/found_backup_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show FilledButton, TextButton;
+import 'package:material_ui/material_ui.dart'
+    show FilledButton, MaterialApp, Scaffold, TextButton;
 
 import '../../helpers/pump_kit.dart';
 
@@ -52,22 +54,53 @@ void main() {
   });
 
   for (final hand in Handedness.values) {
-    testWidgets('actions keep the edge-safe margin ($hand)', (tester) async {
+    testWidgets('actions and texts sit at the edge-safe margin ($hand)', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await pumpKit(tester, sheet(plan: plan, hand: hand));
+      // No kit padding: the sheet's own margins are measured from the edge.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: sheet(plan: plan, hand: hand),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(
+        tester.getRect(find.text(l10n.folderFoundTitle)).left,
+        closeTo(Spacing.edgeSafe, 0.01),
+      );
       for (final finder in [
         find.byType(FilledButton),
         find.byType(TextButton),
       ]) {
         final r = tester.getRect(finder);
-        expect(
-          r.left,
-          greaterThanOrEqualTo(Spacing.edgeSafe),
-          reason: '$finder',
-        );
-        expect(360 - r.right, greaterThanOrEqualTo(Spacing.edgeSafe));
+        final left = r.left;
+        final right = 360 - r.right;
+        switch (hand) {
+          case Handedness.left:
+            expect(left, closeTo(Spacing.edgeSafe, 0.01), reason: '$finder');
+          case Handedness.right:
+            expect(right, closeTo(Spacing.edgeSafe, 0.01), reason: '$finder');
+          case Handedness.centerLeft || Handedness.centerRight:
+            expect(
+              left,
+              greaterThanOrEqualTo(Spacing.edgeSafe - 0.01),
+              reason: '$finder',
+            );
+            expect(
+              right,
+              greaterThanOrEqualTo(Spacing.edgeSafe - 0.01),
+              reason: '$finder',
+            );
+        }
       }
     });
   }

@@ -186,7 +186,9 @@ Restore from Google Drive (R16, ADR-0053):
 - Folder guard (ADR-0053 addendum): `backup_service_test.dart` group "a backup is already in the picked folder"
   (held + nothing written + `existing`; another folder before; same folder → writes; re-pick while held; Restore
   reads and resumes; Replace writes) with `FakeFileTransfer.found` / `backupBytes`; `folder_guard_test.dart`
-  (guard → Restore, Replace with the folder texts, Cancel); `file_transfer_test.dart` (`existing` map,
+  (guard → Restore, Replace with the folder texts, Cancel, unreadable file → message and held, row Undo after a
+  guarded restore → held, row Undo after a plain import → not held); `data_transfer_test.dart` (restore marker
+  survives a restart, cleared by a plain import); `file_transfer_test.dart` (`existing` map,
   `readBackup` arguments). The native SAF / iOS detection is checked on devices, not by unit tests.
 - Review fixes (Undo re-holds, `exists` after "Back up now" shows paused, re-pick while held shows the guard,
   `storageFull` message, stalled download) each get one regression test in these files.

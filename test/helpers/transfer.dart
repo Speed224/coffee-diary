@@ -78,11 +78,15 @@ Future<void> replaceWith(AppDatabase db, String text) async {
 /// A [DataTransfer] on [db] with temp directories and recorded callbacks.
 class TestTransfer {
   /// Creates one.
-  TestTransfer(this.db, {DateTime Function()? now}) {
-    final root = createTestDir();
-    temp = Directory('${root.path}/temp')..createSync();
-    support = Directory('${root.path}/support')..createSync();
-    photos = PhotoStore(Directory('${root.path}/documents')..createSync());
+  /// [root] reuses the directories of an earlier rig (an app restart).
+  TestTransfer(this.db, {DateTime Function()? now, Directory? root}) {
+    final base = root ?? createTestDir();
+    this.root = base;
+    temp = Directory('${base.path}/temp')..createSync(recursive: true);
+    support = Directory('${base.path}/support')..createSync(recursive: true);
+    photos = PhotoStore(
+      Directory('${base.path}/documents')..createSync(recursive: true),
+    );
     janitor = PhotoJanitor(db, photos);
     transfer = DataTransfer(
       db: db,
@@ -102,6 +106,9 @@ class TestTransfer {
 
   /// The database.
   final AppDatabase db;
+
+  /// The directory holding temp, support and documents.
+  late final Directory root;
 
   /// The fake platform.
   final FakeFileTransfer files = FakeFileTransfer();

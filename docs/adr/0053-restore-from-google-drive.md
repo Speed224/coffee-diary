@@ -177,7 +177,19 @@ locale come dici aggiungilo". Binding text in `docs/OWNER_DECISIONS.md` (R16, la
    find-then-truncate per provider; a half-written copy would sit next to the backup. iOS could do it cheaply, but
    the two platforms would then differ. Instead the sheet says "no copy is kept" and the confirm suggests
    restoring or copying the file first. Revisit if the owner asks.
-5. **Consequences.** `FileTransfer` gains `readBackup` and `chooseBackupLocation` returns `BackupChoice?`
+5. **Every Undo of a restore holds the backup** (emulator finding, 2026-12-04: the persistent "Undo the last
+   import" row skipped the SnackBar's re-hold, and the next automatic run wrote the pre-restore data over the
+   folder backup; Drive had the same gap). `importPlan(…, restore: true)` → `DataTransfer.applyImport(…, restore:
+   true)` writes a marker `before-import.restore` next to the safety copy (`<app-support>/safety/`); it is
+   replaced with the copy (a plain import deletes it), removed with it by a local reset, and kept by an undo (so
+   undoing the undo says the same). `undoLastImport()` returns whether the marker was set, and the one `_undo`
+   (SnackBar and row, also after a restart) then calls `BackupService.pause()`. The marker is device-local like
+   the safety copy: ADR-0021's exception applies, no export change. Replaces the `onUndone` callback.
+6. **Fail closed on detection** (Rita, 2026-12-04). Android: a found file whose metadata cannot be read, a listing
+   still loading (`EXTRA_LOADING`) and a create the provider renamed ("… (1).zip", deleted again) all count as a
+   backup with unknown date and size; a 0-byte file is "no backup" only on local storage
+   (`com.android.externalstorage.documents`). iOS: a failed file coordination counts as a backup.
+7. **Consequences.** `FileTransfer` gains `readBackup` and `chooseBackupLocation` returns `BackupChoice?`
    (channel: `existing` map; `readBackup` method). No new permission, no persisted field, no export change.
    Unverified on devices: SAF metadata of third-party providers (Drive app, OneDrive), iCloud placeholders.
 
