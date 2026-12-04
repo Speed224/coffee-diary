@@ -706,7 +706,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   edge, so never on a finder), the mark's own silhouette (`coffeeMarkSilhouette()`:
   saucer, cup, handle as a filled disc, ribbon, one source shared with `paintCoffeeMark`) grown by a 1.0-module band
   (`knockoutMargin`, miter joins so the cup's corners stay), filled with paper over the modules; `paintCoffeeMark` at
-  80 % inside. No text, colours = arguments.
+  80 % inside. A thin line in the mark's accent (the ribbon's red, `markColors.accent`) runs along the band's outer
+  edge: 0.25 module wide (`outlineWidth`), drawn as a stroke of `knockoutMargin + outlineWidth` under the paper band,
+  so it sits outside the clear band and never over the mark (owner, 2026-12-04). No text, colours = arguments.
 - **`QrCard`** (`features/share/ui/qr_card.dart`): 360 x 360, captured at `qrCardPixelRatio` = 1181 / 360 = 1181 x 1181 px
   (600 dpi: 5.0 x 5.0 cm printed at native size). Own theme, no text scaling, rounded surface card with transparent
   corners. Always dark code on a light paper tile (`BrandColors.ink` on `paper`): light = tile blends with the card,

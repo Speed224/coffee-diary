@@ -48,7 +48,8 @@ lib/
   app/                  # App widget, router, theme wiring
   core/
     coffee_link/        # coffee_link.dart: link format v1 codec, pure Dart (ADR-0050)
-    data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041)
+    data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041);
+                        # user_data.dart: hasUserDataProvider (any coffee/bag/brew/grinder/water/recipe; R16)
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
                         # built_ins.dart (built-in ids/timestamp), repository_exceptions.dart
     catalog/            # built-in + custom values: origin, process, roast level, variety, flavor (ADR-0008);
@@ -80,7 +81,9 @@ lib/
                         # normalizer/checks/importer, DataTransfer; exportSerializer
                         # (ADR-0010, ADR-0018, ADR-0020)
     backup/             # automatic backup state + service (ADR-0021); drive_backup.dart = Drive
-                        # REST client (ADR-0037)
+                        # REST client (ADR-0037) with parts drive_session.dart (the only HttpClient site
+                        # for Drive) and drive_versions.dart (versions, download, "(previous)" copy; ADR-0053);
+                        # drive_ref.dart (gdrive: location ref)
     sync/               # optional online dataset sync (ADR-0043): sync_ids (ids, default source, URL
                         # normalization), sync_format (manifest/dataset parsing), sync_targets (registry, data),
                         # sync_content + sync_plan (pure diff rules), https_fetcher (the only network file
@@ -110,7 +113,9 @@ lib/
                         # image_share_actions shared with the QR card, qr_card + qr_card_screen) (F9, ADR-0030,
                         # ADR-0051)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
-                        # "Backup & export" data page and import sheet (F6)
+                        # "Backup & export" data page and import sheet (F6); data_actions.importPlan (the one
+                        # import continuation), drive_found_sheet (connect guard) + drive_restore (Drive
+                        # version list) (ADR-0053)
 drift_schemas/          # committed drift schema snapshots (ADR-0007)
 data/                   # the default sync source: manifest.json + dataset files (waters, recipes) + README (ADR-0043);
                         # validated by test/data/data_files_test.dart
@@ -261,13 +266,33 @@ v11 = water conductivity, ADR-0040).
   `gdrive:<email>?folder=<id>&file=<id>` (ADR-0037), iOS folder bookmark (ADR-0036); never a token — last backup, pending flag, the `paused` flag a local
   reset sets (ADR-0041)) lives in
   `<app-support>/backup_state.json`, never in the DB and never exported (ADR-0021) — the one exception to
-  golden rule 4.
+  golden rule 4. It is also kept out of the OS device backup on Android (`backup_rules.xml` for Auto Backup,
+  `data_extraction_rules.xml` for Android 12+ cloud backup and device transfer; ADR-0053): an OS restore brings
+  back the DB and photos but no backup location. iOS still includes it in the iCloud device backup (ADR-0053
+  Open items).
 - **Local reset** (ADR-0041): `LocalReset.run()` pauses the automatic backup first (strict save of the
   device-local `paused` flag, waits for a write in flight), cancels reminders, deletes every row and reseeds
   the fresh-install rows in one transaction (`deleteAllRows` + `AppDatabase.seedFreshInstall`), deletes the
   photo directory, backup build copy and import safety copy, and publishes default settings. While paused only
-  explicit "Back up now" writes; only Resume (confirmed) lifts it, never an import or its undo (amended
-  2026-12-03).
+  explicit "Back up now" writes; a confirmed Resume or "Back up now" lifts it, and on Drive so does an applied
+  import from the connected Drive backup (ADR-0053); any other import or undo keeps it (amended 2026-12-03).
+- **Drive connect guard and restore** (ADR-0053, R16; Android with Play services only): the hold is ADR-0041's
+  `paused` (no new field). `DriveBackup.choose` returns the backup file it finds in the app folder; when it is not
+  the file this location already writes, or the backup is held, `BackupService.chooseLocation` commits the
+  location with that file id and `paused: true`, writes nothing, and the UI downloads it to
+  `<temp>/drive-restore/`, reads it with `readImport` and shows the guard sheet (Restore / Replace / Cancel). The
+  write path never PATCHes a same-named file it did not know: `put()` returns `BackupWriteStatus.exists` (Dart
+  only) and the service pauses; "Back up now" then shows "paused", not "saved". Every confirmed overwrite of a
+  held Drive backup (Replace, Resume, Back up now) first calls `keepPrevious`: server-side `files.copy` to
+  `coffee-diary-backup (previous).zip` (`BackupService.previousFileName`, source `modifiedTime` kept), then deletes
+  older copies; a failed copy keeps the hold. "Restore from Google Drive" (`restoreTiles`: next to "Import a
+  backup" on the data page and in the paused rows; shown whenever Drive is available, unconnected it runs the
+  connect flow) lists `driveVersions()` = current file + Drive revisions + the "(previous)" copy, newest first;
+  a revision Drive refuses (403) is pinned, downloaded, unpinned. Every Drive restore goes through
+  `importPlan(…, onUndone: service.pause)`: applied → the hold ends without a copy; Undo → held again. Read and
+  copy errors are `DriveFailure(status)`, a stalled download included; one SnackBar mapping
+  (`driveFailureText`: offline, Drive access, storage full, else generic). The empty Diary shows "Already have a
+  backup? Restore it" (`EntityListPage.emptyAction`) while `hasUserDataProvider` is false.
 - **Photo files** (ADR-0022) are immutable, uuid-named files under `<documents>/photos/` (`.jpg` from the app; import also accepts PNG); `photoPath` is
   relative (`photos/<name>`, shape `PhotoStore.pathPattern`) in the DB and in the export. A replaced or
   removed photo is deleted only **after the commit** and only when no row references it and no open form has
@@ -318,7 +343,9 @@ Specs: [specs/m6-export.md](specs/m6-export.md) (ADR-0010, ADR-0018, ADR-0020, A
 User export: ZIP file `coffee-diary-YYYYMMDD-HHmm.zip` (local time); automatic backup: one rolling file
 `coffee-diary-backup.zip` (ADR-0021) in a "Coffee Diary" folder the app creates inside the folder the user
 picks (Android folder option, iOS; ADR-0036), or in a "Coffee Diary" folder the app creates in My Drive
-(Android Google Drive option, Drive API; ADR-0037).
+(Android Google Drive option, Drive API; ADR-0037). On Drive the same folder may also hold one
+`coffee-diary-backup (previous).zip`, a server-side copy of the backup made before a confirmed overwrite
+(ADR-0053); same format.
 
 ```
 data.json
@@ -439,7 +466,8 @@ OCR runs on the device (bundled ML Kit on Android, Vision on iOS; works in airpl
 Play services). ML Kit telemetry is blocked by a Network Security Config pin (ADR-0037, gate 1b).
 Reminders are local notifications scheduled on the device; no push service.
 Nothing requires network. Two optional online features: the Google Drive backup (ADR-0037): network only
-when the user picks it and for its uploads; no token stored; and the dataset sync (ADR-0043): network only
+when the user picks it, for its uploads and for the user's restore actions (list versions, download, keep the
+"(previous)" copy; ADR-0053); no token stored; and the dataset sync (ADR-0043): network only
 while a sync the user started runs, public files only, nothing about the user sent. Only `drive_backup.dart`
 and `core/sync/https_fetcher.dart` open connections (guard test `test/core/network_guard_test.dart`, which also
 asserts no ATS exception in `Info.plist`). Dart's `HttpClient` ignores the Network Security Config, so HTTPS is

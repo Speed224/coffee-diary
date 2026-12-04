@@ -11,9 +11,12 @@ SnackBar, nothing else changes); reuse (the `paused` flag of ADR-0041 is the hol
 summary widget, one Drive token/401 wrapper); lightweight (REST on `dart:io`, no package); exportable (nothing new
 is persisted outside `backup_state.json`); localized (EN + IT); one-hand (`HandedActionArea` in sheets).
 
-## 0. Decisions (DR1–DR12)
+## 0. Decisions (DR1–DR13)
 
 "Owner" = binding owner decision (2026-12-04). "CD" = **coordinator decision (to validate)**, proposed here.
+
+**Status (2026-12-04): DR1–DR13 implemented** on this branch (S1, S2, D1, T1) and reviewed by Rita; the review
+fixes are listed in §10. Still open: the S3 device check (§10, TODO for the coordinator).
 
 | # | Decision | Source |
 |---|---|---|
@@ -309,3 +312,25 @@ Order: D1 and S1 in parallel → S2 → T1 → full suite → Rita → doc pass 
 ## 9. Not in R16
 A guard for folder locations (needs native "file exists" reporting; open owner question), pinning versions from
 the app, choosing which revisions Drive keeps, a Wi-Fi-only switch, iOS Drive API.
+
+## 10. Review fixes and device check (2026-12-04)
+
+Rita's review (two rounds) changed these behaviours; ADR-0053 Decision text and Notes carry them:
+- Android Auto Backup / device transfer no longer restores `backup_state.json` (`backup_rules.xml`,
+  `data_extraction_rules.xml`): a reinstall restored from the OS backup has no location and cannot skip the guard.
+- `importPlan(…, {onUndone})`: Undo after a Drive restore (guard or list) calls `service.pause()` → Held.
+- A stalled or too-slow download fails the stream and ends as `DriveFailure` (no `StateError` from the sink).
+- "Back up now" ending in `exists` shows `backupPaused`, not `backupDone`.
+- Re-picking Cloud backup while held shows the guard again (`chooseLocation`: `paused` → `existing` returned).
+- `DriveFailure(storageFull)` → `backupErrorStorageFull` (`driveFailureText`).
+- Not done (ADR-0053 Open items, M11 RL8): iOS `isExcludedFromBackup` on `backup_state.json`.
+
+**S3 device check — TODO (coordinator)**, Android, real account, release-signed or debug OAuth client; record the
+answers in ADR-0053 Notes:
+- [ ] AC 1–6 pass.
+- [ ] Pin needed? Did an unpinned older revision download directly, or only through pin → download → unpin?
+- [ ] `modifiedTime` kept? Does the "(previous)" copy show the source's date in Drive and in the list?
+- [ ] Redirect? Did every `alt=media` download answer 200 with no 3xx?
+- [ ] Silent token after reinstall? After uninstall + reinstall (and after an Auto Backup restore, if possible),
+      does the non-interactive token come back, does the backup show Off, and does picking Drive show the guard
+      with no upload before a choice?

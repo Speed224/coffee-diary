@@ -1,7 +1,7 @@
 # ADR-0053: Restore from Google Drive: connect guard, a "(previous)" copy and Drive's own versions
 
-- Status: Accepted · 2026-12-04 (to be implemented in R16, spec `docs/specs/r16-drive-restore.md`; no schema
-  change, no new dependency)
+- Status: Accepted · 2026-12-04 · implemented in R16 (spec `docs/specs/r16-drive-restore.md`; no schema change,
+  no new dependency). Amended in place 2026-12-04 after Rita's review (see Notes).
 - Supersedes:
   - ADR-0037 "Folder and file", the sentence "find `coffee-diary-backup.zip` in it, or create it" **for the write
     path**: a backup file the location does not already know is never overwritten by an automatic write. Folder
@@ -70,19 +70,22 @@ overwrites it. An empty Home shows "Already have a backup? Restore it". Backup f
 
 ## Decision
 1. **Connect guard.** `DriveBackup.choose` also looks for `coffee-diary-backup.zip` in the app folder and returns
-   its metadata (id, `modifiedTime`, `size`). When one exists and it is not the file this location already writes
-   (same account, same cached file id), `BackupService.chooseLocation` commits the location **with that file id and
-   `paused: true`** before anything else and writes nothing. The UI then downloads the file to a temp file, reads it
+   its metadata (id, `modifiedTime`, `size`). When one exists and either it is not the file this location already
+   writes (same account, same cached file id) **or the backup is held** (`paused`: re-picking Cloud backup after a
+   Cancel is no consent to overwrite, so the guard shows again), `BackupService.chooseLocation` commits the
+   location **with that file id and `paused: true`** before anything else and writes nothing. The UI then downloads the file to a temp file, reads it
    with the existing `DataTransfer.readImport` (counts, date) and shows the guard sheet:
    - **Restore this backup** → the existing import preview with that plan (Merge / Replace all, Undo). Applied →
-     the pause ends without a copy (the phone now holds that backup). Preview dismissed → still paused.
+     the pause ends without a copy (the phone now holds that backup). Preview dismissed → still paused. **Undo** of
+     that import → `BackupService.pause()`: held again, so the data from before the restore never replaces the
+     Drive backup without a confirmed choice.
    - **Replace it with this phone's data** → confirm → `resume(keepPrevious: true)` (copy, then the pause ends) →
      "Back up now".
    - **Cancel** (or dismiss, Back, app killed) → stays connected and paused: no automatic write until the user
      restores, resumes or backs up by hand. Settings and Backup & export show the paused rows.
 2. **The write path never overwrites an unknown file.** `put()` with no live cached file id that finds a
    same-named file returns the new `BackupWriteStatus.exists` with the found id; the service pauses (no write).
-   Defence in depth for refs saved before R16, a lost create response, or a file created meanwhile by another phone.
+   A "Back up now" that ends in `exists` shows "Automatic backup paused", never "Backup saved". Defence in depth for refs saved before R16, a lost create response, or a file created meanwhile by another phone.
 3. **Leaving the pause on Drive by overwriting saves the copy first.** `BackupService.resume({keepPrevious = true})`
    on a Drive location calls `DriveBackup.keepPrevious` before it clears the flag; a failure (offline, access)
    leaves the backup paused and is reported. Used by the guard's Replace, by "Resume automatic backup", and by
@@ -92,42 +95,71 @@ overwrites it. An empty Home shows "Already have a backup? Restore it". Backup f
 4. **Restore from Google Drive.** Shown next to "Import a backup" (Backup & export → Restore, and the paused rows in
    Settings) when the location is Drive. Lists the current file, its older revisions and the "(previous)" copy,
    newest first, with date and size; picking one downloads it to `<temp>/drive-restore/` and opens the same import
-   preview. An applied import from Drive ends a pause without a copy (as in 1). Not paused: nothing special; the
-   next automatic backup replaces the head, which Drive keeps as a revision.
+   preview. An applied import from Drive ends a pause without a copy (as in 1); its Undo holds the backup again
+   (paused, as in 1), also when it was not paused before the restore.
 5. **One import UI.** `importBackup` is split so the file picker, the guard and the Drive list all hand a file (or
-   a plan already read) to one continuation: preview → apply with progress → SnackBar with Undo.
+   a plan already read) to one continuation `importPlan(context, ref, plan, {onUndone})`: preview → apply with
+   progress → SnackBar with Undo; the Drive flows pass `onUndone: service.pause`.
 6. **Network and offline.** Network only for the user's Drive actions (connect, list, download, copy) and the
    existing backups. Offline → the existing "No internet connection" SnackBar; nothing changes, the rest of the
    app works. No new `HttpClient` site: all calls live in `drive_backup.dart` / `drive_session.dart` (guard test).
-   Redirects on downloads are not followed (the bearer token never leaves `www.googleapis.com`).
+   Redirects on downloads are not followed (the bearer token never leaves `www.googleapis.com`). A download whose
+   body stalls (no bytes for `timeout`) or exceeds the transfer limit fails the stream itself and surfaces as a
+   `DriveFailure` (`.part` deleted), never as an `Error` that `on Exception` handlers miss. A full Drive on the
+   copy maps to `storageFull` → the existing "storage full" message (`backupErrorStorageFull`).
 7. **Persisted state.** Nothing new: the file id goes into the existing location ref, the hold is `paused`. No DB
    row, no export change (device-local, ADR-0021 exception). The "(previous)" copy and revisions live in Drive.
+   **`backup_state.json` (and its `.tmp`) is excluded from the OS backup on Android**: `android:fullBackupContent`
+   = `res/xml/backup_rules.xml` (Android ≤ 11 Auto Backup) and `android:dataExtractionRules` =
+   `res/xml/data_extraction_rules.xml` (Android 12+ cloud backup and device transfer). Device-local state must
+   not travel to a new install: restored, it would carry the Drive file id and `paused: false`, and the
+   non-interactive AuthorizationClient call still returns a token after a reinstall, so the next change would
+   PATCH Drive with the restored (possibly older) data without the guard. The database and photos stay in the
+   OS backup (M11 RL8); the backup location is chosen again, and choosing Drive shows the guard.
 8. **iOS and phones without Play services.** No Drive API (ADR-0037): no guard, no "Restore from Google Drive". The
    Home link leads to Backup & export, where "Import a backup" opens the Files picker (iCloud Drive, the Google
    Drive app's provider, …).
 
 ## Consequences
-- The owner's incident cannot repeat through the app: a found backup is never written before a choice, and every
-  overwrite the user confirms keeps one copy with no expiry.
+- The owner's incident cannot repeat through the app on Android, including after an OS restore (Auto Backup or
+  device transfer): a found backup is never written before a choice, the location that would skip the guard is
+  not restored, and every overwrite the user confirms keeps one copy with no expiry.
+- An OS restore on Android brings back the data but no backup location: the backup shows Off until the user
+  chooses it again (M11 RL8). Folder locations on Android are not restored either (same file).
 - No dependency, no permission, no schema or export change. About six more REST calls in `drive_session.dart`.
 - `BackupWriteStatus` gains `exists` (Dart only; the native channels never send it).
 - Re-picking Drive on the phone that writes that file shows no guard; picking it on another phone or after a
   reinstall always does, even when the found backup is older than the phone's data (safe default).
 - Active users make many revisions (one per automatic backup); with Drive's 100-revision rule the list may span
   fewer than 30 days. The UI says "about 30 days", as the owner wrote.
-- After a Drive restore the backup runs again; an "Undo import" then lets the next backup replace the Drive file
-  with the data from before the restore. Drive keeps the replaced head as a revision, listed in "Restore from
-  Google Drive".
+- After a Drive restore the backup runs again; an "Undo import" holds it again (paused), so the data from before
+  the restore reaches Drive only through Resume / Back up now, which keep the "(previous)" copy first. Undoing a
+  restore from the list while the backup was active also leaves it paused (safe default; one Resume to go on).
 - A lost create response can pause the backup on the app's own new file (`exists`); "Resume" fixes it.
 - Privacy text: "uploads the backup file" gains "and downloads it when you restore it". Play Data safety unchanged.
 
 ## Open items
 - Folder locations (Android tree, iOS Files incl. the Google Drive provider) still write at once into a folder that
   already holds a backup (ADR-0041 consequence). A guard there needs native "file exists" reporting: owner question.
+  **iOS device backup:** `<app-support>` (`Library/Application Support`) is in the iCloud / Finder device backup,
+  so a restore to a new or reset iPhone brings back `backup_state.json` with the folder bookmark; if the bookmark
+  resolves, the next change writes the restored data into that folder at once, over a possibly newer backup.
+  Fix (not done in R16): set `NSURLIsExcludedFromBackupKey` (`URLResourceValues.isExcludedFromBackup`) on
+  `backup_state.json` from the `coffee_diary/files` channel, like the Android exclusion (M11 RL8).
 
 ## Notes
-- (R16 device check: record here whether an unpinned older revision downloaded directly or needed the pin, whether
-  `files.copy` kept the given `modifiedTime`, and that `alt=media` answered 200 without a redirect.)
+- 2026-12-04 (Rita review, R16): amended in place before release. (1) Android Auto Backup / device transfer
+  restored `backup_state.json`, so a reinstall could skip the guard → exclusions in `backup_rules.xml` and
+  `data_extraction_rules.xml` (Decision 7). (2) Undo after a Drive restore left the backup active → `importPlan`
+  `onUndone` re-holds it (Decisions 1, 4, 5). (3) A stalled download threw a `StateError` from the sink close →
+  the stream fails, `DriveFailure` (Decision 6). (4) "Back up now" ending in `exists` said "Backup saved" → shows
+  paused (Decision 2). (5) Re-picking Cloud backup while held skipped the guard → it shows again (Decision 1).
+  (6) `storageFull` on Drive reads/copy fell back to a generic error → `backupErrorStorageFull` (Decision 6).
+- TODO (coordinator, R16 device check S3, real account on Android): (a) did an unpinned older revision download
+  directly, or was the pin → download → unpin path needed? (b) did `files.copy` keep the given `modifiedTime` on
+  the "(previous)" copy? (c) did `alt=media` answer 200 with no redirect? (d) after uninstall + reinstall (and
+  after an Auto Backup restore), does the silent token come back, and does picking Drive still show the guard
+  with no upload before a choice?
 
 ## Sources (retrieved 2026-12-04)
 - Manage file revisions: https://developers.google.com/workspace/drive/api/guides/manage-revisions
