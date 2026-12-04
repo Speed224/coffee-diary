@@ -210,7 +210,7 @@ void main() {
     );
     await service.start();
     fake().chosen = _loc;
-    final s = await service.chooseLocation(BackupTarget.folder);
+    final s = (await service.chooseLocation(BackupTarget.folder)).state;
     expect(s.location, _loc);
     expect(s.auto, isTrue);
     expect(s.lastError, isNull);
@@ -221,7 +221,7 @@ void main() {
 
   test('cancelling the pick changes nothing', () async {
     await service.start();
-    final s = await service.chooseLocation(BackupTarget.folder);
+    final s = (await service.chooseLocation(BackupTarget.folder)).state;
     expect(s.location, isNull);
     expect(fake().writes, isEmpty);
   });
@@ -301,7 +301,7 @@ void main() {
     expect(fake().writes, hasLength(1));
     // Choosing the location again resumes.
     fake().chosen = _loc;
-    await service.chooseLocation(BackupTarget.folder);
+    (await service.chooseLocation(BackupTarget.folder)).state;
     expect(service.state.lastError, isNull);
     changes.add(null);
     expect(timers.pending, hasLength(1));
@@ -397,7 +397,7 @@ void main() {
       await setUpAuto();
       await service.pause();
       fake().chosen = const BackupLocation(ref: 'ref-2', label: 'Other');
-      final after = await service.chooseLocation(BackupTarget.folder);
+      final after = (await service.chooseLocation(BackupTarget.folder)).state;
       expect(after.location!.ref, 'ref-2');
       expect(after.paused, isTrue);
       expect(fake().writes, isEmpty);

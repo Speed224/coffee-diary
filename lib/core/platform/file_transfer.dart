@@ -40,6 +40,10 @@ enum BackupWriteStatus {
 
   /// No space left at the location; retried on the next trigger.
   storageFull,
+
+  /// Drive only: a backup file the location did not know is already there;
+  /// nothing was written. The native channels never send it.
+  exists,
 }
 
 /// Where the automatic backup can go (ADR-0036).

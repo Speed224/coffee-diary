@@ -135,7 +135,7 @@ Future<void> chooseLocation(
     final after = await runWithProgress(
       context,
       message: l10n.backupRunning,
-      task: () => service.chooseLocation(target),
+      task: () async => (await service.chooseLocation(target)).state,
     );
     final changed =
         after.location?.ref != before.location?.ref ||

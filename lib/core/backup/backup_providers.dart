@@ -17,6 +17,11 @@ final backupStateStoreProvider = Provider<BackupStateStore>(
   (ref) => FileBackupStateStore(ref.watch(supportDirProvider)),
 );
 
+/// The Google Drive client; widget tests override it with a fake.
+final driveBackupProvider = Provider<DriveBackup>(
+  (ref) => DriveBackup(auth: ref.watch(googleAuthProvider)),
+);
+
 /// The automatic backup; starts watching the database when first read.
 final backupServiceProvider = Provider<BackupService>((ref) {
   final db = ref.watch(appDatabaseProvider);
@@ -25,7 +30,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
   final service = BackupService(
     store: ref.watch(backupStateStoreProvider),
     files: ref.watch(fileTransferProvider),
-    drive: DriveBackup(auth: ref.watch(googleAuthProvider)),
+    drive: ref.watch(driveBackupProvider),
     buildBackup: () async => transfer.buildBackup(
       dir: Directory(
         '${(await tempDir()).path}/${DataTransfer.backupBuildDir}',

@@ -36,6 +36,9 @@ class BackupService {
   /// The name of the rolling backup file.
   static const String fileName = 'coffee-diary-backup.zip';
 
+  /// The Drive copy kept before a confirmed overwrite (ADR-0053).
+  static const String previousFileName = 'coffee-diary-backup (previous).zip';
+
   final BackupStateStore _store;
   final FileTransfer _files;
   final DriveBackup? _drive;
@@ -112,26 +115,56 @@ class BackupService {
   }
 
   /// Lets the user pick the location, turns automatic backup on and writes
-  /// once. Returns the new state (unchanged when cancelled). Throws
-  /// [BackupLocationRejected] when the location cannot be kept, and a
-  /// `GoogleAuthException` when Drive access could not be given.
-  Future<BackupState> chooseLocation(BackupTarget target) async {
-    final picked = await _choose(target);
-    if (picked == null) return _state;
+  /// once. Returns the new state (unchanged when cancelled). On Drive,
+  /// `existing` is a backup there that this location did not write itself:
+  /// the location is kept but paused and nothing is written (ADR-0053); the
+  /// caller offers Restore or Replace. Throws [BackupLocationRejected] when
+  /// the location cannot be kept, and a `GoogleAuthException` when Drive
+  /// access could not be given.
+  Future<({BackupState state, DriveBackupVersion? existing})> chooseLocation(
+    BackupTarget target,
+  ) async {
+    final choice = await _choose(target);
+    if (choice == null) return (state: _state, existing: null);
+    final picked = choice.location;
     final old = _state.location;
     if (old != null &&
         old.ref != picked.ref &&
         !DriveRef.sameAccount(old.ref, picked.ref)) {
       await _safe(_release(old));
     }
+    final existing = _isUnknown(old, picked, choice.existing)
+        ? choice.existing
+        : null;
     _timer?.cancel();
     await _commit(
-      _state.copyWith(location: picked, auto: true, lastError: null),
+      _state.copyWith(
+        location: picked,
+        auto: true,
+        lastError: null,
+        paused: existing != null ? true : null,
+      ),
     );
     // Paused (ADR-0041): picking a place is no consent to overwrite a backup
     // that may already be there.
     if (!_state.paused) await _run();
-    return _state;
+    return (state: _state, existing: existing);
+  }
+
+  /// Whether [found] is a file the [old] location did not already write
+  /// (another account, another file id).
+  static bool _isUnknown(
+    BackupLocation? old,
+    BackupLocation picked,
+    DriveBackupVersion? found,
+  ) {
+    if (found == null) return false;
+    final before = old == null ? null : DriveRef.parse(old.ref);
+    final now = DriveRef.parse(picked.ref);
+    return before == null ||
+        now == null ||
+        before.account != now.account ||
+        before.fileId != found.fileId;
   }
 
   /// Turns automatic backup on or off.
@@ -174,11 +207,41 @@ class BackupService {
   }
 
   /// Lets automatic backup run again: pending changes are written after the
-  /// debounce and replace the backup file.
-  Future<void> resume() async {
+  /// debounce and replace the backup file. On Drive, [keepPrevious] first
+  /// saves the backup there as a copy (ADR-0053); a `DriveFailure` leaves the
+  /// backup paused. Not paused: nothing happens.
+  Future<void> resume({bool keepPrevious = true}) async {
     if (!_state.paused) return;
+    final at = _state.location;
+    if (keepPrevious && at != null && DriveBackup.owns(at)) {
+      await _driveOf(at)
+          .keepPrevious(at, fileName: fileName, previousName: previousFileName);
+    }
     await _commit(_state.copyWith(paused: false));
     if (_state.pending && _canAuto) _arm();
+  }
+
+  /// The backups on Google Drive, newest first. Throws [DriveFailure];
+  /// [StateError] without a Drive location.
+  Future<List<DriveBackupVersion>> driveVersions() {
+    final at = _state.location;
+    return _driveOf(at)
+        .versions(at!, fileName: fileName, previousName: previousFileName);
+  }
+
+  /// Downloads [version] from Google Drive to [to]. Throws [DriveFailure];
+  /// [StateError] without a Drive location.
+  Future<void> downloadDrive(DriveBackupVersion version, File to) {
+    final at = _state.location;
+    return _driveOf(at).download(at!, version, to);
+  }
+
+  DriveBackup _driveOf(BackupLocation? at) {
+    final drive = _drive;
+    if (at == null || !DriveBackup.owns(at) || drive == null) {
+      throw StateError('No Google Drive location');
+    }
+    return drive;
   }
 
   /// Gives the location up: no more automatic backups, no error to show.
@@ -257,6 +320,7 @@ class BackupService {
     await _commit(_state.copyWith(running: true));
     var error = BackupError.failed;
     var ok = false;
+    var held = false;
     BackupLocation? refreshed;
     try {
       final file = await _buildBackup();
@@ -273,6 +337,9 @@ class BackupService {
           error = BackupError.offline;
         case BackupWriteStatus.storageFull:
           error = BackupError.storageFull;
+        case BackupWriteStatus.exists:
+          // A backup this location did not write: hold, never overwrite.
+          held = true;
       }
     } on Exception {
       error = BackupError.failed;
@@ -293,20 +360,28 @@ class BackupService {
                   location: refreshed ?? location,
                   pending: _generation == generation ? false : base.pending,
                 )
+              : held
+              ? base.copyWith(
+                  paused: true,
+                  location: refreshed ?? location,
+                  lastError: null,
+                )
               : base.copyWith(lastError: error),
         );
       }
     }
   }
 
-  Future<BackupLocation?> _choose(BackupTarget target) {
+  Future<DriveChoice?> _choose(BackupTarget target) async {
     final drive = _drive;
-    return target == BackupTarget.drive && drive != null
-        ? drive.choose(folderName: backupFolderName, fileName: fileName)
-        : _files.chooseBackupLocation(
-            fileName: fileName,
-            folderName: backupFolderName,
-          );
+    if (target == BackupTarget.drive && drive != null) {
+      return drive.choose(folderName: backupFolderName, fileName: fileName);
+    }
+    final picked = await _files.chooseBackupLocation(
+      fileName: fileName,
+      folderName: backupFolderName,
+    );
+    return picked == null ? null : (location: picked, existing: null);
   }
 
   Future<({BackupWriteStatus status, BackupLocation? refreshed})> _write(

@@ -40,7 +40,7 @@ void main() {
   Future<BackupLocation> choose() async => (await drive.choose(
     folderName: 'Coffee Diary',
     fileName: 'coffee-diary-backup.zip',
-  ))!;
+  ))!.location;
 
   test('choose creates the folder; the label holds the email', () async {
     final at = await choose();
@@ -48,7 +48,7 @@ void main() {
     expect(at.label, 'Google Drive · me@example.com › Coffee Diary');
     expect(ref.account, 'me@example.com');
     expect(server.items[ref.folderId]!.mimeType, _folderMime);
-    expect(server.log.last, 'POST /drive/v3/files');
+    expect(server.log, contains('POST /drive/v3/files'));
     expect(auth.requests, ['true:null']);
     expect(server.auth, everyElement('Bearer tok'));
   });

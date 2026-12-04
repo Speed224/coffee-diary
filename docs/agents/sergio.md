@@ -583,3 +583,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Importer: one `_resolve(create:)` serves `plan` (transient `CatalogItem`s, `new:` ids) and `apply` (creates via `CatalogRepository.createCustom`, inside one transaction); `foldForSearch` does not trim.
 ## 2026-12-04 (label mark fix)
 - Translucent paint on overlapping parts compounds alpha: draw the parts opaque inside an inner `saveLayer` whose Paint carries the alpha, never alpha on each part.
+## 2026-12-04 (R16 S1 Drive versions, download, previous copy, write guard)
+- One `_withToken(at, run)` wrapper (silent token, 401 clear + retry once) serves `write` (maps to a status) and `_read` (maps to `DriveFailure`); never copy the loop. `put()` returns `(ref, exists)` and never PATCHes a same-named file the ref did not know.
+- Downloads use `fetch` (`followRedirects=false`, `<to>.part` then rename, byte count vs size); pin fallback only on 403 for an unpinned revision and unpins in `finally` only if the pin call succeeded.
+- `chooseLocation` now returns `(state, existing)`; a found file not already written by this account+file id commits paused:true with no write. Changing a return type breaks UI callers: fix the one-line call site and tell the owner of that file.
