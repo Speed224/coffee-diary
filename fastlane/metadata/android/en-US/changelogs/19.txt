@@ -1,0 +1,1 @@
+Share a coffee: the share card sends an import link and a QR label can be scanned to import it; coffees without a photo get a generated label in the colour you choose.
