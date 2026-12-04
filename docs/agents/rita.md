@@ -64,3 +64,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-04 (R14): Keyed children moved into one Column become siblings: duplicate keys on identical steps. A wrapped live value grows (9 g to 14 g at 1.3).
 - 2026-12-04 (R15): JS `labels[key]` hits the prototype (`constructor`); `replace` consumes characters, unlike Dart lookarounds. Web replicas of app widgets drop app rules: recompute contrast.
 - 2026-12-04 (R15): Import "one transaction" claims: probe with a repository whose `create` throws, then count catalog rows. QR cap (280 bytes) must be probed with the real alphabet (`%XX`, `~`, `,`, `*`, `+`).
+- 2026-12-04 (R16): `sink.addStream(s).timeout(..)` then `sink.close()` in `finally` throws StateError ("bound to a stream"), an Error that skips every `on Exception`: probe stalled bodies with a loopback server that flushes a few bytes and hangs.
+- 2026-12-04 (R16): A hold lifted by an import must come back with Undo (Undo restores the pre-hold data, then the next backup overwrites the remote). Check every status the service can end in (e.g. `exists`) against the SnackBar the UI shows ("Backup saved" while held).
+- 2026-12-04 (R16): Android Auto Backup (no `allowBackup="false"`) restores `files/` with device-local state: "after a reinstall" guards keyed on local state can be skipped.
