@@ -1,5 +1,5 @@
 {
-  "description": "Shared by the app (Dart) and the web page (JS) decoders: decode each url and compare with result. result.status = ok | invalid | tooNew; ok has partial and coffee (origin/process/roastLevel/varieties/flavors hold {key} or {label}; altitude is [min, max] metres; labelColor is the LabelColor name). defaultColor: FNV-1a 32-bit over utf8(fold(name) + newline + fold(roaster or empty)) modulo 8 in the order paper, latte, ochre, sage, sky, terracotta, forest, espresso.",
+  "description": "Shared by the app (Dart) and the web page (JS) decoders: decode each url and compare with result. result.status = ok | invalid | tooNew; ok has partial and coffee (origin/process/roastLevel/varieties/flavors hold {key} or {label}; altitude is [min, max] metres; labelColor is the LabelColor name). defaultColor: FNV-1a 32-bit over utf8(fold(name) + newline + fold(roaster or empty)) modulo 8 in the order paper, latte, ochre, sage, sky, terracotta, forest, espresso. humanize: label shown for an unknown built-in key (Dart lookaround split before capitals and digits, first letter upper-case, rest lower-case). swatches: label colours and brand colours as #RRGGBB.",
   "decode": [
     {
       "name": "realistic coffee",
@@ -439,6 +439,27 @@
       }
     },
     {
+      "name": "bidi overrides, isolates and zero-width characters removed",
+      "url": "https://speed224.dev/coffee-diary/c/#1~A%E2%80%AEb%E2%80%8Bc%E2%81%A6d%E2%80%8F%E2%80%AA",
+      "result": {
+        "status": "ok",
+        "partial": false,
+        "coffee": {
+          "name": "Abcd",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
       "name": "name cut at 200 characters",
       "url": "https://speed224.dev/coffee-diary/c/#1~aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "result": {
@@ -537,8 +558,60 @@
       }
     },
     {
-      "name": "lists keep 20 entries",
+      "name": "lists keep 10 entries, more is partial",
       "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11,k12,k13,k14,k15,k16,k17,k18,k19,k20,k21,k22",
+      "result": {
+        "status": "ok",
+        "partial": true,
+        "coffee": {
+          "name": "N",
+          "roaster": null,
+          "origin": null,
+          "region": null,
+          "farm": null,
+          "altitude": null,
+          "process": null,
+          "roastLevel": null,
+          "varieties": [
+            {
+              "key": "k1"
+            },
+            {
+              "key": "k2"
+            },
+            {
+              "key": "k3"
+            },
+            {
+              "key": "k4"
+            },
+            {
+              "key": "k5"
+            },
+            {
+              "key": "k6"
+            },
+            {
+              "key": "k7"
+            },
+            {
+              "key": "k8"
+            },
+            {
+              "key": "k9"
+            },
+            {
+              "key": "k10"
+            }
+          ],
+          "flavors": [],
+          "labelColor": null
+        }
+      }
+    },
+    {
+      "name": "a list of exactly 10 is not partial",
+      "url": "https://speed224.dev/coffee-diary/c/#1~N~~~~~~~~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10~k1,k2,k3,k4,k5,k6,k7,k8,k9,k10",
       "result": {
         "status": "ok",
         "partial": false,
@@ -581,39 +654,40 @@
             },
             {
               "key": "k10"
-            },
-            {
-              "key": "k11"
-            },
-            {
-              "key": "k12"
-            },
-            {
-              "key": "k13"
-            },
-            {
-              "key": "k14"
-            },
-            {
-              "key": "k15"
-            },
-            {
-              "key": "k16"
-            },
-            {
-              "key": "k17"
-            },
-            {
-              "key": "k18"
-            },
-            {
-              "key": "k19"
-            },
-            {
-              "key": "k20"
             }
           ],
-          "flavors": [],
+          "flavors": [
+            {
+              "key": "k1"
+            },
+            {
+              "key": "k2"
+            },
+            {
+              "key": "k3"
+            },
+            {
+              "key": "k4"
+            },
+            {
+              "key": "k5"
+            },
+            {
+              "key": "k6"
+            },
+            {
+              "key": "k7"
+            },
+            {
+              "key": "k8"
+            },
+            {
+              "key": "k9"
+            },
+            {
+              "key": "k10"
+            }
+          ],
           "labelColor": null
         }
       }
@@ -748,5 +822,80 @@
       "roaster": null,
       "color": "terracotta"
     }
-  ]
+  ],
+  "humanize": [
+    {
+      "key": "pinkBourbon",
+      "label": "Pink bourbon"
+    },
+    {
+      "key": "sl28",
+      "label": "Sl 28"
+    },
+    {
+      "key": "a1b2",
+      "label": "A 1 b 2"
+    },
+    {
+      "key": "ABC",
+      "label": "Abc"
+    },
+    {
+      "key": "wushWush",
+      "label": "Wush wush"
+    },
+    {
+      "key": "ruiru11",
+      "label": "Ruiru 11"
+    },
+    {
+      "key": "x",
+      "label": "X"
+    }
+  ],
+  "swatches": {
+    "note": "LabelColor name -> background and ink (#RRGGBB) of labelSwatchOf; brand = BrandColors. Same values as the web page.",
+    "labels": {
+      "paper": {
+        "background": "#F3EADB",
+        "ink": "#2B1E18"
+      },
+      "latte": {
+        "background": "#E3CBA8",
+        "ink": "#2B1E18"
+      },
+      "ochre": {
+        "background": "#D9A441",
+        "ink": "#2B1E18"
+      },
+      "sage": {
+        "background": "#BCC9A8",
+        "ink": "#2B1E18"
+      },
+      "sky": {
+        "background": "#BCCFD8",
+        "ink": "#2B1E18"
+      },
+      "terracotta": {
+        "background": "#9E4F37",
+        "ink": "#FAF7F2"
+      },
+      "forest": {
+        "background": "#4D6B3F",
+        "ink": "#FAF7F2"
+      },
+      "espresso": {
+        "background": "#2B1E18",
+        "ink": "#F1E9E2"
+      }
+    },
+    "brand": {
+      "paper": "#FAF7F2",
+      "ink": "#2B1E18",
+      "nightInk": "#F1E9E2",
+      "nightPaper": "#16120F",
+      "red": "#A8323A",
+      "nightRed": "#E0676D"
+    }
+  }
 }

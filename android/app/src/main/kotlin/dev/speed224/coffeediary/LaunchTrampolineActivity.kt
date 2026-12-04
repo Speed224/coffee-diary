@@ -50,7 +50,7 @@ class LaunchTrampolineActivity : Activity() {
     private fun coffeeLink(): String? {
         val data: Uri = intent?.data ?: return null
         val path = data.path ?: return null
-        if (data.scheme != "https" || data.host != LINK_HOST || !path.startsWith(LINK_PATH)) {
+        if (data.scheme != "https" || data.host != LINK_HOST || path != LINK_PATH && path != "$LINK_PATH/") {
             return null
         }
         val fragment = data.fragment ?: intent?.getStringExtra(EXTRA_FRAGMENT)

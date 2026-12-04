@@ -70,6 +70,10 @@ abstract final class AppTheme {
   /// Dark theme.
   static ThemeData dark() => _build(_darkScheme, _darkColors);
 
+  /// The theme of [brightness] (a card that carries its own theme).
+  static ThemeData of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark() : light();
+
   /// Reads the extra colors from [context]'s theme.
   static AppColors colorsOf(BuildContext context) =>
       Theme.of(context).extension<AppColors>()!;

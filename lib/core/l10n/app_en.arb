@@ -1410,10 +1410,6 @@
   "@photoAdd": {
     "description": "Empty state of the photo area on the coffee form."
   },
-  "photoUnavailable": "Photo unavailable",
-  "@photoUnavailable": {
-    "description": "Shown on the coffee detail when the photo file is missing."
-  },
   "photoSemantic": "Coffee photo",
   "@photoSemantic": {
     "description": "Screen reader label of the coffee photo."
@@ -3698,7 +3694,7 @@
   "@coffeeImportTooNew": {
     "description": "Error when the link format is newer than the app."
   },
-  "coffeeImportHelp": "Imports the coffee’s details: name, roaster, origin, region, farm, altitude, process, roast, varieties and flavour notes. Bags, prices, ratings, brews, notes and the photo stay with the sender. You can edit everything after importing.",
+  "coffeeImportHelp": "Imports the coffee’s details: name, roaster, origin, region, farm, altitude, process, roast, varieties, flavour notes and the label colour you chose. Bags, prices, ratings, brews, notes and the photo stay with the sender. You can edit everything after importing.",
   "@coffeeImportHelp": {
     "description": "Help text of the import preview."
   },

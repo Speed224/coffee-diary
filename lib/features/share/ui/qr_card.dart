@@ -46,14 +46,11 @@ class QrCard extends StatelessWidget {
 
   /// The card's own background, for [brightness].
   static Color backgroundOf(Brightness brightness) =>
-      _themeOf(brightness).colorScheme.surface;
-
-  static ThemeData _themeOf(Brightness brightness) =>
-      brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light();
+      AppTheme.of(brightness).colorScheme.surface;
 
   @override
   Widget build(BuildContext context) {
-    final theme = _themeOf(brightness);
+    final theme = AppTheme.of(brightness);
     return Theme(
       data: theme,
       child: SizedBox.fromSize(

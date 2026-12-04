@@ -12,6 +12,8 @@ Owner: **Rita**. This is the checklist used in every review.
 - CRUD screens for simple entities (grinders, methods, recipes, custom catalog values, flavor tags)
   share one generic list/edit scaffold rather than one hand-written screen each: lists are
   `EntityListPage` (rows in sections), edits are `FormPage` or `NameFormPage` (ADR-0012).
+- A copy of code or data kept in another repository (the web decoder, the web catalog labels, swatch colours) needs a
+  **parity test** against a shared file, in the same change.
 - Don't abstract prematurely either: extract on the **second** real use, not the first.
 
 ## Dart / Flutter

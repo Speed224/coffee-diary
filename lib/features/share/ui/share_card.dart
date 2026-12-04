@@ -58,16 +58,11 @@ class ShareCard extends StatelessWidget {
   /// The card's own background (the capture checks it is there), for
   /// [options].
   static Color backgroundOf(ShareCardOptions options) =>
-      _themeOf(options).colorScheme.surface;
-
-  static ThemeData _themeOf(ShareCardOptions options) =>
-      options.brightness == Brightness.dark
-      ? AppTheme.dark()
-      : AppTheme.light();
+      AppTheme.of(options.brightness).colorScheme.surface;
 
   @override
   Widget build(BuildContext context) {
-    final theme = _themeOf(options);
+    final theme = AppTheme.of(options.brightness);
     final label = data.label;
     final showPhoto = options.photo && (photo != null || label != null);
     final body = _Body(
@@ -101,7 +96,9 @@ class ShareCard extends StatelessWidget {
                               gaplessPlayback: true,
                               excludeFromSemantics: true,
                             )
-                          : CoffeeLabelArt(data: label!),
+                          : ExcludeSemantics(
+                              child: CoffeeLabelArt(data: label!),
+                            ),
                       body: Padding(padding: inset, child: body),
                       onSettled: onSettled,
                     ),

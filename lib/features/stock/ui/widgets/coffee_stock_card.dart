@@ -95,13 +95,15 @@ class _CoffeeStockCardState extends ConsumerState<CoffeeStockCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ListTile(
-                leading: PhotoThumb(
-                  file: photo,
-                  fallback: CoffeeLabelArt(
-                    data: coffeeLabelData(
-                      l10n,
-                      coffee,
-                      origin: origins.firstOrNull,
+                leading: ExcludeSemantics(
+                  child: PhotoThumb(
+                    file: photo,
+                    fallback: CoffeeLabelArt(
+                      data: coffeeLabelData(
+                        l10n,
+                        coffee,
+                        origin: origins.firstOrNull,
+                      ),
                     ),
                   ),
                 ),

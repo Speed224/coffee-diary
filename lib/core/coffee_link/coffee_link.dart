@@ -284,7 +284,12 @@ String? _encodeAltitude(Altitude? altitude) {
 }
 
 final RegExp _keyPattern = RegExp(r'^[A-Za-z0-9]{1,40}$');
-final RegExp _controls = RegExp(r'[\u0000-\u001F\u007F-\u009F]');
+
+/// Control characters, bidi overrides and isolates (U+202A-202E, U+2066-2069)
+/// and zero-width characters (U+200B-200F): never part of a shown name.
+final RegExp _controls = RegExp(
+  r'[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]',
+);
 final RegExp _spaces = RegExp(r'\s+');
 
 /// [value] without control characters, whitespace collapsed and trimmed;
@@ -338,7 +343,7 @@ String _encodeRune(int rune) {
 // ---------------------------------------------------------------- decoding
 
 const int _maxTextChars = 200;
-const int _maxListEntries = 20;
+const int _maxListEntries = 10;
 final RegExp _altitudePattern = RegExp(r'^(\d{1,5})(?:-(\d{1,5}))?$');
 final RegExp _originKeyPattern = RegExp(r'^[A-Za-z]{2}$');
 final RegExp _digits = RegExp(r'^\d+$');
@@ -412,7 +417,10 @@ CoffeeLinkResult _decode(String url) {
     final out = <CoffeeLinkValue>[];
     final seen = <String>{};
     for (final entry in raw.split(',')) {
-      if (out.length == _maxListEntries) break;
+      if (out.length == _maxListEntries) {
+        partial = true; // more values than a list keeps: the rest is dropped
+        break;
+      }
       final item = valueOf(entry);
       if (item == null) continue;
       final id = item.key != null

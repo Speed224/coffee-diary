@@ -55,7 +55,7 @@ class _CoffeeImportScreenState extends ConsumerState<CoffeeImportScreen> {
       final id = await ref.read(coffeeLinkImporterProvider).apply(coffee);
       unawaited(router.pushReplacement(AppRoutes.coffee(id)));
       snackOn(messenger, l10n.coffeeImportDone);
-    } on Object {
+    } on Exception {
       snackOn(messenger, l10n.commonLoadError);
       if (mounted) setState(() => _busy = false);
     }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/catalog/catalog_label_index.dart';
 import 'package:coffee_diary/core/catalog/catalog_repository.dart';
@@ -6,6 +9,7 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
 import 'package:coffee_diary/core/stock/altitude.dart';
 import 'package:coffee_diary/core/stock/label_color.dart';
+import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/features/share/data/coffee_link_mapper.dart';
 import 'package:coffee_diary/features/stock/data/coffee_link_import.dart';
 import 'package:coffee_diary/features/stock/data/coffees_repository.dart';
@@ -204,4 +208,43 @@ void main() {
       ], unorderedEquals(['peach', 'Ciliegia']));
     },
   );
+
+  test('humanized keys match the shared vectors', () {
+    final vectors = jsonDecode(
+      File('test/fixtures/coffee_link/vectors.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    for (final v
+        in (vectors['humanize']! as List).cast<Map<String, Object?>>()) {
+      expect(humanizeCatalogKey(v['key']! as String), v['label']);
+    }
+  });
+
+  test('a failing create rolls back the custom values it made', () async {
+    final failing = CoffeeLinkImporter(
+      db,
+      _FailingCoffees(db),
+      catalog,
+      const {},
+    );
+    final before = await count(db.catalogItems);
+    await expectLater(
+      failing.apply(
+        const CoffeeLink(
+          name: 'X',
+          varieties: [CoffeeLinkValue.custom('Rolled back')],
+        ),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(await count(db.catalogItems), before);
+    expect(await count(db.coffees), 0);
+  });
+}
+
+class _FailingCoffees extends CoffeesRepository {
+  _FailingCoffees(super.db);
+
+  @override
+  Future<String> create(CoffeeDraft draft, {LotDraft? firstLot}) =>
+      throw StateError('disk full');
 }

@@ -139,7 +139,7 @@ class CoffeeLinkImporter {
       if (key != null && kind.builtInKeys.contains(key)) {
         return _builtIn(kind, key);
       }
-      final label = key != null ? _humanize(key) : value.label!;
+      final label = key != null ? humanizeCatalogKey(key) : value.label!;
       final builtIn = _builtInIndex[kind]?[syncNameKey(label)];
       if (builtIn != null) return _builtIn(kind, builtIn);
       final folded = foldForSearch(label);
@@ -206,7 +206,7 @@ class CoffeeLinkImporter {
 
 /// "pinkBourbon" to "Pink bourbon": a label for a key this app does not know
 /// (IM19).
-String _humanize(String key) {
+String humanizeCatalogKey(String key) {
   final words = key
       .replaceAllMapped(
         RegExp(r'(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Za-z])'),

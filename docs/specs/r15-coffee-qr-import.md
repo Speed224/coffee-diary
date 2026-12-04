@@ -116,7 +116,8 @@ nothing from Flutter, drift or l10n.
   blank → null, longer than 200 characters → cut. A malformed escape drops **that field** (partial).
 - Name blank or unreadable → **Invalid**.
 - Catalog value: `*label` → custom (blank label dropped); else a key matching the pattern → built-in; else dropped
-  (partial). Origin keys must be two letters (upper-cased). Lists: at most 20 entries, duplicates removed.
+  (partial). Origin keys must be two letters (upper-cased). Lists: at most 10 entries (varieties, flavours; a further entry is dropped and sets `partial`), duplicates removed.
+  Text also loses bidi overrides/isolates (U+202A-202E, U+2066-2069) and zero-width characters (U+200B-200F).
 - Altitude: digits, optional `-` digits, then `checkAltitude`; anything else dropped (partial).
 - Colour: a known `LabelColor.code` → that colour; unknown → null (not partial: newer palette).
 - `partial` = at least one field was dropped.

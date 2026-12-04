@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:coffee_diary/core/coffee_link/coffee_link.dart';
 import 'package:coffee_diary/features/share/ui/qr_card.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,20 @@ void main() {
       for (final b in Brightness.values) {
         expect(await _scan(tester, link, b), link, reason: '$length $b');
       }
+    }
+  });
+
+  testWidgets('a 280-byte link with escapes, commas and stars decodes, light '
+      'and dark', (tester) async {
+    const head =
+        'https://speed224.dev/coffee-diary/c/#1~Caf%C3%A9+Ni%C3%B1o~Tosta~ET~*Gu+ji~';
+    final link = (head + List.filled(300, 'a%C3%A9,*+~').join()).substring(
+      0,
+      maxCoffeeLinkBytes,
+    );
+    expect(link.length, maxCoffeeLinkBytes);
+    for (final b in Brightness.values) {
+      expect(await _scan(tester, link, b), link, reason: '$b');
     }
   });
 

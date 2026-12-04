@@ -53,6 +53,12 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Old component name of the trampoline: a "New brew" shortcut pinned to the home screen
+             on rc.17 stores it, so it must keep resolving. Not exported, like the target. -->
+        <activity-alias
+            android:name=".ShortcutTrampolineActivity"
+            android:targetActivity=".LaunchTrampolineActivity"
+            android:exported="false" />
         <!-- Verified App Link for coffee import links (ADR-0050). Exported, VIEW only; the
              alias inherits the trampoline's flags and theme. The path is matched exactly,
              with and without the trailing slash; the data sits in the fragment. -->

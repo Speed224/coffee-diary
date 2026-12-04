@@ -42,6 +42,11 @@ void main() {
     file.writeAsStringSync(
       '${const JsonEncoder.withIndent('  ').convert(out)}\n',
     );
+    // The website keeps a copy: it must be the file this test writes.
+    final web = File('../Portfolio/src/data/coffee-diary-catalog.json');
+    if (web.existsSync()) {
+      expect(web.readAsStringSync(), file.readAsStringSync());
+    }
     expect(out['origin']!['en']!['ET'], 'Ethiopia');
     expect(out['origin']!['it']!['ET'], 'Etiopia');
   });
