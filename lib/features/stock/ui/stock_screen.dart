@@ -104,6 +104,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         coffeeId: id,
         coffeeName: stock.view.coffee.name,
         bagCount: stock.active.length + stock.archived.length,
+        activeBags: stock.active,
       ),
       inUseMessage: context.l10n.stockInUseError,
     );

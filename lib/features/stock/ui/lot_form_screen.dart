@@ -14,6 +14,7 @@ import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
+import 'widgets/bag_history_section.dart';
 import 'widgets/lot_fields.dart';
 
 /// Adds a bag to [coffeeId], or edits bag [lotId].
@@ -125,9 +126,10 @@ class _LotFormState extends ConsumerState<_LotForm> {
     if (mounted) context.pop();
   }
 
-  /// Warns, without blocking, when the weight is below what brews used.
+  /// Warns, without blocking, when the weight is below what brews and
+  /// removals took.
   String? _weightHelper(AppLocalizations l10n) {
-    final used = widget.stock?.usedGrams ?? 0;
+    final used = widget.stock?.takenGrams ?? 0;
     final grams = _fields.weightGrams;
     return grams != null && grams < used
         ? l10n.lotWeightBelowUsed(used.round())
@@ -151,6 +153,8 @@ class _LotFormState extends ConsumerState<_LotForm> {
             weightHelperText: _weightHelper(l10n),
           ),
         ),
+        if (widget.stock case final stock?)
+          BagHistorySection(lotId: stock.lot.id),
       ],
     );
   }
