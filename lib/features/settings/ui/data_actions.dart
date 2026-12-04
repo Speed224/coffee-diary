@@ -133,12 +133,14 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
 /// The one import continuation, for a backup from the file picker, from
 /// Google Drive's guard and from Drive's version list: shows what [plan]
 /// holds, imports it (merge or replace); the result SnackBar offers Undo.
-/// Returns true when the import was applied.
+/// [onUndone] runs after an Undo succeeded (Drive restores hold the backup
+/// again). Returns true when the import was applied.
 Future<bool> importPlan(
   BuildContext context,
   WidgetRef ref,
-  ImportPlan plan,
-) async {
+  ImportPlan plan, {
+  Future<void> Function()? onUndone,
+}) async {
   final l10n = context.l10n;
   final transfer = ref.read(dataTransferProvider);
   final container = ProviderScope.containerOf(context);
@@ -168,7 +170,13 @@ Future<bool> importPlan(
     action: SnackBarAction(
       label: after.commonUndo,
       onPressed: () => unawaited(
-        _undo(context, l10n: after, messenger: messenger, container: container),
+        _undo(
+          context,
+          l10n: after,
+          messenger: messenger,
+          container: container,
+          onUndone: onUndone,
+        ),
       ),
     ),
   );
@@ -201,6 +209,7 @@ Future<void> _undo(
   required AppLocalizations l10n,
   required ScaffoldMessengerState messenger,
   required ProviderContainer container,
+  Future<void> Function()? onUndone,
 }) async {
   final transfer = container.read(dataTransferProvider);
   try {
@@ -225,6 +234,14 @@ Future<void> _undo(
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
+  }
+  if (onUndone != null) {
+    try {
+      await onUndone();
+    } on Exception {
+      snackOn(messenger, l10n.commonSaveError);
+      return;
+    }
   }
   snackOn(messenger, l10n.importUndone);
 }

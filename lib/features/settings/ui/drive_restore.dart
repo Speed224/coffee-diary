@@ -67,6 +67,7 @@ String driveFailureText(
 ) => switch (failure.status) {
   BackupWriteStatus.offline => l10n.backupDriveOffline,
   BackupWriteStatus.unavailable => l10n.backupErrorDriveAccess,
+  BackupWriteStatus.storageFull => l10n.backupErrorStorageFull,
   _ => fallback,
 };
 
@@ -168,14 +169,7 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
       return;
     }
     if (!context.mounted) return;
-    final applied = await importPlan(context, ref, plan);
-    if (applied && service.state.paused && context.mounted) {
-      await guarded(
-        context,
-        () => service.resume(keepPrevious: false),
-        message: l10n.commonSaveError,
-      );
-    }
+    await _applyDrivePlan(context, ref, plan);
   });
 }
 
@@ -189,7 +183,6 @@ Future<void> driveGuard(
   DriveBackupVersion found,
 ) async {
   final l10n = context.l10n;
-  final service = ref.read(backupServiceProvider);
   await withDriveRestoreDir(ref, (dir) async {
     if (!context.mounted) return;
     ImportPlan? plan;
@@ -218,17 +211,33 @@ Future<void> driveGuard(
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case DriveFoundChoice.restore:
-        final applied = await importPlan(context, ref, plan!);
-        if (applied && context.mounted) {
-          await guarded(
-            context,
-            () => service.resume(keepPrevious: false),
-            message: l10n.commonSaveError,
-          );
-        }
+        await _applyDrivePlan(context, ref, plan!);
       case DriveFoundChoice.replace:
         // The paused branch of backUpNow saves the copy first.
         await backUpNow(context, ref, confirmed: true);
     }
   });
+}
+
+/// Imports a plan read from Drive. An applied import ends the hold (DR6) with
+/// no copy kept (the data was just restored from that backup); Undo holds the
+/// backup again, so the data from before the restore never overwrites Drive.
+Future<void> _applyDrivePlan(
+  BuildContext context,
+  WidgetRef ref,
+  ImportPlan plan,
+) async {
+  final l10n = context.l10n;
+  final service = ref.read(backupServiceProvider);
+  final applied = await importPlan(context, ref, plan, onUndone: service.pause);
+  if (!applied || !service.state.paused || !context.mounted) return;
+  try {
+    await service.resume(keepPrevious: false);
+  } on DriveFailure catch (e) {
+    if (context.mounted) {
+      snack(context, driveFailureText(l10n, e, l10n.commonSaveError));
+    }
+  } on Exception {
+    if (context.mounted) snack(context, l10n.commonSaveError);
+  }
 }
