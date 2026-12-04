@@ -209,6 +209,10 @@ this file is the checklist. When the owner decides something new, add a line her
   export; it disappears as soon as anything is added (owner: "Sì").
 - Everything here needs internet only because Drive does; offline the existing "No internet connection" message
   shows and the rest of the app is unchanged. The backup format does not change.
+- The same guard applies to a device folder: picking a folder that already holds a backup this location did not
+  write never overwrites it first; the app shows what it holds and offers Restore / Replace / Cancel, as for Drive.
+  Automatic and "Back up now" runs on the folder already chosen keep overwriting as today (owner, after the
+  emulator test showed the overwrite: "Va bene se è per il locale come dici aggiungilo", 2026-12-04).
 - Generated label (R15 fix): the app mark's cup, handle and saucer are tinted as one shape, so the handle ring no
   longer shows through a translucent cup (owner report 2026-12-04).
 
