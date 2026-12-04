@@ -48,3 +48,4 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-03 (R12): A new guided Pour defaults to 0:00-0:20, so "end before start" needs End `000`. A Note row has no text until typed: find it by its icon.
 - 2026-12-03: Missing photo in an import is refused at read (brokenReference); a non-image photo fails at apply and rolls back. Export writes a null path for a missing file.
 - 2026-12-04 (R15): Unknown stored label colour survives an edit (`_labelColorPicked`); end-to-end encode -> decode -> apply covered in `coffee_link_import_test`. The web vectors test compares with `../Portfolio` only when it exists (skipped in CI).
+- 2026-12-04 (R16): `FakeDriveServer` now models revisions (`setContent` adds one), `revisionsNeedPin`, copy, delete; assert "nothing overwritten" with `server.contentWrites` / `uploadRequests`. `FakeDriveBackup` (service/widget tests) records `calls` in order.
