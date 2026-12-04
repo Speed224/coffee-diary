@@ -22,6 +22,7 @@ class ShareCardData {
     this.photoPath,
     this.label,
     this.link,
+    this.linkShortened = false,
     this.water,
   });
 
@@ -63,6 +64,9 @@ class ShareCardData {
 
   /// The coffee import link (coffee card only); sent as share text.
   final String? link;
+
+  /// Whether details were left out of [link] to fit the QR code.
+  final bool linkShortened;
 
   /// `Aurora · TDS 158 mg/L · Hardness 11.8 °f` (brew card with a water).
   final String? water;

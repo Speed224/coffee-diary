@@ -32,6 +32,7 @@ import '../features/settings/ui/privacy_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/settings/ui/source_form_screen.dart';
 import '../features/settings/ui/sources_screen.dart';
+import '../features/share/ui/qr_card_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
@@ -98,6 +99,9 @@ abstract final class AppRoutes {
 
   /// Share card preview of coffee [id].
   static String coffeeShare(String id) => '/coffees/$id/share';
+
+  /// QR code card of coffee [id].
+  static String coffeeQr(String id) => '/coffees/$id/qr';
 
   /// Detail of coffee [id].
   static String coffee(String id) => '/coffees/$id';
@@ -283,6 +287,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ShareCardScreen(
           target: ShareCoffee(state.pathParameters['coffeeId']!),
         ),
+      ),
+      GoRoute(
+        path: '/coffees/:coffeeId/qr',
+        builder: (context, state) =>
+            QrCardScreen(coffeeId: state.pathParameters['coffeeId']!),
       ),
       GoRoute(
         path: '/coffees/:coffeeId/lots/new',

@@ -4,10 +4,12 @@ import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/core/coffee_link/coffee_link.dart';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/photos/photo_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/coffee_label_art.dart';
 import 'package:coffee_diary/features/share/ui/share_card.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -179,7 +181,7 @@ void main() {
     await _open(tester, rig, photo: true);
     await untilTrue(
       tester,
-      () => find.byType(SwitchListTile).evaluate().length == 2,
+      () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Dark card'));
@@ -210,10 +212,14 @@ void main() {
     expect(rig.files.shared.single.readAsBytesSync(), settled);
   });
 
-  testWidgets('no photo and no notes: no switches', (tester) async {
+  testWidgets('no photo and no notes: only the Image switch (the label)', (
+    tester,
+  ) async {
     final rig = await _pump(tester, brewNotes: null);
     await _open(tester, rig);
-    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.byType(SwitchListTile), findsOneWidget);
+    expect(find.widgetWithText(SwitchListTile, 'Image'), findsOneWidget);
+    expect(find.byType(CoffeeLabelArt), findsOneWidget);
     expect(find.byTooltip('Dark card'), findsOneWidget);
   });
 
@@ -227,7 +233,7 @@ void main() {
     expect(tester.widget<IconButton>(_button('Share…')).onPressed, isNull);
     await untilTrue(
       tester,
-      () => find.byType(SwitchListTile).evaluate().length == 2,
+      () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
     );
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -242,6 +248,37 @@ void main() {
     await tester.tap(find.widgetWithText(SwitchListTile, 'Image'));
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('the coffee card sends its import link as text while the '
+      'switch is on; Save and the brew card never do', (tester) async {
+    final rig = await _pump(tester);
+    await _open(tester, rig, coffee: true);
+    expect(find.widgetWithText(SwitchListTile, 'Import link'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Share…'));
+    await untilIdle(tester);
+    final text = rig.files.sharedTexts.single!;
+    expect(
+      text,
+      startsWith('Kenya: add it to your Coffee Diary $coffeeLinkBase'),
+    );
+    expect(decodeCoffeeLink(text.split(' ').last), isA<CoffeeLinkOk>());
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Import link'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Share…'));
+    await untilIdle(tester);
+    expect(rig.files.sharedTexts.last, isNull);
+  });
+
+  testWidgets('the brew card has no link switch', (tester) async {
+    final rig = await _pump(tester);
+    await _open(tester, rig);
+    expect(find.text('Import link'), findsNothing);
+    await tester.tap(find.byTooltip('Share…'));
+    await untilIdle(tester);
+    expect(rig.files.sharedTexts.single, isNull);
   });
 
   testWidgets('left-handed puts Share on the left', (tester) async {

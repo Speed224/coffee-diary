@@ -1,31 +1,24 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
-import '../../../core/backup/backup_service.dart';
 import '../../../core/brew/brew_providers.dart';
-import '../../../core/export/data_transfer.dart';
 import '../../../core/export/export_names.dart';
-import '../../../core/export/export_providers.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/platform/file_transfer.dart';
 import '../../../core/rating/rating_providers.dart';
-import '../../../core/settings/settings_providers.dart';
-import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
-import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../../stock/data/coffees_providers.dart';
 import '../data/share_card_data.dart';
 import '../data/share_card_mapper.dart';
+import 'card_preview_parts.dart';
+import 'image_share_actions.dart';
 import 'share_card.dart';
-import 'share_card_capture.dart';
 import 'share_card_photo.dart';
 
 part 'share_card_preview.dart';
@@ -127,6 +120,6 @@ class ShareCardScreen extends ConsumerWidget {
         ),
       );
     }
-    return _Preview(data: data);
+    return _Preview(data: data, target: target);
   }
 }
