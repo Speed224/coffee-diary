@@ -2,8 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart'
-    show BuildContext, MaterialPage;
+import 'package:material_ui/material_ui.dart' show BuildContext, MaterialPage;
 
 import '../core/catalog/catalog_kind.dart';
 import '../core/l10n/l10n.dart';

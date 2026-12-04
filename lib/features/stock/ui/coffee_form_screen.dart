@@ -15,9 +15,12 @@ import '../../../core/photos/photo_providers.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/platform/photo_capture.dart';
 import '../../../core/stock/altitude.dart';
+import '../../../core/stock/label_color.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/label_swatch_dot.dart';
 import '../../../core/ui/photo_field.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/section_header.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
@@ -79,6 +82,11 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
   LotFieldsController? _firstBag;
   late final PhotoStore _store = ref.read(photoStoreProvider);
   late String? _photo = widget.view?.coffee.photoPath;
+
+  /// The chosen label colour (null = Automatic).
+  late LabelColor? _labelColor = LabelColor.tryParse(
+    widget.view?.coffee.labelColor,
+  );
 
   /// Photo paths created in this session (deleted unless saved).
   final Set<String> _taken = {};
@@ -315,6 +323,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       notes: _notes.text,
       photoPath: _photo,
       altitude: _altitude.value,
+      labelColor: _labelColor?.name,
       itemIds: _ids,
     );
     final id = widget.view?.coffee.id;
@@ -330,6 +339,27 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
       router.pop();
     }
   }
+
+  Future<void> _pickLabelColor() async {
+    final l10n = context.l10n;
+    final picked = await showChoiceSheet<LabelColor?>(
+      context: context,
+      title: l10n.labelColorField,
+      options: [null, ...LabelColor.values],
+      selected: _labelColor,
+      labelOf: (c) => c == null
+          ? l10n.labelColorAuto(_autoName(l10n))
+          : l10n.labelColorName(c.name),
+      leadingOf: (c) => LabelSwatchDot(color: c ?? _auto),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _labelColor = picked.value);
+    _page.markDirty();
+  }
+
+  LabelColor get _auto => defaultLabelColor(_name.text, _roaster.text);
+
+  String _autoName(AppLocalizations l10n) => l10n.labelColorName(_auto.name);
 
   Widget _catalog(CatalogKind kind) => CatalogField(
     kind: kind,
@@ -355,6 +385,17 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
           addLabel: l10n.photoAdd,
           semanticLabel: l10n.photoSemantic,
           onTap: _photoTapped,
+        ),
+        ListenableBuilder(
+          listenable: Listenable.merge([_name, _roaster]),
+          builder: (context, _) => PickerField(
+            label: l10n.labelColorField,
+            value: _labelColor == null
+                ? l10n.labelColorAuto(_autoName(l10n))
+                : l10n.labelColorName(_labelColor!.name),
+            prefix: LabelSwatchDot(color: _labelColor ?? _auto),
+            onTap: _pickLabelColor,
+          ),
         ),
         TextFormField(
           controller: _roaster,
