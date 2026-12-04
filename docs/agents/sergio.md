@@ -570,3 +570,9 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - Channel value is `{action, link}` on Android and a plain string on iOS: `parseLaunchRequest` accepts both and drops `openLink` without a link.
 - A first `flutter build apk --debug` failed while other agents shared the checkout and passed unchanged on rerun: rerun before digging.
 - Adding a named param to an interface method means updating `test/helpers/fake_file_transfer.dart` in the same change.
+## 2026-12-04 (R15 S1: coffee link codec, schema v18)
+- Dart `Uri.fragment` is not what you want for the link payload: slice the raw string after the first `#`. Decoder never throws (catch `FormatException` once at the top); partial = a dropped field, blank/unknown-colour are not partial.
+- A pure-Dart file must not import `app_database` (drift pulls Flutter-free but not pure): `effectiveLabelColor(Coffee)` and `coffeeLabelData` live in `core/stock/coffee_label.dart`; `label_color.dart` stays pure. `core` never imports `features`, so `coffeeLabelData` takes `Coffee` + the origin `CatalogItem`, not a `CoffeeView`.
+- Import normalizer turns blank text into null before the row check, so an empty `labelColor` is accepted as Automatic; only 33+ characters are refused.
+- Schema bump again: save `app_database.dart`, cut `onUpgrade`/steps import, `build_runner` + `make-migrations`, restore, rerun both (second run clean).
+- BSD sed has no `\b`; edit with python scripts from the scratchpad. `dart format lib test` in the shared checkout reformats other agents' WIP: format only own paths.
