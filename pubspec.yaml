@@ -19,6 +19,7 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.1.0
   path_provider: ^2.1.6
+  qr: ^4.0.1
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +29,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
+  zxing2: ^0.2.4
 
 # Build SQLite from the vendored amalgamation instead of letting the sqlite3
 # build hook download prebuilt binaries from GitHub (flaky in CI, needs
