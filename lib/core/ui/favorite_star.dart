@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'tokens.dart';
 
 /// The small filled star after a favourite coffee's name (R19): brown
 /// (`secondary`, never amber: amber means attention), as tall as the line's
@@ -24,6 +25,46 @@ class FavoriteStar extends StatelessWidget {
         size: MediaQuery.textScalerOf(context).scale(base),
         color: Theme.of(context).colorScheme.secondary,
       ),
+    );
+  }
+}
+
+/// A coffee name followed by the [FavoriteStar] when it is a favourite
+/// (R19); without the flag it is just [name].
+class FavoriteName extends StatelessWidget {
+  /// Creates the line: [name] is the name widget (plain or marquee text),
+  /// [starSize] the font size of its text. With [expand] the name takes the
+  /// whole row (a marquee needs a bounded width) and the star sits at its
+  /// end; otherwise the star follows the text.
+  const FavoriteName({
+    required this.name,
+    required this.favorite,
+    this.starSize,
+    this.expand = false,
+    super.key,
+  });
+
+  /// The name, as a widget.
+  final Widget name;
+
+  /// Whether the star is shown.
+  final bool favorite;
+
+  /// Font size of the name's text before text scaling.
+  final double? starSize;
+
+  /// Whether the name fills the row.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!favorite) return name;
+    return Row(
+      spacing: Spacing.xs,
+      children: [
+        if (expand) Expanded(child: name) else Flexible(child: name),
+        FavoriteStar(size: starSize),
+      ],
     );
   }
 }

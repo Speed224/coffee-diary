@@ -83,16 +83,11 @@ class LotChoiceRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: Spacing.xs,
         children: [
-          if (favorite)
-            Row(
-              spacing: Spacing.xs,
-              children: [
-                Expanded(child: MarqueeText(name, animate: animate)),
-                const FavoriteStar(),
-              ],
-            )
-          else
-            MarqueeText(name, animate: animate),
+          FavoriteName(
+            name: MarqueeText(name, animate: animate),
+            favorite: favorite,
+            expand: true,
+          ),
           Wrap(
             spacing: Spacing.xs,
             runSpacing: Spacing.xs,

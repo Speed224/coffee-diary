@@ -1,16 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
-import '../../../core/brew/extraction.dart';
-import '../../../core/brew/grind_hints.dart';
 import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/brew/recipe_plan.dart' show RecipePlan;
 import '../../../core/brew/retention.dart';
@@ -24,31 +19,28 @@ import '../../../core/equipment/method_field.dart';
 import '../../../core/equipment/water_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
-import '../../../core/platform/reminder_scheduler.dart';
-import '../../../core/platform/speech.dart';
 import '../../../core/platform/timer_cues.dart';
 import '../../../core/settings/settings_providers.dart';
-import '../../../core/stock/depletion.dart';
-import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
 import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
-import '../../../core/ui/number_field.dart';
 import '../../../core/ui/snack.dart';
-import '../../../core/ui/tokens.dart';
 import '../../../core/utils/numbers.dart';
 import 'brew_form_grams.dart';
+import 'brew_form_save.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
 import 'timer/guide_voice.dart';
-import 'timer/guide_voice_toggle.dart';
 import 'timer/timer_feedback.dart';
+import 'widgets/brew_copied_line.dart';
+import 'widgets/brew_grind_hints_field.dart';
 import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_recipe_field.dart';
+import 'widgets/brew_tds_field.dart';
 import 'widgets/brew_timer_bar.dart';
-import 'widgets/grind_hint_chips.dart';
+import 'widgets/brew_voice.dart';
 import 'widgets/guided_brew_view.dart';
 
 /// What "Brew again" hands the form: the copied values and recipe, the title
@@ -129,14 +121,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(timerCuesProvider),
     );
     unawaited(_feedback.prepare());
-    _voice = GuideVoice(
-      speech: ref.read(speechProvider),
-      settings: () => ref.read(settingsProvider),
-      l10n: () => context.l10n,
-      onLost: (_) {
-        if (mounted) snack(context, context.l10n.guideVoiceUnavailable);
-      },
-    );
+    _voice = brewGuideVoice(context, ref);
     if (widget.again?.bagSwitched ?? false) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) snack(context, context.l10n.brewAgainBagSwitched);
@@ -154,9 +139,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       initial: _stored?.values ?? widget.again?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
     _tdsOrNull = TextEditingController(
-      text: _stored?.tdsPercent == null
-          ? ''
-          : NumberFormat('0.##', locale).format(_stored!.tdsPercent),
+      text: tdsInitialText(locale, _stored?.tdsPercent),
     );
     final method = ref
         .read(brewMethodsProvider)
@@ -215,64 +198,6 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     return estimate == null
         ? null
         : l10n.brewYieldEstimate(l10n.unitGramsDecimal(estimate));
-  }
-
-  /// The TDS field with its live helper: the extraction yield, or the hint
-  /// to enter Coffee in cup first (R19).
-  Widget _tdsField(BrewValues values) => ListenableBuilder(
-    listenable: _tds,
-    builder: (context, _) {
-      final l10n = context.l10n;
-      final tds = parseDecimal(_tds.text);
-      final ey = extractionYield(
-        tds: tds,
-        beverage: values.beverageGrams,
-        dose: values.doseGrams,
-      );
-      final helper = ey != null
-          ? brewExtractionText(
-              l10n,
-              Localizations.localeOf(context).toString(),
-              ey,
-            )
-          : tds != null && values.beverageGrams == null
-          ? l10n.brewExtractionNeedsCup
-          : null;
-      return NumberField(
-        label: l10n.fieldTds,
-        controller: _tds,
-        decimals: tdsDecimals,
-        min: tdsMin,
-        max: tdsMax,
-        suffixText: '%',
-        helperText: helper,
-      );
-    },
-  );
-
-  /// The grind hint chips (BT39); null without a coffee, a grinder or
-  /// history. A tap fills the setting, clicks and RPM.
-  Widget? _grindHintsField(BrewValues values) {
-    final coffeeId = _coffeeId;
-    final grinderId = values.grinderId;
-    if (coffeeId == null || grinderId == null) return null;
-    final hints = grindHints(
-      _diary,
-      coffeeId: coffeeId,
-      grinderId: grinderId,
-      excludeBrewId: _stored?.id,
-    );
-    if (hints.isEmpty) return null;
-    return GrindHintChips(
-      hints: hints,
-      values: values,
-      onPicked: (h) {
-        _values.textOf(BrewField.grindSetting).text = h.setting ?? '';
-        _values.grindClicks = h.clicks;
-        _values.grindRpm = h.rpm;
-        _page.markDirty();
-      },
-    );
   }
 
   /// The user's average retention on this method (other brews), set in
@@ -377,36 +302,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
 
   Future<void> _save() async {
     if (_timer.status == TimerStatus.running) return;
-    final repo = ref.read(brewsRepositoryProvider);
-    final draft = BrewDraft(
-      methodId: _methodId,
-      lotId: _lotId,
-      recipeId: _recipeId,
-      values: _values.toValues(),
-      timing: _grams.applyTo(_timer.toTiming()),
-      notes: _notes.text,
-      waterId: _waterId,
-      tdsPercent: parseDecimal(_tds.text),
+    await saveBrew(
+      context,
+      ref,
+      BrewDraft(
+        methodId: _methodId,
+        lotId: _lotId,
+        recipeId: _recipeId,
+        values: _values.toValues(),
+        timing: _grams.applyTo(_timer.toTiming()),
+        notes: _notes.text,
+        waterId: _waterId,
+        tdsPercent: parseDecimal(_tds.text),
+      ),
+      stored: _stored,
+      startedAt: _startedAt,
     );
-    final stored = _stored;
-    // Asked for after the first reminder-enabled brew; read before awaiting.
-    final scheduler = ref.read(reminderSchedulerProvider);
-    final askPermission =
-        stored == null && ref.read(settingsProvider).activeReminderMinutes > 0;
-    final DepletionResult depletion;
-    if (stored == null) {
-      depletion = (await repo.create(draft, brewedAt: _startedAt)).depletion;
-    } else {
-      depletion = await repo.update(stored.id, draft);
-    }
-    if (!mounted) {
-      if (askPermission) unawaited(scheduler.request());
-      return;
-    }
-    await resolveDepletion(context, ref, depletion);
-    // Not awaited: the system prompt must not delay closing the form (R12).
-    if (askPermission) unawaited(scheduler.request());
-    if (mounted) context.pop();
   }
 
   @override
@@ -434,15 +345,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
       expand: guiding,
-      appBarActions: [
-        if (_timer.guided)
-          GuideVoiceButton(
-            onChanged: (on) {
-              if (on) _voice.forget();
-              unawaited(_voice.update(_timer));
-            },
-          ),
-      ],
+      appBarActions: [if (_timer.guided) brewVoiceButton(_voice, _timer)],
       controller: _page,
       onSave: _save,
       actions: (context, save) => BrewTimerBar(
@@ -455,7 +358,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ? [Expanded(child: GuidedBrewView(timer: _timer))]
           : [
               if (widget.again case final again?)
-                _CopiedLine(title: again.sourceTitle),
+                BrewCopiedLine(title: again.sourceTitle),
               MethodField(
                 selectedId: _methodId,
                 enabled: _timer.status != TimerStatus.running,
@@ -500,8 +403,18 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
                     afterOf: (field, values) => switch (field) {
-                      BrewField.beverage => _tdsField(values),
-                      BrewField.grindSetting => _grindHintsField(values),
+                      BrewField.beverage => BrewTdsField(
+                        controller: _tds,
+                        values: values,
+                      ),
+                      BrewField.grindSetting => brewGrindHintsField(
+                        diary: _diary,
+                        coffeeId: _coffeeId,
+                        values: values,
+                        controller: _values,
+                        excludeBrewId: _stored?.id,
+                        onPicked: _page.markDirty,
+                      ),
                       _ => null,
                     },
                   ),
@@ -514,7 +427,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                       .contains(BrewField.beverage))
                 ListenableBuilder(
                   listenable: _values,
-                  builder: (context, _) => _tdsField(_values.toValues()),
+                  builder: (context, _) => BrewTdsField(
+                    controller: _tds,
+                    values: _values.toValues(),
+                  ),
                 ),
               WaterField(
                 selectedId: _waterId,
@@ -531,32 +447,6 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 decoration: InputDecoration(labelText: l10n.fieldNotes),
               ),
             ],
-    );
-  }
-}
-
-/// The green line of a "Brew again" form: where the values came from.
-class _CopiedLine extends StatelessWidget {
-  const _CopiedLine({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.tertiary;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.check_circle_outline, size: Sizes.icon, color: color),
-        const SizedBox(width: Spacing.s),
-        Expanded(
-          child: Text(
-            context.l10n.brewAgainCopied(title),
-            style: theme.textTheme.bodySmall?.copyWith(color: color),
-          ),
-        ),
-      ],
     );
   }
 }

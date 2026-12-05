@@ -13,10 +13,14 @@ import '../../../../core/ui/snack.dart';
 /// language; without one the switch stays off and a SnackBar says why, with
 /// the system text-to-speech settings on Android. Shared by the guided
 /// screen's speaker button and the Settings switch.
+///
+/// With [releaseAfterCheck] (the Settings switch: no [GuideVoice] is running)
+/// the engine is freed once the availability check is done.
 Future<void> setGuideVoice(
   BuildContext context,
   WidgetRef ref, {
   required bool on,
+  bool releaseAfterCheck = false,
 }) async {
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
@@ -24,6 +28,7 @@ Future<void> setGuideVoice(
   final settings = ref.read(settingsProvider.notifier);
   if (on) {
     final status = await speech.prepare(l10n.localeName);
+    if (releaseAfterCheck) await speech.release();
     if (status != SpeechStatus.ready) {
       snackOn(
         messenger,

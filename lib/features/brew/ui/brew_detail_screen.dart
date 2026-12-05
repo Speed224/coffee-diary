@@ -140,10 +140,7 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
           case final text?)
         _tile(brewFieldLabel(l10n, f), text),
     if (brew.tdsPercent case final tds?)
-      _tile(
-        l10n.fieldTds,
-        l10n.unitPercent(NumberFormat('0.##', locale).format(tds)),
-      ),
+      _tile(l10n.fieldTds, brewTdsText(l10n, locale, tds)),
     if (brewEntryExtraction(e) case final ey?)
       _tile(l10n.brewExtraction, brewExtractionText(l10n, locale, ey)),
     if (ratio != null)

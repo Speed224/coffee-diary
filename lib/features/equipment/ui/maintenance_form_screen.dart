@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/grinder_field.dart';
 import '../../../core/l10n/l10n.dart';
@@ -40,14 +41,19 @@ class MaintenanceFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = itemId;
-    final item = id == null
+    final statuses = id == null
         ? null
-        : ref
-              .watch(maintenanceStatusesProvider)
-              .value
-              ?.where((s) => s.item.id == id)
-              .firstOrNull
-              ?.item;
+        : ref.watch(maintenanceStatusesProvider).value;
+    final item = statuses?.where((s) => s.item.id == id).firstOrNull?.item;
+    if (id != null) {
+      // Deleted while the form is open: leave like the brew screens.
+      ref.listen(maintenanceStatusesProvider, (_, next) {
+        final list = next.value;
+        if (list != null && !list.any((s) => s.item.id == id)) {
+          leaveMissing(context);
+        }
+      });
+    }
     if (id != null && item == null) return Scaffold(appBar: AppBar());
     return _MaintenanceForm(item: item);
   }

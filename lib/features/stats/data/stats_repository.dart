@@ -134,10 +134,7 @@ class StatsRepository {
               .customSelect(
                 'SELECT 1 AS found FROM ${_db.brews.actualTableName} '
                 'WHERE brewed_at >= ? AND brewed_at < ? LIMIT 1',
-                variables: [
-                  Variable.withDateTime(DateTime(y)),
-                  Variable.withDateTime(DateTime(y + 1)),
-                ],
+                variables: [_at(DateTime(y)), _at(DateTime(y + 1))],
                 readsFrom: {_db.brews},
               )
               .get();

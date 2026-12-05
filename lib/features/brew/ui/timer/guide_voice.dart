@@ -58,6 +58,8 @@ class GuideVoice {
       case TimerStatus.running:
         break;
     }
+    // Read before any await: the form may be gone by the time speech is ready.
+    final strings = l10n();
     final g = timer.guide;
     if (g == null) return;
     final next = guideAnnouncements(
@@ -71,7 +73,6 @@ class GuideVoice {
     if (!on || !await _ready()) return;
     // A pause or a reset while the engine got ready: stay quiet.
     if (timer.status != TimerStatus.running) return;
-    final strings = l10n();
     final grams = guideSpokenGrams(strings);
     await speech.speak(
       [

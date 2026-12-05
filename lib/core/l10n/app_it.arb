@@ -790,6 +790,7 @@
   "maintenanceKind": "{key, select, days{Giorni} kg{kg macinati} other{}}",
   "maintenanceDaysSuffix": "giorni",
   "unitKgSuffix": "kg",
+  "unitPercentSuffix": "%",
   "maintenanceGrinderRequired": "Scegli il macinino che li macina",
   "maintenanceLastDone": "Ultima volta",
   "maintenanceDoneToday": "Fatto oggi",

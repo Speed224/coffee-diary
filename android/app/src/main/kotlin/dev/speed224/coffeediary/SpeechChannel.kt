@@ -72,30 +72,53 @@ class SpeechChannel(private val context: Context, messenger: BinaryMessenger) {
         if (initialized) return result.success(selectVoice(language))
         waiting.add { ok -> result.success(if (ok) selectVoice(language) else "unavailable") }
         if (tts != null) return // Init in flight: answered with the others.
-        tts = TextToSpeech(context) { status ->
-            val ok = status == TextToSpeech.SUCCESS
-            if (ok) {
-                initialized = true
-                tts?.setAudioAttributes(attributes)
-                tts?.setOnUtteranceProgressListener(listener)
-            } else {
-                tts?.shutdown()
-                tts = null
-            }
-            val pending = ArrayList(waiting)
-            waiting.clear()
-            pending.forEach { it(ok) }
+        // The callback gets the engine it was made for: a late one after release() plus a new
+        // prepare() must not touch the new engine. Android reports init asynchronously.
+        val created = arrayOfNulls<TextToSpeech>(1)
+        try {
+            created[0] = TextToSpeech(context) { status -> onInit(created[0], status) }
+        } catch (e: Exception) {
+            // Never leave the lambda queued: the caller answers `result` with the error.
+            waiting.removeAt(waiting.lastIndex)
+            throw e
         }
+        tts = created[0]
+    }
+
+    private fun onInit(engine: TextToSpeech?, status: Int) {
+        if (engine == null || tts !== engine) {
+            engine?.shutdown() // Released meanwhile: release() already answered the waiting ones.
+            return
+        }
+        var ok = status == TextToSpeech.SUCCESS
+        if (ok) {
+            try {
+                engine.setAudioAttributes(attributes)
+                engine.setOnUtteranceProgressListener(listener)
+                initialized = true
+            } catch (e: Exception) {
+                ok = false
+            }
+        }
+        if (!ok) {
+            engine.shutdown()
+            tts = null
+        }
+        val pending = ArrayList(waiting)
+        waiting.clear()
+        pending.forEach { it(ok) }
     }
 
     /** An offline, installed voice of [language]: the engine's default if it qualifies, else the best. */
-    private fun selectVoice(language: String): String {
+    private fun selectVoice(language: String): String = try {
+        pickVoice(language)
+    } catch (e: Exception) {
+        "unavailable"
+    }
+
+    private fun pickVoice(language: String): String {
         val engine = tts ?: return "unavailable"
-        val voices = try {
-            engine.voices
-        } catch (e: Exception) {
-            null
-        } ?: return "unavailable"
+        val voices = engine.voices ?: return "unavailable"
         val fits = voices.filter {
             it.locale.language == language &&
                 !it.isNetworkConnectionRequired &&

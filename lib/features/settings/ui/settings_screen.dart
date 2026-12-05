@@ -170,7 +170,8 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.record_voice_over_outlined,
             value: s.guideVoice,
             // The same check as the guided screen's speaker button.
-            onChanged: (v) => setGuideVoice(context, ref, on: v),
+            onChanged: (v) =>
+                setGuideVoice(context, ref, on: v, releaseAfterCheck: true),
           ),
           NotificationsSection(change: change),
           SectionHeader(l10n.settingsSectionEquipment),

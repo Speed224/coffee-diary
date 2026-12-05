@@ -142,3 +142,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Values with a unit that changes (kg vs g) must be one pre-formatted string (`formatMass`) with a unit-free caption, not a "kg" baked into the l10n string.
 - A card that ignores Stats filters must also sit outside the "no brews after filters" early return in `_StatsBody`.
 - Fixed-size share card: adding one line overflowed by 2 px; shrink a tile, never let it scroll or scale text.
+
+## 2026-12-05 (R19 review findings)
+- "Now"-derived providers: autoDispose + `nowProvider` + `dayTickProvider` (resume and next local midnight); never `DateTime.now` inside a StreamProvider.
+- Date range binds in raw SQL always go through `.toUtc()` (`_at`); never `Variable.withDateTime(DateTime(...))`.
+- Native init callbacks (Kotlin TTS): try/catch, capture the instance, never leave a queued `Result`; Swift delegates compare `=== self.synthesizer`.
+- Read `context.l10n` before any await in code that may outlive the widget; split big files with pure moves (`brew_form` is still 452 lines: next cut is the build children and timer setup).
+- Review follow-up: `export` does not import; a moved-out constant needs both `import` and `export` in the original file.

@@ -1,5 +1,3 @@
-import 'package:intl/intl.dart';
-
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
@@ -98,16 +96,12 @@ String? _ratio(AppLocalizations l10n, BrewEntry e) {
 
 String? _tds(AppLocalizations l10n, String locale, BrewEntry e) {
   final tds = e.brew.tdsPercent;
-  return tds == null
-      ? null
-      : l10n.unitPercent(NumberFormat('0.##', locale).format(tds));
+  return tds == null ? null : brewTdsText(l10n, locale, tds);
 }
 
 String? _extraction(AppLocalizations l10n, String locale, BrewEntry e) {
   final ey = brewEntryExtraction(e);
-  return ey == null
-      ? null
-      : l10n.unitPercent(NumberFormat('0.0', locale).format(ey));
+  return ey == null ? null : l10n.unitPercent(formatExtraction(locale, ey));
 }
 
 /// Whole days between the roast date and the day of the brew; null without a

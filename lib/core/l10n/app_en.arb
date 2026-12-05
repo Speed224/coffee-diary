@@ -4261,6 +4261,10 @@
   "@unitKgSuffix": {
     "description": "Suffix of a field in kilograms."
   },
+  "unitPercentSuffix": "%",
+  "@unitPercentSuffix": {
+    "description": "Suffix of a field in percent (TDS)."
+  },
   "maintenanceGrinderRequired": "Pick the grinder that grinds them",
   "@maintenanceGrinderRequired": {
     "description": "Error when a kilograms interval has no grinder."

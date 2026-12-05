@@ -44,11 +44,23 @@ double? brewEntryExtraction(BrewEntry e) => extractionYield(
   dose: e.brew.values.doseGrams,
 );
 
+/// A TDS in percent, up to two decimals, in [locale] (no unit).
+String formatTds(String locale, double tds) =>
+    NumberFormat('0.##', locale).format(tds);
+
+/// An extraction yield in percent with one decimal, in [locale] (no unit).
+String formatExtraction(String locale, double ey) =>
+    NumberFormat('0.0', locale).format(ey);
+
+/// `1.35 %` for the TDS [tds] (detail tile, compare table).
+String brewTdsText(AppLocalizations l10n, String locale, double tds) =>
+    l10n.unitPercent(formatTds(locale, tds));
+
 /// `20.1 % · ideal 18–22 %` for the extraction yield [ey] (form helper and
 /// detail tile).
 String brewExtractionText(AppLocalizations l10n, String locale, double ey) =>
     l10n.brewExtractionValue(
-      NumberFormat('0.0', locale).format(ey),
+      formatExtraction(locale, ey),
       idealExtraction.min.round().toString(),
       idealExtraction.max.round().toString(),
     );
@@ -67,8 +79,7 @@ String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
     if (e.coffee != null) methodLabel(l10n, e.method),
     l10n.unitGramsDecimal(e.brew.doseGrams),
     if (ratio != null) brewRatioText(l10n, ratio),
-    if (ey != null)
-      l10n.brewExtractionShort(NumberFormat('0.0', locale).format(ey)),
+    if (ey != null) l10n.brewExtractionShort(formatExtraction(locale, ey)),
     if (total != null) formatBrewDuration(Duration(milliseconds: total)),
     ?e.water?.name,
   ].join(' · ');

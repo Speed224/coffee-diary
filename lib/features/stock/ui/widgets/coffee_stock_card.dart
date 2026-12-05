@@ -108,22 +108,11 @@ class _CoffeeStockCardState extends ConsumerState<CoffeeStockCard> {
                     ),
                   ),
                 ),
-                title: coffee.favorite
-                    ? Row(
-                        spacing: Spacing.xs,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              coffee.name,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                          ),
-                          FavoriteStar(
-                            size: theme.textTheme.titleMedium?.fontSize,
-                          ),
-                        ],
-                      )
-                    : Text(coffee.name, style: theme.textTheme.titleMedium),
+                title: FavoriteName(
+                  name: Text(coffee.name, style: theme.textTheme.titleMedium),
+                  favorite: coffee.favorite,
+                  starSize: theme.textTheme.titleMedium?.fontSize,
+                ),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
                 trailing: actions.isEmpty
                     ? null

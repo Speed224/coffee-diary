@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/db/repository_exceptions.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/grinder_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/maintenance/maintenance_math.dart';
 import '../../../core/maintenance/maintenance_providers.dart';
+import '../../../core/maintenance/maintenance_repository.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/theme.dart';
@@ -20,6 +22,19 @@ import '../../../core/utils/mass_format.dart';
 /// Lists the maintenance items, due ones first, with "Done today" (ADR-0057).
 class MaintenanceScreen extends ConsumerWidget {
   const MaintenanceScreen({super.key});
+
+  // The item may have been deleted meanwhile: nothing to restore then.
+  Future<void> _undo(
+    MaintenanceRepository repo,
+    String id,
+    DateTime previous,
+  ) async {
+    try {
+      await repo.setLastDone(id, previous);
+    } on NotFoundException {
+      // Gone: the Undo is a no-op.
+    }
+  }
 
   /// "Done today" with an Undo SnackBar: the previous moment comes back.
   Future<void> _done(
@@ -36,7 +51,7 @@ class MaintenanceScreen extends ConsumerWidget {
       l10n.maintenanceDoneSnack(item.name),
       action: SnackBarAction(
         label: l10n.commonUndo,
-        onPressed: () => unawaited(repo.setLastDone(item.id, previous)),
+        onPressed: () => unawaited(_undo(repo, item.id, previous)),
       ),
     );
   }

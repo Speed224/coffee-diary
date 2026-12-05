@@ -81,12 +81,14 @@ final class SpeechChannel: NSObject, AVSpeechSynthesizerDelegate {
     _ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance
   ) {
     // A flushed utterance reports didCancel; only an idle synthesizer gives the session back.
-    if !synthesizer.isSpeaking { deactivate() }
+    // A late callback of a released synthesizer must not end the new one's session.
+    if synthesizer === self.synthesizer && !synthesizer.isSpeaking { deactivate() }
   }
 
   func speechSynthesizer(
     _ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance
   ) {
-    if !synthesizer.isSpeaking { deactivate() }
+    // A late callback of a released synthesizer must not end the new one's session.
+    if synthesizer === self.synthesizer && !synthesizer.isSpeaking { deactivate() }
   }
 }
