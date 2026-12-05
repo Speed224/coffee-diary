@@ -14,6 +14,9 @@ const IconData addIcon = Icons.add;
 /// owner, round 7).
 const IconData rateIcon = Icons.star_outline;
 
+/// The circular arrow every "Brew again" action shows (R19).
+const IconData brewAgainIcon = Icons.refresh;
+
 /// A filled, icon-only primary action named by its localized [label]: the
 /// label is the tooltip (long press) and the button's semantic name. At least
 /// 48 dp in both directions.

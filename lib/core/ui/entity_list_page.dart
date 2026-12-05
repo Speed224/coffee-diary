@@ -10,6 +10,7 @@ import 'icon_action_button.dart';
 import 'record_actions.dart';
 import 'reorder_handle.dart';
 import 'section_header.dart';
+import 'slim_progress_bar.dart';
 import 'snack.dart';
 import 'status_chip.dart';
 import 'tokens.dart';
@@ -28,6 +29,8 @@ class EntityRow {
     this.leading,
     this.trailing,
     this.tag,
+    this.progress,
+    this.progressColor,
     this.actions = const [],
   });
 
@@ -48,6 +51,13 @@ class EntityRow {
 
   /// A small tag after the title (the source tag, ADR-0043).
   final Widget? tag;
+
+  /// A slim bar between the title and the subtitle, 0 to 1 (excluded from
+  /// semantics: the subtitle says the same in words); null = no bar.
+  final double? progress;
+
+  /// Colour of the [progress] bar; the theme's primary when null.
+  final Color? progressColor;
 
   /// Widget shown at the end of the row, before the menu button (a score chip,
   /// a quick action).
@@ -150,19 +160,33 @@ class EntityListPage extends ConsumerWidget {
       child: ListTile(
         leading: row.leading,
         title: TaggedLabel(label: row.title, tag: row.tag),
-        subtitle: row.subtitle == null
-            ? null
-            : row.subtitleOneLine
-            ? Text(
-                row.subtitle!,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-              )
-            : Text(row.subtitle!),
+        subtitle: _subtitle(row),
         onTap: row.onTap,
         trailing: _trailing(row, actions, handle),
       ),
+    );
+  }
+
+  Widget? _subtitle(EntityRow row) {
+    final text = row.subtitle == null
+        ? null
+        : row.subtitleOneLine
+        ? Text(
+            row.subtitle!,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+          )
+        : Text(row.subtitle!);
+    final progress = row.progress;
+    if (progress == null) return text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Spacing.xs,
+      children: [
+        SlimProgressBar(value: progress, color: row.progressColor),
+        ?text,
+      ],
     );
   }
 

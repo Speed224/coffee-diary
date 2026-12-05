@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private var photos: PhotosChannel? = null
     private var ocr: OcrChannel? = null
     private var timerCues: TimerCuesChannel? = null
+    private var speech: SpeechChannel? = null
     private var googleAuth: GoogleAuthChannel? = null
     private var launch: LaunchChannel? = null
 
@@ -51,6 +52,7 @@ class MainActivity : FlutterActivity() {
         photos = PhotosChannel(this, messenger)
         ocr = OcrChannel(messenger)
         timerCues = TimerCuesChannel(this, messenger)
+        speech = SpeechChannel(this, messenger)
         googleAuth = GoogleAuthChannel(this, messenger)
         val channel = ReminderChannel(this, messenger)
         reminders = channel
@@ -97,6 +99,8 @@ class MainActivity : FlutterActivity() {
         ocr = null
         timerCues?.dispose()
         timerCues = null
+        speech?.dispose()
+        speech = null
         googleAuth?.dispose()
         googleAuth = null
         launch?.dispose()

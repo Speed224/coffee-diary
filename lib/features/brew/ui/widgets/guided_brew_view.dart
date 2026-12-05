@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/brew_timing.dart';
+import '../../../../core/brew/guide_text.dart';
 import '../../../../core/brew/guided_plan.dart';
 import '../../../../core/brew/recipe_plan.dart';
 import '../../../../core/l10n/l10n.dart';
@@ -150,6 +151,8 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
           segments: timingSegments(strip),
           bloomOpen: false,
           captionVisible: false,
+          stripHeight: 10,
+          labelOf: (s) => _segmentGrams(g.plan, s, grams),
           nowMs: ms,
           semanticsLabel: l10n.guideTimelineSummary(
             g.plan.steps.length,
@@ -216,12 +219,26 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
   }
 }
 
+/// The grams written above a strip segment: the plan's bloom or pour n.
+String? _segmentGrams(
+  RecipePlan plan,
+  TimingSegment s,
+  String Function(double) grams,
+) {
+  final steps = switch (s.kind) {
+    SegmentKind.bloomPour => plan.steps.where(
+      (x) => x.kind == RecipeStepKind.bloom,
+    ),
+    SegmentKind.pour =>
+      plan.steps.where((x) => x.kind == RecipeStepKind.pour).skip(s.pour - 1),
+    _ => const <RecipeStep>[],
+  };
+  final v = steps.firstOrNull?.grams;
+  return v == null ? null : grams(v);
+}
+
 String _time(int v) =>
     formatBrewDuration(Duration(milliseconds: v < 0 ? 0 : v));
-
-/// The label of a fixed action, or the text of a note.
-String _stepName(BuildContext context, RecipeStep s) =>
-    s.kind == RecipeStepKind.note ? s.text ?? '' : s.kind.label(context);
 
 /// The heading of the phase, e.g. "pour 1 of 2".
 String _phaseName(BuildContext context, GuideProgress p) {
@@ -238,13 +255,15 @@ String _phaseName(BuildContext context, GuideProgress p) {
 /// The instruction of the now card: a fresh action or note, else by phase.
 String _mainLine(BuildContext context, GuideProgress p) {
   final l10n = context.l10n;
+  String grams(double v) => l10n.unitGramsDecimal(v);
   final action = p.action;
-  if (action != null) return _stepName(context, action);
+  if (action != null) return guideStepInstruction(l10n, action, grams: grams);
   return switch (p.phase) {
-    GuidePhase.bloomWater || GuidePhase.pour =>
-      p.stepGrams == null
-          ? l10n.guidePourNoGrams
-          : l10n.guidePour(l10n.unitGramsDecimal(p.stepGrams!)),
+    GuidePhase.bloomWater || GuidePhase.pour => guideStepInstruction(
+      l10n,
+      RecipeStep(RecipeStepKind.pour, grams: p.stepGrams),
+      grams: grams,
+    ),
     GuidePhase.bloomRest || GuidePhase.wait => l10n.guideWait,
     GuidePhase.drawdown => l10n.guideDrawdown,
     GuidePhase.over => l10n.guideDone,
@@ -257,7 +276,7 @@ String _stepLine(BuildContext context, RecipeStep step, int? pour) {
   final grams = step.grams == null ? null : l10n.unitGramsDecimal(step.grams!);
   final name = switch (step.kind) {
     RecipeStepKind.pour => l10n.pourGramsNumbered(pour ?? 1),
-    _ => _stepName(context, step),
+    _ => guideStepName(l10n, step),
   };
   return grams == null ? name : '$name · $grams';
 }

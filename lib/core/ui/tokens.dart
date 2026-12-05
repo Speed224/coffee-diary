@@ -63,6 +63,9 @@ abstract final class Sizes {
   /// 48 dp buttons keep the standard 24.
   static const double pillIcon = 32;
 
+  /// Height of the slim progress bar under a list row title.
+  static const double slimBar = 4;
+
   /// Height of the large score bar (overall rating).
   static const double scoreBarLarge = 56;
 

@@ -17,7 +17,7 @@ Targets (schema 1 unless noted; required fields in bold):
 | target | fields |
 |---|---|
 | `waters` | **name**, brand, kind (`bottled`, `tap`, `filtered`, `recipe`), tdsMgL, calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm, sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL, notes |
-| `grinders` | **name**, notes, clickMin, clickMax, clickStep, rpmMin, rpmMax |
+| `grinders` | **name**, notes, clickMin, clickMax, clickStep, rpmMin, rpmMax; schema 2 adds burrType (`conical`, `flat`, `blade`), burrSizeMm (10–150, none for blade) |
 | `methods` | **name**, **icon** (a method icon library name or `emoji:<one emoji>`; unknown values are kept and shown as the cup, ADR-0048), **fields** (brew field names), **ratioBasis** (`water`, `beverage`) |
 | `recipes` | **methodId** (`method:<built-in key>` or a `methods` record id of the same source), **name**, **doseGrams**, waterGrams, beverageGrams, waterTempC, grindSetting, notes; schema 3 adds steps (array of `{kind, startMs, endMs, grams, text}`, ms from the start; kinds `bloom`, `pour`, `swirl`, `stir`, `press`, `invert`, `steep`, `drawdownEnd`, `note`; with times it is a guided recipe, without times only `bloom`/`pour` steps with grams; rules in ADR-0049). Water steps need a method with bloom / pours, grams 0–5000 with at most 1 decimal; ≤ 60 steps, ≤ 30 pours, notes ≤ 80 characters. Schema 2 records with bloomPourGrams and pourGrams are still read (converted to steps) |
 | `catalog.origin`, `catalog.process`, `catalog.roastLevel`, `catalog.variety`, `catalog.flavor` | **label** |

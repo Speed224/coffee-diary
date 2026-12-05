@@ -10,6 +10,7 @@ import '../data/stats_models.dart';
 import '../data/stats_period.dart';
 import '../data/stats_repository.dart';
 import '../data/world_map.dart';
+import '../data/year_review.dart';
 
 /// The stats repository on the app database.
 final statsRepositoryProvider = Provider<StatsRepository>(
@@ -173,6 +174,58 @@ final bagsBoughtProvider = StreamProvider.autoDispose
           .watch(statsRepositoryProvider)
           .watchBagsBought(q.range, filter: q.filter),
     );
+
+/// The years the year in review offers, newest first (BT28): only years
+/// with at least one brew; empty without brews. Reads the clock once per
+/// build.
+final reviewYearsProvider = StreamProvider.autoDispose<List<int>>((ref) {
+  final now = ref.read(nowProvider)();
+  return ref
+      .watch(statsRepositoryProvider)
+      .watchYearsWithBrews(lastReviewYear(now));
+});
+
+/// The year in review of a calendar year: the existing Stats queries over
+/// that year with no filters, so the Stats tab's period and filters do not
+/// apply (BT30). Loading until every query answered.
+final yearReviewProvider = Provider.autoDispose
+    .family<AsyncValue<YearReview>, int>((ref, year) {
+      final q = (range: yearRange(year), filter: StatsFilter.none);
+      AsyncValue<List<GroupStat>> groups(StatsGroup g) => ref.watch(
+        groupStatsProvider((group: g, range: q.range, filter: q.filter)),
+      );
+      final totals = ref.watch(statsTotalsProvider(q));
+      final methods = groups(StatsGroup.method);
+      final coffees = groups(StatsGroup.coffee);
+      final origins = groups(StatsGroup.origin);
+      final roasters = groups(StatsGroup.roaster);
+      final months = ref.watch(consumptionProvider(q));
+      final all = <AsyncValue<Object?>>[
+        totals,
+        methods,
+        coffees,
+        origins,
+        roasters,
+        months,
+      ];
+      for (final a in all) {
+        if (a.hasError) {
+          return AsyncError(a.error!, a.stackTrace ?? StackTrace.empty);
+        }
+      }
+      if (all.any((a) => !a.hasValue)) return const AsyncLoading();
+      return AsyncData(
+        YearReview.from(
+          year: year,
+          totals: totals.requireValue,
+          methods: methods.requireValue,
+          coffees: coffees.requireValue,
+          origins: origins.requireValue,
+          roasters: roasters.requireValue,
+          months: months.requireValue,
+        ),
+      );
+    });
 
 /// The decoded world map; decoded once per app run.
 final worldMapProvider = FutureProvider<WorldMap>(

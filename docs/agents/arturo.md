@@ -77,3 +77,23 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 ## Widgets (decisions only)
 - Stock cards' compact bag rows have no menu; bag actions reach Stock through the coffee menu.
 - Custom rows in the generic choice sheet: a `titleOf(option, selected)` builder, with `labelOf` as the search text. Chip kinds = new `StatusTone`s, not a new chip widget.
+
+## 2026-12-05 — R19 brew tools (spec r19, ADR-0056–0058; next free ADR 0059; decision prefix BT)
+- Worktree HEAD can lag the commit the coordinator names: check `git branch --contains <sha>` and branch from that sha.
+- Per-brew measurements that are never recipe values (TDS) are brew-level columns, not `BrewField`s; show them via
+  one `BrewValuesFields.afterOf` hook keyed on an existing field, so visibility stays method data.
+- Several features in one milestone share ONE migration and ONE export step; a new NOT NULL column needs the
+  export step to fill its default (drift `fromJson` requires the key), as v15 `removed`.
+- Reminder-like features reuse `coffee_diary/reminders` with an id prefix + optional channel id + one Dart tap
+  dispatcher; due state is derived (no stored counter), notify at a fixed local hour, schedule only future instants.
+- Text-to-speech: own channel, offline voices only (Android `isNetworkConnectionRequired` / `KEY_FEATURE_NOT_INSTALLED`),
+  manifest `<queries>` TTS_SERVICE for API 30+; voice text comes from the same function as the on-screen text.
+
+## 2026-12-05 — R19 docs pass
+- Review rounds can silently replace a spec'd function (`availableReviewYears` → `watchYearsWithBrews`): grep the
+  spec's names in `lib/` before the doc pass and strike outdated implementation notes, pointing to the deviation.
+- Record round deviations as a numbered table (`R19-Dn`) at the end of the spec, with file paths; unimplemented
+  mockup parts go there as "pending owner decision", never silently dropped.
+- The "no cross-feature `ui/` import" rule had drifted (5 imports into `stats/ui` and `brew/ui`): ARCHITECTURE now
+  lists them as debt; check with `grep -rn "import '../../[a-z]*/ui/" lib/features` in every doc pass.
+- One display rule per unit format (`formatMass`) beats per-screen kg/g choices; name it in ARCHITECTURE rules.

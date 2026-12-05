@@ -43,6 +43,30 @@ void main() {
       lessThan(first.indexOf('"grinders"')),
     );
 
+    // R19 (ADR-0058): key order follows the drift column order.
+    expect(first, contains('"labelColor":"terracotta","favorite":true}'));
+    expect(first, contains('"beverageGrams":240.5,"tdsPercent":1.38,'));
+    expect(
+      first,
+      contains('"rpmMax":1200,"burrType":"flat","burrSizeMm":63,"sortOrder"'),
+    );
+    expect(
+      first,
+      contains(
+        '"name":"Clean burrs","grinderId":"grinder-full",'
+        '"intervalDays":null,"intervalGrams":5000,'
+        '"lastDoneAt":"2026-03-02T09:45:30.000Z"}',
+      ),
+    );
+    expect(
+      first.indexOf('"maintenanceItems"'),
+      greaterThan(first.indexOf('"grinders"')),
+    );
+    expect(
+      first.indexOf('"maintenanceItems"'),
+      lessThan(first.indexOf('"waters"')),
+    );
+
     final target = createTestDb();
     await replaceWith(target, first);
     final second = await exportText(

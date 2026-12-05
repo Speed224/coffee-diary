@@ -67,7 +67,7 @@ class StatsRepository {
   };
 
   /// Conditions (each starting with ` AND `) keeping the coffees of alias
-  /// [c] that [filter]'s origin, roaster and process match.
+  /// [c] that [filter]'s origin, roaster, process and favourite match.
   String _coffeeWhere(
     StatsFilter filter,
     String c,
@@ -84,6 +84,7 @@ class StatsRepository {
     if (roaster != null) sql.write(' AND LOWER($c.roaster) = ${bind(roaster)}');
     final processId = filter.processId;
     if (processId != null) sql.write(linked(processId));
+    if (filter.favoritesOnly) sql.write(' AND $c.favorite = 1');
     return sql.toString();
   }
 
@@ -115,6 +116,32 @@ class StatsRepository {
       )
       .watch()
       .map((rows) => rows.single.readNullable<DateTime>('first_at'));
+
+  /// The calendar years up to [lastYear] with at least one brew, newest
+  /// first (BT28): no empty gap years, no filter.
+  Stream<List<int>> watchYearsWithBrews(int lastYear) => _db
+      .customSelect(
+        'SELECT MIN(brewed_at) AS first_at FROM ${_db.brews.actualTableName}',
+        readsFrom: {_db.brews},
+      )
+      .watch()
+      .asyncMap((rows) async {
+        final first = rows.single.readNullable<DateTime>('first_at');
+        if (first == null) return const <int>[];
+        final years = <int>[];
+        for (var y = lastYear; y >= first.toLocal().year; y--) {
+          final row = await _db
+              .customSelect(
+                'SELECT 1 AS found FROM ${_db.brews.actualTableName} '
+                'WHERE brewed_at >= ? AND brewed_at < ? LIMIT 1',
+                variables: [_at(DateTime(y)), _at(DateTime(y + 1))],
+                readsFrom: {_db.brews},
+              )
+              .get();
+          if (row.isNotEmpty) years.add(y);
+        }
+        return years;
+      });
 
   /// The whole period as one row (zeros when it has no brew), narrowed by
   /// [filter].
@@ -290,7 +317,7 @@ class StatsRepository {
   /// Bags bought in the period: by purchase date, else the day it was added.
   ///
   /// Archived bags count. Purchase dates are date-only (UTC midnight).
-  /// [filter]'s origin, roaster and process apply; a bag has no method and
+  /// [filter]'s origin, roaster, process and favourite apply; a bag has no method and
   /// no water.
   Stream<BagsBought> watchBagsBought(
     StatsRange r, {

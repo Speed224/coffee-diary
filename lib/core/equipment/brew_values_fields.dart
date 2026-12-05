@@ -135,6 +135,7 @@ class BrewValuesFields extends StatelessWidget {
     required this.controller,
     this.extraFields = const {},
     this.helperOf,
+    this.afterOf,
     super.key,
   });
 
@@ -150,6 +151,10 @@ class BrewValuesFields extends StatelessWidget {
   /// Helper text under a numeric field from the typed values (e.g. the
   /// "Pours add up to" hint, the yield estimate); null for none.
   final String? Function(BrewField field, BrewValues values)? helperOf;
+
+  /// A widget placed right after [field]'s control (the TDS field after
+  /// Coffee in cup, the grind hints after the grind setting); null for none.
+  final Widget? Function(BrewField field, BrewValues values)? afterOf;
 
   Widget _field(BuildContext context, BrewField field, BrewValues values) {
     final l10n = context.l10n;
@@ -195,8 +200,10 @@ class BrewValuesFields extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
           children: [
-            for (final f in method.valueFieldsWith(extraFields))
+            for (final f in method.valueFieldsWith(extraFields)) ...[
               _field(context, f, values),
+              ?afterOf?.call(f, values),
+            ],
             if (ratio != null)
               Text(
                 l10n.brewRatioLabel(brewRatioText(l10n, ratio)),

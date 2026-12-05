@@ -18,6 +18,7 @@ import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/snack.dart';
+import '../../brew/ui/timer/guide_voice_toggle.dart';
 import 'backup_status.dart';
 import 'notifications_section.dart';
 import 'reset_flow.dart';
@@ -46,6 +47,11 @@ final List<_NavRow> _equipmentRows = [
     icon: waterIcon,
     title: (l10n) => l10n.equipmentWaters,
     route: AppRoutes.waters,
+  ),
+  (
+    icon: Icons.build_outlined,
+    title: (l10n) => l10n.settingsMaintenance,
+    route: AppRoutes.maintenance,
   ),
   (
     icon: Icons.menu_book_outlined,
@@ -157,6 +163,15 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.screen_lock_portrait_outlined,
             value: s.timerKeepAwake,
             onChanged: (v) => change((x) => x.copyWith(timerKeepAwake: v)),
+          ),
+          SettingTile<bool>(
+            title: l10n.settingsGuideVoice,
+            subtitle: l10n.settingsGuideVoiceHint,
+            icon: Icons.record_voice_over_outlined,
+            value: s.guideVoice,
+            // The same check as the guided screen's speaker button.
+            onChanged: (v) =>
+                setGuideVoice(context, ref, on: v, releaseAfterCheck: true),
           ),
           NotificationsSection(change: change),
           SectionHeader(l10n.settingsSectionEquipment),

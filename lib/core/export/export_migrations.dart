@@ -33,9 +33,29 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   17: _same, // v18 added coffees.labelColor (null in v17 = Automatic, ADR-0052)
   18: _same, // v19 added lotWithdrawals (a v18 file has none, ADR-0054)
   19: _same, // v20 added lots.openedDate (absent = null, ADR-0055)
+  // v21: coffees.favorite (false in v20), brews.tdsPercent, grinders.burrType/
+  // burrSizeMm (null), maintenanceItems (none); ADR-0058.
+  20: _v20To21,
 };
 
 JsonMap _same(JsonMap json) => json;
+
+/// v20 → v21 (ADR-0058): every coffee gets `favorite: false`; the other new
+/// columns are absent = null and `maintenanceItems` is absent = no rows.
+JsonMap _v20To21(JsonMap json) {
+  final coffees = json['coffees'];
+  if (coffees is! List) return json;
+  return {
+    ...json,
+    'coffees': [
+      for (final c in coffees)
+        if (c is Map && !c.containsKey('favorite'))
+          {...c.cast<String, Object?>(), 'favorite': false}
+        else
+          c,
+    ],
+  };
+}
 
 /// Mirrors the DB step `from16To17` (ADR-0049): each recipe's
 /// `bloomPourGrams` and `pourGrams` become `steps` (stamps unchanged), and so

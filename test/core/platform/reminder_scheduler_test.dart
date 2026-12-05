@@ -51,6 +51,7 @@ void main() {
       'title': 't',
       'body': 'b',
       'channelName': 'c',
+      'channelId': 'rating_reminders',
     });
     expect(calls[1].arguments, {'id': 'b1'});
   });

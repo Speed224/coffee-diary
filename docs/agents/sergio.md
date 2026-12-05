@@ -100,3 +100,52 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 ## Repo facts
 - ADR numbers: next free in `docs/adr/`; accepted spec ids stay as written. Owner decisions live in `docs/OWNER_DECISIONS.md`.
 - Android/iOS build gates run only when native code or config changed (AGENTS speed rules).
+
+## 2026-12-05 (R19 step 1)
+- Old migration tests that read rows through the latest data classes must call `migrateAndValidate(db, AppDatabase.latestSchemaVersion)`; a fixed old target breaks on the next added column (`Null check` in `$XTable.map`).
+- A new table with an FK into a synced target forces `SyncUse(...)` on that target (guard `sync_targets_test`); a new NOT NULL column forces `favorite:`-style args in every `Coffee(...)` constructor in tests.
+- `sed -i` failing in an `&&` chain silently skips the rest (including heredocs that create files): check the file exists before analyzing.
+- Parallel agent in the same checkout: format only own paths (`dart format lib/core` touched Dario's files); another agent's in-progress `brew_timeline.dart` broke `brew_guided_flow_test` during my run.
+- A typed `typedef` for record rows avoids `dynamic` from `map[k] ?? const []` (avoid_dynamic_calls).
+
+## 2026-12-05 (R19 step 3)
+- A shared sheet that needs a custom inline error gets a parameter (`showChoiceSheet.createErrorText`), not a fork; `onCreate` throwing an `Exception` is the validation channel.
+- Filters built by constructing a new value object (`StatsFilter(...)` in the sheet's `set`) silently drop new fields: pass every field through or use `withX`. Boolean `with` setters use a named `{required bool on}` (avoid_positional_boolean_parameters).
+- An unknown stored enum text (newer app) is kept via a "touched" flag in the form: untouched save passes `keepBurrType`, any chip tap clears it.
+- Stats tests for bags bought need `purchaseDate` inside the range (fixture lots default to `createdAt` outside it).
+- Running several test dirs in one `flutter test` call can exceed the 120 s tool limit; run by area with `timeout 115`.
+
+## 2026-12-05 (R19 step 4)
+- `showPickSheet` shows `labelOf` as the tile title and searches only it: put the date in the label (search by day), the rest in `subtitleOf`.
+- Brew rows differ in more than the edited value (changing a dose also changes the ratio row): widget tests count tinted rows accordingly.
+- A form started from another record is "not dirty" simply by not calling `markDirty` and seeding controllers/`_grinderId` from the copied values; programmatic `controller.text =` never marks dirty, so chip taps must call `markDirty`.
+- macOS `sed -i` needs `-i ''`; use python for multi-line edits. `dart format lib` can touch other agents' files: format own folders only.
+- New ARB keys added without asking (no way to ask mid-run): `brewAgainCopied`, `brewCompareOnlyDifferences`, `brewCompareNoDifferences`; mention in the hand-off.
+
+## 2026-12-05 (R19 step 5)
+- A new element above a fixed-height layout (the pour labels on the guided screen) can push the "as many cards as fit" counts down in the small phone test view: relax the count, state why, never the layout.
+- Platform channel recipe: Dart `Speech` interface + `ChannelSpeech` (swallow Platform/MissingPlugin) + provider + `FakeSpeech` in `test/helpers`; new Swift files must be added by hand to `project.pbxproj` (4 places); Kotlin compiles with `flutter build apk --release` too.
+- Android `TextToSpeech` init is async: queue the `prepare` results and answer them in `onInit`; `release` must answer the waiting ones or Dart hangs.
+- APK delta: build the base commit in a `git worktree` (copy `android/local.properties`, run `pub get` + build_runner) so both builds are unaffected by edits; compare `unzip -l` entries, zip alignment hides small deltas.
+- Timer tap guard (`acceptsTap`) swallows a `reset()` right after a tap: advance the fake clock in tests.
+
+## 2026-12-05 (R19 step 6)
+- A notification service that must clear a delivered notification when an item is done needs the "seen" notify time per id (and a cancel before scheduling when nothing is pending); a plain "scheduled" map cannot tell delivered from never-scheduled.
+- Two keyed siblings of one enum need distinct key prefixes (`ValueKey('amount-${k.name}')`), or the Column asserts on duplicate keys; a `FormField` needs `autovalidateMode` to clear its error after `didChange`.
+- Test overrides cannot be duplicated in one container: give the shared helper (`openStats(now:)`) a parameter instead of overriding again.
+- Rounding kg to 0.1 shows 18 g as "0": test fixtures for kg lines use grams in the kilos.
+- Moved `formatMass` to `core/utils/mass_format.dart` (also used by the maintenance list); `lib/core/l10n/generated` is untracked, `flutter pub get` regenerates it after ARB edits.
+
+## 2026-12-05 (R19 mockup alignment)
+- A row that needs a widget between title and subtitle gets a data field on `EntityRow` (`progress`, `progressColor`) rendered by the shared `SlimProgressBar`, never a forked list; the bar is `ExcludeSemantics` because the subtitle says it in words.
+- Year lists "from first to last" create gap years: ask the DB which years have brews (`watchYearsWithBrews`), not a computed range.
+- Values with a unit that changes (kg vs g) must be one pre-formatted string (`formatMass`) with a unit-free caption, not a "kg" baked into the l10n string.
+- A card that ignores Stats filters must also sit outside the "no brews after filters" early return in `_StatsBody`.
+- Fixed-size share card: adding one line overflowed by 2 px; shrink a tile, never let it scroll or scale text.
+
+## 2026-12-05 (R19 review findings)
+- "Now"-derived providers: autoDispose + `nowProvider` + `dayTickProvider` (resume and next local midnight); never `DateTime.now` inside a StreamProvider.
+- Date range binds in raw SQL always go through `.toUtc()` (`_at`); never `Variable.withDateTime(DateTime(...))`.
+- Native init callbacks (Kotlin TTS): try/catch, capture the instance, never leave a queued `Result`; Swift delegates compare `=== self.synthesizer`.
+- Read `context.l10n` before any await in code that may outlive the widget; split big files with pure moves (`brew_form` is still 452 lines: next cut is the build children and timer setup).
+- Review follow-up: `export` does not import; a moved-out constant needs both `import` and `export` in the original file.

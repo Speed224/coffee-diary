@@ -35,4 +35,7 @@ class Coffees extends Table with EntityColumns {
   /// The generated label's colour (v18, ADR-0052): a `LabelColor` name; null =
   /// Automatic. Unknown names (a newer palette) are kept and drawn as Automatic.
   TextColumn get labelColor => text().nullable()();
+
+  /// Marked as a favourite by the user (v21, ADR-0058).
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))();
 }

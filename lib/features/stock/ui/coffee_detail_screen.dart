@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/capped_list.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/favorite_star.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
@@ -63,6 +66,12 @@ class CoffeeDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          FavoriteToggle(
+            value: view.coffee.favorite,
+            onChanged: (on) => unawaited(
+              ref.read(coffeesRepositoryProvider).setFavorite(coffeeId, on),
+            ),
+          ),
           if (bagCount > 1)
             IconButton(
               icon: const Icon(Icons.sort),

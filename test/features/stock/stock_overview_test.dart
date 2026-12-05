@@ -102,4 +102,14 @@ void main() {
     expect(names(await build(view: view())), ['Guji', 'Sidamo']);
     expect(names(await build(view: view(low: true))), ['Guji']);
   });
+
+  test('favorites only keeps the favourite coffees', () async {
+    final a = await coffee('A');
+    await coffee('B');
+    await coffees.setFavorite(a, true);
+    const only = StockView(status: StockFilter.all, favoritesOnly: true);
+    expect(names(await build(view: only)), ['A']);
+    expect(names(await build()), ['A', 'B']);
+    expect(only.filterCount, 2);
+  });
 }

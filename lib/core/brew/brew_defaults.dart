@@ -1,5 +1,8 @@
 import '../db/app_database.dart';
+import '../equipment/brew_values.dart';
 import '../stock/stock_math.dart';
+import 'brew_timing.dart';
+import 'brews_repository.dart';
 
 /// What a new brew starts with (B2).
 class BrewDefaults {
@@ -46,4 +49,70 @@ BrewDefaults chooseBrewDefaults({
     lotId: usable ? lastLotId : null,
     waterId: water ? lastWaterId : null,
   );
+}
+
+/// What "Brew again" starts from (BT2-BT5); [bagSwitched] = the newest bag
+/// of the coffee replaced a finished one.
+typedef BrewAgainStart = ({
+  String methodId,
+  String? lotId,
+  String? recipeId,
+  BrewValues values,
+  String? waterId,
+  bool bagSwitched,
+});
+
+/// The values a new brew copies from [source]: its method, bag (BT3),
+/// recipe (BT5), numbers and water. Rating, notes, time and TDS stay out.
+BrewAgainStart brewAgainStart(
+  BrewEntry source,
+  List<LotChoice> choices,
+  List<Recipe> recipes,
+) {
+  final brew = source.brew;
+  final lotId = brew.lotId;
+  final own = choices.where((c) => c.stock.lot.id == lotId).firstOrNull;
+  var chosen = lotId;
+  var switched = false;
+  if (own != null && !_hasCoffee(own)) {
+    final newest = _newestActive(choices, own.coffee.id);
+    if (newest != null) {
+      chosen = newest.stock.lot.id;
+      switched = true;
+    }
+  }
+  return (
+    methodId: brew.methodId,
+    lotId: chosen,
+    recipeId: recipes.any((r) => r.id == brew.recipeId) ? brew.recipeId : null,
+    values: brew.values,
+    waterId: brew.waterId,
+    bagSwitched: switched,
+  );
+}
+
+bool _hasCoffee(LotChoice c) =>
+    !c.stock.lot.archived && c.stock.remainingGrams > 0;
+
+/// The newest active bag of [coffeeId] with grams left: roast date, then
+/// purchase date, then creation, newest first; missing dates last.
+LotChoice? _newestActive(List<LotChoice> choices, String coffeeId) {
+  final bags = [
+    for (final c in choices)
+      if (c.coffee.id == coffeeId && _hasCoffee(c)) c,
+  ];
+  int byDate(DateTime? a, DateTime? b) => switch ((a, b)) {
+    (null, null) => 0,
+    (null, _) => 1,
+    (_, null) => -1,
+    (final x?, final y?) => y.compareTo(x),
+  };
+  bags.sort((a, b) {
+    final x = a.stock.lot;
+    final y = b.stock.lot;
+    var r = byDate(x.roastDate, y.roastDate);
+    if (r == 0) r = byDate(x.purchaseDate, y.purchaseDate);
+    return r != 0 ? r : y.createdAt.compareTo(x.createdAt);
+  });
+  return bags.firstOrNull;
 }

@@ -735,6 +735,116 @@ void main() {
     });
   });
 
+  group('R19 rows (ADR-0058)', () {
+    Json v21(void Function(Json json) change) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v20.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 21;
+      for (final c in rowsOf(json, 'coffees')) {
+        c['favorite'] = false;
+      }
+      json['maintenanceItems'] = [
+        {
+          'id': 'm-1',
+          'createdAt': '2026-12-01T09:00:00.000Z',
+          'updatedAt': '2026-12-01T09:00:00.000Z',
+          'name': '  Clean burrs ',
+          'grinderId': 'grinder-1',
+          'intervalDays': null,
+          'intervalGrams': 5000,
+          'lastDoneAt': '2026-12-01T09:00:00.000Z',
+        },
+      ];
+      change(json);
+      return json;
+    }
+
+    test('valid TDS, burrs and an item import; the name is trimmed', () async {
+      final plan = await read(
+        v21((j) {
+          rowsOf(j, 'brews').first['tdsPercent'] = 1.38;
+          rowsOf(j, 'grinders').first
+            ..['burrType'] = 'conical'
+            ..['burrSizeMm'] = 64;
+          rowsOf(j, 'grinders').last['burrType'] = 'aFutureShape';
+        }),
+      );
+      expect((plan.rows['brews']!.first as Brew).tdsPercent, 1.38);
+      final grinders = plan.rows['grinders']!.cast<Grinder>();
+      expect(
+        (grinders.first.burrType, grinders.first.burrSizeMm),
+        ('conical', 64),
+      );
+      expect(grinders.last.burrType, 'aFutureShape');
+      expect(
+        (plan.rows['maintenanceItems']!.single as MaintenanceItem).name,
+        'Clean burrs',
+      );
+    });
+
+    test('rows that break a rule are refused as invalid data', () async {
+      for (final (table, id, change) in <(String, String, void Function(Json))>[
+        ('brews', 'brew-1', (j) => rowsOf(j, 'brews').first['tdsPercent'] = 31),
+        (
+          'brews',
+          'brew-1',
+          (j) => rowsOf(j, 'brews').first['tdsPercent'] = 1.385,
+        ),
+        (
+          'grinders',
+          'grinder-1',
+          (j) {
+            rowsOf(j, 'grinders').first
+              ..['burrType'] = 'blade'
+              ..['burrSizeMm'] = 64;
+          },
+        ),
+        (
+          'grinders',
+          'grinder-1',
+          (j) => rowsOf(j, 'grinders').first['burrSizeMm'] = 9,
+        ),
+        (
+          'maintenanceItems',
+          'm-1',
+          (j) => rowsOf(j, 'maintenanceItems').single['grinderId'] = null,
+        ),
+        (
+          'maintenanceItems',
+          'm-1',
+          (j) => rowsOf(j, 'maintenanceItems').single['intervalGrams'] = 150,
+        ),
+        (
+          'maintenanceItems',
+          'm-1',
+          (j) => rowsOf(j, 'maintenanceItems').single['intervalDays'] = 7,
+        ),
+        (
+          'maintenanceItems',
+          'm-1',
+          (j) => rowsOf(j, 'maintenanceItems').single['name'] = ' ',
+        ),
+      ]) {
+        await expectRefused(
+          v21(change),
+          ImportProblem.invalidData,
+          table: table,
+          row: id,
+        );
+      }
+    });
+
+    test('an item of a grinder missing from the file is refused', () async {
+      await expectRefused(
+        v21((j) => rowsOf(j, 'maintenanceItems').single['grinderId'] = 'nope'),
+        ImportProblem.brokenReference,
+        table: 'maintenanceItems',
+        row: 'm-1',
+      );
+    });
+  });
+
   test('reading never writes to the database', () async {
     final before = await db.select(db.coffees).get();
     await read(base());

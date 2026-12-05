@@ -50,6 +50,16 @@ void main() {
       expect(lotChoiceNotes((await choices()).single), 'Solo sacchetto');
     });
 
+    test('favourite coffees sort first and are named', () async {
+      final a = await fx.coffee(name: 'A');
+      final b = await fx.coffee(name: 'B', favorite: true);
+      await fx.lot(a);
+      await fx.lot(b);
+      final sorted = sortLotChoices(await choices(), null);
+      expect([for (final c in sorted) c.coffee.name], ['B', 'A']);
+      expect(sorted.first.coffee.favorite, isTrue);
+    });
+
     test('search text: name, roaster and both notes, not grams', () async {
       final c = await fx.coffee(name: 'Guji', roaster: 'Gardelli');
       final l = await fx.lot(c, weight: 250);

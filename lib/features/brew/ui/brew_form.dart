@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/brew_providers.dart';
@@ -12,6 +11,7 @@ import '../../../core/brew/recipe_plan.dart' show RecipePlan;
 import '../../../core/brew/retention.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
+import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values.dart';
 import '../../../core/equipment/brew_values_fields.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -19,22 +19,38 @@ import '../../../core/equipment/method_field.dart';
 import '../../../core/equipment/water_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
-import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/platform/timer_cues.dart';
 import '../../../core/settings/settings_providers.dart';
-import '../../../core/stock/depletion.dart';
-import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
+import '../../../core/stock/stock_math.dart';
+import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/snack.dart';
+import '../../../core/utils/numbers.dart';
 import 'brew_form_grams.dart';
+import 'brew_form_save.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
+import 'timer/guide_voice.dart';
 import 'timer/timer_feedback.dart';
+import 'widgets/brew_copied_line.dart';
+import 'widgets/brew_grind_hints_field.dart';
 import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_recipe_field.dart';
+import 'widgets/brew_tds_field.dart';
 import 'widgets/brew_timer_bar.dart';
+import 'widgets/brew_voice.dart';
 import 'widgets/guided_brew_view.dart';
+
+/// What "Brew again" hands the form: the copied values and recipe, the title
+/// of the source and whether the bag was switched (BT2-BT5).
+typedef BrewAgain = ({
+  BrewValues values,
+  String? recipeId,
+  String sourceTitle,
+  bool bagSwitched,
+});
 
 /// The brew form itself; [BrewFormScreen] picks its starting values.
 class BrewForm extends ConsumerStatefulWidget {
@@ -45,6 +61,7 @@ class BrewForm extends ConsumerStatefulWidget {
     required this.initialLotId,
     required this.initialWaterId,
     this.entry,
+    this.again,
   });
 
   /// The brew being edited, or null for a new one.
@@ -59,6 +76,10 @@ class BrewForm extends ConsumerStatefulWidget {
   /// The water the form starts on, if any.
   final String? initialWaterId;
 
+  /// The brew a new one starts from ("Brew again"): its values, recipe link
+  /// and title for the info line; null otherwise.
+  final BrewAgain? again;
+
   @override
   ConsumerState<BrewForm> createState() => _BrewFormState();
 }
@@ -68,7 +89,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late final _notes = TextEditingController(text: widget.entry?.brew.notes);
   late final _stored = widget.entry?.brew;
   late final TimerFeedback _feedback;
+  late final GuideVoice _voice;
   // Created once in didChangeDependencies, where the locale is available.
+  TextEditingController? _tdsOrNull;
+  TextEditingController get _tds => _tdsOrNull!;
   BrewValuesController? _valuesOrNull;
   BrewValuesController get _values => _valuesOrNull!;
   BrewTimer? _timerOrNull;
@@ -79,8 +103,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late String _methodId = widget.initialMethodId;
   late String? _lotId = widget.initialLotId;
   late String? _waterId = widget.initialWaterId;
-  late String? _recipeId = _stored?.recipeId;
-  late String? _grinderId = _stored?.grinderId;
+  late String? _recipeId = _stored?.recipeId ?? widget.again?.recipeId;
+  late String? _grinderId =
+      _stored?.grinderId ?? widget.again?.values.grinderId;
   DateTime? _startedAt;
 
   /// Phases the stored brew has marks for (B11); they stay editable.
@@ -96,6 +121,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(timerCuesProvider),
     );
     unawaited(_feedback.prepare());
+    _voice = brewGuideVoice(context, ref);
+    if (widget.again?.bagSwitched ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) snack(context, context.l10n.brewAgainBagSwitched);
+      });
+    }
   }
 
   @override
@@ -105,8 +136,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final locale = Localizations.localeOf(context).toString();
     _valuesOrNull = BrewValuesController(
       locale: locale,
-      initial: _stored?.values ?? const BrewValues(),
+      initial: _stored?.values ?? widget.again?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
+    _tdsOrNull = TextEditingController(
+      text: tdsInitialText(locale, _stored?.tdsPercent),
+    );
     final method = ref
         .read(brewMethodsProvider)
         .requireValue
@@ -124,13 +158,18 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       water: _values.textOf(BrewField.water),
       initial: _stored?.timing ?? const BrewTiming(),
     );
+    // The linked recipe's plan fills the grams, the copied values stay.
+    final plan = _linkedRecipe?.plan;
+    if (widget.again != null && plan != null) _link.offerPlan(plan);
   }
 
   @override
   void dispose() {
     // Never leave the screen locked awake, whatever the setting says.
     unawaited(_feedback.release());
+    unawaited(_voice.release());
     _notes.dispose();
+    _tdsOrNull?.dispose();
     _valuesOrNull?.dispose();
     _linkOrNull?.dispose();
     _timerOrNull?.dispose();
@@ -164,6 +203,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   /// The user's average retention on this method (other brews), set in
   /// build from the diary; null below [minRetentionBrews] brews.
   double? _retention;
+
+  /// The diary and the coffee of the chosen bag, set in build (grind hints).
+  List<BrewEntry> _diary = const [];
+  String? _coffeeId;
 
   /// The grinder picker is not a form field, so flag its edits here.
   void _grinderChanged() {
@@ -204,6 +247,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     }
     _page.markDirty();
     unawaited(_giveFeedback(event));
+    unawaited(_voice.update(_timer));
   }
 
   /// Feedback is best effort: a failing haptic must not break the timer.
@@ -258,35 +302,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
 
   Future<void> _save() async {
     if (_timer.status == TimerStatus.running) return;
-    final repo = ref.read(brewsRepositoryProvider);
-    final draft = BrewDraft(
-      methodId: _methodId,
-      lotId: _lotId,
-      recipeId: _recipeId,
-      values: _values.toValues(),
-      timing: _grams.applyTo(_timer.toTiming()),
-      notes: _notes.text,
-      waterId: _waterId,
+    await saveBrew(
+      context,
+      ref,
+      BrewDraft(
+        methodId: _methodId,
+        lotId: _lotId,
+        recipeId: _recipeId,
+        values: _values.toValues(),
+        timing: _grams.applyTo(_timer.toTiming()),
+        notes: _notes.text,
+        waterId: _waterId,
+        tdsPercent: parseDecimal(_tds.text),
+      ),
+      stored: _stored,
+      startedAt: _startedAt,
     );
-    final stored = _stored;
-    // Asked for after the first reminder-enabled brew; read before awaiting.
-    final scheduler = ref.read(reminderSchedulerProvider);
-    final askPermission =
-        stored == null && ref.read(settingsProvider).activeReminderMinutes > 0;
-    final DepletionResult depletion;
-    if (stored == null) {
-      depletion = (await repo.create(draft, brewedAt: _startedAt)).depletion;
-    } else {
-      depletion = await repo.update(stored.id, draft);
-    }
-    if (!mounted) {
-      if (askPermission) unawaited(scheduler.request());
-      return;
-    }
-    await resolveDepletion(context, ref, depletion);
-    // Not awaited: the system prompt must not delay closing the form (R12).
-    if (askPermission) unawaited(scheduler.request());
-    if (mounted) context.pop();
   }
 
   @override
@@ -299,6 +330,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final diary = ref.watch(diaryProvider).value ?? const <BrewEntry>[];
     // A recipe that arrives or changes (sync) re-reads its plan.
     ref.listen(recipesProvider, (_, _) => _syncGuide());
+    _diary = diary;
+    _coffeeId = (ref.watch(lotChoicesProvider).value ?? const <LotChoice>[])
+        .where((c) => c.stock.lot.id == _lotId)
+        .firstOrNull
+        ?.coffee
+        .id;
     final guiding = _timer.guided && _timer.status == TimerStatus.running;
     _retention = averageRetention([
       for (final e in diary)
@@ -308,6 +345,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
       expand: guiding,
+      appBarActions: [if (_timer.guided) brewVoiceButton(_voice, _timer)],
       controller: _page,
       onSave: _save,
       actions: (context, save) => BrewTimerBar(
@@ -319,6 +357,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       children: guiding
           ? [Expanded(child: GuidedBrewView(timer: _timer))]
           : [
+              if (widget.again case final again?)
+                BrewCopiedLine(title: again.sourceTitle),
               MethodField(
                 selectedId: _methodId,
                 enabled: _timer.status != TimerStatus.running,
@@ -362,6 +402,34 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                     controller: _values,
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
+                    afterOf: (field, values) => switch (field) {
+                      BrewField.beverage => BrewTdsField(
+                        controller: _tds,
+                        values: values,
+                      ),
+                      BrewField.grindSetting => brewGrindHintsField(
+                        diary: _diary,
+                        coffeeId: _coffeeId,
+                        values: values,
+                        controller: _values,
+                        excludeBrewId: _stored?.id,
+                        onPicked: _page.markDirty,
+                      ),
+                      _ => null,
+                    },
+                  ),
+                ),
+              // A method without Coffee in cup keeps a stored TDS (B11).
+              if (method != null &&
+                  _stored?.tdsPercent != null &&
+                  !method
+                      .valueFieldsWith(_stored?.values.present ?? const {})
+                      .contains(BrewField.beverage))
+                ListenableBuilder(
+                  listenable: _values,
+                  builder: (context, _) => BrewTdsField(
+                    controller: _tds,
+                    values: _values.toValues(),
                   ),
                 ),
               WaterField(

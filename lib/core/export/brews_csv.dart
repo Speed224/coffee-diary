@@ -132,6 +132,14 @@ final List<CsvColumn> brewCsvColumns = [
     (r, l) => _grams(r.entry.brew.beverageGrams),
     numeric: true,
   ),
+  CsvColumn('tdsPercent', (r, l) {
+    final tds = r.entry.brew.tdsPercent;
+    return tds == null ? null : csvNumber(tds, decimals: 2);
+  }, numeric: true),
+  CsvColumn('extractionYield', (r, l) {
+    final ey = brewEntryExtraction(r.entry);
+    return ey == null ? null : csvNumber(ey, decimals: 1);
+  }, numeric: true),
   CsvColumn('ratio', (r, l) {
     final ratio = brewEntryRatio(r.entry);
     return ratio == null ? null : csvNumber(ratio);

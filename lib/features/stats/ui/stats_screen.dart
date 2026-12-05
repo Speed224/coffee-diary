@@ -6,6 +6,7 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
 import '../data/stats_models.dart';
 import 'keep_last.dart';
@@ -19,6 +20,7 @@ import 'widgets/origins_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stats_filters.dart';
 import 'widgets/summary_tiles.dart';
+import 'widgets/year_review_card.dart';
 
 /// The Stats tab: summary, consumption, best rated, brew time and spending
 /// for the chosen period and filters, with the small floating filters button
@@ -107,7 +109,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     if (totals.brews == 0) {
       final l10n = context.l10n;
       // Empty because of the user's filters: say so and offer to clear them.
-      return Center(
+      // The year card ignores the filters (BT30), so it stays.
+      final message = Center(
         child: Padding(
           padding: const EdgeInsets.all(Spacing.xl),
           child: Column(
@@ -131,6 +134,15 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
           ),
         ),
       );
+      return Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(Spacing.m, Spacing.m, Spacing.m, 0),
+            child: YearReviewCard(),
+          ),
+          Expanded(child: message),
+        ],
+      );
     }
     return ListView(
       // The last card ends above the floating filters button.
@@ -141,6 +153,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
         Sizes.smallFabClearance,
       ),
       children: [
+        const YearReviewCard(),
         SummaryTiles(tiles: _tiles(context, totals)),
         const SizedBox(height: Spacing.m),
         ConsumptionCard(query: q),

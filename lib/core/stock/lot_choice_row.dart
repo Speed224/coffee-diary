@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/favorite_star.dart';
 import '../ui/marquee_text.dart';
 import '../ui/status_chip.dart';
 import '../ui/tokens.dart';
@@ -19,6 +20,7 @@ class LotChoiceRow extends StatelessWidget {
     required this.semanticLabel,
     this.roaster,
     this.low = false,
+    this.favorite = false,
     this.roastDate,
     this.openedDate,
     this.notes,
@@ -37,6 +39,10 @@ class LotChoiceRow extends StatelessWidget {
 
   /// Low, finished or overdrawn: adds a warning icon to the grams chip.
   final bool low;
+
+  /// The coffee is a favourite: a small star follows the name; it never
+  /// scrolls with a long name.
+  final bool favorite;
 
   /// Roast date chip; none when null.
   final DateTime? roastDate;
@@ -77,7 +83,11 @@ class LotChoiceRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: Spacing.xs,
         children: [
-          MarqueeText(name, animate: animate),
+          FavoriteName(
+            name: MarqueeText(name, animate: animate),
+            favorite: favorite,
+            expand: true,
+          ),
           Wrap(
             spacing: Spacing.xs,
             runSpacing: Spacing.xs,

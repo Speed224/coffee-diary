@@ -50,6 +50,11 @@ class BrewDetailScreen extends ConsumerWidget {
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
           IconButton(
+            icon: const Icon(brewAgainIcon),
+            tooltip: l10n.brewAgain,
+            onPressed: () => context.push(AppRoutes.brewAgain(brewId)),
+          ),
+          IconButton(
             icon: const Icon(Icons.share_outlined),
             tooltip: l10n.shareCardAction,
             onPressed: () => context.push(AppRoutes.brewShare(brewId)),
@@ -134,6 +139,10 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
           )
           case final text?)
         _tile(brewFieldLabel(l10n, f), text),
+    if (brew.tdsPercent case final tds?)
+      _tile(l10n.fieldTds, brewTdsText(l10n, locale, tds)),
+    if (brewEntryExtraction(e) case final ey?)
+      _tile(l10n.brewExtraction, brewExtractionText(l10n, locale, ey)),
     if (ratio != null)
       ListTile(title: Text(l10n.brewRatioLabel(brewRatioText(l10n, ratio)))),
     if (retained != null)

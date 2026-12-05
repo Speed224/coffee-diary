@@ -55,3 +55,9 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - "The chosen item is used" flow tests that assert `contains(id)` over all ids always pass: ask for the exact id.
 - Accepted deviations change the ADR consequences and the spec AC/DoD too. Milestone reviews are one round; minor findings are fixed and verified by Tommaso's tests. Check every claim in a hand-off against the actual diff before approving.
 - To probe "phase survives a parent rebuild", change state inside one app (ValueNotifier); a re-pumped `MaterialApp` starts an AnimatedTheme lerp that restarts keys holding a `TextStyle`.
+
+## R19 (2026-12-05)
+- Grep every new `customSelect` for `Variable.withDateTime(DateTime(` / local edges: text-stored DateTimes compare as strings, so bind `.toUtc()` (stats `_at`). Run the new date tests under `TZ=America/Los_Angeles` and `Europe/Rome`, not only UTC.
+- Derived "due/now" state in a non-autoDispose `StreamProvider` freezes at the last DB emission: ask for an injected clock (`nowProvider`), autoDispose, and a resume/day tick.
+- Native channels with async init (TTS): every callback body in try/catch, capture the instance (not the field) in the init lambda, and never leave a pending `Result` in a queue after `result.error`.
+- Unawaited async work that reads `context` (`l10n: () => context.l10n`) runs after dispose: check `mounted` or capture the strings first.

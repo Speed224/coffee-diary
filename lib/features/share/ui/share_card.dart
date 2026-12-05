@@ -117,7 +117,7 @@ class ShareCard extends StatelessWidget {
                     Spacing.m,
                     Spacing.m,
                   ),
-                  child: _Footer(),
+                  child: ShareCardFooter(),
                 ),
               ],
             ),

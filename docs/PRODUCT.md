@@ -492,6 +492,39 @@ stock of coffee bags that decreases as brews are logged.
     goes, so a phone restored that way asks again (and Drive shows the sheet) instead of overwriting the backup.
   - Offline: only the Drive actions need internet; offline they say "No internet connection" and change nothing.
 
+### Feature round R19 — Brew tools (planned)
+- Owner round 2026-12-05 after a scan of similar apps; mockups approved ("ok a tutto"; binding decisions in
+  [OWNER_DECISIONS.md](OWNER_DECISIONS.md)). Items marked **CD** are coordinator decisions, **pending owner
+  validation**. Details: [specs/r19-brew-tools.md](specs/r19-brew-tools.md) §0 (BT1–BT40); ADR-0056, ADR-0057,
+  ADR-0058. Database and export v21. No new dependency.
+  - BT1–BT6 **Brew again**: a ↻ icon in the brew detail top bar and "Brew again" / "Rifai questa estrazione" in
+    the brew menu open a new brew with everything copied except rating, notes, time and TDS (CD). A finished bag
+    is replaced by the newest bag of the same coffee (CD: newest by roast date; none left → the old bag stays,
+    with its warning).
+  - BT7–BT10 **TDS and extraction yield**: optional "TDS" (%) next to "Coffee in cup"; extraction yield = TDS ×
+    Coffee in cup ÷ dose, "ideal 18–22 %", in the form, the detail tiles and the Diary row ("EY 20,2 %"). CD:
+    0.01–30 %, not a recipe value, CSV columns, no colour for out-of-range values.
+  - BT11–BT13 **Compare two brews**: "Compare with…" in the brew menu; side by side, differing rows tinted brown.
+  - BT14–BT19 **Voice coach** for guided recipes: speaker toggle in the guided screen's top bar (also a Settings
+    switch, CD); each step is read 3 s before it starts with the phone's offline voice in the app language; no
+    offline voice → a message with the way to install one (CD: the switch stays off).
+  - BT20–BT27 **Maintenance reminders** (Settings › Equipment, CD): items every N days or every N kg ground on a
+    grinder (grams from the brews' dose with that grinder), "Done today" with Undo, a notification when due (CD:
+    at 09:00 local, once per cycle; tap opens the list).
+  - BT28–BT30 **"Your year" / "Il tuo anno"** card in Stats: the current year in December, past years always;
+    shared as an image. CD: content (brews, kg, coffees, countries, top method and coffee, best rated, average,
+    busiest month, month strip, spend and cost per cup when prices exist), Stats filters do not apply.
+  - BT31–BT33 **Grinder burrs**: type chips Conical / Flat / Blade and burr size from a list (38–98 mm) or typed.
+  - BT34–BT38 **Favourite coffee** (a coffee, never a bag): star in the coffee detail top bar (brown), star next to
+    the name in Stock and in the brew form's bag rows, "Favourites" filter in Stock and Stats, favourites first in
+    the bag picker.
+  - BT39 **Grind hints**: under "Grind setting", chips with the settings used before with this coffee and grinder,
+    each with its average score, best first (CD: at most 4); a tap fills the setting.
+  - BT40 **Pour timeline** in the guided screen: done steps green, current lighter, a "now" line, target grams above
+    each pour.
+  - Not in R19 (owner): freezer pause of the roast age ("non ancora"), dial-in assistant ("voglio pensarci meglio"),
+    Bluetooth scale, AI over the journal, trophies/streaks, shared recipes or accounts.
+
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial
   units.

@@ -65,6 +65,22 @@ void main() {
       expect(log, [id, null]);
     });
 
+    testWidgets('the sheet lists No bag, then favourites, then the rest', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      await fx.lot(await fx.coffee(name: 'Aaa'));
+      await fx.lot(await fx.coffee(name: 'Zzz', favorite: true));
+      await pumpApp(tester, const _Host(initial: null, log: []), db: db);
+      await _open(tester);
+      double top(String t) =>
+          tester.getTopLeft(_sheet(find.textContaining(t)).first).dy;
+      expect(top('No bag'), lessThan(top('Zzz')));
+      expect(top('Zzz'), lessThan(top('Aaa')));
+    });
+
     group('helper text', () {
       Future<void> pumpField(
         WidgetTester tester,

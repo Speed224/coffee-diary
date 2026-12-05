@@ -28,7 +28,7 @@ void main() {
           "weight_grams) VALUES ('l1', $stamp, $stamp, 'c1', 250)",
         );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 19);
+      await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
       expect((await db.select(db.coffees).getSingle()).name, 'Guji');
       expect((await db.select(db.lots).getSingle()).weightGrams, 250);

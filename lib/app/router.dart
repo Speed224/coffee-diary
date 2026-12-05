@@ -6,14 +6,19 @@ import 'package:material_ui/material_ui.dart' show BuildContext, MaterialPage;
 
 import '../core/catalog/catalog_kind.dart';
 import '../core/l10n/l10n.dart';
+import '../core/maintenance/maintenance_reminders.dart'
+    show maintenanceNotificationPrefix;
 import '../core/platform/photo_capture.dart';
 import '../core/sync/sync_button.dart';
 import '../core/ui/photo_viewer_page.dart';
+import '../features/brew/ui/brew_compare_screen.dart';
 import '../features/brew/ui/brew_detail_screen.dart';
 import '../features/brew/ui/brew_form_screen.dart';
 import '../features/brew/ui/diary_screen.dart';
 import '../features/equipment/ui/grinder_form_screen.dart';
 import '../features/equipment/ui/grinders_screen.dart';
+import '../features/equipment/ui/maintenance_form_screen.dart';
+import '../features/equipment/ui/maintenance_screen.dart';
 import '../features/equipment/ui/method_form_screen.dart';
 import '../features/equipment/ui/methods_screen.dart';
 import '../features/equipment/ui/recipe_form_screen.dart';
@@ -34,6 +39,7 @@ import '../features/settings/ui/source_form_screen.dart';
 import '../features/settings/ui/sources_screen.dart';
 import '../features/share/ui/qr_card_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
+import '../features/share/ui/year_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
@@ -43,6 +49,13 @@ import '../features/stock/ui/lot_form_screen.dart';
 import '../features/stock/ui/stock_screen.dart';
 import 'app_shell.dart';
 
+/// The route a tapped notification [id] opens (ADR-0057): the maintenance
+/// list for `maintenance:` ids, else the rating screen of that brew.
+String notificationTapRoute(String id) =>
+    id.startsWith(maintenanceNotificationPrefix)
+    ? AppRoutes.maintenance
+    : AppRoutes.brewRate(id);
+
 /// Top-level route paths.
 abstract final class AppRoutes {
   static const String diary = '/diary';
@@ -51,6 +64,9 @@ abstract final class AppRoutes {
 
   /// The origins map page (opened from the Stats tab).
   static const String statsOrigins = '/stats/origins';
+
+  /// The year in review card preview of calendar [year] (from the Stats tab).
+  static String statsYear(int year) => '/stats/year/$year';
   static const String settings = '/settings';
 
   /// Backup and export page.
@@ -81,6 +97,12 @@ abstract final class AppRoutes {
 
   /// New brew form.
   static const String brewNew = '/brews/new';
+
+  /// New brew form starting from brew [id] ("Brew again").
+  static String brewAgain(String id) => '$brewNew?from=$id';
+
+  /// Compare screen of brews [a] (left) and [b] (right).
+  static String brewCompare(String a, String b) => '/brews/$a/compare/$b';
 
   /// Detail of brew [id].
   static String brew(String id) => '/brews/$id';
@@ -142,6 +164,15 @@ abstract final class AppRoutes {
   /// Edit form of water [id] (`extra`: an optional `WaterPrefill`, the values
   /// read from a label, ADR-0046).
   static String waterEdit(String id) => '/equipment/waters/$id/edit';
+
+  /// List of maintenance items.
+  static const String maintenance = '/equipment/maintenance';
+
+  /// New maintenance item form.
+  static const String maintenanceNew = '/equipment/maintenance/new';
+
+  /// Edit form of maintenance item [id].
+  static String maintenanceEdit(String id) => '/equipment/maintenance/$id/edit';
 
   /// List of recipes.
   static const String recipes = '/equipment/recipes';
@@ -230,6 +261,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OriginsMapScreen(),
       ),
       GoRoute(
+        path: '/stats/year/:year',
+        // Not a year (restored state, deep link): back to Stats.
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['year'] ?? '') == null
+            ? AppRoutes.stats
+            : null,
+        builder: (context, state) =>
+            YearCardScreen(year: int.parse(state.pathParameters['year']!)),
+      ),
+      GoRoute(
         path: AppRoutes.coffeeNew,
         builder: (context, state) =>
             CoffeeFormScreen(startWith: state.extra as PhotoSource?),
@@ -310,7 +351,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Brew screens. `new` stays before `:brewId`.
       GoRoute(
         path: AppRoutes.brewNew,
-        builder: (context, state) => const BrewFormScreen(),
+        builder: (context, state) =>
+            BrewFormScreen(fromBrewId: state.uri.queryParameters['from']),
       ),
       GoRoute(
         path: '/brews/:brewId',
@@ -321,6 +363,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/brews/:brewId/edit',
         builder: (context, state) =>
             BrewFormScreen(brewId: state.pathParameters['brewId']),
+      ),
+      GoRoute(
+        path: '/brews/:brewId/compare/:otherId',
+        builder: (context, state) => BrewCompareScreen(
+          idA: state.pathParameters['brewId']!,
+          idB: state.pathParameters['otherId']!,
+        ),
       ),
       GoRoute(
         path: '/brews/:brewId/share',
@@ -392,6 +441,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               ? state.extra! as WaterPrefill
               : null,
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.maintenance,
+        builder: (context, state) => const MaintenanceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.maintenanceNew,
+        builder: (context, state) => const MaintenanceFormScreen(),
+      ),
+      GoRoute(
+        path: '/equipment/maintenance/:itemId/edit',
+        builder: (context, state) =>
+            MaintenanceFormScreen(itemId: state.pathParameters['itemId']),
       ),
       GoRoute(
         path: AppRoutes.recipes,

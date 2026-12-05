@@ -35,6 +35,7 @@ CoffeeView _view({
 }) => CoffeeView(
   coffee: Coffee(
     id: 'c',
+    favorite: false,
     createdAt: _t,
     updatedAt: _t,
     roaster: ' Rossi ',

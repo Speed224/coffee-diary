@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/brew/brew_defaults.dart';
+import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -11,28 +12,39 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/stock/stock_providers.dart';
 import 'brew_form.dart';
 
-/// Logs a new brew, or edits brew [brewId] (spec m4 §3.3).
+/// Logs a new brew, edits brew [brewId] (spec m4 §3.3), or starts a new one
+/// from brew [fromBrewId] ("Brew again", R19).
 ///
 /// This wrapper waits for everything the form starts from and picks the
 /// defaults (B2); the form itself reads them once.
 class BrewFormScreen extends ConsumerWidget {
-  const BrewFormScreen({this.brewId, super.key});
+  const BrewFormScreen({this.brewId, this.fromBrewId, super.key});
 
   final String? brewId;
+
+  /// The brew a new one copies its values from.
+  final String? fromBrewId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final id = brewId;
-    if (id != null) {
-      ref.listen(brewEntryProvider(id), (_, next) {
+    final from = id == null ? fromBrewId : null;
+    final watched = id ?? from;
+    if (watched != null) {
+      ref.listen(brewEntryProvider(watched), (_, next) {
         if (next.hasValue && next.value == null) leaveMissing(context);
       });
     }
     final methods = ref.watch(brewMethodsProvider).value;
     final lastUsed = ref.watch(methodLastUsedProvider).value;
     final choices = ref.watch(lotChoicesProvider).value;
-    final entry = id == null ? null : ref.watch(brewEntryProvider(id)).value;
+    final loaded = watched == null
+        ? null
+        : ref.watch(brewEntryProvider(watched)).value;
+    final entry = id == null ? null : loaded;
+    final source = from == null ? null : loaded;
+    final recipes = ref.watch(recipesProvider).value;
     final waters = ref.watch(watersProvider).value;
     final diary = id == null
         ? ref.watch(diaryProvider).value
@@ -43,7 +55,8 @@ class BrewFormScreen extends ConsumerWidget {
         choices == null ||
         diary == null ||
         waters == null ||
-        (id != null && entry == null)) {
+        (watched != null && loaded == null) ||
+        (from != null && recipes == null)) {
       return Scaffold(appBar: AppBar());
     }
     final sorted = sortMethods(methods, l10n, lastUsed: lastUsed);
@@ -54,6 +67,20 @@ class BrewFormScreen extends ConsumerWidget {
       lastWaterId: diary.firstOrNull?.brew.waterId,
       waters: waters,
     );
+    if (source != null) {
+      final start = brewAgainStart(source, choices, recipes ?? const []);
+      return BrewForm(
+        initialMethodId: start.methodId,
+        initialLotId: start.lotId,
+        initialWaterId: start.waterId,
+        again: (
+          values: start.values,
+          recipeId: start.recipeId,
+          sourceTitle: brewTitle(l10n, source),
+          bagSwitched: start.bagSwitched,
+        ),
+      );
+    }
     return BrewForm(
       entry: entry,
       initialMethodId: entry?.brew.methodId ?? defaults.methodId,

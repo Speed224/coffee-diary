@@ -72,6 +72,7 @@ class CoffeeLinkImporter {
         altitudeMinM: coffee.altitude?.minM,
         altitudeMaxM: coffee.altitude?.maxM,
         labelColor: coffee.labelColor?.name,
+        favorite: false,
       ),
       items: {
         for (final e in resolved.items.entries)

@@ -29,6 +29,7 @@ const AppSettings nonDefaultSettings = AppSettings(
   timerHaptics: false,
   timerSound: false,
   timerKeepAwake: false,
+  guideVoice: true,
   autoArchiveFinishedLots: true,
   stockView: StockView(
     status: StockFilter.archived,
@@ -37,6 +38,7 @@ const AppSettings nonDefaultSettings = AppSettings(
     processId: 'process:washed',
     roastLevelId: 'roastLevel:light',
     lowStockOnly: true,
+    favoritesOnly: true,
     sort: StockSort.roastDate,
     descending: true,
     bagSort: BagSort.gramsLeft,

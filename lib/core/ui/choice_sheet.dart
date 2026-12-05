@@ -24,7 +24,8 @@ part 'choice_sheet_view.dart';
 /// after the label (the source tag, ADR-0043; the label ellipsizes first).
 /// [titleOf] replaces the title widget of a tile (e.g. a rich row; its
 /// `selected` says whether the option is the current value); [labelOf] still
-/// feeds the search and the create check.
+/// feeds the search and the create check. When [onCreate] throws, the search
+/// field shows [createErrorText] (default: the generic save error).
 Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -38,6 +39,7 @@ Future<({T value})?> showChoiceSheet<T>({
   String? Function(T)? groupOf,
   Widget? Function(T)? tagOf,
   Widget Function(T option, bool selected)? titleOf,
+  String? createErrorText,
 }) async {
   final result = await _show<T>(
     context,
@@ -45,6 +47,7 @@ Future<({T value})?> showChoiceSheet<T>({
       title: title,
       options: options,
       initial: [selected],
+      createErrorText: createErrorText,
       titleOf: titleOf,
       multi: false,
       labelOf: labelOf,

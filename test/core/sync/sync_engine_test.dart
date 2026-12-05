@@ -399,4 +399,130 @@ void main() {
       expect(await grams('deleted'), isNull);
     },
   );
+
+  group('grinders, record schema 2 (ADR-0058)', () {
+    FakeHttpsFetcher grinders(int schema, List<Map<String, Object?>> records) =>
+        FakeHttpsFetcher.dataDir()
+          ..files['${_base}manifest.json'] = utf8.encode(
+            jsonEncode({
+              'format': 'coffee-diary-sync',
+              'formatVersion': 1,
+              'datasets': [
+                {
+                  'id': 'grinders',
+                  'target': 'grinders',
+                  'schemaVersion': schema,
+                  'version': 1,
+                  'path': 'g.json',
+                },
+              ],
+            }),
+          )
+          ..files['${_base}g.json'] = utf8.encode(
+            jsonEncode({
+              'format': 'coffee-diary-dataset',
+              'target': 'grinders',
+              'schemaVersion': schema,
+              'records': records,
+            }),
+          );
+
+    String gid(String id) => syncLocalId(defaultSourceId, 'grinders', id);
+    Future<Grinder> grinder(AppDatabase db, String id) => (db.select(
+      db.grinders,
+    )..where((g) => g.id.equals(gid(id)))).getSingle();
+
+    test('a schema 1 record (no burrs) and a schema 2 record both sync; '
+        'a blade with a size is skipped', () async {
+      final db = createTestDb();
+      final old = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(1, [
+          {
+            'id': 'old',
+            'name': 'Old',
+            'clickMin': 0,
+            'clickMax': 40,
+            'clickStep': 1,
+          },
+        ]),
+      );
+      expect(old.sources.single.counts, {SyncOutcome.added: 1});
+      final o = await grinder(db, 'old');
+      expect((o.burrType, o.burrSizeMm), (null, null));
+
+      final report = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(2, [
+          {
+            'id': 'old',
+            'name': 'Old',
+            'clickMin': 0,
+            'clickMax': 40,
+            'clickStep': 1,
+          },
+          {'id': 'ek43', 'name': 'EK43', 'burrType': 'flat', 'burrSizeMm': 98},
+        ]),
+      );
+      final e = await grinder(db, 'ek43');
+      expect((e.burrType, e.burrSizeMm), ('flat', 98));
+      expect(report.sources.single.counts, {SyncOutcome.added: 1});
+
+      // One invalid record skips the whole dataset (as every dataset).
+      final bad = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(2, [
+          {'id': 'ek43', 'name': 'EK43', 'burrType': 'flat', 'burrSizeMm': 83},
+          {
+            'id': 'blade',
+            'name': 'Blade',
+            'burrType': 'blade',
+            'burrSizeMm': 40,
+          },
+        ]),
+      );
+      expect(bad.sources.single.problems.single.detail, 'grinders#blade');
+      expect((await grinder(db, 'ek43')).burrSizeMm, 98);
+    });
+
+    test('a burr the user edited is kept: the grinder is theirs', () async {
+      final db = createTestDb();
+      Map<String, Object?> record(int mm) => {
+        'id': 'ek43',
+        'name': 'EK43',
+        'burrType': 'flat',
+        'burrSizeMm': mm,
+      };
+      await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(2, [record(98)]),
+      );
+      await (db.update(db.grinders)..where((g) => g.id.equals(gid('ek43'))))
+          .write(const GrindersCompanion(burrSizeMm: Value(95)));
+      final report = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(2, [record(83)]),
+      );
+      expect(report.sources.single.counts, {SyncOutcome.keptEdited: 1});
+      expect((await grinder(db, 'ek43')).burrSizeMm, 95);
+    });
+
+    test('a dataset of schema 3 needs a newer app', () async {
+      final db = createTestDb();
+      final report = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(3, [
+          {'id': 'x', 'name': 'X'},
+        ]),
+      );
+      expect(report.sources.single.problems.single.needsNewerApp, isTrue);
+      expect(await db.select(db.grinders).get(), isEmpty);
+    });
+  });
 }

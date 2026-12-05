@@ -7,11 +7,13 @@ import '../../../app/router.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/maintenance/maintenance_providers.dart';
 import '../../../core/platform/reminder_scheduler.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/ui/snack.dart';
 
-/// Runs the rating-reminder service for the whole app (ADR-0017).
+/// Runs the rating and maintenance reminder services for the whole app
+/// (ADR-0017, ADR-0057).
 ///
 /// Starts it, keeps its texts in the current locale, shows the in-app prompt
 /// while the app is open, and opens the rating screen when a notification is
@@ -42,6 +44,7 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         reminders.onResume();
+        ref.read(maintenanceRemindersProvider).onResume();
         ref.invalidate(notificationsEnabledProvider);
         unawaited(_openTapped());
       },
@@ -52,6 +55,7 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
         .tapped
         .listen((_) => unawaited(_openTapped()));
     reminders.start();
+    ref.read(maintenanceRemindersProvider).start();
     unawaited(_openTapped());
   }
 
@@ -59,6 +63,7 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     ref.read(ratingRemindersProvider).setL10n(context.l10n);
+    ref.read(maintenanceRemindersProvider).setL10n(context.l10n);
   }
 
   @override
@@ -69,11 +74,12 @@ class _RatingReminderHostState extends ConsumerState<RatingReminderHost> {
     super.dispose();
   }
 
-  /// Pushes the rating screen of the tapped notification, if any.
+  /// Opens what the tapped notification is about, if any (the rating screen
+  /// of a brew or the maintenance list).
   Future<void> _openTapped() async {
     final id = await ref.read(reminderSchedulerProvider).takeTap();
     if (id == null || !mounted) return;
-    unawaited(ref.read(routerProvider).push(AppRoutes.brewRate(id)));
+    unawaited(ref.read(routerProvider).push(notificationTapRoute(id)));
   }
 
   /// Known limit: the snack bar shows even while a modal sheet or dialog is

@@ -25,6 +25,7 @@ class Fixtures {
     DateTime? createdAt,
     int? altitudeMinM,
     int? altitudeMaxM,
+    bool favorite = false,
   }) async {
     final id = newId();
     await db
@@ -36,6 +37,7 @@ class Fixtures {
             roaster: Value(roaster),
             altitudeMinM: Value(altitudeMinM),
             altitudeMaxM: Value(altitudeMaxM),
+            favorite: Value(favorite),
             createdAt: createdAt ?? fixtureTime,
             updatedAt: createdAt ?? fixtureTime,
           ),
@@ -86,6 +88,7 @@ class Fixtures {
     String? waterId,
     double? water,
     double? beverage,
+    double? tds,
     int? tempC,
     String? grindSetting,
     double? grindClicks,
@@ -113,6 +116,7 @@ class Fixtures {
             doseGrams: dose,
             waterGrams: Value(water),
             beverageGrams: Value(beverage),
+            tdsPercent: Value(tds),
             waterTempC: Value(tempC),
             grindSetting: Value(grindSetting),
             grindClicks: Value(grindClicks),
@@ -179,6 +183,8 @@ class Fixtures {
     double? clickStep,
     int? rpmMin,
     int? rpmMax,
+    String? burrType,
+    int? burrSizeMm,
   }) async {
     final id = newId();
     await db
@@ -194,6 +200,8 @@ class Fixtures {
             clickStep: Value(clickStep),
             rpmMin: Value(rpmMin),
             rpmMax: Value(rpmMax),
+            burrType: Value(burrType),
+            burrSizeMm: Value(burrSizeMm),
             createdAt: fixtureTime,
             updatedAt: fixtureTime,
           ),

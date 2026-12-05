@@ -5,6 +5,7 @@ import '../db/repository_exceptions.dart';
 import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'grind_scale.dart';
+import 'grinder_burrs.dart';
 import 'ordered_item.dart';
 import 'ordered_rows.dart';
 
@@ -19,6 +20,9 @@ class GrinderDraft {
     this.clickStep,
     this.rpmMin,
     this.rpmMax,
+    this.burrType,
+    this.burrSizeMm,
+    this.keepBurrType,
   });
 
   /// Display name (required, may repeat across grinders).
@@ -42,14 +46,30 @@ class GrinderDraft {
   /// Highest motor speed in RPM.
   final int? rpmMax;
 
-  /// Throws when the scales break `checkGrinderScales`.
-  void _checkScales() => checkGrinderScales(
-    clickMin: clickMin,
-    clickMax: clickMax,
-    clickStep: clickStep,
-    rpmMin: rpmMin,
-    rpmMax: rpmMax,
-  );
+  /// Burr type (ADR-0058); null = not set.
+  final BurrType? burrType;
+
+  /// Burr diameter in millimetres (10-150); null = not set, none for a blade.
+  final int? burrSizeMm;
+
+  /// A burr type text stored by a newer app that the form could not show
+  /// (`burrTypeOf` null): it is kept when [burrType] is null. Null = clear.
+  final String? keepBurrType;
+
+  /// The text stored for the burr type.
+  String? get _burrTypeText => burrType?.name ?? keepBurrType;
+
+  /// Throws when the scales or the burrs break their rules. `checkGrinderScales`.
+  void _checkScales() {
+    checkGrinderScales(
+      clickMin: clickMin,
+      clickMax: clickMax,
+      clickStep: clickStep,
+      rpmMin: rpmMin,
+      rpmMax: rpmMax,
+    );
+    checkGrinderBurrs(_burrTypeText, burrSizeMm);
+  }
 }
 
 /// Reads and writes grinders.
@@ -92,6 +112,8 @@ class GrindersRepository implements OrderedItemsRepository<Grinder> {
               clickStep: Value(draft.clickStep),
               rpmMin: Value(draft.rpmMin),
               rpmMax: Value(draft.rpmMax),
+              burrType: Value(draft._burrTypeText),
+              burrSizeMm: Value(draft.burrSizeMm),
               sortOrder: Value(await _order.next()),
               createdAt: now,
               updatedAt: now,
@@ -105,8 +127,8 @@ class GrindersRepository implements OrderedItemsRepository<Grinder> {
   @override
   Future<void> reorder(List<String> ids) => _order.reorder(ids);
 
-  /// Updates a grinder's name, notes and scales (a draft without scales clears
-  /// them).
+  /// Updates a grinder's name, notes, scales and burrs (a draft without them
+  /// clears them).
   Future<void> update(String id, GrinderDraft draft) async {
     final name = requireName(draft.name);
     draft._checkScales();
@@ -119,6 +141,8 @@ class GrindersRepository implements OrderedItemsRepository<Grinder> {
         clickStep: Value(draft.clickStep),
         rpmMin: Value(draft.rpmMin),
         rpmMax: Value(draft.rpmMax),
+        burrType: Value(draft._burrTypeText),
+        burrSizeMm: Value(draft.burrSizeMm),
         updatedAt: Value(_now().toUtc()),
       ),
     );

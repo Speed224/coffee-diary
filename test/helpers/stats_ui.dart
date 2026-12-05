@@ -19,7 +19,8 @@ import 'test_db.dart';
 /// Opens the real app on the Stats tab at [statsNow] (360x640).
 ///
 /// [seed] fills the database (default [statsFixture]; pass `(_) async {}`
-/// for an empty one). Returns the database.
+/// for an empty one). [now] replaces [statsNow] as the clock. Returns the
+/// database.
 Future<AppDatabase> openStats(
   WidgetTester tester, {
   Future<void> Function(Fixtures fx)? seed,
@@ -28,6 +29,7 @@ Future<AppDatabase> openStats(
   double textScale = 1,
   List<Override> overrides = const [],
   AppDatabase? db,
+  DateTime? now,
 }) async {
   usePhoneView(tester);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -38,7 +40,10 @@ Future<AppDatabase> openStats(
     tester,
     db: database,
     settings: AppSettings(locale: locale, themeMode: themeMode),
-    overrides: [nowProvider.overrideWithValue(() => statsNow), ...overrides],
+    overrides: [
+      nowProvider.overrideWithValue(() => now ?? statsNow),
+      ...overrides,
+    ],
   );
   await tapNavDestination(
     tester,
@@ -117,11 +122,12 @@ Future<void> applyFilter(WidgetTester t, String field, String option) async {
   await closeFilters(t);
 }
 
-/// Closes the filters sheet by tapping outside it: filters apply live and
-/// the sheet has no OK button.
+/// Closes the filters sheet with the system back gesture: filters apply live
+/// and the sheet has no OK button. (A tap outside misses at large text, where
+/// the sheet reaches the top of the screen.)
 Future<void> closeFilters(WidgetTester t) async {
   expect(find.text('OK'), findsNothing);
-  await t.tapAt(const Offset(10, 10));
+  await t.binding.handlePopRoute();
   await t.pumpAndSettle();
   expect(find.text('Clear filters'), findsNothing);
 }
