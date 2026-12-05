@@ -28,6 +28,25 @@ void main() {
     expect(await repo.watchYearsWithBrews(2024).first, [2023]);
   });
 
+  // The years are local calendar years: run under TZ=Europe/Rome and
+  // TZ=America/Los_Angeles (CI), where a UTC reading would be off by one.
+  test('years with brews near New Year follow the local zone', () async {
+    final instants = [
+      DateTime(2026, 1, 1, 0, 30).toUtc(), // 00:30 on 1 Jan, Rome
+      DateTime.utc(2026, 1, 1, 4), // 20:00 on 31 Dec in Los Angeles
+      DateTime(2025, 12, 31, 23, 30).toUtc(),
+    ];
+    for (final at in instants) {
+      final db = createTestDb();
+      final fx = Fixtures(db);
+      final lot = await fx.lot(await fx.coffee(name: 'One'), weight: 500);
+      await fx.brew(lot, 18, brewedAt: at);
+      expect(await StatsRepository(db).watchYearsWithBrews(2026).first, [
+        at.toLocal().year,
+      ], reason: '$at');
+    }
+  });
+
   test('yearRange: twelve local months of the year', () {
     final r = yearRange(2026);
     expect(r.bucket, StatsBucket.month);

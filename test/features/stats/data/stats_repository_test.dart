@@ -1,5 +1,6 @@
 import 'package:coffee_diary/core/catalog/catalog_kind.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/maintenance/maintenance_repository.dart';
 import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
@@ -231,6 +232,19 @@ void main() {
         final r = StatsRepository(spy);
         await r.watchFirstBrewAt().first;
         await r.watchTotals(big).first;
+        await r.watchYearsWithBrews(2026).first;
+        // A kg maintenance item reads the grinder's doses (ADR-0057).
+        final grinder = await Fixtures(spy).grinder();
+        final maintenance = MaintenanceRepository(spy);
+        await maintenance.insert(
+          MaintenanceDraft(
+            name: 'Clean',
+            grinderId: grinder,
+            intervalGrams: 5000,
+            lastDoneAt: DateTime.utc(2026),
+          ),
+        );
+        await maintenance.watchAll(DateTime.now).first;
         for (final g in StatsGroup.values) {
           await r.watchGroups(g, big).first;
         }
@@ -260,8 +274,8 @@ void main() {
               (e) => e.sql.contains('brews') && !e.sql.startsWith('EXPLAIN'),
             )
             .toList();
-        // first-brew, totals x2, 4 groups + filter, consumption x3, times x2.
-        expect(onBrews.length, greaterThanOrEqualTo(9));
+        // first-brew, totals x2, years, doses, 4 groups + filter, consumption x3, times x2.
+        expect(onBrews.length, greaterThanOrEqualTo(11));
         for (final e in onBrews) {
           final rows = await spy
               .customSelect(
@@ -270,7 +284,12 @@ void main() {
               )
               .get();
           final plan = rows.map((x) => x.read<String>('detail')).join('\n');
-          expect(plan, contains('brews_brewed_at'), reason: e.sql);
+          // The doses of a grinder are read through its own index.
+          final index = e.sql.contains('grinder_id IN')
+              ? 'brews_grinder'
+              : 'brews_brewed_at';
+          expect(plan, contains(index), reason: e.sql);
+          expect(plan, isNot(contains('SCAN brews')), reason: e.sql);
         }
       },
     );

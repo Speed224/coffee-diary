@@ -1,5 +1,8 @@
 import 'package:coffee_diary/app/router.dart';
 import 'package:coffee_diary/core/maintenance/maintenance_repository.dart';
+import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/utils/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,5 +128,112 @@ void main() {
     );
     await tapText(tester, 'Maintenance');
     expect(find.text('No maintenance yet'), findsOneWidget);
+  });
+
+  testWidgets('a day passing turns an item due without a DB change', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    final db = createTestDb();
+    var clock = DateTime(2026, 3, 10, 18);
+    await MaintenanceRepository(db).insert(
+      MaintenanceDraft(
+        name: 'Descale',
+        intervalDays: 2,
+        lastDoneAt: DateTime(2026, 3, 10, 12).toUtc(),
+      ),
+    );
+    await pumpCoffeeDiary(
+      tester,
+      db: db,
+      settings: const AppSettings(locale: Locale('it')),
+      overrides: [nowProvider.overrideWithValue(() => clock)],
+    );
+    await goTo(tester, AppRoutes.maintenance);
+    expect(find.text('Fatto oggi'), findsNothing);
+
+    clock = DateTime(2026, 3, 12, 8);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .invalidate(dayTickProvider);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Fatto oggi'), findsOneWidget);
+  });
+
+  testWidgets('dayTickProvider ticks at the next local midnight', (
+    tester,
+  ) async {
+    var builds = 0;
+    final clock = DateTime(2026, 3, 10, 23);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          nowProvider.overrideWithValue(() {
+            builds++;
+            return clock;
+          }),
+        ],
+        child: Consumer(
+          builder: (context, ref, _) {
+            ref.watch(dayTickProvider);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(builds, 1);
+    await tester.pump(const Duration(minutes: 59));
+    expect(builds, 1);
+    await tester.pump(const Duration(minutes: 2));
+    expect(builds, 2);
+  });
+
+  testWidgets('the form closes when its item is deleted meanwhile', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    final db = createTestDb();
+    final repo = MaintenanceRepository(db);
+    final item = await repo.insert(
+      MaintenanceDraft(
+        name: 'Descale',
+        intervalDays: 30,
+        lastDoneAt: DateTime.now().toUtc(),
+      ),
+    );
+    await pumpCoffeeDiary(tester, db: db);
+    await goTo(tester, AppRoutes.maintenance);
+    await goTo(tester, AppRoutes.maintenanceEdit(item.id));
+    expect(find.text('Edit maintenance'), findsOneWidget);
+
+    await repo.delete(item.id);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Edit maintenance'), findsNothing);
+    expect(find.text('No maintenance yet'), findsOneWidget); // back on the list
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Undo after the item was deleted is a no-op', (tester) async {
+    usePhoneView(tester);
+    final db = createTestDb();
+    final repo = MaintenanceRepository(db);
+    final item = await repo.insert(
+      MaintenanceDraft(
+        name: 'Descale',
+        intervalDays: 30,
+        lastDoneAt: DateTime.now().subtract(const Duration(days: 40)).toUtc(),
+      ),
+    );
+    await pumpCoffeeDiary(tester, db: db);
+    await goTo(tester, AppRoutes.maintenance);
+    await tapText(tester, 'Done today');
+    await repo.delete(item.id);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(await repo.watchAll(DateTime.now).first, isEmpty);
   });
 }

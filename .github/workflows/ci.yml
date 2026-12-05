@@ -47,4 +47,9 @@ jobs:
         env:
           TZ: Europe/Rome
         run: flutter test test/core/stock/stock_math_test.dart
+      # The years with brews are local calendar years (BT28).
+      - name: Years with brews in non-UTC zones
+        run: |
+          TZ=Europe/Rome flutter test test/features/stats/data/year_review_test.dart
+          TZ=America/Los_Angeles flutter test test/features/stats/data/year_review_test.dart
       - run: flutter test integration_test -d flutter-tester
