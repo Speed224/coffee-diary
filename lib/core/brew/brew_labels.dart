@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../utils/durations.dart';
 import 'brew_timing.dart';
 import 'brews_repository.dart';
+import 'extraction.dart';
 
 /// Heading of a diary day: Today, Yesterday, else the date.
 ///
@@ -33,6 +34,14 @@ String diaryDayLabel(
 double? brewEntryRatio(BrewEntry e) => brewRatio(
   e.brew.values,
   effectiveRatioBasis(e.method.fields, e.method.ratioBasis),
+);
+
+/// The extraction yield of a brew in percent (ADR-0058), or null when the TDS,
+/// the coffee in cup or the dose is missing.
+double? brewEntryExtraction(BrewEntry e) => extractionYield(
+  tds: e.brew.tdsPercent,
+  beverage: e.brew.values.beverageGrams,
+  dose: e.brew.values.doseGrams,
 );
 
 /// Title of a brew row: the coffee name, or the method when there is no bag.

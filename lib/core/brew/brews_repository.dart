@@ -8,6 +8,7 @@ import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'brew_rules.dart';
 import 'brew_timing.dart';
+import 'extraction.dart';
 
 /// Form values of a brew (immutable); validated by the repository.
 class BrewDraft {
@@ -20,6 +21,7 @@ class BrewDraft {
     this.timing = const BrewTiming(),
     this.notes,
     this.waterId,
+    this.tdsPercent,
   });
 
   /// The method used.
@@ -43,6 +45,10 @@ class BrewDraft {
   /// The water used, if any (ADR-0039); not a method value, so a method
   /// change never drops it.
   final String? waterId;
+
+  /// The cup's TDS in percent (ADR-0058); null = not measured. Not a method
+  /// value, so a method change never drops it.
+  final double? tdsPercent;
 }
 
 /// One brew with the rows it points at, for the diary and the detail.
@@ -194,7 +200,13 @@ class BrewsRepository {
   /// an edited brew already has; it keeps them even if the method lacks them
   /// (B11).
   Future<
-    ({BrewValues values, BrewTiming timing, String? recipeId, String? notes})
+    ({
+      BrewValues values,
+      BrewTiming timing,
+      String? recipeId,
+      String? notes,
+      double? tds,
+    })
   >
   _checked(BrewDraft d, {BrewValues? stored, BrewTiming? storedTiming}) async {
     final method = await _method(d.methodId);
@@ -203,6 +215,7 @@ class BrewsRepository {
         TimerPhases.of(method) | (storedTiming?.present ?? const TimerPhases());
     final values = checkBrewValues(d.values.only(fields));
     final timing = checkBrewTiming(d.timing.only(phases));
+    final tds = checkTds(d.tdsPercent);
     final grinder = values.grinderId;
     if (grinder != null && !await _exists(_db.grinders, grinder)) {
       throw const NotFoundException();
@@ -234,6 +247,7 @@ class BrewsRepository {
       timing: timing,
       recipeId: recipeId,
       notes: blankToNull(d.notes),
+      tds: tds,
     );
   }
 
@@ -263,6 +277,7 @@ class BrewsRepository {
                 doseGrams: c.values.doseGrams!,
                 waterGrams: Value(c.values.waterGrams),
                 beverageGrams: Value(c.values.beverageGrams),
+                tdsPercent: Value(c.tds),
                 waterTempC: Value(c.values.waterTempC),
                 grinderId: Value(c.values.grinderId),
                 grindSetting: Value(c.values.grindSetting),
@@ -310,6 +325,7 @@ class BrewsRepository {
             doseGrams: Value(c.values.doseGrams!),
             waterGrams: Value(c.values.waterGrams),
             beverageGrams: Value(c.values.beverageGrams),
+            tdsPercent: Value(c.tds),
             waterTempC: Value(c.values.waterTempC),
             grinderId: Value(c.values.grinderId),
             grindSetting: Value(c.values.grindSetting),

@@ -19,7 +19,7 @@ void main() {
       "('c1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'Guji')",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 18);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
     final coffee = await db.select(db.coffees).getSingle();
     expect((coffee.name, coffee.labelColor), ('Guji', null));
     await db.close();

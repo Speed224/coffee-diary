@@ -29,6 +29,13 @@ class Grinders extends Table with EntityColumns {
   /// Highest motor speed in revolutions per minute.
   IntColumn get rpmMax => integer().nullable()();
 
+  /// Burr type: a `BurrType` name (`conical`, `flat`, `blade`); unknown names are
+  /// kept and shown as unset; null = not set (v21, ADR-0058).
+  TextColumn get burrType => text().nullable()();
+
+  /// Burr diameter in whole millimetres, 10-150; null for blade grinders.
+  IntColumn get burrSizeMm => integer().nullable()();
+
   /// Position in the user's order (ascending, 0 first; ADR-0038). Ties fall
   /// back to the default order (`equipment_order.dart`).
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();

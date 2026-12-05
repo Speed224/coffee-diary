@@ -72,6 +72,7 @@ void main() {
   test('Coffee: every column, altitude as whole metres (ADR-0042)', () {
     final row = Coffee(
       id: 'c1',
+      favorite: true,
       roaster: 'R',
       name: 'N',
       region: 'Huila',
@@ -87,7 +88,8 @@ void main() {
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
       'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
-      'altitudeMinM', 'altitudeMaxM', 'labelColor', 'createdAt', 'updatedAt',
+      'altitudeMinM', 'altitudeMaxM', 'labelColor', 'favorite', 'createdAt', //
+      'updatedAt',
     });
     expect((json['altitudeMinM'], json['altitudeMaxM']), (1800, 2100));
     expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);
@@ -102,6 +104,7 @@ void main() {
       doseGrams: 18.2,
       waterGrams: 300,
       beverageGrams: 40.5,
+      tdsPercent: 1.38,
       waterTempC: 93,
       grinderId: 'g1',
       grindSetting: '14',
@@ -121,6 +124,7 @@ void main() {
     expect(json.keys.toSet(), {
       'id', 'lotId', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
       'beverageGrams',
+      'tdsPercent',
       'waterTempC',
       'grinderId',
       'grindSetting',

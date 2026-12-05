@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/catalog/catalog_rules.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/db/repository_exceptions.dart';
 import '../../../core/photos/photo_janitor.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/stock/altitude.dart';
@@ -117,6 +118,20 @@ class CoffeesRepository {
     });
     _committed(fields.photoPath);
     return id;
+  }
+
+  /// Marks coffee [id] as a favourite or not and bumps `updatedAt` (ADR-0058).
+  ///
+  /// Throws [NotFoundException] when the coffee does not exist.
+  Future<void> setFavorite(String id, bool favorite) async {
+    final rows = await (_db.update(_db.coffees)..where((t) => t.id.equals(id)))
+        .write(
+          CoffeesCompanion(
+            favorite: Value(favorite),
+            updatedAt: Value(_now().toUtc()),
+          ),
+        );
+    if (rows == 0) throw const NotFoundException();
   }
 
   /// Replaces the fields and links of coffee [id] and bumps `updatedAt`.

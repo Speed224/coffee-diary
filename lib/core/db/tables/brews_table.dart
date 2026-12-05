@@ -38,6 +38,10 @@ class Brews extends Table with EntityColumns {
   /// Yield (beverage) in grams.
   RealColumn get beverageGrams => real().nullable()();
 
+  /// Total dissolved solids of the cup in percent (0.01-30, <= 2 decimals; v21,
+  /// ADR-0058). A measurement, never a recipe value; null = not measured.
+  RealColumn get tdsPercent => real().nullable()();
+
   /// Water temperature in whole degrees Celsius.
   IntColumn get waterTempC => integer().nullable()();
 

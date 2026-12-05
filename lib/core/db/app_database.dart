@@ -28,6 +28,7 @@ import 'tables/coffees_table.dart';
 import 'tables/grinders_table.dart';
 import 'tables/lot_withdrawals_table.dart';
 import 'tables/lots_table.dart';
+import 'tables/maintenance_items_table.dart';
 import 'tables/rating_flavor_tags_table.dart';
 import 'tables/ratings_table.dart';
 import 'tables/recipes_table.dart';
@@ -49,6 +50,7 @@ part 'app_database.g.dart';
     LotWithdrawals,
     Brews,
     Grinders,
+    MaintenanceItems,
     BrewMethods,
     Recipes,
     Ratings,
@@ -75,7 +77,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 20;
+  static const int latestSchemaVersion = 21;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -226,6 +228,16 @@ class AppDatabase extends _$AppDatabase {
       from19To20: (m, schema) async {
         // The day a bag was opened; null = its first brew's day (ADR-0055).
         await m.addColumn(schema.lots, schema.lots.openedDate);
+      },
+      from20To21: (m, schema) async {
+        // R19 (ADR-0057, ADR-0058): TDS, favourite coffee, grinder burrs,
+        // maintenance reminders.
+        await m.addColumn(schema.brews, schema.brews.tdsPercent);
+        await m.addColumn(schema.coffees, schema.coffees.favorite);
+        await m.addColumn(schema.grinders, schema.grinders.burrType);
+        await m.addColumn(schema.grinders, schema.grinders.burrSizeMm);
+        await m.create(schema.maintenanceItems);
+        await m.create(schema.maintenanceItemsGrinder);
       },
     ),
     beforeOpen: (details) async {

@@ -319,6 +319,7 @@ void main() {
             ...good.rows['coffees']!,
             Coffee(
               id: 'fine',
+              favorite: false,
               name: 'Fine',
               createdAt: DateTime.utc(2026),
               updatedAt: DateTime.utc(2026),
@@ -342,6 +343,7 @@ class _Boom extends Coffee {
   _Boom()
     : super(
         id: 'boom',
+        favorite: false,
         name: 'Boom',
         createdAt: DateTime.utc(2026),
         updatedAt: DateTime.utc(2026),
