@@ -193,8 +193,9 @@ class _Chips extends StatelessWidget {
   );
 }
 
-class _Footer extends StatelessWidget {
-  const _Footer();
+/// Divider and app mark at the foot of every image card.
+class ShareCardFooter extends StatelessWidget {
+  const ShareCardFooter({super.key});
 
   @override
   Widget build(BuildContext context) {

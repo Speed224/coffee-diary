@@ -778,3 +778,7 @@ bottom is handled by `SafeBottom`. Left as they were: full-width list rows and f
 and `HandedAlign` inline text buttons (inside the page's own padding, label starts 12 dp further in).
 
 - Remove-grams sheet (R17): one labelled action button ("Remove" / "Togli") in `HandedActionArea` below the scrolling fields, so it sits at the hand side, edge-safe and stays visible with the keyboard up; more than what is left only warns (warning colour helper). `BagHistoryTile` is the one history row for brews and removals (icon, title, date and time, optional menu).
+
+## Year card (R19)
+
+`features/share/ui/year_card.dart`: share-card box (360x450, Carta light/dark, transparent corners, no text scaling), heading, up to 3x2 stat tiles (brews, coffees, origins, roasters, kg, average), best coffee, top method (icon + %), countries ("A, B, C +N"), spend and cost per cup, 12-bar month strip (busiest highlighted), shared `ShareCardFooter`. Missing values are left out. Input: `YearCardData` (formatted strings).

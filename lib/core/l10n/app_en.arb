@@ -4519,5 +4519,55 @@
         "type": "String"
       }
     }
+  },
+  "yearCardRoasters": "{count, plural, =1{roaster} other{roasters}}",
+  "@yearCardRoasters": {
+    "description": "Caption of the roasters number on the year card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yearCardAverageCaption": "Average score",
+  "@yearCardAverageCaption": {
+    "description": "Year card tile caption under the average score."
+  },
+  "yearCardTopMethodValue": "{method} · {percent}%",
+  "@yearCardTopMethodValue": {
+    "description": "Year card: most used method and its share of brews in percent.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "yearCardBestCoffeeValue": "{coffee} · {score}",
+  "@yearCardBestCoffeeValue": {
+    "description": "Year card: best rated coffee and its average score.",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardMore": "{names} +{count}",
+  "@yearCardMore": {
+    "description": "Year card: the first origin countries and how many more there are.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

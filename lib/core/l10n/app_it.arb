@@ -827,5 +827,10 @@
   "stockFilterFavorites": "Preferiti",
   "statsFilterFavorites": "Preferiti",
   "brewGrindHintsLabel": "Già usati con questo caffè",
-  "brewGrindHintScore": "{score}/10"
+  "brewGrindHintScore": "{score}/10",
+  "yearCardRoasters": "{count, plural, =1{torrefattore} other{torrefattori}}",
+  "yearCardAverageCaption": "Voto medio",
+  "yearCardTopMethodValue": "{method} · {percent}%",
+  "yearCardBestCoffeeValue": "{coffee} · {score}",
+  "yearCardMore": "{names} +{count}"
 }
