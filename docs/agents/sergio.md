@@ -100,3 +100,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 ## Repo facts
 - ADR numbers: next free in `docs/adr/`; accepted spec ids stay as written. Owner decisions live in `docs/OWNER_DECISIONS.md`.
 - Android/iOS build gates run only when native code or config changed (AGENTS speed rules).
+
+## 2026-12-05 (R19 step 1)
+- Old migration tests that read rows through the latest data classes must call `migrateAndValidate(db, AppDatabase.latestSchemaVersion)`; a fixed old target breaks on the next added column (`Null check` in `$XTable.map`).
+- A new table with an FK into a synced target forces `SyncUse(...)` on that target (guard `sync_targets_test`); a new NOT NULL column forces `favorite:`-style args in every `Coffee(...)` constructor in tests.
+- `sed -i` failing in an `&&` chain silently skips the rest (including heredocs that create files): check the file exists before analyzing.
+- Parallel agent in the same checkout: format only own paths (`dart format lib/core` touched Dario's files); another agent's in-progress `brew_timeline.dart` broke `brew_guided_flow_test` during my run.
+- A typed `typedef` for record rows avoids `dynamic` from `map[k] ?? const []` (avoid_dynamic_calls).
