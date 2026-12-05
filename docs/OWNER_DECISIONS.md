@@ -247,6 +247,38 @@ this file is the checklist. When the owner decides something new, add a line her
   Coordinator note (2026-12-05, after the emulator): the marquee has no blank loop gap. It goes back and forth: rests
   2 s at the start, scrolls until the end of the text meets the edge, rests 1.5 s, scrolls back, repeats. A soft
   16 dp fade shows only on the side where text is hidden. Chip icons sit 4 dp from their text.
+- Low-stock chip on the owner's phone (rc.23): "il simbolo quasi collide con il bordo e c'è tanto spazio tra i grammi
+  e il simbolo. Prova a togliere lo spazio e capire come non farlo collidere." The warning icon keeps the same
+  inner margin from the chip border as the text on the other side, and sits close to the grams.
+
+## Feature round after the competitor scan (R19, 2026-12-05)
+Owner reviewed features seen in similar Play Store apps. Mockups first, then development.
+- Approved ("ok"): 1. brew again (start a new brew from a past one); 2. coffee TDS with computed extraction yield;
+  3. compare two brews side by side, differences highlighted; 4. voice coach that reads guided-recipe steps aloud
+  (on-device text-to-speech, offline); 5. maintenance reminders (grinder cleaning, descaling); 6. year-in-review
+  share card.
+- Also approved: grinders get a selectable burr type and burr size: "aggiungi il tipo di macine e la grandezza
+  selezionabile nei macinini".
+- Not yet: bag in the freezer pauses the roast age ("non ancora").
+- To think about: grind suggestion / dial-in assistant ("voglio pensarci meglio").
+- Not now: Bluetooth scale ("voglio costruirla io prima"). AI over the journal: "interessante ma va pensata bene
+  perché c'è un tema di dati. Non ora".
+- No: trophies, streaks and similar gamification; online features (shared recipes, accounts).
+- Also approved: mark a COFFEE (not a bag) as favourite: "vorrei anche poter segnare un caffè come preferito non un
+  lotto di caffè".
+- Mockups (R19, 2026-12-05) approved as shown: "ok a tutto". This includes the coordinator choices: brew again as a
+  ↻ icon in the brew detail top bar plus "Rifai questa estrazione" / "Confronta con…" in the menus, copying
+  everything except rating, notes and time (finished bag → newest bag of the same coffee); TDS next to "Caffè in
+  tazza", extraction yield computed (TDS × beverage ÷ dose) with "ideale 18–22 %", also in detail tiles and the
+  Diary row; compare screen with differing rows tinted brown; voice coach speaker toggle in the guided screen top
+  bar, step read 3 s before it starts, system TTS offline; maintenance items every N days or every N kg ground on a
+  grinder, "Fatto oggi", notification when due; "Il tuo anno" card in Stats from December (past years always),
+  shared as an image; grinder burr type chips (Coniche / Piatte / A lame) and burr diameter from a list (38–98 mm)
+  or typed; favourite star in the coffee detail top bar, "Preferiti" filter in Stock and Stats, star next to the
+  name, favourites first in the brew coffee picker. Star colour brown (secondary), not amber (amber = attention).
+- Extra ideas approved with "ok a tutto": A) under "Grado di macinatura", chips with the last settings used with this
+  coffee and grinder, each with its rating, best first, tap to fill; B) guided screen pour timeline bar under the
+  timer (done steps green, current lighter, a "now" line in espresso ink, target grams above each pour).
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed

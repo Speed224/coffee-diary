@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
@@ -86,28 +88,45 @@ class StatusChip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final textStyle = compact ? textTheme.labelSmall : textTheme.labelMedium;
     final dense = this.dense || compact;
-    final iconSize = textStyle?.fontSize ?? 14;
-    final side = compact ? 6.0 : Spacing.s;
+    // The icon lives inside the label, so the chip's own symmetric padding
+    // puts it as far from the start border as the text is from the end one.
+    final iconSize = MediaQuery.textScalerOf(context)
+        .scale(textStyle?.fontSize ?? 14);
+    // Dense chips shave height off Material's 32 dp minimum (it applies half
+    // of the density offset, on top of 2 dp); choose it so the chip is 26 dp
+    // at normal text and grows with large text.
+    final lineHeight = MediaQuery.textScalerOf(context)
+        .scale((textStyle?.fontSize ?? 14) * (textStyle?.height ?? 1.5));
+    final denseAdjust =
+        2 * (math.max(26, lineHeight + 4) - math.max(32, lineHeight) - 2);
+    final side = compact ? Sizes.compactChipPadding : Spacing.s;
+    final labelText = Text(
+      label,
+      maxLines: maxLines,
+      softWrap: maxLines > 1,
+      overflow: TextOverflow.ellipsis,
+    );
     final chip = Chip(
-      avatar: icon == null ? null : Icon(icon, color: text, size: iconSize),
-      // Box as small as the icon: the gap is the label padding (4 dp).
-      avatarBoxConstraints: BoxConstraints.tight(Size.square(iconSize)),
-      label: Text(
-        label,
-        maxLines: maxLines,
-        softWrap: maxLines > 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      label: icon == null
+          ? labelText
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(icon, color: text, size: iconSize),
+                ),
+                const SizedBox(width: Spacing.xs),
+                Flexible(child: labelText),
+              ],
+            ),
       labelStyle: textStyle?.copyWith(color: text),
       side: BorderSide(color: border),
       backgroundColor: fill,
       visualDensity: dense
-          ? const VisualDensity(horizontal: -4, vertical: -4)
+          ? VisualDensity(horizontal: -4, vertical: denseAdjust / 4)
           : VisualDensity.compact,
-      padding: dense ? EdgeInsets.zero : null,
-      labelPadding: icon != null
-          ? EdgeInsetsDirectional.only(start: 4, end: side)
-          : dense
+      padding: dense || icon != null ? EdgeInsets.zero : null,
+      labelPadding: dense || icon != null
           ? EdgeInsets.symmetric(horizontal: side)
           : null,
       materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,

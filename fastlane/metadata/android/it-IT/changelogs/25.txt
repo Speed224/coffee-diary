@@ -1,0 +1,1 @@
+Sacchetti in esaurimento: il simbolo di avviso ora sta dentro l'etichetta dei grammi, con lo stesso margine dal bordo e vicino al numero. Con il testo di sistema grande le etichette crescono e il testo non esce più dal bordo.

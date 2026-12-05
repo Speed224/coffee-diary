@@ -339,7 +339,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   neutral (ink), plus two filled kinds (R18): secondary (brown tint, roaster) and primary (brand-red tint, roast date);
   fill = the colour at `StatusChip.fillAlpha` (0.10, text >= 4.5:1 on surface and surfaceContainer, light and dark,
   tested). Stock mapping: low warning, finished and archived neutral, overdrawn danger. Optional `icon`
-  (leading, text colour) and `semanticsLabel`. `TaggedLabel(label, tag)`: a one-line label with a tag after it
+  (leading, text colour; inside the label, no avatar: size = text scaler x font size, `Spacing.xs` gap, symmetric
+  horizontal padding so it sits as far from the start border as the text from the end one; dense/compact chips grow
+  with large text) and `semanticsLabel`. `TaggedLabel(label, tag)`: a one-line label with a tag after it
   (both ellipsize; under `Sizes.taggedLabelRow` the tag moves below), used by `EntityRow.tag` and the sheets'
   `tagOf`.
 - Source tags (R8, ADR-0043, owner Q4): every non-built-in row in pickers and lists shows a dense neutral
