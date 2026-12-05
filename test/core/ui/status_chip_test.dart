@@ -1,7 +1,7 @@
 import 'package:coffee_diary/core/ui/status_chip.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance(), lb = b.computeLuminance();
