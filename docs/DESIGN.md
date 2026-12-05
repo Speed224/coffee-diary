@@ -325,13 +325,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `HandedButtonBar(primary, secondary)` (`handed.dart`) is the pair for cards and sheets: an `OverflowBar` with the
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
   squeezing when the row does not fit, e.g. the scan match card at 360 dp in Italian. Filter and choice sheets have no OK/Done (R8).
-- `picker_field.dart` (`PickerField`, `enabled: false` = disabled look, no tap, no clear button, `prefix` = a widget before the value, e.g. the method icon): read-only input-look field that runs `onTap`; base of `DateField`
+- `marquee_text.dart` (`MarqueeText(text, style, animate)`, R18): one line; plain when it fits; scrolls only when
+  it overflows and `animate` (2 s rest, 32 dp/s, 48 dp gap, seamless loop; RTL moves right); with `animate: false`
+  or `MediaQuery.disableAnimations` it ends with "...". Phase survives parent rebuilds, ticker follows `TickerMode`,
+  semantics read the text once. Use `animate` so only the selected sheet row and the closed field move.
+- `picker_field.dart` (`PickerField`, `content` = a widget instead of the text (counts as filled), `hintText` = text in
+  the empty field (label floats), `DateField` forwards `hintText`/`helperText`; `enabled: false` = disabled look, no tap, no clear button, `prefix` = a widget before the value, e.g. the method icon): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
   default-value hints so they stay visible when the field is labelled.
 - `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
-  neutral (ink). Stock mapping: low warning, finished and archived neutral, overdrawn danger. Optional `icon`
+  neutral (ink), plus two filled kinds (R18): secondary (brown tint, roaster) and primary (brand-red tint, roast date);
+  fill = the colour at `StatusChip.fillAlpha` (0.10, text >= 4.5:1 on surface and surfaceContainer, light and dark,
+  tested). Stock mapping: low warning, finished and archived neutral, overdrawn danger. Optional `icon`
   (leading, text colour) and `semanticsLabel`. `TaggedLabel(label, tag)`: a one-line label with a tag after it
   (both ellipsize; under `Sizes.taggedLabelRow` the tag moves below), used by `EntityRow.tag` and the sheets'
   `tagOf`.
@@ -421,8 +428,11 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   owns the text controllers (`load` formats with `0.#` in the locale, `toValues` parses).
 - Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, dose, counted)` (shows grams left after the brew, or a warning) over `lotChoicesProvider`:
   "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
-  then coffee A-Z, roast date newest first), searchable; label `lotChoiceLabel` = coffee · roaster · roast date ·
-  grams left. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
+  then coffee A-Z, roast date newest first), searchable. R18: each bag is a `LotChoiceRow` (`lib/core/stock/lot_choice_row.dart`,
+  plain values: name, roaster, gramsLeft + low, roastDate, openedDate, notes, animate, semanticLabel) in the sheet
+  (`showChoiceSheet(titleOf: (o, selected) => ...)`, `labelOf` stays the search text) and the field (`PickerField.content`):
+  name on a marquee line, a Wrap of dense chips (roaster brown, grams green with a warning icon when low, roast red tint
+  "tost. 12 nov", opened outlined; year only outside this year), free notes on a marquee line. No colour dot. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
   timer runs and sets state only when the shown second changes. R8 (2026-12-02): every button is icon-only
   (`timerActionButton` over `IconActionButton`, `crossed` for the End bloom flower); see the Timer bar entry above

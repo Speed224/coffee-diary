@@ -10,6 +10,8 @@ class PickerField extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.value,
+    this.content,
+    this.hintText,
     this.onClear,
     this.helperText,
     this.prefix,
@@ -22,6 +24,13 @@ class PickerField extends StatelessWidget {
 
   /// Current text; null means empty.
   final String? value;
+
+  /// Shown instead of the text of [value]; with it the field counts as filled
+  /// (a rich row, e.g. a bag).
+  final Widget? content;
+
+  /// Shown inside the empty field; the label then always floats.
+  final String? hintText;
 
   /// Opens the picker.
   final VoidCallback onTap;
@@ -40,7 +49,7 @@ class PickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasValue = value != null;
+    final hasValue = value != null || content != null;
     final clear = enabled && hasValue && onClear != null;
     return InkWell(
       onTap: enabled ? onTap : null,
@@ -51,6 +60,10 @@ class PickerField extends StatelessWidget {
           enabled: enabled,
           labelText: label,
           helperText: helperText,
+          hintText: hintText,
+          floatingLabelBehavior: hintText == null
+              ? null
+              : FloatingLabelBehavior.always,
           // The icon slot is at least 48x48 and would stretch the prefix:
           // centre it at its own size instead.
           prefixIcon: prefix == null
@@ -64,7 +77,9 @@ class PickerField extends StatelessWidget {
                 )
               : const Icon(Icons.arrow_drop_down),
         ),
-        child: Text(value ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
+        child:
+            content ??
+            Text(value ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
       ),
     );
   }

@@ -741,5 +741,13 @@
   "folderReplaceConfirmMessage": "Viene sovrascritto con i dati ora su questo telefono. Per conservarlo, prima ripristinalo o copialo altrove.",
   "backupOverwriteDriveMessage": "Il backup su Drive viene sostituito con i dati ora sul telefono. Prima viene salvato come «coffee-diary-backup (previous).zip».",
   "sizeKb": "{value} KB",
-  "sizeMb": "{value} MB"
+  "sizeMb": "{value} MB",
+  "lotOpenedDate": "Data di apertura",
+  "lotOpenedFirstBrew": "Primo caffè: {date}",
+  "lotOpenedHelper": "Se vuota, vale il giorno del primo caffè.",
+  "lotRowRoasted": "tost. {date}",
+  "lotRowRoastedFull": "tostato il {date}",
+  "lotRowOpened": "aperto {date}",
+  "lotRowGramsLeft": "{grams} g rimasti",
+  "stockOpenedDays": "{days, plural, =0{aperto oggi} =1{aperto da 1 giorno} other{aperto da {days} giorni}}"
 }
