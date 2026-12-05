@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
@@ -90,7 +92,14 @@ class StatusChip extends StatelessWidget {
     // puts it as far from the start border as the text is from the end one.
     final iconSize = MediaQuery.textScalerOf(context)
         .scale(textStyle?.fontSize ?? 14);
-    final side = compact ? 6.0 : Spacing.s;
+    // Dense chips shave height off Material's 32 dp minimum (it applies half
+    // of the density offset, on top of 2 dp); choose it so the chip is 26 dp
+    // at normal text and grows with large text.
+    final lineHeight = MediaQuery.textScalerOf(context)
+        .scale((textStyle?.fontSize ?? 14) * (textStyle?.height ?? 1.5));
+    final denseAdjust =
+        2 * (math.max(26, lineHeight + 4) - math.max(32, lineHeight) - 2);
+    final side = compact ? Sizes.compactChipPadding : Spacing.s;
     final labelText = Text(
       label,
       maxLines: maxLines,
@@ -106,7 +115,7 @@ class StatusChip extends StatelessWidget {
                 ExcludeSemantics(
                   child: Icon(icon, color: text, size: iconSize),
                 ),
-                const SizedBox(width: 3),
+                const SizedBox(width: Spacing.xs),
                 Flexible(child: labelText),
               ],
             ),
@@ -114,7 +123,7 @@ class StatusChip extends StatelessWidget {
       side: BorderSide(color: border),
       backgroundColor: fill,
       visualDensity: dense
-          ? const VisualDensity(horizontal: -4, vertical: -4)
+          ? VisualDensity(horizontal: -4, vertical: denseAdjust / 4)
           : VisualDensity.compact,
       padding: dense || icon != null ? EdgeInsets.zero : null,
       labelPadding: dense || icon != null

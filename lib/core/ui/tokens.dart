@@ -33,6 +33,9 @@ abstract final class Radii {
 
 /// Minimum interactive sizes in dp.
 abstract final class Sizes {
+  /// Horizontal padding inside a compact chip (several chips on one line).
+  static const double compactChipPadding = 6;
+
   /// Smallest touch target.
   static const double minTouch = 48;
 

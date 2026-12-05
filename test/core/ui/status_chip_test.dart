@@ -32,7 +32,7 @@ void main() {
   testWidgets('icon hugs the label, padding symmetric (compact/normal, '
       'scale, LTR/RTL)', (tester) async {
     for (final compact in [true, false]) {
-      for (final scale in [1.0, 1.5]) {
+      for (final scale in [1.0, 1.5, 2.0]) {
         for (final dir in TextDirection.values) {
           await tester.pumpWidget(
             MaterialApp(
@@ -66,6 +66,8 @@ void main() {
               ? chip.right - text.right
               : text.left - chip.left;
           final why = 'compact=$compact scale=$scale $dir';
+          expect(chip.top, lessThanOrEqualTo(text.top), reason: why);
+          expect(chip.bottom, greaterThanOrEqualTo(text.bottom), reason: why);
           expect(gap, inInclusiveRange(0, 4), reason: why);
           expect(iconEdge, greaterThanOrEqualTo(5), reason: why);
           expect(iconEdge, closeTo(textEdge, 1), reason: why);
