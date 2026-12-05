@@ -244,6 +244,9 @@ this file is the checklist. When the owner decides something new, add a line her
   Coordinator decisions (to validate): marquee waits 2 s then loops at a slow pace; search also matches the notes;
   the warning icon also shows for finished/overdrawn bags; "aperto da N giorni" only on active bags with coffee
   left; removing grams does not open a bag.
+  Coordinator note (2026-12-05, after the emulator): the marquee has no blank loop gap. It goes back and forth: rests
+  2 s at the start, scrolls until the end of the text meets the edge, rests 1.5 s, scrolls back, repeats. A soft
+  16 dp fade shows only on the side where text is hidden. Chip icons sit 4 dp from their text.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed

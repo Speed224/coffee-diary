@@ -86,10 +86,12 @@ class StatusChip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final textStyle = compact ? textTheme.labelSmall : textTheme.labelMedium;
     final dense = this.dense || compact;
+    final iconSize = textStyle?.fontSize ?? 14;
+    final side = compact ? 6.0 : Spacing.s;
     final chip = Chip(
-      avatar: icon == null
-          ? null
-          : Icon(icon, color: text, size: textStyle?.fontSize),
+      avatar: icon == null ? null : Icon(icon, color: text, size: iconSize),
+      // Box as small as the icon: the gap is the label padding (4 dp).
+      avatarBoxConstraints: BoxConstraints.tight(Size.square(iconSize)),
       label: Text(
         label,
         maxLines: maxLines,
@@ -103,8 +105,10 @@ class StatusChip extends StatelessWidget {
           ? const VisualDensity(horizontal: -4, vertical: -4)
           : VisualDensity.compact,
       padding: dense ? EdgeInsets.zero : null,
-      labelPadding: dense
-          ? EdgeInsets.symmetric(horizontal: compact ? 6 : Spacing.s)
+      labelPadding: icon != null
+          ? EdgeInsetsDirectional.only(start: 4, end: side)
+          : dense
+          ? EdgeInsets.symmetric(horizontal: side)
           : null,
       materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
     );

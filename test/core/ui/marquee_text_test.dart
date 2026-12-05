@@ -46,21 +46,40 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('overflow: rests 2 s, moves, loops seamlessly', (tester) async {
-    await tester.pumpWidget(_host(const MarqueeText(_long)));
-    expect(_dx(tester), 0);
-    await tester.pump(const Duration(milliseconds: 1900));
-    expect(_dx(tester), 0);
-    await tester.pump(const Duration(seconds: 1)); // 0.9 s into the move
-    expect(_dx(tester), lessThan(-20));
-    // After a full cycle the content is back at rest.
-    final text = tester.getSize(find.byType(Text).first).width;
-    final cycle = 2 + (text + MarqueeText.gap) / MarqueeText.speed;
-    await tester.pump(
-      Duration(milliseconds: (cycle * 1000).round() - 2900 + 100),
-    );
-    expect(_dx(tester).abs(), lessThan(1));
-  });
+  for (final dir in [TextDirection.ltr, TextDirection.rtl]) {
+    testWidgets('overflow ($dir): rests, scrolls to the end, rests, returns', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const MarqueeText(_long), dir: dir));
+      final box = tester.getRect(find.byType(MarqueeText));
+      final textFinder = find.descendant(
+        of: find.byType(MarqueeText),
+        matching: find.byType(Text),
+      );
+      final travel = tester.getSize(textFinder).width - box.width;
+      final move = travel / MarqueeText.speed;
+      expect(_dx(tester), 0);
+      await tester.pump(const Duration(milliseconds: 1900));
+      expect(_dx(tester), 0);
+      await tester.pump(const Duration(seconds: 1)); // 0.9 s into the move
+      expect(_dx(tester).abs(), greaterThan(20));
+      // Past the move: the text's trailing edge meets the box's.
+      await tester.pump(
+        Duration(milliseconds: ((move - 0.9) * 1000).round() + 300),
+      );
+      final r = tester.getRect(textFinder);
+      if (dir == TextDirection.ltr) {
+        expect(r.right, closeTo(box.right, 0.5));
+      } else {
+        expect(r.left, closeTo(box.left, 0.5));
+      }
+      // Still resting there, then back at the start.
+      await tester.pump(const Duration(seconds: 1));
+      expect(_dx(tester).abs(), closeTo(travel, 0.5));
+      await tester.pump(Duration(milliseconds: (move * 1000).round() + 1000));
+      expect(_dx(tester).abs(), lessThan(1));
+    });
+  }
 
   testWidgets('a parent rebuild keeps the phase, a new text restarts it', (
     tester,

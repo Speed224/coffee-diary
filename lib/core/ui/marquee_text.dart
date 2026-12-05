@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// When it fits: a plain `Text`. When it does not fit and [animate] is false or
 /// the platform asks for no animations (`MediaQuery.disableAnimationsOf`): one
-/// line ending with "…". Otherwise it loops: [pause] at rest, then [speed] dp/s
-/// until the copy after [gap] is at the start (seamless, no jump back).
+/// line ending with "…". Otherwise it goes back and forth, with no blank gap:
+/// [pause] at the start, [speed] dp/s until the end of the text meets the
+/// trailing edge, [endPause] there, then back at the same speed. A soft fade
+/// ([fade] dp) marks only the side(s) where text is hidden at that moment.
 ///
 /// A parent rebuild with the same inputs keeps the phase; a change of text,
 /// style, width, text scale or direction restarts it. The moving copy is read
@@ -27,17 +29,22 @@ class MarqueeText extends StatelessWidget {
   /// Scroll speed in dp per second.
   static const double speed = 32;
 
-  /// Rest before every pass.
+  /// Rest at the start, before every pass.
   static const Duration pause = Duration(seconds: 2);
 
-  /// Distance between the two copies, in dp.
-  static const double gap = 48;
+  /// Rest at the end of the text, before going back.
+  static const Duration endPause = Duration(milliseconds: 1500);
+
+  /// Width of the soft edge, in dp.
+  static const double fade = 16;
 
   @override
   Widget build(BuildContext context) {
     final merged = DefaultTextStyle.of(context).style.merge(style);
     final direction = Directionality.of(context);
     final scaler = MediaQuery.textScalerOf(context);
+    final defaults = DefaultTextStyle.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
     final plain = Text(
       text,
       style: style,
@@ -52,6 +59,8 @@ class MarqueeText extends StatelessWidget {
           text: TextSpan(text: text, style: merged),
           textDirection: direction,
           textScaler: scaler,
+          locale: locale,
+          textHeightBehavior: defaults.textHeightBehavior,
           maxLines: 1,
         )..layout();
         final textWidth = painter.width;
@@ -61,7 +70,18 @@ class MarqueeText extends StatelessWidget {
         if (!maxWidth.isFinite || textWidth <= maxWidth) return plain;
         return _Scroller(
           // A new key restarts the loop; equal inputs keep its phase.
-          key: ValueKey((text, merged, maxWidth, scaler.scale(1), direction)),
+          // Only what changes the geometry, not the colour (theme fades).
+          key: ValueKey((
+            text,
+            merged.fontSize,
+            merged.fontFamily,
+            merged.fontWeight,
+            merged.letterSpacing,
+            textWidth,
+            maxWidth,
+            scaler.scale(1),
+            direction,
+          )),
           text: text,
           style: merged,
           textWidth: textWidth,
@@ -96,18 +116,29 @@ class _Scroller extends StatefulWidget {
 class _ScrollerState extends State<_Scroller>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final double _travel = widget.textWidth + MarqueeText.gap;
-  late final double _restFraction;
+  late final double _travel = widget.textWidth - widget.width;
+  late final double _moveFraction;
+  late final double _startRest;
+  late final double _endRest;
 
   @override
   void initState() {
     super.initState();
-    final move = Duration(
-      microseconds: (_travel / MarqueeText.speed * 1e6).round(),
-    );
-    final total = MarqueeText.pause + move;
-    _restFraction = MarqueeText.pause.inMicroseconds / total.inMicroseconds;
-    _controller = AnimationController(vsync: this, duration: total)..repeat();
+    final move = (_travel / MarqueeText.speed * 1e6).round();
+    final total =
+        MarqueeText.pause.inMicroseconds +
+        MarqueeText.endPause.inMicroseconds +
+        2 * move;
+    _startRest = MarqueeText.pause.inMicroseconds / total;
+    _moveFraction = move / total;
+    _endRest =
+        _startRest +
+        _moveFraction +
+        MarqueeText.endPause.inMicroseconds / total;
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(microseconds: total),
+    )..repeat();
   }
 
   @override
@@ -116,10 +147,21 @@ class _ScrollerState extends State<_Scroller>
     super.dispose();
   }
 
+  /// Distance from the start of the text, 0..travel, for a loop value.
+  double _offset(double t) {
+    if (t <= _startRest) return 0;
+    final out = _startRest + _moveFraction;
+    if (t <= out) return (t - _startRest) / _moveFraction * _travel;
+    if (t <= _endRest) return _travel;
+    return (1 - (t - _endRest) / _moveFraction).clamp(0.0, 1.0) * _travel;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    Widget copy() => Text(
+    final direction = Directionality.of(context);
+    final rtl = direction == TextDirection.rtl;
+    final edge = (MarqueeText.fade / widget.width).clamp(0.0, 0.5);
+    final text = Text(
       widget.text,
       style: widget.style,
       maxLines: 1,
@@ -130,37 +172,44 @@ class _ScrollerState extends State<_Scroller>
       label: widget.text,
       excludeSemantics: true,
       child: RepaintBoundary(
-        child: ClipRect(
-          child: SizedBox(
-            width: widget.width,
-            height: widget.height,
+        child: SizedBox(
+          width: widget.width,
+          height: widget.height,
+          child: AnimatedBuilder(
+            animation: _controller,
             child: OverflowBox(
               minWidth: 0,
               maxWidth: double.infinity,
               alignment: AlignmentDirectional.centerStart,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  final t = _controller.value;
-                  final progress = t <= _restFraction
-                      ? 0.0
-                      : (t - _restFraction) / (1 - _restFraction);
-                  final offset = progress * _travel;
-                  return Transform.translate(
+              child: text,
+            ),
+            builder: (context, child) {
+              final offset = _offset(_controller.value);
+              // Strength of each fade: grows as more text hides on that side.
+              final lead = (offset / MarqueeText.fade).clamp(0.0, 1.0);
+              final trail = ((_travel - offset) / MarqueeText.fade).clamp(
+                0.0,
+                1.0,
+              );
+              return ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) => LinearGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 1 - lead),
+                    Colors.white,
+                    Colors.white,
+                    Colors.white.withValues(alpha: 1 - trail),
+                  ],
+                  stops: [0, edge, 1 - edge, 1],
+                ).createShader(rect, textDirection: direction),
+                child: ClipRect(
+                  child: Transform.translate(
                     offset: Offset(rtl ? offset : -offset, 0),
                     child: child,
-                  );
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    copy(),
-                    const SizedBox(width: MarqueeText.gap),
-                    copy(),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
