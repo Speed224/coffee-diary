@@ -15,7 +15,9 @@ void main() {
     test(
       'fallback is the local calendar day of the first brew, as UTC date',
       () {
-        // Built from a local time, so it crosses midnight in any zone.
+        // Built from a local time, so it crosses midnight in any zone. Under
+        // TZ=UTC this cannot tell a missing toLocal(): CI reruns this file
+        // with TZ=Europe/Rome (.github/workflows/ci.yml).
         final brewed = DateTime(2026, 11, 29, 0, 30).toUtc();
         expect(openedDateOf(null, brewed), DateTime.utc(2026, 11, 29));
         final late = DateTime(2026, 11, 28, 23, 30).toUtc();

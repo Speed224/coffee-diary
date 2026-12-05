@@ -49,6 +49,10 @@ void main() {
   testWidgets('store screenshots', (tester) async {
     final docs = await getApplicationDocumentsDirectory();
     docs.createSync(recursive: true);
+    // A looping marquee (bag picker) would keep pumpAndSettle from returning.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final db = createTestDb();
     final clock = FakeBrewClock(DateTime.utc(2026, 12, 1, 7, 30));
     await pumpCoffeeDiary(

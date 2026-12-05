@@ -188,6 +188,10 @@ class LotChoiceRow extends StatelessWidget {
 }
 ```
 
+> As built (docs/DESIGN.md): `LotChoiceRow` takes plain values (`name`, `roaster`, `gramsLeft`, `low`,
+> `roastDate`, `openedDate`, `notes`, `semanticLabel`, `animate`) instead of `choice` + `defaultThreshold`,
+> so it stays free of stock types.
+
 Layout: `Column(start, min, spacing: Spacing.xs)`.
 1. `MarqueeText(coffee.name, animate: animate)` in the inherited style (tile title / field input style).
 2. `Wrap(spacing: Spacing.xs, runSpacing: Spacing.xs)` of dense `StatusChip`s, each only when its value exists

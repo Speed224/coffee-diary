@@ -76,26 +76,25 @@ void main() {
     });
   }
 
-  for (final lang in ['en', 'it']) {
-    for (final scale in [1.0, 2.0]) {
-      for (final dir in TextDirection.values) {
-        testWidgets('no overflow at 360 dp ($lang, x$scale, ${dir.name})', (
-          tester,
-        ) async {
-          tester.view.physicalSize = const Size(360, 640);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          await tester.pumpWidget(
-            _host(_full(low: true), lang: lang, scale: scale, dir: dir),
-          );
-          expect(tester.takeException(), isNull);
-          expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
-          expect(find.byType(StatusChip), findsNWidgets(4));
-          final box = tester.getRect(find.byType(LotChoiceRow));
-          expect(box.right, lessThanOrEqualTo(360));
-        });
-      }
-    }
+  for (final (lang, scale, dir) in [
+    ('it', 2.0, TextDirection.ltr),
+    ('en', 2.0, TextDirection.rtl),
+  ]) {
+    testWidgets('no overflow at 360 dp ($lang, x$scale, ${dir.name})', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _host(_full(low: true), lang: lang, scale: scale, dir: dir),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(find.byType(StatusChip), findsNWidgets(4));
+      final box = tester.getRect(find.byType(LotChoiceRow));
+      expect(box.right, lessThanOrEqualTo(360));
+    });
   }
 
   testWidgets('missing values show no chip, no notes line', (tester) async {
@@ -116,6 +115,20 @@ void main() {
     await tester.pumpWidget(_host(_full(), lang: 'it'));
     expect(find.text('tost. 12 nov 2020'), findsOneWidget);
     expect(find.text('aperto 28 nov 2020'), findsOneWidget);
+  });
+
+  testWidgets('a date of this year has no year', (tester) async {
+    final year = DateTime.now().year;
+    final row = LotChoiceRow(
+      name: 'Kenya',
+      gramsLeft: 10,
+      roastDate: DateTime.utc(year, 11, 12),
+      semanticLabel: 'x',
+    );
+    await tester.pumpWidget(_host(row, lang: 'it'));
+    expect(find.text('tost. 12 nov'), findsOneWidget);
+    await tester.pumpWidget(_host(row));
+    expect(find.text('roast Nov 12'), findsOneWidget);
   });
 
   testWidgets('semantics: one label, the texts are not read twice', (

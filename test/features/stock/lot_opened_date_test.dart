@@ -2,12 +2,15 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:coffee_diary/core/utils/dates.dart';
+import 'package:coffee_diary/features/stock/ui/lot_form_screen.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_fields.dart';
 import 'package:coffee_diary/features/stock/ui/widgets/lot_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/test_db.dart';
 
 // R18: the bag form's opened date and "opened N days ago" on the tile.
 void main() {
@@ -88,6 +91,18 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('the form passes the bag\'s first brew to its field', (
+    tester,
+  ) async {
+    final db = createTestDb();
+    final fx = Fixtures(db);
+    final lotId = await fx.lot(await fx.coffee());
+    await fx.brew(lotId, 20); // brewed at fixtureTime (2026-03-01)
+    useTallView(tester);
+    await pumpApp(tester, LotFormScreen(lotId: lotId), db: db);
+    expect(find.text('First brew: Mar 1, 2026'), findsOneWidget);
   });
 
   group('tile', () {

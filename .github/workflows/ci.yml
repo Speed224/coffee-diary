@@ -42,4 +42,9 @@ jobs:
           test -z "$(git status --porcelain -- drift_schemas lib/core/db test/drift)"
       - run: flutter analyze
       - run: flutter test
+      # In UTC the local-day test of openedDateOf proves nothing.
+      - name: Opened date in a non-UTC zone
+        env:
+          TZ: Europe/Rome
+        run: flutter test test/core/stock/stock_math_test.dart
       - run: flutter test integration_test -d flutter-tester
