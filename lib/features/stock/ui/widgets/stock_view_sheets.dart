@@ -98,7 +98,7 @@ class StockSortSheet<K extends Enum> extends ConsumerWidget {
 }
 
 /// The stock list's filters, applied as they change: bag state, origin,
-/// roaster, process, roast level and low stock. The choices are the values
+/// roaster, process, roast level, low stock and favourites. The choices are the values
 /// the coffees use.
 class StockFiltersSheet extends ConsumerWidget {
   /// Creates the sheet.
@@ -184,6 +184,13 @@ class StockFiltersSheet extends ConsumerWidget {
           value: view.lowStockOnly,
           onChanged: (on) =>
               changeStockView(ref, (v) => v.copyWith(lowStockOnly: on)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.stockFilterFavorites),
+          value: view.favoritesOnly,
+          onChanged: (on) =>
+              changeStockView(ref, (v) => v.copyWith(favoritesOnly: on)),
         ),
         // Filters apply live; the sheet closes on dismiss (no OK).
         HandedAlign(

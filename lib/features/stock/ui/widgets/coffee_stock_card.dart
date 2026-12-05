@@ -11,6 +11,7 @@ import '../../../../core/photos/photo_providers.dart';
 import '../../../../core/stock/coffee_label.dart';
 import '../../../../core/ui/capped_list.dart';
 import '../../../../core/ui/coffee_label_art.dart';
+import '../../../../core/ui/favorite_star.dart';
 import '../../../../core/ui/photo_field.dart';
 import '../../../../core/ui/photo_thumb.dart';
 import '../../../../core/ui/record_actions.dart';
@@ -107,7 +108,22 @@ class _CoffeeStockCardState extends ConsumerState<CoffeeStockCard> {
                     ),
                   ),
                 ),
-                title: Text(coffee.name, style: theme.textTheme.titleMedium),
+                title: coffee.favorite
+                    ? Row(
+                        spacing: Spacing.xs,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              coffee.name,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          FavoriteStar(
+                            size: theme.textTheme.titleMedium?.fontSize,
+                          ),
+                        ],
+                      )
+                    : Text(coffee.name, style: theme.textTheme.titleMedium),
                 subtitle: subtitle.isEmpty ? null : Text(subtitle),
                 trailing: actions.isEmpty
                     ? null

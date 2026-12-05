@@ -72,7 +72,8 @@ MaintenanceStatus maintenanceStatus(
 MaintenanceStatus _daysStatus(MaintenanceItem item, int days, DateTime now) {
   final last = item.lastDoneAt.toLocal();
   final dueDay = DateTime(last.year, last.month, last.day + days);
-  final today = DateTime.utc(now.year, now.month, now.day);
+  final local = now.toLocal();
+  final today = DateTime.utc(local.year, local.month, local.day);
   final left = DateTime.utc(
     dueDay.year,
     dueDay.month,

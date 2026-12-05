@@ -52,6 +52,7 @@ String lotChoiceLabel(
   };
   return [
     c.coffee.name,
+    if (c.coffee.favorite) l10n.coffeeFavorite,
     if (roaster.isNotEmpty) roaster,
     l10n.lotRowGramsLeft(
       NumberFormat.decimalPattern(locale).format(c.stock.remainingGrams),
@@ -63,8 +64,8 @@ String lotChoiceLabel(
   ].join(', ');
 }
 
-/// The bags to offer: active ones plus [selectedId], recently brewed first
-/// (never used last), then coffee name A–Z, then roast date newest first.
+/// The bags to offer: active ones plus [selectedId], favourite coffees first,
+/// then recently brewed first (never used last), then coffee name A–Z, then roast date newest first.
 List<LotChoice> sortLotChoices(List<LotChoice> all, String? selectedId) {
   int byDateDesc(DateTime? a, DateTime? b) =>
       a == null ? (b == null ? 0 : 1) : (b == null ? -1 : b.compareTo(a));
@@ -72,6 +73,9 @@ List<LotChoice> sortLotChoices(List<LotChoice> all, String? selectedId) {
     for (final c in all)
       if (!c.stock.lot.archived || c.stock.lot.id == selectedId) c,
   ]..sort((a, b) {
+    if (a.coffee.favorite != b.coffee.favorite) {
+      return a.coffee.favorite ? -1 : 1;
+    }
     final used = byDateDesc(a.stock.lastBrewedAt, b.stock.lastBrewedAt);
     if (used != 0) return used;
     final name = compareFolded(a.coffee.name, b.coffee.name);
@@ -131,6 +135,7 @@ class LotField extends ConsumerWidget {
       roaster: c.coffee.roaster,
       gramsLeft: c.stock.remainingGrams,
       low: c.stock.statusWith(threshold) != StockStatus.ok,
+      favorite: c.coffee.favorite,
       roastDate: c.stock.lot.roastDate,
       openedDate: c.stock.effectiveOpenedDate,
       notes: lotChoiceNotes(c),

@@ -124,6 +124,7 @@ class StatsFiltersSheet extends ConsumerWidget {
             roaster: roaster,
             processId: process,
             waterId: f.waterId,
+            favoritesOnly: f.favoritesOnly,
           ),
         );
     return SingleChildScrollView(
@@ -193,6 +194,12 @@ class StatsFiltersSheet extends ConsumerWidget {
             onChanged: (k) =>
                 set(method: f.methodId, roaster: f.roaster, process: k),
             searchable: true,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.statsFilterFavorites),
+            value: f.favoritesOnly,
+            onChanged: (on) => filters.select(f.withFavorites(on: on)),
           ),
           // Filters apply live; the sheet closes on dismiss (no OK).
           HandedAlign(

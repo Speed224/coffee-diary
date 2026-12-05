@@ -37,6 +37,7 @@ const AppSettings nonDefaultSettings = AppSettings(
     processId: 'process:washed',
     roastLevelId: 'roastLevel:light',
     lowStockOnly: true,
+    favoritesOnly: true,
     sort: StockSort.roastDate,
     descending: true,
     bagSort: BagSort.gramsLeft,

@@ -91,6 +91,7 @@ bool _passes(CoffeeStock stock, StockView view, int defaultThreshold) {
   if (view.roaster != null && stock.view.coffee.roaster != view.roaster) {
     return false;
   }
+  if (view.favoritesOnly && !stock.view.coffee.favorite) return false;
   return !view.lowStockOnly ||
       stock.active.any((s) => s.statusWith(defaultThreshold) != StockStatus.ok);
 }

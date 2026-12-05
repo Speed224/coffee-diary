@@ -160,6 +160,27 @@ void main() {
     expect(f.withWater(null), StatsFilter.none);
   });
 
+  test('a favourites filter narrows every coffee query', () async {
+    final fav = await fx.coffee(name: 'Fav', favorite: true);
+    final other = await fx.coffee(name: 'Other');
+    final lf = await fx.lot(fav, purchaseDate: jan(2));
+    final lo = await fx.lot(other, purchaseDate: jan(2));
+    await fx.brew(lf, 10, brewedAt: jan(2));
+    await fx.brew(lo, 12, brewedAt: jan(3));
+    final f = const StatsFilter().withFavorites(on: true);
+    expect(f.count, 1);
+    expect(f.withWater('w').favoritesOnly, isTrue);
+    final t = await repo.watchTotals(range, filter: f).first;
+    expect((t.brews, t.grams), (1, 10));
+    final groups = await repo
+        .watchGroups(StatsGroup.coffee, range, filter: f)
+        .first;
+    expect(groups.map((g) => g.key), [fav]);
+    final bags = await repo.watchBagsBought(range, filter: f).first;
+    expect(bags.count, 1);
+    expect(f.withFavorites(on: false), StatsFilter.none);
+  });
+
   test('consumption: every bucket, ascending, zeros included', () async {
     final c = await fx.coffee();
     final l = await fx.lot(c);

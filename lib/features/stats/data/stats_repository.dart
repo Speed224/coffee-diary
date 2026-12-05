@@ -67,7 +67,7 @@ class StatsRepository {
   };
 
   /// Conditions (each starting with ` AND `) keeping the coffees of alias
-  /// [c] that [filter]'s origin, roaster and process match.
+  /// [c] that [filter]'s origin, roaster, process and favourite match.
   String _coffeeWhere(
     StatsFilter filter,
     String c,
@@ -84,6 +84,7 @@ class StatsRepository {
     if (roaster != null) sql.write(' AND LOWER($c.roaster) = ${bind(roaster)}');
     final processId = filter.processId;
     if (processId != null) sql.write(linked(processId));
+    if (filter.favoritesOnly) sql.write(' AND $c.favorite = 1');
     return sql.toString();
   }
 
@@ -290,7 +291,7 @@ class StatsRepository {
   /// Bags bought in the period: by purchase date, else the day it was added.
   ///
   /// Archived bags count. Purchase dates are date-only (UTC midnight).
-  /// [filter]'s origin, roaster and process apply; a bag has no method and
+  /// [filter]'s origin, roaster, process and favourite apply; a bag has no method and
   /// no water.
   Stream<BagsBought> watchBagsBought(
     StatsRange r, {

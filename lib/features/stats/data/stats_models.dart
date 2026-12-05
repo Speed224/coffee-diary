@@ -179,6 +179,7 @@ class StatsFilter {
     this.roaster,
     this.processId,
     this.waterId,
+    this.favoritesOnly = false,
   });
 
   /// No filter.
@@ -199,9 +200,13 @@ class StatsFilter {
   /// Only brews made with this water.
   final String? waterId;
 
+  /// Only favourite coffees.
+  final bool favoritesOnly;
+
   /// How many fields filter.
   int get count =>
-      [originId, methodId, roaster, processId, waterId].nonNulls.length;
+      [originId, methodId, roaster, processId, waterId].nonNulls.length +
+      (favoritesOnly ? 1 : 0);
 
   /// This filter narrowed to the origin [id].
   StatsFilter withOrigin(String id) => StatsFilter(
@@ -210,6 +215,7 @@ class StatsFilter {
     roaster: roaster,
     processId: processId,
     waterId: waterId,
+    favoritesOnly: favoritesOnly,
   );
 
   /// This filter with the water [id] (null = any water).
@@ -219,6 +225,17 @@ class StatsFilter {
     roaster: roaster,
     processId: processId,
     waterId: id,
+    favoritesOnly: favoritesOnly,
+  );
+
+  /// This filter with only favourite coffees on or off.
+  StatsFilter withFavorites({required bool on}) => StatsFilter(
+    originId: originId,
+    methodId: methodId,
+    roaster: roaster,
+    processId: processId,
+    waterId: waterId,
+    favoritesOnly: on,
   );
 
   @override
@@ -228,9 +245,16 @@ class StatsFilter {
       other.methodId == methodId &&
       other.roaster == roaster &&
       other.processId == processId &&
-      other.waterId == waterId;
+      other.waterId == waterId &&
+      other.favoritesOnly == favoritesOnly;
 
   @override
-  int get hashCode =>
-      Object.hash(originId, methodId, roaster, processId, waterId);
+  int get hashCode => Object.hash(
+    originId,
+    methodId,
+    roaster,
+    processId,
+    waterId,
+    favoritesOnly,
+  );
 }

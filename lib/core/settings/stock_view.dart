@@ -59,6 +59,7 @@ class StockView {
     this.processId,
     this.roastLevelId,
     this.lowStockOnly = false,
+    this.favoritesOnly = false,
     this.sort = StockSort.roaster,
     this.descending = false,
     this.bagSort = BagSort.roastDate,
@@ -82,6 +83,7 @@ class StockView {
       processId: text('stockProcessId'),
       roastLevelId: text('stockRoastLevelId'),
       lowStockOnly: raw['stockLowStockOnly'] == true,
+      favoritesOnly: raw['stockFavoritesOnly'] == true,
       sort: pick(StockSort.values, 'stockSort', d.sort),
       descending: raw['stockDescending'] == true,
       bagSort: pick(BagSort.values, 'stockBagSort', d.bagSort),
@@ -107,6 +109,9 @@ class StockView {
   /// Only coffees with an active bag below its low-stock threshold.
   final bool lowStockOnly;
 
+  /// Only favourite coffees.
+  final bool favoritesOnly;
+
   /// Sort key.
   final StockSort sort;
 
@@ -127,6 +132,7 @@ class StockView {
     processId != null,
     roastLevelId != null,
     lowStockOnly,
+    favoritesOnly,
   ].where((on) => on).length;
 
   /// The same sorts with the default filters.
@@ -145,6 +151,7 @@ class StockView {
     Object? processId = _keep,
     Object? roastLevelId = _keep,
     bool? lowStockOnly,
+    bool? favoritesOnly,
     StockSort? sort,
     bool? descending,
     BagSort? bagSort,
@@ -159,6 +166,7 @@ class StockView {
       processId: keep(processId, this.processId),
       roastLevelId: keep(roastLevelId, this.roastLevelId),
       lowStockOnly: lowStockOnly ?? this.lowStockOnly,
+      favoritesOnly: favoritesOnly ?? this.favoritesOnly,
       sort: sort ?? this.sort,
       descending: descending ?? this.descending,
       bagSort: bagSort ?? this.bagSort,
@@ -174,6 +182,7 @@ class StockView {
     'stockProcessId': processId,
     'stockRoastLevelId': roastLevelId,
     'stockLowStockOnly': lowStockOnly,
+    'stockFavoritesOnly': favoritesOnly,
     'stockSort': sort.name,
     'stockDescending': descending,
     'stockBagSort': bagSort.name,
@@ -189,6 +198,7 @@ class StockView {
       other.processId == processId &&
       other.roastLevelId == roastLevelId &&
       other.lowStockOnly == lowStockOnly &&
+      other.favoritesOnly == favoritesOnly &&
       other.sort == sort &&
       other.descending == descending &&
       other.bagSort == bagSort &&
@@ -202,6 +212,7 @@ class StockView {
     processId,
     roastLevelId,
     lowStockOnly,
+    favoritesOnly,
     sort,
     descending,
     bagSort,
