@@ -343,7 +343,7 @@ ExportTable exportTableOf(String key) =>
 
 /// Date-only columns (JSON keys) per table key: stored as UTC midnight.
 const Map<String, Set<String>> dateOnlyColumns = {
-  'lots': {'roastDate', 'purchaseDate'},
+  'lots': {'roastDate', 'purchaseDate', 'openedDate'},
 };
 
 /// Foreign keys: table key to column (JSON key) to the parent table key.

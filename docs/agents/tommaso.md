@@ -52,3 +52,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-04 (R16 fixes): A widget test whose expected text is missing can hang the runner at shutdown ("Cannot close sink while adding stream"); run with `timeout` and read the first failure. Android backup rules are checked by regex in `test/android/backup_rules_test.dart` using `FileBackupStateStore.fileName`.
 - 2026-12-04: Stalled-download test = raw loopback `HttpServer` (contentLength 100, 5 bytes, hang) + `DriveBackup(timeout: 300ms)` inside `runZonedGuarded` to prove no uncaught async error.
 - 2026-12-04: After Back up now ends `exists`, `untilIdle` dismisses the SnackBar; assert state/calls and the absence of "Backup saved", not the paused snack.
+- 2026-12-05 (R18 fixes): A `DateTime(...).toUtc()` fixture proves nothing about `toLocal()` under TZ=UTC; CI reruns `stock_math_test.dart` with `TZ=Europe/Rome`. Check a new test by mutating the line it guards (BSD sed fails on paths: use python replace).
+- 2026-12-05: `pumpApp(tester, LotFormScreen(lotId: id), db: db)` with `Fixtures` (`lot` + `brew`, brewed at `fixtureTime`) is the light harness for lot form wiring.
+- 2026-12-05: Store screenshots set `accessibilityFeaturesTestValue(disableAnimations: true)` so a looping MarqueeText cannot hang `pumpAndSettle`. Lang x scale x direction matrices: two cases are enough.

@@ -446,12 +446,67 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":19'));
+    expect(text, contains('"schemaVersion":20'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(
       (await other.select(other.lotWithdrawals).getSingle()).reason,
       'Spilled',
+    );
+  });
+
+  test('v19: no opened date (null); it round-trips and merges from v20 on '
+      '(ADR-0055)', () async {
+    final (db, plan) = await readFixture('v19.json');
+    expect(plan.sourceSchemaVersion, 19);
+    final lot = plan.rows['lots']!.single as Lot;
+    expect(lot.openedDate, isNull);
+    expect(plan.count('lotWithdrawals'), 1);
+    expect(exportSteps[19]!({'x': 1}), {'x': 1});
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    await (db.update(db.lots)..where((t) => t.id.equals('lot-1'))).write(
+      LotsCompanion(
+        openedDate: Value(DateTime.utc(2026, 11, 28)),
+        updatedAt: Value(DateTime.utc(2027)),
+      ),
+    );
+    final text = await exportText(db);
+    expect(text, contains('"openedDate":"2026-11-28'));
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(
+      (await other.select(other.lots).getSingle()).openedDate,
+      DateTime.utc(2026, 11, 28),
+    );
+    expect(await exportText(other), text);
+
+    // Merge: the newer updatedAt wins, the older file leaves the date alone.
+    await Importer(
+      other,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.merge);
+    expect(
+      (await other.select(other.lots).getSingle()).openedDate,
+      DateTime.utc(2026, 11, 28),
+    );
+    final newer = createTestDb();
+    await replaceWith(newer, fixture('v19.json').readAsStringSync());
+    await (newer.update(newer.lots)).write(
+      LotsCompanion(
+        openedDate: Value(DateTime.utc(2026, 12)),
+        updatedAt: Value(DateTime.utc(2028)),
+      ),
+    );
+    await Importer(
+      other,
+      cancelReminders: () async {},
+    ).apply(await planOf(other, await exportText(newer)), ImportMode.merge);
+    expect(
+      (await other.select(other.lots).getSingle()).openedDate,
+      DateTime.utc(2026, 12),
     );
   });
 

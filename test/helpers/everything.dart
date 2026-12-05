@@ -156,6 +156,7 @@ extension FixturesEverything on Fixtures {
             weightGrams: 250,
             roastDate: Value(DateTime.utc(2026, 2, 20)),
             purchaseDate: Value(DateTime.utc(2026, 2, 25)),
+            openedDate: Value(DateTime.utc(2026, 2, 28)),
             price: const Value(14.5),
             lowStockThresholdGrams: const Value(0),
             archived: const Value(true),

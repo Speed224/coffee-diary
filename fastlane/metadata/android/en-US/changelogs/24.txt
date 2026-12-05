@@ -1,0 +1,1 @@
+Bag picker rows: long coffee names and notes slide sideways, with chips for roaster, grams, roast date and opened date. A new optional "Date opened" on each bag defaults to the day of its first brew, and Stock shows how many days a bag has been open.

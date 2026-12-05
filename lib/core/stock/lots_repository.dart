@@ -29,6 +29,7 @@ class LotDraft {
     required this.weightGrams,
     this.roastDate,
     this.purchaseDate,
+    this.openedDate,
     this.price,
     this.lowStockThresholdGrams,
     this.notes,
@@ -42,6 +43,9 @@ class LotDraft {
 
   /// Date-only purchase date (`DateTime.utc(y, m, d)`).
   final DateTime? purchaseDate;
+
+  /// Date-only opened date (`DateTime.utc(y, m, d)`); null = first brew's day.
+  final DateTime? openedDate;
 
   /// Plain-number price (finite, 0..1,000,000).
   final double? price;
@@ -75,6 +79,7 @@ class LotsRepository {
   _stockQuery({bool withCoffee = false}) {
     final used = _db.brews.doseGrams.sum();
     final last = _db.brews.brewedAt.max();
+    final first = _db.brews.brewedAt.min();
     // A correlated subquery, never a second join: two joined child tables
     // would multiply the sums (ADR-0054).
     final withdrawn = subqueryExpression<double>(
@@ -86,7 +91,7 @@ class LotsRepository {
       leftOuterJoin(_db.brews, _db.brews.lotId.equalsExp(_db.lots.id)),
       if (withCoffee)
         innerJoin(_db.coffees, _db.coffees.id.equalsExp(_db.lots.coffeeId)),
-    ])..addColumns([used, last, withdrawn]);
+    ])..addColumns([used, last, first, withdrawn]);
     query.groupBy([_db.lots.id]);
     return (
       query: query,
@@ -95,6 +100,7 @@ class LotsRepository {
         usedGrams: row.read(used) ?? 0,
         withdrawnGrams: row.read(withdrawn) ?? 0,
         lastBrewedAt: row.read(last),
+        firstBrewedAt: row.read(first),
       ),
     );
   }
@@ -163,6 +169,7 @@ class LotsRepository {
             updatedAt: now,
             roastDate: Value(draft.roastDate),
             purchaseDate: Value(draft.purchaseDate),
+            openedDate: Value(draft.openedDate),
             price: Value(numbers.price),
             lowStockThresholdGrams: Value(numbers.lowStockThresholdGrams),
             notes: Value(blankToNull(draft.notes)),
@@ -179,6 +186,7 @@ class LotsRepository {
         weightGrams: Value(numbers.weightGrams),
         roastDate: Value(draft.roastDate),
         purchaseDate: Value(draft.purchaseDate),
+        openedDate: Value(draft.openedDate),
         price: Value(numbers.price),
         lowStockThresholdGrams: Value(numbers.lowStockThresholdGrams),
         notes: Value(blankToNull(draft.notes)),

@@ -685,6 +685,7 @@ void main() {
       rowsOf(j, 'brews').first['brewedAt'] = '2026-05-01T11:00:00+02:00';
       rowsOf(j, 'lots').first['roastDate'] = '2026-02-20T13:45:10Z';
       rowsOf(j, 'lots').first['purchaseDate'] = '2026-02-21';
+      rowsOf(j, 'lots').first['openedDate'] = '2026-11-28';
       final plan = await read(j);
       final brew = plan.rows['brews']!.single as Brew;
       expect(brew.brewedAt, DateTime.utc(2026, 5, 1, 9));
@@ -692,6 +693,7 @@ void main() {
       final lot = plan.rows['lots']!.single as Lot;
       expect(lot.roastDate, DateTime.utc(2026, 2, 20));
       expect(lot.purchaseDate, DateTime.utc(2026, 2, 21));
+      expect(lot.openedDate, DateTime.utc(2026, 11, 28));
     });
 
     test(

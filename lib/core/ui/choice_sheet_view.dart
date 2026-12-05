@@ -23,6 +23,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     required this.onCreate,
     required this.groupOf,
     this.tagOf,
+    this.titleOf,
     this.subtitleOf,
     this.holder,
   });
@@ -38,6 +39,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final Future<T> Function(String)? onCreate;
   final String? Function(T)? groupOf;
   final Widget? Function(T)? tagOf;
+  final Widget Function(T option, bool selected)? titleOf;
 
   /// Multi mode only: receives the selection after every change.
   final _Selection<T>? holder;
@@ -162,8 +164,10 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
         : ListTileControlAffinity.trailing;
     Widget? leading(T o) => leadingOf?.call(o);
     final subtitleOf = widget.subtitleOf;
-    Widget title(T o) =>
-        TaggedLabel(label: widget.labelOf(o), tag: widget.tagOf?.call(o));
+    final titleOf = widget.titleOf;
+    Widget title(T o) => titleOf != null
+        ? titleOf(o, widget.initial.contains(o))
+        : TaggedLabel(label: widget.labelOf(o), tag: widget.tagOf?.call(o));
     Widget? subtitle(T o) {
       final text = subtitleOf?.call(o);
       return text == null ? null : Text(text);

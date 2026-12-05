@@ -42,8 +42,11 @@ stock of coffee bags that decreases as brews are logged.
 ### F2 — Coffees and stock (magazzino)
 - **Coffee** = product record: roaster, name, origin country/region, variety, process,
   roast level, flavor notes, photo, notes.
-- **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, price, notes. Price per kg is shown
-  and editable next to the price but derived, never stored (F1 OF8).
+- **Lot** = one purchase of a coffee: weight (g), roast date, purchase date, opened date (R18, optional), price,
+  notes. Price per kg is shown and editable next to the price but derived, never stored (F1 OF8).
+- **Opened date** (R18, owner 2026-12-05): empty = the day of the bag's first brew counts (shown as a hint in the
+  bag form); neither = none. The coffee detail and Stock show "opened N days ago" on active bags (ADR-0055,
+  [specs/r18-bag-picker-rows.md](specs/r18-bag-picker-rows.md)).
 - Remaining grams = lot weight − sum of doses of brews using the lot − grams removed from it (R17).
 - Using more than remaining: **warn, allow negative** (not an inventory system). Same for a removal.
 - **Remove grams** (R17, owner 2026-12-04): grams can leave a bag without a brew (given away, spilled…) from the
@@ -129,6 +132,10 @@ stock of coffee bags that decreases as brews are logged.
     recent brew if still active (else none). Values start empty unless a recipe is picked.
   - B3: The bag is optional ("No bag"). The picker lists active bags plus the current one, recently used
     first, searchable; it shows the grams left after this brew and warns, without blocking, when negative.
+    R18: each bag is one row, the same in the sheet and the closed field: name on one line (scrolls only when it
+    does not fit; in the sheet only the selected row), chips (roaster, grams left, roast date, opened) in fixed app
+    colours, then bag + coffee notes on one line. Search matches name, roaster and notes
+    ([specs/r18-bag-picker-rows.md](specs/r18-bag-picker-rows.md)).
   - B4: Recipe is shown when the method has recipes (or the brew links one). Picking one overwrites every
     value field, blanks included. Changing the method clears the recipe link (values stay).
   - B5–B7, B10 (the Stop/Resume pill) are **superseded by R8** (ADR-0044, OWNER_DECISIONS "Brew timer"): icon-only

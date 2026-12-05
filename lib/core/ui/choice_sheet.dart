@@ -22,6 +22,9 @@ part 'choice_sheet_view.dart';
 /// the order and headers follow the search filter. [subtitleOf] adds a
 /// wrapping second line to a tile (null = none). [tagOf] adds a small tag
 /// after the label (the source tag, ADR-0043; the label ellipsizes first).
+/// [titleOf] replaces the title widget of a tile (e.g. a rich row; its
+/// `selected` says whether the option is the current value); [labelOf] still
+/// feeds the search and the create check.
 Future<({T value})?> showChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -34,6 +37,7 @@ Future<({T value})?> showChoiceSheet<T>({
   Future<T> Function(String)? onCreate,
   String? Function(T)? groupOf,
   Widget? Function(T)? tagOf,
+  Widget Function(T option, bool selected)? titleOf,
 }) async {
   final result = await _show<T>(
     context,
@@ -41,6 +45,7 @@ Future<({T value})?> showChoiceSheet<T>({
       title: title,
       options: options,
       initial: [selected],
+      titleOf: titleOf,
       multi: false,
       labelOf: labelOf,
       leadingOf: leadingOf,

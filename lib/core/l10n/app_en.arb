@@ -3973,5 +3973,67 @@
         "type": "String"
       }
     }
+  },
+  "lotOpenedDate": "Date opened",
+  "@lotOpenedDate": {
+    "description": "Bag form: optional date the bag was opened."
+  },
+  "lotOpenedFirstBrew": "First brew: {date}",
+  "@lotOpenedFirstBrew": {
+    "description": "Hint inside the empty opened-date field: day of the first brew.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lotOpenedHelper": "If empty, the day of the first brew counts.",
+  "@lotOpenedHelper": {
+    "description": "Helper under the opened-date field."
+  },
+  "lotRowRoasted": "roast {date}",
+  "@lotRowRoasted": {
+    "description": "Chip on a bag row: roast date, short.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lotRowRoastedFull": "roasted {date}",
+  "@lotRowRoastedFull": {
+    "description": "Screen reader text of a bag row: roast date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lotRowOpened": "opened {date}",
+  "@lotRowOpened": {
+    "description": "Chip and screen reader text of a bag row: opened date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lotRowGramsLeft": "{grams} g left",
+  "@lotRowGramsLeft": {
+    "description": "Screen reader text of a bag row: grams left.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "stockOpenedDays": "{days, plural, =0{opened today} =1{opened 1 day ago} other{opened {days} days ago}}",
+  "@stockOpenedDays": {
+    "description": "Age of a bag since it was opened.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

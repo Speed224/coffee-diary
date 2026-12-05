@@ -16,6 +16,12 @@ enum StatusTone {
 
   /// Plain information (ink).
   neutral,
+
+  /// A kind, not a state: brown tint (roaster).
+  secondary,
+
+  /// A kind, not a state: brand-red tint (roast date).
+  primary,
 }
 
 /// A small outlined pill with a status [label].
@@ -25,11 +31,16 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.tone,
     this.dense = false,
+    this.compact = false,
     this.maxLines = 1,
     this.icon,
     this.semanticsLabel,
     super.key,
   });
+
+  /// Opacity of the fill of the filled tones ([StatusTone.secondary],
+  /// [StatusTone.primary]) over the surface.
+  static const double fillAlpha = 0.10;
 
   /// Short text.
   final String label;
@@ -40,6 +51,10 @@ class StatusChip extends StatelessWidget {
   /// Tighter height and padding, for non-interactive uses such as the share
   /// card image.
   final bool dense;
+
+  /// Smaller text (11 sp) and tighter padding, for several chips on one line
+  /// (the bag row); implies [dense].
+  final bool compact;
 
   /// Lines the text may take; more than one wraps instead of ellipsizing the
   /// first line (long guided text).
@@ -60,12 +75,23 @@ class StatusChip extends StatelessWidget {
       StatusTone.warning => (colors.warning, colors.warningOutline),
       StatusTone.danger => (scheme.error, scheme.error),
       StatusTone.neutral => (scheme.onSurfaceVariant, scheme.outline),
+      StatusTone.secondary => (scheme.secondary, Colors.transparent),
+      StatusTone.primary => (scheme.primary, Colors.transparent),
     };
-    final textStyle = Theme.of(context).textTheme.labelMedium;
+    final fill = switch (tone) {
+      StatusTone.secondary => scheme.secondary.withValues(alpha: fillAlpha),
+      StatusTone.primary => scheme.primary.withValues(alpha: fillAlpha),
+      _ => Colors.transparent,
+    };
+    final textTheme = Theme.of(context).textTheme;
+    final textStyle = compact ? textTheme.labelSmall : textTheme.labelMedium;
+    final dense = this.dense || compact;
+    final iconSize = textStyle?.fontSize ?? 14;
+    final side = compact ? 6.0 : Spacing.s;
     final chip = Chip(
-      avatar: icon == null
-          ? null
-          : Icon(icon, color: text, size: textStyle?.fontSize),
+      avatar: icon == null ? null : Icon(icon, color: text, size: iconSize),
+      // Box as small as the icon: the gap is the label padding (4 dp).
+      avatarBoxConstraints: BoxConstraints.tight(Size.square(iconSize)),
       label: Text(
         label,
         maxLines: maxLines,
@@ -74,13 +100,15 @@ class StatusChip extends StatelessWidget {
       ),
       labelStyle: textStyle?.copyWith(color: text),
       side: BorderSide(color: border),
-      backgroundColor: Colors.transparent,
+      backgroundColor: fill,
       visualDensity: dense
           ? const VisualDensity(horizontal: -4, vertical: -4)
           : VisualDensity.compact,
       padding: dense ? EdgeInsets.zero : null,
-      labelPadding: dense
-          ? const EdgeInsets.symmetric(horizontal: Spacing.s)
+      labelPadding: icon != null
+          ? EdgeInsetsDirectional.only(start: 4, end: side)
+          : dense
+          ? EdgeInsets.symmetric(horizontal: side)
           : null,
       materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
     );

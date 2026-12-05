@@ -11,6 +11,8 @@ class DateField extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.value,
+    this.hintText,
+    this.helperText,
     super.key,
   });
 
@@ -19,6 +21,12 @@ class DateField extends StatelessWidget {
 
   /// Current calendar date (UTC midnight), or null.
   final DateTime? value;
+
+  /// Shown inside the empty field.
+  final String? hintText;
+
+  /// Helper line under the field.
+  final String? helperText;
 
   /// Called with the new date, or null when cleared.
   final ValueChanged<DateTime?> onChanged;
@@ -29,6 +37,8 @@ class DateField extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     return PickerField(
       label: label,
+      hintText: hintText,
+      helperText: helperText,
       value: current == null ? null : DateFormat.yMMMd(locale).format(current),
       onClear: () => onChanged(null),
       onTap: () async {
