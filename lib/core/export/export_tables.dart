@@ -231,6 +231,10 @@ Object? _storedReason(Object? value) {
   return text.isEmpty ? null : text;
 }
 
+/// A text column as the repository stores it: trimmed. A value that is not
+/// text is kept for the row check.
+Object? _trimmed(Object? value) => value is String ? value.trim() : value;
+
 /// Every exported table, parents first.
 final List<ExportTable> exportTables = [
   ExportTable<CatalogItem>(
@@ -270,6 +274,13 @@ final List<ExportTable> exportTables = [
     table: (db) => db.grinders,
     fromJson: (j) => Grinder.fromJson(j, serializer: exportSerializer),
     check: checkGrinder,
+  ),
+  ExportTable<MaintenanceItem>(
+    key: 'maintenanceItems',
+    table: (db) => db.maintenanceItems,
+    fromJson: (j) => MaintenanceItem.fromJson(j, serializer: exportSerializer),
+    check: checkMaintenanceItemRow,
+    columnNormalizers: {'name': _trimmed},
   ),
   ExportTable<Water>(
     key: 'waters',
@@ -352,6 +363,7 @@ const Map<String, Map<String, String>> exportReferences = {
   'coffeeCatalogItems': {'coffeeId': 'coffees', 'itemId': 'catalogItems'},
   'lots': {'coffeeId': 'coffees'},
   'lotWithdrawals': {'lotId': 'lots'},
+  'maintenanceItems': {'grinderId': 'grinders'},
   'recipes': {'methodId': 'brewMethods', 'grinderId': 'grinders'},
   'brews': {
     'lotId': 'lots',

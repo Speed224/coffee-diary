@@ -446,7 +446,7 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":20'));
+    expect(text, contains('"schemaVersion":21'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(

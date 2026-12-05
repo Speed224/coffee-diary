@@ -159,7 +159,7 @@ final List<SyncTarget> syncTargets = [
   const SyncTarget(
     key: 'grinders',
     tableKey: 'grinders',
-    schemaVersion: 1,
+    schemaVersion: 2,
     fields: [
       'name',
       'notes',
@@ -168,10 +168,16 @@ final List<SyncTarget> syncTargets = [
       'clickStep',
       'rpmMin',
       'rpmMax',
+      'burrType',
+      'burrSizeMm',
     ],
     required: {'name'},
     nameFields: ['name'],
-    uses: [SyncUse('brews', 'grinderId'), SyncUse('recipes', 'grinderId')],
+    uses: [
+      SyncUse('brews', 'grinderId'),
+      SyncUse('recipes', 'grinderId'),
+      SyncUse('maintenanceItems', 'grinderId'),
+    ],
     ordered: true,
   ),
   const SyncTarget(

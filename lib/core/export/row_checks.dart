@@ -1,14 +1,17 @@
 import 'dart:convert';
 
 import '../brew/brew_timing.dart';
+import '../brew/extraction.dart';
 import '../brew/recipe_plan.dart';
 import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
 import '../equipment/brew_values.dart';
 import '../equipment/grind_scale.dart';
+import '../equipment/grinder_burrs.dart';
 import '../equipment/water_params.dart';
 import '../equipment/water_values.dart';
+import '../maintenance/maintenance_rules.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/altitude.dart';
@@ -64,7 +67,17 @@ void checkGrinder(Grinder row) {
     rpmMin: row.rpmMin,
     rpmMax: row.rpmMax,
   );
+  checkGrinderBurrs(row.burrType, row.burrSizeMm);
 }
+
+/// A maintenance item follows [checkMaintenance] (ADR-0057). The name arrives
+/// in stored shape: the table's normalizer trims it.
+void checkMaintenanceItemRow(MaintenanceItem row) => checkMaintenance(
+  name: row.name,
+  intervalDays: row.intervalDays,
+  intervalGrams: row.intervalGrams,
+  grinderId: row.grinderId,
+);
 
 /// A water needs a name and values inside the [WaterParam] limits.
 void checkWater(Water row) {
@@ -94,6 +107,7 @@ void checkRecipe(Recipe row) {
 void checkBrew(Brew row) {
   checkBrewValues(row.values);
   checkBrewTiming(row.timing);
+  checkTds(row.tdsPercent);
 }
 
 /// A rating's scores must be in 1..10.

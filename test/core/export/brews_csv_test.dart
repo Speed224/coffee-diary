@@ -115,6 +115,8 @@ void main() {
         'dose',
         'water',
         'yield',
+        'tdsPercent',
+        'extractionYield',
         'ratio',
         'temperature',
         'totalTime',
