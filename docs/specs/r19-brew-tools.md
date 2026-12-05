@@ -490,9 +490,10 @@ Reactive service shaped like `RatingReminders` (injected scheduler, clock, `star
   SQL; if a number cannot come from these, it is left out (record the deviation here).
 - Implementation notes (2026-12-05): `YearReview.from` also counts roasters (the card has a roasters tile); the
   most brewed coffee (`yearCardTopCoffee`) is not on Dario's card and is not computed; spend and cost per cup are
-  `CupCost.of(totals)` of the year (priced brews only), shown together or not at all. `availableReviewYears` lists
+  `CupCost.of(totals)` of the year (priced brews only), shown together or not at all. ~~`availableReviewYears` lists
   every year from the first brew to last year without checking each one has brews (no new SQL). The card sits
-  inside the Stats list, so it hides with the "no brews in this period/filters" state.
+  inside the Stats list, so it hides with the "no brews in this period/filters" state.~~ Superseded in the review
+  round, see §10 R19-D3.
 - Stats card (top of the Stats tab, above the summary tiles): `StatsCard` with title `yearCardTileTitle(year)`,
   one line `yearCardTileLine(brews, kg)` and a `TextButton` "Condividi" in `HandedAlign`; tap anywhere opens
   `/stats/year/<year>`.
@@ -832,3 +833,20 @@ A grinder dataset in `data/` (the target is ready; adding real grinders needs ch
 and notification actions ("Done" from the notification), TDS on the share card and in Stats (average EY),
 comparing more than two brews, voice for the manual timer, choosing the voice or speech rate, freezer pause,
 dial-in assistant.
+
+## 10. Deviations agreed in the review round (2026-12-05, Rita APPROVED 4/5)
+
+| # | Deviation from §0–§6 | Where |
+|---|---|---|
+| R19-D1 | **Maintenance row has a slim progress bar** above the subtitle, as in the approved mockup (§3.5.4 listed text only). Kit: `EntityRow.progress` / `progressColor` drawn by the new `SlimProgressBar` (`lib/core/ui/slim_progress_bar.dart`, hidden from semantics: the subtitle says the same in words). Value = `MaintenanceStatus.progress`, full when due. | `features/equipment/ui/maintenance_screen.dart`, `core/ui/entity_list_page.dart` |
+| R19-D2 | **Bar colours:** not due → primary; due → `AppColors.warning`; **overdue by days** (`daysLeft < 0`) → `colorScheme.error`. Kg items have no "overdue by" count, so a due kg item stays warning. | `_barColor` in `maintenance_screen.dart` |
+| R19-D3 | **Year card ignores the Stats filters and period** (BT30, unchanged) **and stays visible** above the "no brews for these filters" message. **Offered years = only years with at least one brew**: `StatsRepository.watchYearsWithBrews(lastReviewYear(now))` (one small `LIMIT 1` query per year; replaces `availableReviewYears`, which offered empty years). The current year is offered only in December. | `features/stats/data/year_review.dart`, `stats_repository.dart`, `ui/stats_providers.dart` (`reviewYearsProvider`), `ui/stats_screen.dart` |
+| R19-D4 | **Masses under 1 kg are shown in grams** ("850 g"), from 1 kg in kg with one decimal: one function `formatMass` (`lib/core/utils/mass_format.dart`), used by the maintenance row ("38 g di 5 kg"), the Stats summary, consumption and origins, the year card and its Stats tile. | `core/utils/mass_format.dart` |
+| R19-D5 | **Not implemented — pending owner decision:** the approved mockup's descaling hint based on water hardness. No code, no field, no string. If the owner wants it: a derived hint from the derived hardness (ADR-0039, ADR-0040), never stored; if it depends on a chosen water it needs a water link on the item, so a schema change and an ADR. | — |
+
+Also landed during the round (no behaviour change): the brew form was split into
+`features/brew/ui/widgets/brew_tds_field.dart`, `brew_grind_hints_field.dart` (+ `grind_hint_chips.dart`),
+`brew_copied_line.dart`, `brew_voice.dart` and `features/brew/ui/brew_form_save.dart` (`saveBrew`); the strip
+geometry of `BrewTimeline` moved to `widgets/brew_timeline_layout.dart`. `FavoriteName` (`core/ui/favorite_star.dart`)
+replaced the hand-built name + star rows of the Stock card and `LotChoiceRow`. `dayTickProvider`
+(`core/utils/clock.dart`) refreshes the maintenance statuses on resume and at local midnight.

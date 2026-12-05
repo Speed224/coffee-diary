@@ -88,3 +88,12 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
   dispatcher; due state is derived (no stored counter), notify at a fixed local hour, schedule only future instants.
 - Text-to-speech: own channel, offline voices only (Android `isNetworkConnectionRequired` / `KEY_FEATURE_NOT_INSTALLED`),
   manifest `<queries>` TTS_SERVICE for API 30+; voice text comes from the same function as the on-screen text.
+
+## 2026-12-05 — R19 docs pass
+- Review rounds can silently replace a spec'd function (`availableReviewYears` → `watchYearsWithBrews`): grep the
+  spec's names in `lib/` before the doc pass and strike outdated implementation notes, pointing to the deviation.
+- Record round deviations as a numbered table (`R19-Dn`) at the end of the spec, with file paths; unimplemented
+  mockup parts go there as "pending owner decision", never silently dropped.
+- The "no cross-feature `ui/` import" rule had drifted (5 imports into `stats/ui` and `brew/ui`): ARCHITECTURE now
+  lists them as debt; check with `grep -rn "import '../../[a-z]*/ui/" lib/features` in every doc pass.
+- One display rule per unit format (`formatMass`) beats per-screen kg/g choices; name it in ARCHITECTURE rules.

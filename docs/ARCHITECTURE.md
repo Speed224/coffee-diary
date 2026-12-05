@@ -26,9 +26,14 @@ Owner: **Arturo**. Decisions with trade-offs go to [adr/](adr/).
 | QR codes | `qr` ^4.0.1 (pure Dart encoder, level H) painted by our `QrCodeView` with the brand mark in the centre; dev-only `zxing2` decodes it back in a test | No `qr_flutter`. ADR-0051 |
 | Coffee import links | `https://speed224.dev/coffee-diary/c/#1~…` (data in the fragment), own codec; Android App Links on the `coffee_diary/launch` channel via an exported alias of `LaunchTrampolineActivity`; Flutter deep linking off | No `app_links`. iOS universal links later. ADR-0050 |
 | Online dataset sync (optional, manual) | `dart:io` `HttpClient` behind `HttpsFetcher` (`core/sync/https_fetcher.dart`), own JSON format (manifest + datasets), one generic engine | No `http` package. HTTPS enforced in Dart (Dart ignores the Network Security Config). iOS gains the Dart HTTP stack (~190 KB). ADR-0043 |
+| Voice coach (text-to-speech) | Own platform channel `coffee_diary/speech` (`core/platform/speech.dart`: `Speech`, `ChannelSpeech`, `SpeechStatus`, `speechProvider`); Android `SpeechChannel.kt` (`TextToSpeech`, offline voices only, ducking focus) + manifest `<queries>` `TTS_SERVICE`; iOS `SpeechChannel.swift` (`AVSpeechSynthesizer`) | No `flutter_tts`. No permission. Arm64 release APK +292 B. ADR-0056 |
 
-Rating reminder: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
-`flutter_local_notifications`).
+Rating and maintenance reminders: own local-notification channel `coffee_diary/reminders` (ADR-0017, no
+`flutter_local_notifications`). Since R19 (ADR-0057) `ReminderScheduler.schedule` takes a `channelId`
+(`ratingChannelId` = `rating_reminders`, default; `maintenanceChannelId` = `maintenance`); maintenance ids are
+`maintenance:<itemId>` (`maintenanceNotificationPrefix`) and iOS shows them in the foreground too (rating ids stay
+silent there). Native code carries only the id; one Dart dispatcher `notificationTapRoute(id)` (`app/router.dart`)
+maps `maintenance:` to the Maintenance list and anything else to the rating route.
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
 Home-screen "New brew" shortcut: static Android shortcut / iOS quick action, routed on our own
 `coffee_diary/launch` channel; on Android through a no-UI `LaunchTrampolineActivity` so a running app keeps its
@@ -64,10 +69,16 @@ lib/
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
                         # orderedSections, OrderedItemField); water_params.dart (pure: limits, units, derived
                         # hardness/alkalinity/TDS-meter estimate) + water_values.dart (column mapping) (ADR-0039);
-                        # water_judgement.dart (pure: coffee judgement) (ADR-0040)
+                        # water_judgement.dart (pure: coffee judgement) (ADR-0040);
+                        # grinder_burrs.dart (BurrType, burrSizesMm, checkGrinderBurrs; ADR-0058)
                         # — shared by equipment and brew (ADR-0011)
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
-                        # stats, export, share (ADR-0013)
+                        # stats, export, share (ADR-0013); R19: extraction.dart (checkTds, extractionYield),
+                        # brew_defaults.dart brewAgainStart, grind_hints.dart, guide_text.dart
+                        # (guideStepInstruction: now card and voice), guide_speech.dart (guideAnnouncements)
+    maintenance/        # maintenance_rules (checkMaintenance), maintenance_math (MaintenanceStatus, pure),
+                        # maintenance_repository (the only writer), maintenance_reminders (notifications),
+                        # maintenance_providers (ADR-0057)
     rating/             # rating domain, ratings repository, reminder service — shared by brew, rating,
                         # stats, export, share (ADR-0015, ADR-0017)
     platform/           # small platform channels (keep-awake ADR-0014, timer_cues.dart ADR-0034,
@@ -75,7 +86,8 @@ lib/
                         # ADR-0045,
                         # file_transfer.dart = coffee_diary/files ADR-0019, google_auth.dart =
                         # coffee_diary/google_auth ADR-0037, photo_capture.dart =
-                        # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023;
+                        # coffee_diary/photos ADR-0022, text_recognizer.dart = coffee_diary/ocr ADR-0023,
+                        # speech.dart = coffee_diary/speech ADR-0056;
                         # ocr_page.dart = OcrLine/OcrPage, pure Dart, re-exported by text_recognizer.dart)
     photos/             # PhotoStore, PhotoJanitor, photo providers, photo flow (takePhoto) (ADR-0022)
     export/             # export table registry, data.json writer, ZIP, CSV, export steps, import reader/
@@ -96,14 +108,21 @@ lib/
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
                         # coffee_mark.dart = the brand mark painter (ADR-0031); qr_code_view.dart (ADR-0051);
                         # coffee_label_art.dart = the generated label (ADR-0052); marquee_text.dart =
-                        # one-line text that scrolls only when it does not fit (R18)
-    utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
+                        # one-line text that scrolls only when it does not fit (R18);
+                        # slim_progress_bar.dart = SlimProgressBar (EntityRow.progress) and
+                        # favorite_star.dart = FavoriteStar, FavoriteName (name + star), FavoriteToggle (R19)
+    utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8;
+                        # dayTickProvider, R19), mass_format.dart (formatMass, R19)
   features/
     stock/              # coffees, lots (F2); coffee link import: data/coffee_link_import.dart,
                         # ui/coffee_import_screen.dart (R15, ADR-0050); remove grams (R17, ADR-0054):
                         # ui/widgets/remove_grams_sheet.dart, data/bag_history.dart + ui/widgets/bag_history_tile.dart
-    equipment/          # methods, grinders, waters, recipes (F3, R4)
-    brew/               # diary, brew form, timer (ui/timer/) (F4)
+    equipment/          # methods, grinders, waters, recipes (F3, R4); maintenance list + form (R19, ADR-0057)
+    brew/               # diary, brew form, timer (ui/timer/) (F4); R19: compare (data/brew_compare.dart,
+                        # ui/brew_compare_screen.dart + brew_compare_pick.dart), brew_form_save.dart (saveBrew),
+                        # ui/widgets/ brew_tds_field, brew_grind_hints_field + grind_hint_chips, brew_copied_line,
+                        # brew_voice (+ ui/timer/guide_voice.dart, guide_voice_toggle.dart), brew_timeline_layout
+                        # (pure strip geometry of BrewTimeline)
     rating/             # rating screen, reminder host (F5)
     scan/               # label reading: word lists, lexicon (+ buildLabelLexicon), parser, service,
                         # OcrPages cache, water label parser + words (data/); review screens and the shared
@@ -111,10 +130,12 @@ lib/
     stats/              # statistics: period/range + SQL aggregates (data/), tab, cards, charts (ui/charts/)
                         # (F8, ADR-0025, ADR-0026); origins map (F10): asset decoder + hit test
                         # (data/world_map.dart), origin rows (data/origin_stats.dart), painter (ui/map/),
-                        # map page (ui/origins_map_screen.dart) (ADR-0027, ADR-0028)
+                        # map page (ui/origins_map_screen.dart) (ADR-0027, ADR-0028); year in review
+                        # (data/year_review.dart, ui/widgets/year_review_card.dart; R19)
     share/              # share card: data (model, mappers, coffee_link_mapper), ui (card, capture, preview,
                         # image_share_actions shared with the QR card, qr_card + qr_card_screen) (F9, ADR-0030,
-                        # ADR-0051)
+                        # ADR-0051); year card (data/year_card_mapper.dart, ui/year_card.dart +
+                        # year_card_screen.dart; R19)
     settings/           # settings screen (F1), custom catalog value screens (ADR-0012),
                         # "Backup & export" data page and import sheet (F6); data_actions.importPlan (the one
                         # import continuation), backup_guard + found_backup_sheet (connect guard, Drive and
@@ -130,6 +151,10 @@ tool/world_map/         # map asset build script + README (source, SHA-256, lice
 
 Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets, providers).
 No feature imports another feature's `ui/`; cross-feature reuse goes through `core/`.
+Known exceptions (debt, to move into `core/`): `settings/ui/reset_flow.dart` and `share/ui/year_card_screen.dart`
+→ `stats/ui/stats_providers.dart`; `share/ui/year_card.dart` → `stats/ui/charts/chart_style.dart`;
+`share/data/year_card_mapper.dart` → `stats/ui/stats_format.dart`; `settings/ui/settings_screen.dart` →
+`brew/ui/timer/guide_voice_toggle.dart` (R19). Do not add new ones.
 Full-screen pages (detail, forms) are top-level go_router routes outside the tab shell.
 
 ## Data model
@@ -137,7 +162,9 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **20** (R18: `lots.openedDate`, ADR-0055; v19 = R17: `lot_withdrawals`, ADR-0054;
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **21** (R19: `brews.tdsPercent`,
+`coffees.favorite`, `grinders.burrType`/`burrSizeMm`, the `maintenance_items` table, ADR-0058, ADR-0057; one step
+`from20To21`; v20 = R18: `lots.openedDate`, ADR-0055; v19 = R17: `lot_withdrawals`, ADR-0054;
 v18 = R15: `coffees.labelColor`, ADR-0052; v17 = R12: guided recipes, the recipe
 plan as one `recipes.steps` list, ADR-0049; v16 = grams per pour, bloom water
 grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
@@ -147,15 +174,16 @@ v11 = water conductivity, ADR-0040).
 | Table | Key fields |
 |---|---|
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052) |
+| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052), favorite (v21, bool NOT NULL default false; written only by `CoffeesRepository.setFavorite`, which bumps `updatedAt`; not in coffee links or CSV; ADR-0058) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate, openedDate (v20, nullable; date-only; null = the day of the first brew counts, ADR-0055), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `lot_withdrawals` | (v19, R17) grams removed from a bag without a brew: lotId → lots (cascade; index `lot_withdrawals_lot`), grams (real, 0.1–100,000, ≤ 1 decimal), removedAt (UTC, set on create), reason (nullable, ≤ 100 chars). Rule `checkWithdrawal` (`core/stock/lot_rules.dart`); written only by `LotsRepository`. Not consumption: Stats ignore it. ADR-0054 |
-| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
+| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), burrType (v21, nullable text: a `BurrType` name `conical` \| `flat` \| `blade`, ≤ 32 chars; unknown kept, shown as unset, kept by an edit that leaves the chips alone), burrSizeMm (v21, int 10–150, nullable; null for `blade`; `checkGrinderBurrs` in `core/equipment/grinder_burrs.dart`, the list 38–98 mm is UI data), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039, ADR-0058 |
+| `maintenance_items` | (v21, R19) name (trimmed, 1–60), grinderId (nullable → grinders cascade; index `maintenance_items_grinder`; required with grams), intervalDays (int 1–3650) **or** intervalGrams (int 100–1,000,000, multiple of 100), exactly one; lastDoneAt (UTC instant). Rule `checkMaintenance` (`core/maintenance/maintenance_rules.dart`); written only by `MaintenanceRepository`. No history of past "done" events. ADR-0057 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, steps (v17: JSON text `[{"kind":"bloom","startMs":0,"endMs":10000,"grams":45}, {"kind":"swirl","startMs":10000}, ...]` via `RecipeStepsConverter`, nullable: null = no plan; replaces v16 `bloomPourGrams` + `pourGrams`; ADR-0049) |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, tdsPercent (v21, real?, 0.01–30, ≤ 2 decimals, `checkTds`; a brew-level measurement, not a `BrewField`, ADR-0058), waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -337,8 +365,11 @@ v11 = water conductivity, ADR-0040).
   (`features/stats/data/`) over bucket edges computed in Dart on the local calendar (`statsRange`, local
   `DateTime(y, m, d)` constructors, never `add(Duration)`) and bound as UTC `Variable<DateTime>`; no
   `strftime`/`localtime` in SQL. Range queries on `brews.brewedAt` use `brews_brewed_at` (query-plan test).
-  "Now" comes from `nowProvider` (`core/utils/clock.dart`), overridden in tests. The stats period is in memory
-  only (not persisted, not exported).
+  "Now" comes from `nowProvider` (`core/utils/clock.dart`), overridden in tests. State derived from "now" that must
+  not go stale while the app stays open (maintenance due state) also watches `dayTickProvider` (same file, R19),
+  which refreshes on app resume and at the next local midnight. The stats period is in memory only (not persisted,
+  not exported). The Stats "Favourites" filter (`StatsFilter.favoritesOnly`, in memory) adds `c.favorite = 1` in
+  the one coffee `WHERE` builder.
 - **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
@@ -354,12 +385,48 @@ v11 = water conductivity, ADR-0040).
   new custom, and creates the coffee through `CoffeesRepository.create` in one transaction; nothing is written by
   the preview. An imported coffee is an ordinary row (no provenance).
 - **Persisted enums:** adding a value to `BrewField`, `RatioBasis`, `CatalogKind`, `WaterKind`, `SyncState` or `RecipeStepKind` bumps `schemaVersion`
-  (an empty step is fine) so older apps reject the export; `MethodIcon` and `LabelColor` are plain text with a
-  fallback.
+  (an empty step is fine) so older apps reject the export; `MethodIcon`, `LabelColor` and `BurrType` are plain text
+  with a fallback.
 - **Method icon value** (ADR-0048): `brew_methods.icon` is `<MethodIcon name>` (`pourOver`) or `emoji:<emoji>`
   (`emoji:👩‍🍳`), one grapheme cluster, ≤ 16 UTF-16 units, with an emoji mark (`methodEmoji`). Import and sync
   keep any text (unknown names fall back to the cup when shown); the `icon` column normalizer canonicalizes a
   valid emoji value. Parsed by `MethodIconValue.parse`, drawn by `MethodIconView`.
+- **TDS and extraction yield** (R19, ADR-0058): `checkTds` and `extractionYield` (`core/brew/extraction.dart`) are
+  the only rule and the only formula (EY = TDS % × Coffee in cup g ÷ dose g, never stored; ideal 18–22 % as data,
+  `idealExtraction`). The form shows TDS right after Coffee in cup through the `BrewValuesFields.afterOf` hook (so
+  visibility follows the method's fields), or after the fields when the brew already has one. Text through
+  `brewTdsText` / `brewExtractionText` (`core/brew/brew_labels.dart`). Brew again never copies TDS.
+- **Brew again** (R19): `brewAgainStart` (`core/brew/brew_defaults.dart`, pure) is the one start; route
+  `/brews/new?from=<id>` on the same `BrewForm`. Copies method, bag (same if active with grams, else the newest
+  active bag of the coffee with grams), recipe link, values, grinder and water; never notes, TDS, timing or rating.
+- **Compare** (R19): `compareBrews` (`features/brew/data/brew_compare.dart`, pure) builds rows only from the brew
+  text helpers; "different" = the two displayed texts differ.
+- **Grind hints** (R19): `grindHints` (`core/brew/grind_hints.dart`, pure) over the diary the form already
+  watches: same coffee and grinder, grouped by the stored (setting, clicks, rpm), ≤ 4, average score first.
+- **Voice coach** (R19, ADR-0056): `guideStepInstruction` (`core/brew/guide_text.dart`) builds the now card text
+  and the spoken text; `guideAnnouncements` (`core/brew/guide_speech.dart`, pure) decides what is said `stepLead`
+  (3 s, `core/brew/guided_plan.dart`) before each step. `GuideVoice` is driven by the timer events (no own ticker).
+  Offline voices only, in the app language; the `guideVoice` setting is exported.
+- **Maintenance** (R19, ADR-0057): due state, grams ground and notify time are derived, never stored
+  (`maintenanceStatus`, `core/maintenance/maintenance_math.dart`, pure): grams = Σ dose of the grinder's brews after
+  `lastDoneAt`; days on local calendar dates (never `add(Duration)`); notify at the first 09:00 local
+  (`maintenanceNotifyHour`) at or after due, once per cycle. `MaintenanceRepository.watchAll` = items + one brews
+  query (index `brews_grinder`). `MaintenanceReminders` (reactive, like `RatingReminders`) schedules
+  `maintenance:<itemId>` on the reminders channel only for future instants, cancels on delete/done/switch off, and
+  `cancelAll()` runs with the rating reminders before a replace import. A maintenance item is a `SyncUse` of a
+  grinder (a used synced grinder is released, like brews and recipes).
+- **Year in review** (R19, spec r19 §3.6; image rules of ADR-0030): `YearReview` (`features/stats/data/year_review.dart`)
+  is built from the existing Stats aggregates over `yearRange(year)` with `StatsFilter.none` (the Stats period and
+  filters never apply). Offered years = `StatsRepository.watchYearsWithBrews(lastReviewYear(now))`: years with at
+  least one brew, up to last year, plus the current year in December. The card stays above the "no brews for these
+  filters" state. `YearCard` is drawn at the share card size and captured through `ImageShareActions`; nothing is
+  stored or exported.
+- **Masses** (R19): `formatMass` (`core/utils/mass_format.dart`) is the one display rule for a gram total: under
+  1,000 g in grams ("850 g"), from 1,000 g in kg with one decimal (rounded to 0.1 g first). Stats, origins,
+  maintenance and the year card use it.
+- **Favourites** (R19): a coffee flag, never a bag. Bag pickers sort favourite coffees' bags first
+  (`sortLotChoices`); `FavoriteName` draws name + star everywhere; the Stock filter `stockFavoritesOnly` is a
+  `StockView` setting (exported).
 
 ## Export format
 
@@ -379,7 +446,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":20,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":21,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -391,8 +458,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 }
 ```
 
-- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, lotWithdrawals, grinders, waters, brewMethods,
-  recipes, brews, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
+- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, lotWithdrawals, grinders,
+  maintenanceItems, waters, brewMethods, recipes, brews, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
 - Rows are drift's generated `toJson`/`fromJson` with `exportSerializer` (ADR-0010): field names are the
@@ -462,6 +529,18 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 - v20 (R18, ADR-0055) adds `lots.openedDate` (date-only like `roastDate`/`purchaseDate`, in `dateOnlyColumns`; string
   or null). `exportSteps[19]` is identity (absent = null; fixture `v19.json`). No new check; CSV, sync and coffee links
   unchanged.
+- v21 (R19, ADR-0058, ADR-0057) adds `coffees.favorite` (bool), `brews.tdsPercent` (number or null, after
+  `beverageGrams`), `grinders.burrType` (string or null) and `burrSizeMm` (int or null, after `rpmMax`), and the
+  `maintenanceItems` array after `grinders` (`id, createdAt, updatedAt, name, grinderId, intervalDays,
+  intervalGrams, lastDoneAt`; `lastDoneAt` is an instant, not date-only; `name` normalized by trim;
+  `exportReferences` `grinderId → grinders`). `exportSteps[20]` (`_v20To21`) sets `favorite: false` on every coffee
+  row that lacks it (drift `fromJson` needs the key; mirrors the DB default); TDS and burrs absent = null,
+  `maintenanceItems` absent = none (fixture `v20.json`). Import checks (`invalidData`): `checkTds` in `checkBrew`,
+  `checkGrinderBurrs` in `checkGrinder`, `checkMaintenanceItemRow`. Merge is the generic upsert (star, "Done today"
+  and edits bump `updatedAt`). Settings gain `guideVoice` and `stockFavoritesOnly` (new keys, defaults on import).
+  The `grinders` sync target is record schema 2 (`burrType`, `burrSizeMm`; schema 1 records read as null) and lists
+  `maintenanceItems.grinderId` as a use. Not exported (derived): extraction yield, grams ground, due state, grind
+  hints, year review. Coffee links unchanged (favourite does not travel).
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
@@ -484,6 +563,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `variety`. v13: `bloomPourEnd` (s) before `bloomEnd`; `pours` is text `0:45–1:05; 1:15–1:40` (a pour with an
   unknown end shows its start only); derived `drawdown` (s) after it. v16: `bloomPourGrams` ("Blooming water (g)")
   after `bloomPourEnd`; a pour with grams reads `0:45–1:05 · 100 g`; the yield header is "Coffee in cup (g)".
+  v21: `tdsPercent` ("TDS (%)", 2 decimals) and the derived `extractionYield` ("Extraction yield (%)" /
+  "Estrazione (%)", 1 decimal, `brewEntryExtraction`) right after the yield column, before `ratio`. No favourite
+  or burr column.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
@@ -495,7 +577,9 @@ Nothing requires network. No analytics, no crash reporting SDKs, no remote fonts
 Natural Earth 1:110m asset (public domain, Equal Earth, ~18 KB) built by `tool/world_map` (ADR-0027).
 OCR runs on the device (bundled ML Kit on Android, Vision on iOS; works in airplane mode and without Google
 Play services). ML Kit telemetry is blocked by a Network Security Config pin (ADR-0037, gate 1b).
-Reminders are local notifications scheduled on the device; no push service.
+Reminders (rating and maintenance) are local notifications scheduled on the device; no push service.
+The voice coach (ADR-0056) speaks only with voices installed on the phone: Android voices that need the network
+or whose data is not installed count as missing; nothing is downloaded or sent.
 Nothing requires network. Two optional online features: the Google Drive backup (ADR-0037): network only
 when the user picks it, for its uploads and for the user's restore actions (list versions, download, keep the
 "(previous)" copy; ADR-0053); no token stored; and the dataset sync (ADR-0043): network only
