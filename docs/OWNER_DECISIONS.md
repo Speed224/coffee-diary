@@ -264,6 +264,21 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Not now: Bluetooth scale ("voglio costruirla io prima"). AI over the journal: "interessante ma va pensata bene
   perché c'è un tema di dati. Non ora".
 - No: trophies, streaks and similar gamification; online features (shared recipes, accounts).
+- Also approved: mark a COFFEE (not a bag) as favourite: "vorrei anche poter segnare un caffè come preferito non un
+  lotto di caffè".
+- Mockups (R19, 2026-12-05) approved as shown: "ok a tutto". This includes the coordinator choices: brew again as a
+  ↻ icon in the brew detail top bar plus "Rifai questa estrazione" / "Confronta con…" in the menus, copying
+  everything except rating, notes and time (finished bag → newest bag of the same coffee); TDS next to "Caffè in
+  tazza", extraction yield computed (TDS × beverage ÷ dose) with "ideale 18–22 %", also in detail tiles and the
+  Diary row; compare screen with differing rows tinted brown; voice coach speaker toggle in the guided screen top
+  bar, step read 3 s before it starts, system TTS offline; maintenance items every N days or every N kg ground on a
+  grinder, "Fatto oggi", notification when due; "Il tuo anno" card in Stats from December (past years always),
+  shared as an image; grinder burr type chips (Coniche / Piatte / A lame) and burr diameter from a list (38–98 mm)
+  or typed; favourite star in the coffee detail top bar, "Preferiti" filter in Stock and Stats, star next to the
+  name, favourites first in the brew coffee picker. Star colour brown (secondary), not amber (amber = attention).
+- Extra ideas approved with "ok a tutto": A) under "Grado di macinatura", chips with the last settings used with this
+  coffee and grinder, each with its rating, best first, tap to fill; B) guided screen pour timeline bar under the
+  timer (done steps green, current lighter, a "now" line in espresso ink, target grams above each pour).
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
