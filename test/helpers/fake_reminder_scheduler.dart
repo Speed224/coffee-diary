@@ -9,6 +9,7 @@ typedef ScheduledReminder = ({
   String title,
   String body,
   String channelName,
+  String channelId,
 });
 
 /// A [ReminderScheduler] that records calls instead of using the channel.
@@ -53,12 +54,14 @@ class FakeReminderScheduler implements ReminderScheduler {
     required String title,
     required String body,
     required String channelName,
+    String channelId = ratingChannelId,
   }) async => scheduled.add((
     id: id,
     at: at,
     title: title,
     body: body,
     channelName: channelName,
+    channelId: channelId,
   ));
 
   @override

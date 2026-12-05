@@ -6,6 +6,7 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
 import '../data/stats_models.dart';
 import 'keep_last.dart';

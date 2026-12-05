@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/platform/reminder_scheduler.dart';
 import 'package:coffee_diary/core/rating/rating.dart';
 import 'package:coffee_diary/core/rating/rating_reminders.dart';
 import 'package:coffee_diary/core/rating/ratings_repository.dart';
@@ -142,6 +143,7 @@ class _FailingScheduler extends FakeReminderScheduler {
     required String title,
     required String body,
     required String channelName,
+    String channelId = ratingChannelId,
   }) async {
     calls++;
     throw error ?? PlatformException(code: 'x');

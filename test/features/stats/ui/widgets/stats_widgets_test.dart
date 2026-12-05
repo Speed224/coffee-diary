@@ -1,6 +1,6 @@
 import 'package:coffee_diary/core/l10n/l10n.dart';
+import 'package:coffee_diary/core/utils/mass_format.dart';
 import 'package:coffee_diary/features/stats/ui/charts/range_bar.dart';
-import 'package:coffee_diary/features/stats/ui/stats_format.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/ranking_row.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/stats_card.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/summary_tiles.dart';

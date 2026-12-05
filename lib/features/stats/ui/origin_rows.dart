@@ -5,6 +5,7 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/mass_format.dart';
 import '../data/origin_stats.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';

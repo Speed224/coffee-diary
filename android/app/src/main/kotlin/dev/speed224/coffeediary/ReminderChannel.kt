@@ -21,11 +21,11 @@ internal const val NOTIFICATION_ID = 1
 internal const val EXTRA_BREW_ID = "coffee_diary.reminderBrewId"
 private const val PERMISSION_REQUEST = 4711
 
-/** Creates the notification channel (idempotent; updates its name). */
-fun ensureReminderChannel(context: Context, name: String) {
+/** Creates the notification channel [channelId] (idempotent; updates its name). */
+fun ensureReminderChannel(context: Context, name: String, channelId: String = CHANNEL_ID) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
-        NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel(channelId, name, NotificationManager.IMPORTANCE_DEFAULT),
     )
 }
 
@@ -86,12 +86,15 @@ class ReminderChannel(private val activity: Activity, messenger: BinaryMessenger
         val id = call.argument<String>("id")!!
         val atMs = call.argument<Number>("atMs")!!.toLong()
         val channelName = call.argument<String>("channelName")!!
-        ensureReminderChannel(activity, channelName)
+        // Alarms of older builds and rating reminders carry no channel id.
+        val channelId = call.argument<String>("channelId") ?: CHANNEL_ID
+        ensureReminderChannel(activity, channelName, channelId)
         val intent = alarmIntent(activity, id)
             .putExtra("id", id)
             .putExtra("title", call.argument<String>("title"))
             .putExtra("body", call.argument<String>("body"))
             .putExtra("channelName", channelName)
+            .putExtra("channelId", channelId)
         val pending = PendingIntent.getBroadcast(
             activity, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

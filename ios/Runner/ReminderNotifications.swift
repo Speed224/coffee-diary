@@ -74,13 +74,15 @@ final class ReminderNotifications: NSObject, UNUserNotificationCenterDelegate {
     }
   }
 
-  // The app is open: Dart shows the in-app prompt, so no system banner.
+  // The app is open: rating reminders get Dart's in-app prompt (no system
+  // banner); maintenance reminders (ADR-0057) show as a banner.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([])
+    let id = notification.request.content.userInfo["brewId"] as? String ?? ""
+    completionHandler(id.hasPrefix("maintenance:") ? [.banner, .list, .sound] : [])
   }
 
   func userNotificationCenter(

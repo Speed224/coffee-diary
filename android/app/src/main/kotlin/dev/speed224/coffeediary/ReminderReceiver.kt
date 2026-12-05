@@ -11,7 +11,8 @@ import android.content.Intent
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra("id") ?: return
-        ensureReminderChannel(context, intent.getStringExtra("channelName") ?: CHANNEL_ID)
+        val channelId = intent.getStringExtra("channelId") ?: CHANNEL_ID
+        ensureReminderChannel(context, intent.getStringExtra("channelName") ?: channelId, channelId)
         // No data URI: Flutter's deep-link handling would read it as a route.
         val open = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -19,7 +20,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val content = PendingIntent.getActivity(
             context, id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = Notification.Builder(context, CHANNEL_ID)
+        val notification = Notification.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_reminder)
             .setContentTitle(intent.getStringExtra("title"))
             .setContentText(intent.getStringExtra("body"))

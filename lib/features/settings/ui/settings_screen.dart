@@ -49,6 +49,11 @@ final List<_NavRow> _equipmentRows = [
     route: AppRoutes.waters,
   ),
   (
+    icon: Icons.build_outlined,
+    title: (l10n) => l10n.settingsMaintenance,
+    route: AppRoutes.maintenance,
+  ),
+  (
     icon: Icons.menu_book_outlined,
     title: (l10n) => l10n.equipmentRecipes,
     route: AppRoutes.recipes,

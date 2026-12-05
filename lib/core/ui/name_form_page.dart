@@ -19,6 +19,8 @@ class NameFormPage extends StatefulWidget {
     this.initialNotes,
     this.withNotes = false,
     this.nameError,
+    this.nameHint,
+    this.maxNameLength,
     this.children = const [],
     this.controller,
     this.nameController,
@@ -44,6 +46,12 @@ class NameFormPage extends StatefulWidget {
 
   /// Extra name validation, e.g. duplicates; null means valid.
   final String? Function(String trimmed)? nameError;
+
+  /// Hint shown inside the empty name field.
+  final String? nameHint;
+
+  /// Longest name in characters (the field stops there); no limit when null.
+  final int? maxNameLength;
 
   /// Extra fields shown between the name and the notes.
   final List<Widget> children;
@@ -108,7 +116,11 @@ class _NameFormPageState extends State<NameFormPage> {
           textCapitalization: TextCapitalization.sentences,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: (v) => _validateName(v, l10n),
-          decoration: InputDecoration(labelText: widget.nameLabel),
+          maxLength: widget.maxNameLength,
+          decoration: InputDecoration(
+            labelText: widget.nameLabel,
+            hintText: widget.nameHint,
+          ),
         ),
         ...widget.children,
         if (widget.withNotes)

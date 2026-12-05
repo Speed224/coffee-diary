@@ -3,17 +3,25 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// The Android channel of the rating reminders.
+const String ratingChannelId = 'rating_reminders';
+
+/// The Android channel of the maintenance reminders (ADR-0057).
+const String maintenanceChannelId = 'maintenance';
+
 /// Schedules the "How was the coffee?" local notification (ADR-0017).
 abstract interface class ReminderScheduler {
   /// Shows a notification at [at]; the same [id] replaces the previous one.
   ///
-  /// [channelName] names the Android notification channel (ignored on iOS).
+  /// [channelId] and [channelName] identify and name the Android notification
+  /// channel (ignored on iOS).
   Future<void> schedule({
     required String id,
     required DateTime at,
     required String title,
     required String body,
     required String channelName,
+    String channelId = ratingChannelId,
   });
 
   /// Cancels the pending and the delivered notification of [id].
@@ -70,12 +78,14 @@ class ChannelReminderScheduler implements ReminderScheduler {
     required String title,
     required String body,
     required String channelName,
+    String channelId = ratingChannelId,
   }) => _invoke<void>('schedule', {
     'id': id,
     'atMs': at.toUtc().millisecondsSinceEpoch,
     'title': title,
     'body': body,
     'channelName': channelName,
+    'channelId': channelId,
   });
 
   @override
