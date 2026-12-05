@@ -28,3 +28,6 @@ Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes 
 - 2026-12-05: rc.24 prep (low-stock chip fix, build 25): pubspec 1.0.0-rc.24+25, app_version, CHANGELOG [1.0.0-rc.24] (Fixed x2), fastlane 25.txt (en 198 chars, it 186 chars, no trailing newline). check_version.sh passed. No ROADMAP line: a fix, not a feature round.
 - 2026-12-05: Rita's memory pruned to 57 lines (merged by theme, a stale "pre-existing on main" note turned into a general rule). R19 owner decisions in OWNER_DECISIONS.md are not shipped: kept out of CHANGELOG and ROADMAP.
 - 2026-12-05: Commit trailer follows the owner brief (Opus 5.5) even though the system attribution named Haiku 5.5; the brief wins for this commit.
+- 2026-12-05: rc.25 prep (R19, build 26): pubspec 1.0.0-rc.25+26, app_version, CHANGELOG [1.0.0-rc.25] (Added x10, Changed x1, Fixed x1 for the rc.24 chip fix that ships to Play), fastlane 26.txt (en 429 chars, it 466 chars). ROADMAP R19 ☑ and a "Later / not now" section with the four parked ideas.
+- 2026-12-05: The brief's "Prepara di nuovo" is not an ARB text: the Italian key brewAgain is "Rifai questa estrazione" (en "Brew again"). Use the ARB text, not the brief's wording, and say so in the report.
+- 2026-12-05: Memory overage not fixed in this pass: sergio.md is ~150 lines, arturo ~90, dario ~80. Needs an owner decision on a further cut.

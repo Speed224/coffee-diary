@@ -5,6 +5,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.25] - 2026-12-05
+
+### Added
+- Brew again: "Rifai questa estrazione" starts a new brew with the values of a past one. Rating, notes and time are not copied.
+- TDS and extraction yield: enter the TDS of a brew to see its extraction yield.
+- Compare two brews side by side, with the differences highlighted.
+- Voice coach: reads the steps of guided recipes aloud, using only voices installed on the phone (offline).
+- Maintenance reminders for grinder cleaning, descaling and similar tasks, every N days or every N kg ground, with a progress bar and a 09:00 notification when due.
+- "Your year" card in Stats with your brews, coffees and spend, shared as an image.
+- Grinders have a burr type (conical, flat or blade) and a burr size.
+- Favourite coffee: mark a coffee with a star and filter Stock and Stats by favourites.
+- Grind setting hints: chips under "Grado di macinatura" show the settings you used with this coffee and grinder, best rated first.
+- The guided brew screen shows a pour timeline under the timer, with done, current and upcoming pours.
+
+### Changed
+- Database v20→v21 and export v21 (older backups still import).
+
+### Fixed
+- The low-stock warning chip fix from 1.0.0-rc.24 ships to Play with this release.
+
 ## [1.0.0-rc.24] - 2026-12-05
 
 ### Fixed
