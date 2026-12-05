@@ -131,6 +131,7 @@ extension FixturesEverything on Fixtures {
             altitudeMinM: const Value(1800),
             altitudeMaxM: const Value(2100),
             labelColor: const Value('terracotta'),
+            favorite: const Value(true),
             createdAt: t1,
             updatedAt: t2,
           ),
@@ -197,12 +198,35 @@ extension FixturesEverything on Fixtures {
             clickStep: const Value(0.5),
             rpmMin: const Value(400),
             rpmMax: const Value(1200),
+            burrType: const Value('flat'),
+            burrSizeMm: const Value(63),
             archived: const Value(true),
             createdAt: t1,
             updatedAt: t2,
           ),
         );
     final grinderBare = await grinder(name: 'Hand mill');
+    // Maintenance (ADR-0057): a kg item on the full grinder, a days item
+    // without a grinder.
+    for (final (id, name, grinderId, days, grams) in [
+      ('maintenance-kg', 'Clean burrs', 'grinder-full', null, 5000),
+      ('maintenance-days', 'Descale', null, 30, null),
+    ]) {
+      await db
+          .into(db.maintenanceItems)
+          .insert(
+            MaintenanceItemsCompanion.insert(
+              id: id,
+              name: name,
+              grinderId: Value(grinderId),
+              intervalDays: Value(days),
+              intervalGrams: Value(grams),
+              lastDoneAt: t2,
+              createdAt: t1,
+              updatedAt: t3,
+            ),
+          );
+    }
 
     await db
         .into(db.waters)
@@ -314,6 +338,7 @@ extension FixturesEverything on Fixtures {
             doseGrams: 15.5,
             waterGrams: const Value(250.0),
             beverageGrams: const Value(240.5),
+            tdsPercent: const Value(1.38),
             waterTempC: const Value(94),
             grinderId: const Value('grinder-full'),
             grindSetting: const Value('14'),

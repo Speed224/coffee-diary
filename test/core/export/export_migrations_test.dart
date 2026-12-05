@@ -510,6 +510,93 @@ void main() {
     );
   });
 
+  test('v20: coffees get favorite false, no TDS, no burrs, no items '
+      '(ADR-0058)', () async {
+    final (db, plan) = await readFixture('v20.json');
+    expect(plan.sourceSchemaVersion, 20);
+    expect(plan.count('coffees'), 2);
+    expect(plan.count('grinders'), 2);
+    expect(plan.count('brews'), 3);
+    expect(plan.count('lotWithdrawals'), 1);
+    expect(plan.count('maintenanceItems'), 0);
+    expect(
+      plan.rows['coffees']!.cast<Coffee>().map((c) => c.favorite),
+      everyElement(isFalse),
+    );
+    expect(
+      plan.rows['brews']!.cast<Brew>().map((b) => b.tdsPercent),
+      everyElement(isNull),
+    );
+    expect(
+      plan.rows['grinders']!.cast<Grinder>().map(
+        (g) => (g.burrType, g.burrSizeMm),
+      ),
+      everyElement((null, null)),
+    );
+    // The step only fills what is missing.
+    expect(exportSteps[20]!({'x': 1}), {'x': 1});
+    expect(
+      (exportSteps[20]!({
+                'coffees': [
+                  {'id': 'a'},
+                  {'id': 'b', 'favorite': true},
+                ],
+              })['coffees']!
+              as List)
+          .map((c) => (c as Map)['favorite']),
+      [false, true],
+    );
+
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    // New values round-trip and travel by the row's updatedAt.
+    await (db.update(db.coffees)..where((t) => t.id.equals('coffee-2'))).write(
+      const CoffeesCompanion(favorite: Value(true)),
+    );
+    await (db.update(db.brews)..where((t) => t.id.equals('brew-3'))).write(
+      const BrewsCompanion(tdsPercent: Value(1.38)),
+    );
+    await (db.update(
+      db.grinders,
+    )..where((t) => t.id.equals('grinder-1'))).write(
+      const GrindersCompanion(burrType: Value('flat'), burrSizeMm: Value(64)),
+    );
+    await GrindersRepository(db).reorder(['grinder-2', 'grinder-1']);
+    await db
+        .into(db.maintenanceItems)
+        .insert(
+          MaintenanceItemsCompanion.insert(
+            id: 'm-1',
+            name: 'Clean',
+            grinderId: const Value('grinder-1'),
+            intervalGrams: const Value(5000),
+            lastDoneAt: DateTime.utc(2026, 12),
+            createdAt: DateTime.utc(2026, 12),
+            updatedAt: DateTime.utc(2026, 12),
+          ),
+        );
+    final text = await exportText(db);
+    expect(text, contains('"schemaVersion":21'));
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(await exportText(other), text);
+    expect(
+      (await (other.select(
+        other.coffees,
+      )..where((t) => t.id.equals('coffee-2'))).getSingle()).favorite,
+      isTrue,
+    );
+    expect(
+      (await (other.select(
+        other.brews,
+      )..where((t) => t.id.equals('brew-3'))).getSingle()).tdsPercent,
+      1.38,
+    );
+    expect((await other.select(other.maintenanceItems).getSingle()).id, 'm-1');
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());
