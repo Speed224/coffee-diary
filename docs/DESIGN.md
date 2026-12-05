@@ -26,6 +26,8 @@ Material 3 with hand-tuned `ColorScheme` roles (roles not listed below are fille
 | `error` | Material default for the scheme | — | — |
 | `AppColors.warning` / `warningOutline` | amber, "needs attention" (low stock chip) | `#8A5A00` / `#D1A45A` | `#E5B867` / `#8A6A2E` |
 
+Favourites (R19): the star is `secondary` brown, never amber (amber = attention).
+
 Rules: red is reserved for the primary action and the active nav item; never use it for
 decoration. Green never means "action". Brown/ink carries structure and text.
 
@@ -265,7 +267,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   navigation, so the + and camera FABs float above it in every handedness. While typing in it the bar alone
   rides on the keyboard; the navigation and the FABs step aside until the keyboard closes.
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
-  guardDiscard = false, controller)`; children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
+  guardDiscard = false, controller, appBarActions = [])`; `appBarActions` are extra app-bar buttons (R19: the guided
+  brew's voice toggle; each >= 48 dp and named); children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. **Save floats** (owner, round 7, replaces round 4's framed
   save bar): `IconFab.save` at `handedness.fabLocation` (FAB margin above the system inset, no animation, like the
   shell FABs), no bottom bar; the scroll content ends with `Sizes.fabClearance` + the bottom inset so the FAB never
@@ -421,8 +424,9 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   data on `MethodIcon` (ADR-0048);
   `brew_values_format.dart` has `brewValuesSummary` (`18 g · 36 g · 1:2 · 93 °C · Niche 15`);
   `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
-  `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields)` also
-  shows fields a stored brew has but the method lacks; `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
+  `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields, helperOf, afterOf)` also
+  shows fields a stored brew has but the method lacks (R19 `afterOf(field, values)`: a widget right after that field's
+  control, used by the brew form's TDS field and grind-hint chips; the recipe form passes none); `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
   plus the current one; `BrewValuesFields` holds the only `switch (field.input)` that builds *controls*; `brewFieldValueText` in
   `brew_values_format.dart` holds the only one that builds *display text* (different output type, no
   shared body worth extracting, and both are exhaustive so a new `BrewInput` fails to compile in both). The
@@ -431,10 +435,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - Bags (`lib/core/stock/lot_field.dart`): `LotField(selectedId, onChanged, dose, counted)` (shows grams left after the brew, or a warning) over `lotChoicesProvider`:
   "No bag" first, then active bags plus the current one (`sortLotChoices`: last brewed first, never used last,
   then coffee A-Z, roast date newest first), searchable. R18: each bag is a `LotChoiceRow` (`lib/core/stock/lot_choice_row.dart`,
-  plain values: name, roaster, gramsLeft + low, roastDate, openedDate, notes, animate, semanticLabel) in the sheet
+  plain values: name, roaster, gramsLeft + low, roastDate, openedDate, notes, animate, semanticLabel, R19 favorite) in the sheet
   (`showChoiceSheet(titleOf: (o, selected) => ...)`, `labelOf` stays the search text) and the field (`PickerField.content`):
   name on a marquee line, a Wrap of dense chips (roaster brown, grams green with a warning icon when low, roast red tint
-  "tost. 12 nov", opened outlined; year only outside this year), free notes on a marquee line. No colour dot. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
+  "tost. 12 nov", opened outlined; year only outside this year), free notes on a marquee line. R19: `favorite` puts a `FavoriteStar` after the name (name in an `Expanded` marquee, the star never scrolls). No colour dot. `resolveDepletion` shows one SnackBar with the count and one Undo for all auto-archived bags.
 - Timer bar: `BrewTimerBar(timer, save, onEvent, onEditTimes)` redraws with a `Ticker` that runs only while the
   timer runs and sets state only when the shown second changes. R8 (2026-12-02): every button is icon-only
   (`timerActionButton` over `IconActionButton`, `crossed` for the End bloom flower); see the Timer bar entry above
@@ -448,9 +452,21 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `crossed_icon.dart` (R8): `CrossedIcon(icon)` paints a glyph with a diagonal slash (top left to bottom right,
   2/24 of the size, a cleared band on both sides) for glyphs without a Material "off" variant; size and colour
   follow `IconTheme`. No image asset. `IconActionButton(crossed: true)` uses it.
+- `favorite_star.dart` (R19): `FavoriteStar({size})` is the small filled `Icons.star_rounded` in `secondary` after a
+  favourite coffee's name (size = the line's font size x text scaler, semantics "Favourite"); `FavoriteToggle(value,
+  onChanged)` is the 48 dp app-bar `IconButton` (`star_border` off, brown `star` on, tooltip "Add to / Remove from
+  favourites"). Contrast >= 3:1 on `surface` and `surfaceContainer` in both themes (test). `brewAgainIcon` (`Icons.refresh`,
+  next to `rateIcon` in `icon_action_button.dart`) is the "Brew again" glyph everywhere.
 - `brew_timeline.dart` (F1, `features/brew/ui/widgets/`): `BrewTimeline(segments, bloomOpen, captionVisible = true,
-  stripHeight = 6)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
+  stripHeight = 6, nowMs, labelOf)` over `timingSegments`. Strip: one stadium per segment (`CustomPaint`, `timelineRects`: widths
   proportional to the durations, 2 dp gaps, at least 3 dp, the space a short segment borrows comes off the long ones).
+  R19 pour timeline (guided, `nowMs` set): finished segments `tertiary`, the one holding now `tertiary` at half,
+  those to come `outline` at 0.35, gaps and the tail `outlineVariant`; the now line is `onSurface` (espresso ink,
+  not red), 2 dp wide, 3 dp above and below the strip (padded inside the box only with `labelOf`; otherwise the height is the strip's). `labelOf(segment)` adds
+  one `labelSmall` tabular row above the strip (the grams of a pour; `onSurface` for the segment holding now, else
+  `onSurfaceVariant`), centred on its segment and clamped to the strip; `timelineLabelSlots` drops a label that
+  would overlap the previous kept one (4 dp gap), unless it is nearer now, then the kept one goes. The row (one text
+  line, scaled) exists only with `labelOf`. Without `nowMs` (manual timer) the colours below apply.
   Colors (R8): bloom water `tertiary`, the rest of the bloom `tertiary` at half strength, pours alternate `secondary` (odd) and
   `outline` (even; half strength when the end is unknown, pre-v13 data), gaps and the tail (drawdown, end or now)
   `outlineVariant`. Caption: the last two closed segments (gaps left out) plus the tail as

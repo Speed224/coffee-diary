@@ -47,6 +47,8 @@ Future<void> _pump(
   Locale locale = const Locale('en'),
   Brightness brightness = Brightness.light,
   double textScale = 1,
+  int? nowMs,
+  String? Function(TimingSegment s)? labelOf,
 }) => pumpKit(
   tester,
   BrewTimeline(
@@ -54,6 +56,8 @@ Future<void> _pump(
     bloomOpen: bloomOpen,
     captionVisible: caption,
     stripHeight: stripHeight,
+    nowMs: nowMs,
+    labelOf: labelOf,
   ),
   locale: locale,
   brightness: brightness,
@@ -110,6 +114,115 @@ void main() {
       }
     });
   });
+
+  test('label slots: the label nearer now wins an overlap', () {
+    ({double left, double right, double distance}) l(
+      double a,
+      double b,
+      double d,
+    ) => (left: a, right: b, distance: d);
+    // Apart: all kept.
+    expect(timelineLabelSlots([l(0, 20, 5), l(40, 60, 1)]), [0, 1]);
+    // Overlap, the second nearer now: the first goes.
+    expect(timelineLabelSlots([l(0, 30, 5), l(20, 50, 1)]), [1]);
+    // Overlap, the first nearer (or equal): the second goes.
+    expect(timelineLabelSlots([l(0, 30, 1), l(20, 50, 5)]), [0]);
+    expect(timelineLabelSlots([l(0, 30, 2), l(20, 50, 2)]), [0]);
+    // A nearer label can clear several earlier ones it overlaps.
+    expect(timelineLabelSlots([l(0, 20, 9), l(22, 40, 8), l(10, 50, 0)]), [2]);
+    // Closer than the gap counts as an overlap.
+    expect(timelineLabelSlots([l(0, 20, 1), l(22, 40, 2)]), [0]);
+    expect(timelineLabelSlots(const []), isEmpty);
+  });
+
+  for (final brightness in Brightness.values) {
+    group('guided timeline (${brightness.name})', () {
+      final plan = [
+        _seg(SegmentKind.bloomPour, 0, 10),
+        _seg(SegmentKind.bloom, 10, 40),
+        _seg(SegmentKind.pour, 40, 70, pour: 1),
+        _seg(SegmentKind.gap, 70, 80),
+        _seg(SegmentKind.pour, 80, 110, pour: 2),
+        _seg(SegmentKind.pour, 110, 140, pour: 3),
+        _seg(SegmentKind.end, 140, 140),
+      ];
+
+      testWidgets('done green, current lighter, to come faded, ink cursor', (
+        tester,
+      ) async {
+        await _pump(tester, plan, nowMs: 90000, brightness: brightness);
+        final scheme = Theme.of(tester.element(find.byType(BrewTimeline)))
+            .colorScheme;
+        final fade = scheme.outline.withValues(alpha: 0.35);
+        expect(_painter(tester).colors, [
+          scheme.tertiary,
+          scheme.tertiary,
+          scheme.tertiary,
+          scheme.outlineVariant,
+          scheme.tertiary.withValues(alpha: 0.5),
+          fade,
+          scheme.outlineVariant,
+        ]);
+        expect(_painter(tester).cursorColor, scheme.onSurface);
+        // The manual timer (no now) keeps its own palette.
+        await _pump(tester, plan, brightness: brightness);
+        expect(_painter(tester).colors[2], scheme.secondary);
+      });
+
+      testWidgets('labels above pours; the nearer one survives a crowd', (
+        tester,
+      ) async {
+        String? grams(TimingSegment s) => switch (s.kind) {
+          SegmentKind.bloomPour => '50',
+          SegmentKind.pour => '${s.pour * 100}',
+          _ => null,
+        };
+        await _pump(
+          tester,
+          plan,
+          nowMs: 95000,
+          labelOf: grams,
+          brightness: brightness,
+        );
+        for (final t in ['50', '100', '200', '300']) {
+          expect(find.text(t), findsOneWidget);
+        }
+        // Without labelOf the strip has no label row.
+        final withLabels = tester.getSize(find.byType(BrewTimeline)).height;
+        await _pump(tester, plan, nowMs: 95000, brightness: brightness);
+        expect(
+          tester.getSize(find.byType(BrewTimeline)).height,
+          lessThan(withLabels),
+        );
+
+        // Long labels on a narrow strip: neighbours overlap, now's stays.
+        final many = [
+          for (var i = 0; i < 8; i++)
+            _seg(SegmentKind.pour, i * 10, i * 10 + 10, pour: i + 1),
+        ];
+        await pumpKit(
+          tester,
+          SizedBox(
+            width: 160,
+            child: BrewTimeline(
+              segments: many,
+              bloomOpen: false,
+              captionVisible: false,
+              nowMs: 45000,
+              labelOf: (s) => '${s.pour * 111}g',
+            ),
+          ),
+          brightness: brightness,
+        );
+        final shown = [
+          for (var i = 1; i <= 8; i++)
+            if (find.text('${i * 111}g').evaluate().isNotEmpty) i,
+        ];
+        expect(shown, contains(5), reason: 'the pour holding now is shown');
+        expect(shown.length, lessThan(8));
+      });
+    });
+  }
 
   for (final brightness in Brightness.values) {
     group('BrewTimeline (${brightness.name})', () {

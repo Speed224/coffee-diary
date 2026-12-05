@@ -46,6 +46,7 @@ class FormPage extends StatefulWidget {
     this.guardDiscard = false,
     this.controller,
     this.actions,
+    this.appBarActions = const [],
     this.onInvalid,
     this.expand = false,
     super.key,
@@ -77,6 +78,10 @@ class FormPage extends StatefulWidget {
   /// there (`viewInsets.bottom > 0`). `save` is null while saving and runs
   /// the same validate, saving and error path as that button.
   final Widget Function(BuildContext context, VoidCallback? save)? actions;
+
+  /// Extra buttons at the end of the app bar (the guided brew's voice
+  /// toggle); each must be at least 48 dp and named.
+  final List<Widget> appBarActions;
 
   /// Called when Save finds an invalid field, before returning (e.g. to open
   /// a collapsed section that holds it).
@@ -207,7 +212,10 @@ class _FormPageState extends State<FormPage> {
         if (!didPop) _confirmDiscard();
       },
       child: FloatingActionScaffold(
-        appBar: AppBar(title: Text(widget.title)),
+        appBar: AppBar(
+          title: Text(widget.title),
+          actions: widget.appBarActions,
+        ),
         // While a field has focus and the soft keyboard shows, the first tap
         // on the body only ends the editing (FirstTapEndsEditing): the tapped
         // control does not act. A tap outside the field group anywhere else

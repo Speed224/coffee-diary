@@ -1159,7 +1159,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} tdsPercent{TDS (%)} extractionYield{Extraction yield (%)} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -4033,6 +4033,473 @@
     "placeholders": {
       "days": {
         "type": "int"
+      }
+    }
+  },
+  "brewAgain": "Brew again",
+  "@brewAgain": {
+    "description": "Brew menu entry and detail icon tooltip: start a new brew from this one."
+  },
+  "brewAgainBagSwitched": "That bag is finished: using the newest bag of this coffee.",
+  "@brewAgainBagSwitched": {
+    "description": "SnackBar after \"Brew again\" when the source bag is finished and another bag of the same coffee was selected."
+  },
+  "brewCompareWith": "Compare with…",
+  "@brewCompareWith": {
+    "description": "Brew menu entry: pick another brew to compare with."
+  },
+  "brewCompareTitle": "Compare brews",
+  "@brewCompareTitle": {
+    "description": "Title of the compare screen."
+  },
+  "brewCompareSameCoffee": "Same coffee",
+  "@brewCompareSameCoffee": {
+    "description": "Group header in the compare pick sheet: brews of the same coffee."
+  },
+  "brewCompareOther": "Other brews",
+  "@brewCompareOther": {
+    "description": "Group header in the compare pick sheet: all the other brews."
+  },
+  "brewCompareNone": "No other brew to compare yet.",
+  "@brewCompareNone": {
+    "description": "SnackBar when there is no other brew to compare with."
+  },
+  "brewCompareRowSemantics": "{label}: {a}, {b}{differs, select, true{, different} other{}}",
+  "@brewCompareRowSemantics": {
+    "description": "Spoken label of one compare row: label, the two values, and \"different\" when they differ. differs is \"true\" or \"false\".",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      },
+      "differs": {
+        "type": "String"
+      }
+    }
+  },
+  "brewCompareDaysFromRoast": "Days from roast",
+  "@brewCompareDaysFromRoast": {
+    "description": "Compare row: days between the roast date and the brew day."
+  },
+  "brewComparePourCount": "Pours",
+  "@brewComparePourCount": {
+    "description": "Compare row: number of pours."
+  },
+  "fieldTds": "TDS",
+  "@fieldTds": {
+    "description": "Label of the TDS field (total dissolved solids of the cup, percent)."
+  },
+  "unitPercent": "{value} %",
+  "@unitPercent": {
+    "description": "A percentage already formatted.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "brewExtraction": "Extraction yield",
+  "@brewExtraction": {
+    "description": "Label of the computed extraction yield (detail tile, compare row)."
+  },
+  "brewExtractionValue": "{value} % · ideal {min}–{max} %",
+  "@brewExtractionValue": {
+    "description": "Computed extraction yield with the ideal range, e.g. \"20.1 % · ideal 18–22 %\".",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "brewExtractionNeedsCup": "Enter Coffee in cup to calculate the extraction",
+  "@brewExtractionNeedsCup": {
+    "description": "Helper under the TDS field when Coffee in cup is missing."
+  },
+  "brewExtractionShort": "EY {value} %",
+  "@brewExtractionShort": {
+    "description": "Extraction yield in the diary row subtitle.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "guideVoiceOn": "Voice coach: on",
+  "@guideVoiceOn": {
+    "description": "Tooltip of the guided screen speaker button while the voice is on."
+  },
+  "guideVoiceOff": "Voice coach: off",
+  "@guideVoiceOff": {
+    "description": "Tooltip of the guided screen speaker button while the voice is off."
+  },
+  "settingsGuideVoice": "Voice coach",
+  "@settingsGuideVoice": {
+    "description": "Settings switch: read guided recipe steps aloud."
+  },
+  "settingsGuideVoiceHint": "Reads guided recipe steps aloud, 3 s before each one, with the phone’s offline voice.",
+  "@settingsGuideVoiceHint": {
+    "description": "Subtitle of the voice coach setting."
+  },
+  "guideVoiceMissing": "No offline {language, select, it{Italian} other{English}} voice on this phone. Install one in the text-to-speech settings.",
+  "@guideVoiceMissing": {
+    "description": "SnackBar when no offline voice exists for the app language; language is \"en\" or \"it\".",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "guideVoiceUnavailable": "Text-to-speech is not available on this phone.",
+  "@guideVoiceUnavailable": {
+    "description": "SnackBar when the phone has no text-to-speech engine."
+  },
+  "guideVoiceSettings": "Settings",
+  "@guideVoiceSettings": {
+    "description": "SnackBar action that opens the system text-to-speech settings."
+  },
+  "guideSpokenGrams": "{grams} grams",
+  "@guideSpokenGrams": {
+    "description": "Grams as spoken by the voice coach (a word, not the \"g\" symbol).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSayPour": "Pour {grams}",
+  "@guideSayPour": {
+    "description": "Spoken instruction of a pour step; grams is the spoken amount.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSayBloom": "Blooming, pour {grams}",
+  "@guideSayBloom": {
+    "description": "Spoken instruction of the blooming step; grams is the spoken amount.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMaintenance": "Maintenance",
+  "@settingsMaintenance": {
+    "description": "Settings Equipment row and title of the maintenance list."
+  },
+  "maintenanceAdd": "Add maintenance",
+  "@maintenanceAdd": {
+    "description": "Add button label of the maintenance list (tooltip)."
+  },
+  "maintenanceNew": "New maintenance",
+  "@maintenanceNew": {
+    "description": "Title of the maintenance form when adding."
+  },
+  "maintenanceEditTitle": "Edit maintenance",
+  "@maintenanceEditTitle": {
+    "description": "Title of the maintenance form when editing."
+  },
+  "maintenanceEmptyTitle": "No maintenance yet",
+  "@maintenanceEmptyTitle": {
+    "description": "Empty state title of the maintenance list."
+  },
+  "maintenanceEmptyMessage": "Add reminders such as cleaning the burrs or descaling.",
+  "@maintenanceEmptyMessage": {
+    "description": "Empty state message of the maintenance list."
+  },
+  "maintenanceNameHint": "e.g. Clean the burrs",
+  "@maintenanceNameHint": {
+    "description": "Hint of the maintenance name field."
+  },
+  "maintenanceEvery": "Every",
+  "@maintenanceEvery": {
+    "description": "Label of the interval chips and number in the maintenance form."
+  },
+  "maintenanceKind": "{key, select, days{Days} kg{kg ground} other{}}",
+  "@maintenanceKind": {
+    "description": "Interval kind chip of a maintenance item: days or kilograms ground.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDaysSuffix": "days",
+  "@maintenanceDaysSuffix": {
+    "description": "Suffix of the interval field in days."
+  },
+  "unitKgSuffix": "kg",
+  "@unitKgSuffix": {
+    "description": "Suffix of a field in kilograms."
+  },
+  "maintenanceGrinderRequired": "Pick the grinder that grinds them",
+  "@maintenanceGrinderRequired": {
+    "description": "Error when a kilograms interval has no grinder."
+  },
+  "maintenanceLastDone": "Last done",
+  "@maintenanceLastDone": {
+    "description": "Label of the date a maintenance was last done."
+  },
+  "maintenanceDoneToday": "Done today",
+  "@maintenanceDoneToday": {
+    "description": "Button and menu entry: mark the maintenance as done today."
+  },
+  "maintenanceDoneSnack": "{name}: done today",
+  "@maintenanceDoneSnack": {
+    "description": "SnackBar after marking a maintenance as done, with Undo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceEveryDays": "{days, plural, =1{every day} other{every {days} days}}",
+  "@maintenanceEveryDays": {
+    "description": "Interval of a maintenance item in days.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "maintenanceEveryKg": "every {kg} kg",
+  "@maintenanceEveryKg": {
+    "description": "Interval of a maintenance item in kilograms ground; kg is formatted.",
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDueIn": "{days, plural, =0{due today} =1{due tomorrow} other{due in {days} days}}",
+  "@maintenanceDueIn": {
+    "description": "State of a days maintenance that is not overdue.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "maintenanceOverdue": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "@maintenanceOverdue": {
+    "description": "State of an overdue days maintenance.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "maintenanceGround": "{ground} of {total}",
+  "@maintenanceGround": {
+    "description": "State of a kilograms maintenance, e.g. \"3.2 kg of 5 kg\"; both values include their unit.",
+    "placeholders": {
+      "ground": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceNotificationTitle": "Maintenance due",
+  "@maintenanceNotificationTitle": {
+    "description": "Title of the maintenance notification."
+  },
+  "maintenanceChannelName": "Maintenance",
+  "@maintenanceChannelName": {
+    "description": "Name of the Android notification channel for maintenance."
+  },
+  "maintenanceDeleteTitle": "Delete this maintenance?",
+  "@maintenanceDeleteTitle": {
+    "description": "Title of the delete confirmation of a maintenance item."
+  },
+  "yearCardTileTitle": "Your year {year}",
+  "@yearCardTileTitle": {
+    "description": "Title of the year-in-review card in Stats.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardTileLine": "{brews, plural, =1{1 brew} other{{brews} brews}} · {kg} kg",
+  "@yearCardTileLine": {
+    "description": "One line of the year card in Stats: brews and kilograms; kg is formatted.",
+    "placeholders": {
+      "brews": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardHeading": "My {year} in coffee",
+  "@yearCardHeading": {
+    "description": "Heading of the shared year card image.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardBrews": "{count, plural, =1{brew} other{brews}}",
+  "@yearCardBrews": {
+    "description": "Caption of the brews number on the year card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yearCardKg": "kg of coffee",
+  "@yearCardKg": {
+    "description": "Caption of the kilograms number on the year card."
+  },
+  "yearCardCoffees": "{count, plural, =1{coffee tried} other{coffees tried}}",
+  "@yearCardCoffees": {
+    "description": "Caption of the coffees number on the year card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yearCardCountries": "{count, plural, =1{origin country} other{origin countries}}",
+  "@yearCardCountries": {
+    "description": "Caption of the origin countries number on the year card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yearCardTopMethod": "Most used method",
+  "@yearCardTopMethod": {
+    "description": "Year card caption: most used method."
+  },
+  "yearCardTopCoffee": "Most brewed coffee",
+  "@yearCardTopCoffee": {
+    "description": "Year card caption: most brewed coffee."
+  },
+  "yearCardBestCoffee": "Best rated",
+  "@yearCardBestCoffee": {
+    "description": "Year card caption: best rated coffee."
+  },
+  "yearCardAverage": "Average score {score}",
+  "@yearCardAverage": {
+    "description": "Year card: average score; score is formatted.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardBusiestMonth": "Busiest month",
+  "@yearCardBusiestMonth": {
+    "description": "Year card caption: busiest month."
+  },
+  "yearCardSpend": "Spent {amount} · {perCup} a cup",
+  "@yearCardSpend": {
+    "description": "Year card spend line: total spent on bags and the cost per cup; both are plain numbers without currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "perCup": {
+        "type": "String"
+      }
+    }
+  },
+  "yearCardSemantics": "Year card: {summary}",
+  "@yearCardSemantics": {
+    "description": "Spoken label of the year card preview; summary lists every value shown.",
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "grinderBurrType": "Burrs",
+  "@grinderBurrType": {
+    "description": "Label of the burr type chips in the grinder form."
+  },
+  "grinderBurrTypeName": "{key, select, conical{Conical} flat{Flat} blade{Blade} other{}}",
+  "@grinderBurrTypeName": {
+    "description": "Burr type of a grinder, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "grinderBurrSize": "Burr size",
+  "@grinderBurrSize": {
+    "description": "Label of the burr diameter field in the grinder form."
+  },
+  "unitMillimetres": "{value} mm",
+  "@unitMillimetres": {
+    "description": "A length in whole millimetres.",
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "grinderBurrSizeInvalid": "Enter a size from 10 to 150 mm",
+  "@grinderBurrSizeInvalid": {
+    "description": "Inline error of a typed burr size."
+  },
+  "coffeeFavorite": "Favourite",
+  "@coffeeFavorite": {
+    "description": "Spoken label of the small star next to a favourite coffee."
+  },
+  "coffeeFavoriteAdd": "Add to favourites",
+  "@coffeeFavoriteAdd": {
+    "description": "Tooltip of the star in the coffee detail when it is not a favourite."
+  },
+  "coffeeFavoriteRemove": "Remove from favourites",
+  "@coffeeFavoriteRemove": {
+    "description": "Tooltip of the star in the coffee detail when it is a favourite."
+  },
+  "stockFilterFavorites": "Favourites",
+  "@stockFilterFavorites": {
+    "description": "Stock filter switch: only favourite coffees."
+  },
+  "statsFilterFavorites": "Favourites",
+  "@statsFilterFavorites": {
+    "description": "Stats filter switch: only favourite coffees."
+  },
+  "brewGrindHintsLabel": "Used with this coffee",
+  "@brewGrindHintsLabel": {
+    "description": "Label of the grind hint chips under the grind setting."
+  },
+  "brewGrindHintScore": "{score}/10",
+  "@brewGrindHintScore": {
+    "description": "Average score appended to a grind hint chip; score is formatted.",
+    "placeholders": {
+      "score": {
+        "type": "String"
       }
     }
   }
