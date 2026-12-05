@@ -55,6 +55,10 @@ Owner feedback round 19 (rc.22, 2026-12-04) ☑: label colour dot stays inside i
 
 Owner request R18 (rc.23, 2026-12-05, spec `docs/specs/r18-bag-picker-rows.md`, ADR-0055) ☑: bag picker rows with sliding name and notes, chips for roaster, grams, roast date and opened date, optional "Date opened" on the bag, "opened N days ago" in Stock, database v20. See CHANGELOG.
 
+Owner feature round R19 (2026-12-05, spec `docs/specs/r19-brew-tools.md`, ADR-0056–0058) ☐ planned: brew again,
+TDS and extraction yield, compare two brews, voice coach for guided recipes, maintenance reminders, "Your year"
+share card, grinder burr type and size, favourite coffees, grind hint chips, guided pour timeline, database v21.
+
 Open follow-ups (not blocking rc.23):
 - iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
