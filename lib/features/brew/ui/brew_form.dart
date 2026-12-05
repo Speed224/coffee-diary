@@ -31,6 +31,8 @@ import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/number_field.dart';
+import '../../../core/ui/snack.dart';
+import '../../../core/ui/tokens.dart';
 import '../../../core/utils/numbers.dart';
 import 'brew_form_grams.dart';
 import 'brew_times_page.dart';
@@ -42,6 +44,15 @@ import 'widgets/brew_recipe_field.dart';
 import 'widgets/brew_timer_bar.dart';
 import 'widgets/guided_brew_view.dart';
 
+/// What "Brew again" hands the form: the copied values and recipe, the title
+/// of the source and whether the bag was switched (BT2-BT5).
+typedef BrewAgain = ({
+  BrewValues values,
+  String? recipeId,
+  String sourceTitle,
+  bool bagSwitched,
+});
+
 /// The brew form itself; [BrewFormScreen] picks its starting values.
 class BrewForm extends ConsumerStatefulWidget {
   /// Creates the form.
@@ -51,6 +62,7 @@ class BrewForm extends ConsumerStatefulWidget {
     required this.initialLotId,
     required this.initialWaterId,
     this.entry,
+    this.again,
   });
 
   /// The brew being edited, or null for a new one.
@@ -64,6 +76,10 @@ class BrewForm extends ConsumerStatefulWidget {
 
   /// The water the form starts on, if any.
   final String? initialWaterId;
+
+  /// The brew a new one starts from ("Brew again"): its values, recipe link
+  /// and title for the info line; null otherwise.
+  final BrewAgain? again;
 
   @override
   ConsumerState<BrewForm> createState() => _BrewFormState();
@@ -87,8 +103,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late String _methodId = widget.initialMethodId;
   late String? _lotId = widget.initialLotId;
   late String? _waterId = widget.initialWaterId;
-  late String? _recipeId = _stored?.recipeId;
-  late String? _grinderId = _stored?.grinderId;
+  late String? _recipeId = _stored?.recipeId ?? widget.again?.recipeId;
+  late String? _grinderId =
+      _stored?.grinderId ?? widget.again?.values.grinderId;
   DateTime? _startedAt;
 
   /// Phases the stored brew has marks for (B11); they stay editable.
@@ -104,6 +121,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(timerCuesProvider),
     );
     unawaited(_feedback.prepare());
+    if (widget.again?.bagSwitched ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) snack(context, context.l10n.brewAgainBagSwitched);
+      });
+    }
   }
 
   @override
@@ -113,7 +135,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final locale = Localizations.localeOf(context).toString();
     _valuesOrNull = BrewValuesController(
       locale: locale,
-      initial: _stored?.values ?? const BrewValues(),
+      initial: _stored?.values ?? widget.again?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
     _tdsOrNull = TextEditingController(
       text: _stored?.tdsPercent == null
@@ -137,6 +159,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       water: _values.textOf(BrewField.water),
       initial: _stored?.timing ?? const BrewTiming(),
     );
+    // The linked recipe's plan fills the grams, the copied values stay.
+    final plan = _linkedRecipe?.plan;
+    if (widget.again != null && plan != null) _link.offerPlan(plan);
   }
 
   @override
@@ -367,6 +392,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       children: guiding
           ? [Expanded(child: GuidedBrewView(timer: _timer))]
           : [
+              if (widget.again case final again?)
+                _CopiedLine(title: again.sourceTitle),
               MethodField(
                 selectedId: _methodId,
                 enabled: _timer.status != TimerStatus.running,
@@ -439,6 +466,32 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 decoration: InputDecoration(labelText: l10n.fieldNotes),
               ),
             ],
+    );
+  }
+}
+
+/// The green line of a "Brew again" form: where the values came from.
+class _CopiedLine extends StatelessWidget {
+  const _CopiedLine({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.tertiary;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.check_circle_outline, size: Sizes.icon, color: color),
+        const SizedBox(width: Spacing.s),
+        Expanded(
+          child: Text(
+            context.l10n.brewAgainCopied(title),
+            style: theme.textTheme.bodySmall?.copyWith(color: color),
+          ),
+        ),
+      ],
     );
   }
 }

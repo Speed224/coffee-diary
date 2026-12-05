@@ -29,6 +29,11 @@ List<EntityAction> brewActions(
       label: l10n.brewEdit,
       onSelected: (ctx) => ctx.push(AppRoutes.brewEdit(brewId)),
     ),
+    EntityAction(
+      icon: brewAgainIcon,
+      label: l10n.brewAgain,
+      onSelected: (ctx) => ctx.push(AppRoutes.brewAgain(brewId)),
+    ),
     if (!detail) ...[
       // Pencil = edit, star = rate (the first rating).
       EntityAction(

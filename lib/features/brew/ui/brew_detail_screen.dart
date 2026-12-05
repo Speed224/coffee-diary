@@ -50,6 +50,11 @@ class BrewDetailScreen extends ConsumerWidget {
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
           IconButton(
+            icon: const Icon(brewAgainIcon),
+            tooltip: l10n.brewAgain,
+            onPressed: () => context.push(AppRoutes.brewAgain(brewId)),
+          ),
+          IconButton(
             icon: const Icon(Icons.share_outlined),
             tooltip: l10n.shareCardAction,
             onPressed: () => context.push(AppRoutes.brewShare(brewId)),

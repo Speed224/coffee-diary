@@ -1,5 +1,7 @@
 import 'package:coffee_diary/core/brew/brew_defaults.dart';
+import 'package:coffee_diary/core/brew/brews_repository.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
+import 'package:coffee_diary/core/stock/depletion.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/stock/stock_math.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,4 +67,73 @@ void main() {
       expect(pick('gone').waterId, isNull);
     },
   );
+
+  group('brewAgainStart', () {
+    Future<BrewEntry> entry(String id) async => (await BrewsRepository(
+      db,
+      DepletionService(LotsRepository(db), db, autoArchive: () => false),
+    ).watch(id).first)!;
+
+    Future<BrewAgainStart> start(String brewId) async => brewAgainStart(
+      await entry(brewId),
+      await choices(),
+      await db.select(db.recipes).get(),
+    );
+
+    test(
+      'copies the values and keeps an active bag with coffee left',
+      () async {
+        final lot = await fx.lot(await fx.coffee());
+        final id = await fx.brew(
+          lot,
+          18,
+          water: 300,
+          grindSetting: '15',
+          tds: 1.4,
+          notes: 'sour',
+        );
+        final s = await start(id);
+        expect(s.lotId, lot);
+        expect(s.bagSwitched, isFalse);
+        expect((s.values.doseGrams, s.values.waterGrams), (18, 300));
+        expect(s.values.grindSetting, '15');
+      },
+    );
+
+    test('a finished bag gives way to the newest active bag', () async {
+      final coffee = await fx.coffee();
+      final old = await fx.lot(coffee, weight: 18);
+      await fx.lot(coffee, roastDate: DateTime.utc(2026, 1, 1));
+      final newest = await fx.lot(coffee, roastDate: DateTime.utc(2026, 2, 1));
+      await fx.lot(coffee, roastDate: DateTime.utc(2026, 3, 1), archived: true);
+      final id = await fx.brew(old, 18);
+      final s = await start(id);
+      expect(s.lotId, newest);
+      expect(s.bagSwitched, isTrue);
+    });
+
+    test('no other bag with coffee keeps the old one, quietly', () async {
+      final coffee = await fx.coffee();
+      final old = await fx.lot(coffee, weight: 18);
+      await fx.lot(coffee, weight: 10, archived: true);
+      final id = await fx.brew(old, 18);
+      final s = await start(id);
+      expect(s.lotId, old);
+      expect(s.bagSwitched, isFalse);
+    });
+
+    test(
+      'a brew without a bag stays without; a deleted recipe is dropped',
+      () async {
+        final id = await fx.brew(null, 18, recipeId: null);
+        final s = await start(id);
+        expect((s.lotId, s.recipeId), (null, null));
+        final recipe = await fx.recipe('method:v60');
+        final withRecipe = await fx.brew(null, 18, recipeId: recipe);
+        expect((await start(withRecipe)).recipeId, recipe);
+        await (db.delete(db.recipes)..where((r) => r.id.equals(recipe))).go();
+        expect((await start(withRecipe)).recipeId, isNull);
+      },
+    );
+  });
 }

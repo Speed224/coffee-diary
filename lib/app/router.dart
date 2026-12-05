@@ -82,6 +82,9 @@ abstract final class AppRoutes {
   /// New brew form.
   static const String brewNew = '/brews/new';
 
+  /// New brew form starting from brew [id] ("Brew again").
+  static String brewAgain(String id) => '$brewNew?from=$id';
+
   /// Detail of brew [id].
   static String brew(String id) => '/brews/$id';
 
@@ -310,7 +313,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Brew screens. `new` stays before `:brewId`.
       GoRoute(
         path: AppRoutes.brewNew,
-        builder: (context, state) => const BrewFormScreen(),
+        builder: (context, state) =>
+            BrewFormScreen(fromBrewId: state.uri.queryParameters['from']),
       ),
       GoRoute(
         path: '/brews/:brewId',

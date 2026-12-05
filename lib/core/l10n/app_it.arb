@@ -752,6 +752,7 @@
   "stockOpenedDays": "{days, plural, =0{aperto oggi} =1{aperto da 1 giorno} other{aperto da {days} giorni}}",
   "brewAgain": "Rifai questa estrazione",
   "brewAgainBagSwitched": "Quel sacchetto è finito: uso il più recente dello stesso caffè.",
+  "brewAgainCopied": "Valori copiati dall’estrazione di {title}",
   "brewCompareWith": "Confronta con…",
   "brewCompareTitle": "Confronta estrazioni",
   "brewCompareSameCoffee": "Stesso caffè",

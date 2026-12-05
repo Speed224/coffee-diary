@@ -4044,6 +4044,15 @@
   "@brewAgainBagSwitched": {
     "description": "SnackBar after \"Brew again\" when the source bag is finished and another bag of the same coffee was selected."
   },
+  "brewAgainCopied": "Values copied from the brew of {title}",
+  "@brewAgainCopied": {
+    "description": "Green info line on top of a brew form started with \"Brew again\"; title is the coffee or method of the source brew.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "brewCompareWith": "Compare with…",
   "@brewCompareWith": {
     "description": "Brew menu entry: pick another brew to compare with."
