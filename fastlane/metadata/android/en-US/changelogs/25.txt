@@ -1,0 +1,1 @@
+Low-stock chip: the warning icon now sits inside the label, with the same margin from the border as the text. Compact chips grow with large system text, so the text no longer spills over the border.

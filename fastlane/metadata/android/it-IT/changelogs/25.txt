@@ -1,0 +1,1 @@
+Chip di scorta bassa: l'icona di avviso ora è dentro il testo, con lo stesso margine dal bordo. I chip compatti crescono con il testo grande di sistema e il testo non esce più dal bordo.

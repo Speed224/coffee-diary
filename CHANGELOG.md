@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.24] - 2026-12-05
+
+### Fixed
+- The low-stock warning chip keeps its icon inside the label: even space from the border on both sides, and a small gap before the grams.
+- Compact chips grow with large system text, so their text no longer spills over the chip border.
+
 ## [1.0.0-rc.23] - 2026-12-05
 
 ### Added
