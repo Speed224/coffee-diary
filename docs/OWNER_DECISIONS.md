@@ -247,6 +247,23 @@ this file is the checklist. When the owner decides something new, add a line her
   Coordinator note (2026-12-05, after the emulator): the marquee has no blank loop gap. It goes back and forth: rests
   2 s at the start, scrolls until the end of the text meets the edge, rests 1.5 s, scrolls back, repeats. A soft
   16 dp fade shows only on the side where text is hidden. Chip icons sit 4 dp from their text.
+- Low-stock chip on the owner's phone (rc.23): "il simbolo quasi collide con il bordo e c'è tanto spazio tra i grammi
+  e il simbolo. Prova a togliere lo spazio e capire come non farlo collidere." The warning icon keeps the same
+  inner margin from the chip border as the text on the other side, and sits close to the grams.
+
+## Feature round after the competitor scan (R19, 2026-12-05)
+Owner reviewed features seen in similar Play Store apps. Mockups first, then development.
+- Approved ("ok"): 1. brew again (start a new brew from a past one); 2. coffee TDS with computed extraction yield;
+  3. compare two brews side by side, differences highlighted; 4. voice coach that reads guided-recipe steps aloud
+  (on-device text-to-speech, offline); 5. maintenance reminders (grinder cleaning, descaling); 6. year-in-review
+  share card.
+- Also approved: grinders get a selectable burr type and burr size: "aggiungi il tipo di macine e la grandezza
+  selezionabile nei macinini".
+- Not yet: bag in the freezer pauses the roast age ("non ancora").
+- To think about: grind suggestion / dial-in assistant ("voglio pensarci meglio").
+- Not now: Bluetooth scale ("voglio costruirla io prima"). AI over the journal: "interessante ma va pensata bene
+  perché c'è un tema di dati. Non ora".
+- No: trophies, streaks and similar gamification; online features (shared recipes, accounts).
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
