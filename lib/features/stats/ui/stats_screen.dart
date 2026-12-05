@@ -20,6 +20,7 @@ import 'widgets/origins_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stats_filters.dart';
 import 'widgets/summary_tiles.dart';
+import 'widgets/year_review_card.dart';
 
 /// The Stats tab: summary, consumption, best rated, brew time and spending
 /// for the chosen period and filters, with the small floating filters button
@@ -142,6 +143,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
         Sizes.smallFabClearance,
       ),
       children: [
+        const YearReviewCard(),
         SummaryTiles(tiles: _tiles(context, totals)),
         const SizedBox(height: Spacing.m),
         ConsumptionCard(query: q),

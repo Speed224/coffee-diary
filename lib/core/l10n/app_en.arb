@@ -4367,6 +4367,14 @@
       }
     }
   },
+  "yearCardShare": "Share",
+  "@yearCardShare": {
+    "description": "Button of the year card in Stats: opens the preview to share it."
+  },
+  "yearCardYear": "Year",
+  "@yearCardYear": {
+    "description": "Caption of the year chips in the year card preview."
+  },
   "yearCardHeading": "My {year} in coffee",
   "@yearCardHeading": {
     "description": "Heading of the shared year card image.",
@@ -4430,10 +4438,6 @@
         "type": "String"
       }
     }
-  },
-  "yearCardBusiestMonth": "Busiest month",
-  "@yearCardBusiestMonth": {
-    "description": "Year card caption: busiest month."
   },
   "yearCardSpend": "Spent {amount} · {perCup} a cup",
   "@yearCardSpend": {

@@ -488,6 +488,11 @@ Reactive service shaped like `RatingReminders` (injected scheduler, clock, `star
   with ≥ 2 rated), `watchGroups(method)`, `watchGroups(origin)` (count, custom origins included),
   `watchConsumption` (12 month bars, busiest month). Provider `yearReviewProvider.family<YearReview, int>`. No new
   SQL; if a number cannot come from these, it is left out (record the deviation here).
+- Implementation notes (2026-12-05): `YearReview.from` also counts roasters (the card has a roasters tile); the
+  most brewed coffee (`yearCardTopCoffee`) is not on Dario's card and is not computed; spend and cost per cup are
+  `CupCost.of(totals)` of the year (priced brews only), shown together or not at all. `availableReviewYears` lists
+  every year from the first brew to last year without checking each one has brews (no new SQL). The card sits
+  inside the Stats list, so it hides with the "no brews in this period/filters" state.
 - Stats card (top of the Stats tab, above the summary tiles): `StatsCard` with title `yearCardTileTitle(year)`,
   one line `yearCardTileLine(brews, kg)` and a `TextButton` "Condividi" in `HandedAlign`; tap anywhere opens
   `/stats/year/<year>`.
@@ -705,7 +710,6 @@ Percolazione. "Resa" is not used (the owner replaced it with "Caffè in tazza").
 | `yearCardTopCoffee` | Most brewed coffee | Caffè più estratto |
 | `yearCardBestCoffee` | Best rated | Il più apprezzato |
 | `yearCardAverage` (`score` String) | Average score {score} | Voto medio {score} |
-| `yearCardBusiestMonth` | Busiest month | Mese più intenso |
 | `yearCardSemantics` | (one sentence with every value, like `shareCardSemantics`) | (idem) |
 | `grinderBurrType` | Burrs | Macine |
 | `grinderBurrTypeName` (select `conical`, `flat`, `blade`) | Conical · Flat · Blade | Coniche · Piatte · A lame |

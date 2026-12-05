@@ -21,3 +21,6 @@ String qrCardFileName(DateTime now) =>
 /// time).
 String shareCardFileName(DateTime now) =>
     'coffee-diary-card-${exportStamp(now.toLocal())}.png';
+
+/// Name of a year card image: `coffee-diary-year-<year>.png`.
+String yearCardFileName(int year) => 'coffee-diary-year-$year.png';

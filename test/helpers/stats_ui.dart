@@ -19,7 +19,8 @@ import 'test_db.dart';
 /// Opens the real app on the Stats tab at [statsNow] (360x640).
 ///
 /// [seed] fills the database (default [statsFixture]; pass `(_) async {}`
-/// for an empty one). Returns the database.
+/// for an empty one). [now] replaces [statsNow] as the clock. Returns the
+/// database.
 Future<AppDatabase> openStats(
   WidgetTester tester, {
   Future<void> Function(Fixtures fx)? seed,
@@ -28,6 +29,7 @@ Future<AppDatabase> openStats(
   double textScale = 1,
   List<Override> overrides = const [],
   AppDatabase? db,
+  DateTime? now,
 }) async {
   usePhoneView(tester);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -38,7 +40,10 @@ Future<AppDatabase> openStats(
     tester,
     db: database,
     settings: AppSettings(locale: locale, themeMode: themeMode),
-    overrides: [nowProvider.overrideWithValue(() => statsNow), ...overrides],
+    overrides: [
+      nowProvider.overrideWithValue(() => now ?? statsNow),
+      ...overrides,
+    ],
   );
   await tapNavDestination(
     tester,

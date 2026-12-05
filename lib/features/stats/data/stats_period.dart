@@ -128,6 +128,13 @@ StatsRange _lastBuckets(
   );
 }
 
+/// The 12 month buckets of the local calendar [year] (the year in review,
+/// BT30): 13 edges, every one a local midnight on the 1st.
+StatsRange yearRange(int year) => StatsRange(
+  bucket: StatsBucket.month,
+  edges: [for (var m = 1; m <= 13; m++) DateTime(year, m)],
+);
+
 /// The bucket edges of [period] on the local calendar (ST3).
 ///
 /// [firstDayOfWeek] is a `DateTime.weekday` (1 = Monday ... 7 = Sunday).

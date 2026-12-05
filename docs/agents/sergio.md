@@ -128,3 +128,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Android `TextToSpeech` init is async: queue the `prepare` results and answer them in `onInit`; `release` must answer the waiting ones or Dart hangs.
 - APK delta: build the base commit in a `git worktree` (copy `android/local.properties`, run `pub get` + build_runner) so both builds are unaffected by edits; compare `unzip -l` entries, zip alignment hides small deltas.
 - Timer tap guard (`acceptsTap`) swallows a `reset()` right after a tap: advance the fake clock in tests.
+
+## 2026-12-05 (R19 step 6)
+- A notification service that must clear a delivered notification when an item is done needs the "seen" notify time per id (and a cancel before scheduling when nothing is pending); a plain "scheduled" map cannot tell delivered from never-scheduled.
+- Two keyed siblings of one enum need distinct key prefixes (`ValueKey('amount-${k.name}')`), or the Column asserts on duplicate keys; a `FormField` needs `autovalidateMode` to clear its error after `didChange`.
+- Test overrides cannot be duplicated in one container: give the shared helper (`openStats(now:)`) a parameter instead of overriding again.
+- Rounding kg to 0.1 shows 18 g as "0": test fixtures for kg lines use grams in the kilos.
+- Moved `formatMass` to `core/utils/mass_format.dart` (also used by the maintenance list); `lib/core/l10n/generated` is untracked, `flutter pub get` regenerates it after ARB edits.

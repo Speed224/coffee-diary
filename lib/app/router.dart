@@ -39,6 +39,7 @@ import '../features/settings/ui/source_form_screen.dart';
 import '../features/settings/ui/sources_screen.dart';
 import '../features/share/ui/qr_card_screen.dart';
 import '../features/share/ui/share_card_screen.dart';
+import '../features/share/ui/year_card_screen.dart';
 import '../features/stats/ui/origins_map_screen.dart';
 import '../features/stats/ui/stats_screen.dart';
 import '../features/stock/ui/coffee_detail_screen.dart';
@@ -63,6 +64,9 @@ abstract final class AppRoutes {
 
   /// The origins map page (opened from the Stats tab).
   static const String statsOrigins = '/stats/origins';
+
+  /// The year in review card preview of calendar [year] (from the Stats tab).
+  static String statsYear(int year) => '/stats/year/$year';
   static const String settings = '/settings';
 
   /// Backup and export page.
@@ -255,6 +259,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.statsOrigins,
         builder: (context, state) => const OriginsMapScreen(),
+      ),
+      GoRoute(
+        path: '/stats/year/:year',
+        // Not a year (restored state, deep link): back to Stats.
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['year'] ?? '') == null
+            ? AppRoutes.stats
+            : null,
+        builder: (context, state) =>
+            YearCardScreen(year: int.parse(state.pathParameters['year']!)),
       ),
       GoRoute(
         path: AppRoutes.coffeeNew,
