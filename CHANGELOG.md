@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.23] - 2026-12-05
+
+### Added
+- Bag rows in the brew form show the coffee name on one line. A name that is too long slides sideways; in the list only the selected row slides.
+- Bag rows show chips for roaster, grams left, roast date and opened date, when each is known.
+- Bag rows show the bag's notes and the coffee's notes on one line. Long notes slide back and forth, with a soft fade at the edges.
+- Bags have an optional "Date opened". When it is empty, the day of the first brew counts.
+- Stock shows "opened N days ago" on active bags with grams left.
+
+### Changed
+- Database v20 and export v20: bags keep an optional opened date. Backups from v19 still import.
+- The low-stock warning chip is tighter, with a small warning icon. Finished and overdrawn bags show it too.
+- The stock math test runs in the Europe/Rome time zone in CI.
+
 ## [1.0.0-rc.22] - 2026-12-04
 
 ### Fixed

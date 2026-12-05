@@ -1,0 +1,1 @@
+Righe dei sacchetti più chiare: il nome del caffè e le note scorrono quando sono troppo lunghe, con chip per torrefazione, grammi, data di tostatura e apertura. Nuovo campo facoltativo "Data di apertura" su ogni sacchetto, che di default è il giorno del primo caffè; in Scorte vedi da quanti giorni è aperto.
