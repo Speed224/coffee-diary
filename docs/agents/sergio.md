@@ -114,3 +114,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - An unknown stored enum text (newer app) is kept via a "touched" flag in the form: untouched save passes `keepBurrType`, any chip tap clears it.
 - Stats tests for bags bought need `purchaseDate` inside the range (fixture lots default to `createdAt` outside it).
 - Running several test dirs in one `flutter test` call can exceed the 120 s tool limit; run by area with `timeout 115`.
+
+## 2026-12-05 (R19 step 4)
+- `showPickSheet` shows `labelOf` as the tile title and searches only it: put the date in the label (search by day), the rest in `subtitleOf`.
+- Brew rows differ in more than the edited value (changing a dose also changes the ratio row): widget tests count tinted rows accordingly.
+- A form started from another record is "not dirty" simply by not calling `markDirty` and seeding controllers/`_grinderId` from the copied values; programmatic `controller.text =` never marks dirty, so chip taps must call `markDirty`.
+- macOS `sed -i` needs `-i ''`; use python for multi-line edits. `dart format lib` can touch other agents' files: format own folders only.
+- New ARB keys added without asking (no way to ask mid-run): `brewAgainCopied`, `brewCompareOnlyDifferences`, `brewCompareNoDifferences`; mention in the hand-off.

@@ -10,6 +10,7 @@ import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
 import '../../../core/brew/extraction.dart';
+import '../../../core/brew/grind_hints.dart';
 import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/brew/recipe_plan.dart' show RecipePlan;
 import '../../../core/brew/retention.dart';
@@ -29,6 +30,8 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
+import '../../../core/stock/stock_math.dart';
+import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/snack.dart';
@@ -42,6 +45,7 @@ import 'timer/timer_feedback.dart';
 import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_recipe_field.dart';
 import 'widgets/brew_timer_bar.dart';
+import 'widgets/grind_hint_chips.dart';
 import 'widgets/guided_brew_view.dart';
 
 /// What "Brew again" hands the form: the copied values and recipe, the title
@@ -233,9 +237,38 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     },
   );
 
+  /// The grind hint chips (BT39); null without a coffee, a grinder or
+  /// history. A tap fills the setting, clicks and RPM.
+  Widget? _grindHintsField(BrewValues values) {
+    final coffeeId = _coffeeId;
+    final grinderId = values.grinderId;
+    if (coffeeId == null || grinderId == null) return null;
+    final hints = grindHints(
+      _diary,
+      coffeeId: coffeeId,
+      grinderId: grinderId,
+      excludeBrewId: _stored?.id,
+    );
+    if (hints.isEmpty) return null;
+    return GrindHintChips(
+      hints: hints,
+      values: values,
+      onPicked: (h) {
+        _values.textOf(BrewField.grindSetting).text = h.setting ?? '';
+        _values.grindClicks = h.clicks;
+        _values.grindRpm = h.rpm;
+        _page.markDirty();
+      },
+    );
+  }
+
   /// The user's average retention on this method (other brews), set in
   /// build from the diary; null below [minRetentionBrews] brews.
   double? _retention;
+
+  /// The diary and the coffee of the chosen bag, set in build (grind hints).
+  List<BrewEntry> _diary = const [];
+  String? _coffeeId;
 
   /// The grinder picker is not a form field, so flag its edits here.
   void _grinderChanged() {
@@ -372,6 +405,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final diary = ref.watch(diaryProvider).value ?? const <BrewEntry>[];
     // A recipe that arrives or changes (sync) re-reads its plan.
     ref.listen(recipesProvider, (_, _) => _syncGuide());
+    _diary = diary;
+    _coffeeId = (ref.watch(lotChoicesProvider).value ?? const <LotChoice>[])
+        .where((c) => c.stock.lot.id == _lotId)
+        .firstOrNull
+        ?.coffee
+        .id;
     final guiding = _timer.guided && _timer.status == TimerStatus.running;
     _retention = averageRetention([
       for (final e in diary)
@@ -437,8 +476,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                     controller: _values,
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
-                    afterOf: (field, values) =>
-                        field == BrewField.beverage ? _tdsField(values) : null,
+                    afterOf: (field, values) => switch (field) {
+                      BrewField.beverage => _tdsField(values),
+                      BrewField.grindSetting => _grindHintsField(values),
+                      _ => null,
+                    },
                   ),
                 ),
               // A method without Coffee in cup keeps a stored TDS (B11).
