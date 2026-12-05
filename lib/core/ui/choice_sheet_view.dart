@@ -25,6 +25,7 @@ class _ChoiceSheet<T> extends StatefulWidget {
     this.tagOf,
     this.titleOf,
     this.subtitleOf,
+    this.createErrorText,
     this.holder,
   });
 
@@ -40,6 +41,9 @@ class _ChoiceSheet<T> extends StatefulWidget {
   final String? Function(T)? groupOf;
   final Widget? Function(T)? tagOf;
   final Widget Function(T option, bool selected)? titleOf;
+
+  /// Inline error after a failed [onCreate]; null = the generic save error.
+  final String? createErrorText;
 
   /// Multi mode only: receives the selection after every change.
   final _Selection<T>? holder;
@@ -246,7 +250,9 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
                 _query = v;
                 _createFailed = false;
               }),
-              errorText: _createFailed ? l10n.commonSaveError : null,
+              errorText: _createFailed
+                  ? (widget.createErrorText ?? l10n.commonSaveError)
+                  : null,
               hint: widget.onCreate == null
                   ? l10n.catalogSearchHint
                   : l10n.catalogSearchOrAddHint,
