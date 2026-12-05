@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/features/share/ui/year_card.dart';
+import 'package:coffee_diary/features/stats/data/stats_models.dart';
+import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
 import 'package:flutter/widgets.dart' show decodeImageFromList;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +31,21 @@ void main() {
     await openStats(tester, seed: _seed2025, now: DateTime(2026, 11, 25));
     expect(find.text('Your year 2025'), findsOneWidget);
     expect(find.text('1 brew · 1.5 kg'), findsOneWidget);
+  });
+
+  testWidgets('filters that leave no brews keep the card (BT30); small mass '
+      'is in grams', (tester) async {
+    await openStats(
+      tester,
+      seed: (fx) async {
+        final lot = await fx.lot(await fx.coffee(name: 'Old'), weight: 250);
+        await fx.brew(lot, 18, brewedAt: DateTime(2025, 6, 1, 8).toUtc());
+      },
+      now: DateTime(2026, 11, 25),
+      overrides: [statsFilterProvider.overrideWith(_NoMatchFilter.new)],
+    );
+    expect(find.text('Your year 2025'), findsOneWidget);
+    expect(find.text('1 brew · 18 g'), findsOneWidget);
   });
 
   testWidgets('November with this year only: no card', (tester) async {
@@ -81,3 +98,8 @@ void main() {
 
 int _alphaAt(ByteData rgba, int width, int x, int y) =>
     rgba.getUint8((y * width + x) * 4 + 3);
+
+class _NoMatchFilter extends StatsFilterController {
+  @override
+  StatsFilter build() => const StatsFilter(favoritesOnly: true);
+}

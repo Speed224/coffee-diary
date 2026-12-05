@@ -11,6 +11,9 @@ import '../../helpers/test_db.dart';
 
 // Maintenance list and form at phone size (spec r19 §3.5.4).
 
+LinearProgressIndicator _bar(WidgetTester tester) => tester
+    .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+
 void main() {
   testWidgets('the list shows state, Done today resets it, Undo restores', (
     tester,
@@ -27,9 +30,11 @@ void main() {
 
     expect(find.text('Descale'), findsOneWidget);
     expect(find.text('every 30 days · 10 days overdue'), findsOneWidget);
+    expect(_bar(tester).value, 1); // overdue: a full bar
     await tapText(tester, 'Done today');
     expect(find.text('Descale: done today'), findsOneWidget);
     expect(find.text('every 30 days · due in 30 days'), findsOneWidget);
+    expect(_bar(tester).value, 0);
     expect(find.text('Done today'), findsNothing); // no longer due
 
     await tapText(tester, 'Undo');
@@ -66,6 +71,7 @@ void main() {
       find.text('Comandante · every 5 kg · 38 g of 5.0 kg'),
       findsOneWidget,
     );
+    expect(_bar(tester).value, closeTo(38 / 5000, 1e-9));
     await tapAndSettle(tester, find.byIcon(Icons.more_vert));
     await tapText(tester, 'Delete');
     expect(find.text('Delete this maintenance?'), findsOneWidget);

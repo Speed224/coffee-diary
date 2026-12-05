@@ -135,3 +135,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Test overrides cannot be duplicated in one container: give the shared helper (`openStats(now:)`) a parameter instead of overriding again.
 - Rounding kg to 0.1 shows 18 g as "0": test fixtures for kg lines use grams in the kilos.
 - Moved `formatMass` to `core/utils/mass_format.dart` (also used by the maintenance list); `lib/core/l10n/generated` is untracked, `flutter pub get` regenerates it after ARB edits.
+
+## 2026-12-05 (R19 mockup alignment)
+- A row that needs a widget between title and subtitle gets a data field on `EntityRow` (`progress`, `progressColor`) rendered by the shared `SlimProgressBar`, never a forked list; the bar is `ExcludeSemantics` because the subtitle says it in words.
+- Year lists "from first to last" create gap years: ask the DB which years have brews (`watchYearsWithBrews`), not a computed range.
+- Values with a unit that changes (kg vs g) must be one pre-formatted string (`formatMass`) with a unit-free caption, not a "kg" baked into the l10n string.
+- A card that ignores Stats filters must also sit outside the "no brews after filters" early return in `_StatsBody`.
+- Fixed-size share card: adding one line overflowed by 2 px; shrink a tile, never let it scroll or scale text.

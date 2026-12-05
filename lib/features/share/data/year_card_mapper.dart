@@ -3,6 +3,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
 import '../../stats/data/year_review.dart';
 import '../../stats/ui/stats_format.dart';
@@ -34,9 +35,8 @@ YearCardData yearCardData(
   return YearCardData(
     year: review.year,
     brews: totals.brews,
-    kg: totals.grams > 0
-        ? formatFieldDecimal(locale, (totals.grams / 100).round() / 10)
-        : null,
+    mass: totals.grams > 0 ? formatMass(l10n, totals.grams) : null,
+    topCoffee: review.topCoffee?.label,
     coffees: totals.coffees,
     origins: review.origins.length,
     roasters: review.roasters,

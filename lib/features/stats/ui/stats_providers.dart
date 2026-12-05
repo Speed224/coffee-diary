@@ -175,13 +175,14 @@ final bagsBoughtProvider = StreamProvider.autoDispose
           .watchBagsBought(q.range, filter: q.filter),
     );
 
-/// The years the year in review offers, newest first (BT28); empty without
-/// brews. Reads the clock once per build.
-final reviewYearsProvider = Provider.autoDispose<AsyncValue<List<int>>>((ref) {
+/// The years the year in review offers, newest first (BT28): only years
+/// with at least one brew; empty without brews. Reads the clock once per
+/// build.
+final reviewYearsProvider = StreamProvider.autoDispose<List<int>>((ref) {
   final now = ref.read(nowProvider)();
   return ref
-      .watch(firstBrewAtProvider)
-      .whenData((first) => availableReviewYears(first, now));
+      .watch(statsRepositoryProvider)
+      .watchYearsWithBrews(lastReviewYear(now));
 });
 
 /// The year in review of a calendar year: the existing Stats queries over

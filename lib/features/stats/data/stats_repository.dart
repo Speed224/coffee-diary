@@ -117,6 +117,35 @@ class StatsRepository {
       .watch()
       .map((rows) => rows.single.readNullable<DateTime>('first_at'));
 
+  /// The calendar years up to [lastYear] with at least one brew, newest
+  /// first (BT28): no empty gap years, no filter.
+  Stream<List<int>> watchYearsWithBrews(int lastYear) => _db
+      .customSelect(
+        'SELECT MIN(brewed_at) AS first_at FROM ${_db.brews.actualTableName}',
+        readsFrom: {_db.brews},
+      )
+      .watch()
+      .asyncMap((rows) async {
+        final first = rows.single.readNullable<DateTime>('first_at');
+        if (first == null) return const <int>[];
+        final years = <int>[];
+        for (var y = lastYear; y >= first.toLocal().year; y--) {
+          final row = await _db
+              .customSelect(
+                'SELECT 1 AS found FROM ${_db.brews.actualTableName} '
+                'WHERE brewed_at >= ? AND brewed_at < ? LIMIT 1',
+                variables: [
+                  Variable.withDateTime(DateTime(y)),
+                  Variable.withDateTime(DateTime(y + 1)),
+                ],
+                readsFrom: {_db.brews},
+              )
+              .get();
+          if (row.isNotEmpty) years.add(y);
+        }
+        return years;
+      });
+
   /// The whole period as one row (zeros when it has no brew), narrowed by
   /// [filter].
   Stream<GroupStat> watchTotals(

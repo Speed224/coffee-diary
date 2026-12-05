@@ -109,7 +109,8 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     if (totals.brews == 0) {
       final l10n = context.l10n;
       // Empty because of the user's filters: say so and offer to clear them.
-      return Center(
+      // The year card ignores the filters (BT30), so it stays.
+      final message = Center(
         child: Padding(
           padding: const EdgeInsets.all(Spacing.xl),
           child: Column(
@@ -132,6 +133,15 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
             ],
           ),
         ),
+      );
+      return Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(Spacing.m, Spacing.m, Spacing.m, 0),
+            child: YearReviewCard(),
+          ),
+          Expanded(child: message),
+        ],
       );
     }
     return ListView(

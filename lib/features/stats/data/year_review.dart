@@ -1,14 +1,8 @@
 import 'stats_models.dart';
 
-/// The years that can be reviewed, newest first (BT28): every year from the
-/// one of the first brew up to last year, plus the current year in December.
-/// Empty without brews.
-List<int> availableReviewYears(DateTime? firstBrewAt, DateTime now) {
-  if (firstBrewAt == null) return const [];
-  final first = firstBrewAt.toLocal().year;
-  final last = now.month == 12 ? now.year : now.year - 1;
-  return [for (var y = last; y >= first; y--) y];
-}
+/// The newest year that can be reviewed (BT28): last year, or the current
+/// year in December.
+int lastReviewYear(DateTime now) => now.month == 12 ? now.year : now.year - 1;
 
 /// Everything the year in review shows, from the Stats aggregates of one
 /// calendar year with no filter (BT29, BT30). Pure: names, icons and money
@@ -20,6 +14,7 @@ class YearReview {
     required this.totals,
     required this.topMethod,
     required this.bestCoffee,
+    required this.topCoffee,
     required this.origins,
     required this.roasters,
     required this.months,
@@ -42,6 +37,10 @@ class YearReview {
       for (final m in methods)
         if (m.key != null) m,
     ]..sort(_byBrews);
+    final keyedCoffees = [
+      for (final c in coffees)
+        if (c.key != null) c,
+    ]..sort(_byBrews);
     final ratedCoffees = rankByAverage([
       for (final c in coffees)
         if (c.key != null && c.rated >= minRatedForBest) c,
@@ -51,6 +50,7 @@ class YearReview {
       totals: totals,
       topMethod: keyedMethods.firstOrNull,
       bestCoffee: ratedCoffees.firstOrNull,
+      topCoffee: keyedCoffees.firstOrNull,
       origins: [
         for (final o in origins)
           if (o.key != null) o,
@@ -80,6 +80,9 @@ class YearReview {
   /// The best rated coffee among those with at least [minRatedForBest] rated
   /// brews; null when none.
   final GroupStat? bestCoffee;
+
+  /// The coffee with the most brews; null when no brew has a bag.
+  final GroupStat? topCoffee;
 
   /// The origins brewed (custom ones included), most brewed first.
   final List<GroupStat> origins;

@@ -31,7 +31,8 @@ void main() {
   const full = YearCardData(
     year: 2026,
     brews: 412,
-    kg: '7,4',
+    mass: '7,4 kg',
+    topCoffee: 'Ethiopia Guji',
     coffees: 23,
     origins: 9,
     roasters: 6,
@@ -57,6 +58,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(YearCard)), shareCardSize);
       expect(find.text('Kenya AA · 9,1'), findsOneWidget);
+      expect(find.text('Ethiopia Guji'), findsOneWidget);
       expect(find.text('Kenya, Ethiopia, Brazil +2'), findsOneWidget);
       expect(
         find.text(
@@ -88,5 +90,6 @@ void main() {
     expect(find.text('brew'), findsOneWidget);
     expect(find.text('Average score'), findsNothing);
     expect(find.text('Best rated'), findsNothing);
+    expect(find.text('Most brewed coffee'), findsNothing);
   });
 }

@@ -20,7 +20,8 @@ class YearCardData {
   const YearCardData({
     required this.year,
     required this.brews,
-    this.kg,
+    this.mass,
+    this.topCoffee,
     this.coffees = 0,
     this.origins = 0,
     this.roasters = 0,
@@ -42,8 +43,11 @@ class YearCardData {
   /// Brews made in the year.
   final int brews;
 
-  /// Coffee used, kilograms, formatted without the unit.
-  final String? kg;
+  /// Coffee used, formatted with its unit ("850 g", "1.2 kg").
+  final String? mass;
+
+  /// The most brewed coffee; left out when null.
+  final String? topCoffee;
 
   /// Different coffees brewed (0: left out).
   final int coffees;
@@ -75,10 +79,10 @@ class YearCardData {
   /// Origin country names, most brewed first.
   final List<String> countries;
 
-  /// Money spent on bags, formatted with the currency; needs [perCup] too.
+  /// Money spent on bags, formatted like the Stats cost card (no currency symbol); needs [perCup] too.
   final String? spend;
 
-  /// Cost per cup, formatted with the currency.
+  /// Cost per cup, formatted like the Stats cost card (no currency symbol).
   final String? perCup;
 
   /// Brews per month, January first; empty or all zero hides the strip.
@@ -137,7 +141,7 @@ class YearCard extends StatelessWidget {
         (data.origins.toString(), l10n.yearCardCountries(data.origins)),
       if (data.roasters > 0)
         (data.roasters.toString(), l10n.yearCardRoasters(data.roasters)),
-      if (data.kg != null) (data.kg!, l10n.yearCardKg),
+      if (data.mass != null) (data.mass!, l10n.yearCardMass),
       if (data.average != null) (data.average!, l10n.yearCardAverageCaption),
     ];
     final shown = data.countries.take(yearCardMaxCountries).toList();
@@ -161,6 +165,9 @@ class YearCard extends StatelessWidget {
     final summary = [
       l10n.yearCardHeading('${data.year}'),
       for (final (value, caption) in tiles) '$value $caption',
+      ?data.topCoffee == null
+          ? null
+          : '${l10n.yearCardTopCoffee}: ${data.topCoffee}',
       ?best == null ? null : '${l10n.yearCardBestCoffee}: $best',
       ?method == null ? null : '${l10n.yearCardTopMethod}: $method',
       ?countries,
@@ -197,6 +204,8 @@ class YearCard extends StatelessWidget {
                       ),
                   ],
                 ),
+              if (data.topCoffee != null)
+                _Line(caption: l10n.yearCardTopCoffee, value: data.topCoffee!),
               if (best != null)
                 _Line(caption: l10n.yearCardBestCoffee, value: best),
               if (method != null)
@@ -234,7 +243,7 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      height: 64,
+      height: 60,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainer,

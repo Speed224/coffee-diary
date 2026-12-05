@@ -12,33 +12,20 @@ import '../../../helpers/stats_fixture.dart';
 import '../../../helpers/test_db.dart';
 
 void main() {
-  group('availableReviewYears (BT28)', () {
-    final first2025 = DateTime(2025, 3, 2);
-    test('November: past years only, newest first', () {
-      expect(availableReviewYears(first2025, DateTime(2026, 11, 30)), [2025]);
-    });
+  test('lastReviewYear: last year, the current one in December', () {
+    expect(lastReviewYear(DateTime(2026, 11, 30)), 2025);
+    expect(lastReviewYear(DateTime(2026, 12)), 2026);
+  });
 
-    test('December: the current year too', () {
-      expect(availableReviewYears(first2025, DateTime(2026, 12, 1)), [
-        2026,
-        2025,
-      ]);
-    });
-
-    test('first brew this year, not December: nothing', () {
-      expect(
-        availableReviewYears(DateTime(2026, 2, 1), DateTime(2026, 11)),
-        <int>[],
-      );
-      expect(
-        availableReviewYears(DateTime(2026, 2, 1), DateTime(2026, 12, 5)),
-        [2026],
-      );
-    });
-
-    test('no brews: nothing, even in December', () {
-      expect(availableReviewYears(null, DateTime(2026, 12, 5)), isEmpty);
-    });
+  test('years with brews only: no gap years, newest first (BT28)', () async {
+    final db = createTestDb();
+    final fx = Fixtures(db);
+    final lot = await fx.lot(await fx.coffee(name: 'One'), weight: 500);
+    await fx.brew(lot, 18, brewedAt: DateTime(2023, 5, 5).toUtc());
+    await fx.brew(lot, 18, brewedAt: DateTime(2025, 12, 31, 23).toUtc());
+    final repo = StatsRepository(db);
+    expect(await repo.watchYearsWithBrews(2026).first, [2025, 2023]);
+    expect(await repo.watchYearsWithBrews(2024).first, [2023]);
   });
 
   test('yearRange: twelve local months of the year', () {
@@ -108,6 +95,7 @@ void main() {
     }
     final review = container.read(yearReviewProvider(2025)).requireValue;
     expect(review.bestCoffee, isNull);
+    expect(review.topCoffee!.label, 'One');
     expect(review.cost.average, isNull); // no price on the bag
     expect(review.origins, isEmpty);
   });

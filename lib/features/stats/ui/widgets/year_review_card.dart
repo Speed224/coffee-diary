@@ -6,7 +6,7 @@ import '../../../../app/router.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
-import '../../../../core/utils/numbers.dart';
+import '../../../../core/utils/mass_format.dart';
 import '../stats_providers.dart';
 import 'stats_card.dart';
 
@@ -24,11 +24,6 @@ class YearReviewCard extends ConsumerWidget {
     final review = ref.watch(yearReviewProvider(year)).value;
     if (review == null) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toString();
-    final kg = formatFieldDecimal(
-      locale,
-      (review.totals.grams / 100).round() / 10,
-    );
     void open() => context.push(AppRoutes.statsYear(year));
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.m),
@@ -39,7 +34,10 @@ class YearReviewCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.yearCardTileLine(review.totals.brews, kg),
+              l10n.yearCardTileLine(
+                review.totals.brews,
+                formatMass(l10n, review.totals.grams),
+              ),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             HandedAlign(

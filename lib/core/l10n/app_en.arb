@@ -4354,15 +4354,15 @@
       }
     }
   },
-  "yearCardTileLine": "{brews, plural, =1{1 brew} other{{brews} brews}} · {kg} kg",
+  "yearCardTileLine": "{brews, plural, =1{1 brew} other{{brews} brews}} · {mass}",
   "@yearCardTileLine": {
-    "description": "One line of the year card in Stats: brews and kilograms; kg is formatted.",
+    "description": "One line of the year card in Stats: brews and the mass of coffee; mass is formatted (850 g, 1.2 kg).",
     "placeholders": {
       "brews": {
         "type": "int",
         "format": "decimalPattern"
       },
-      "kg": {
+      "mass": {
         "type": "String"
       }
     }
@@ -4394,9 +4394,9 @@
       }
     }
   },
-  "yearCardKg": "kg of coffee",
-  "@yearCardKg": {
-    "description": "Caption of the kilograms number on the year card."
+  "yearCardMass": "of coffee",
+  "@yearCardMass": {
+    "description": "Caption of the mass of coffee on the year card; the value already has its unit (850 g, 1.2 kg)."
   },
   "yearCardCoffees": "{count, plural, =1{coffee tried} other{coffees tried}}",
   "@yearCardCoffees": {

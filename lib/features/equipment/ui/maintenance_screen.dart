@@ -14,6 +14,7 @@ import '../../../core/maintenance/maintenance_math.dart';
 import '../../../core/maintenance/maintenance_providers.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/snack.dart';
+import '../../../core/ui/theme.dart';
 import '../../../core/utils/mass_format.dart';
 
 /// Lists the maintenance items, due ones first, with "Done today" (ADR-0057).
@@ -69,6 +70,12 @@ class MaintenanceScreen extends ConsumerWidget {
           _everyLabel(l10n, locale, item),
           _stateLabel(l10n, s),
         ].join(' · '),
+        progress: s.due ? 1 : s.progress,
+        progressColor: _barColor(
+          Theme.of(context),
+          AppTheme.colorsOf(context),
+          s,
+        ),
         leading: Icon(
           item.grinderId == null ? Icons.build_outlined : grinderIcon,
         ),
@@ -112,6 +119,12 @@ class MaintenanceScreen extends ConsumerWidget {
       onAdd: () => context.push(AppRoutes.maintenanceNew),
     );
   }
+}
+
+/// Due: the warning amber (error red once overdue by days); else primary.
+Color? _barColor(ThemeData theme, AppColors colors, MaintenanceStatus s) {
+  if (!s.due) return null;
+  return (s.daysLeft ?? 0) < 0 ? theme.colorScheme.error : colors.warning;
 }
 
 String _everyLabel(AppLocalizations l10n, String locale, MaintenanceItem item) {
