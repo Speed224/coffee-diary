@@ -1,1 +1,1 @@
-Low-stock chip: the warning icon now sits inside the label, with the same margin from the border as the text. Compact chips grow with large system text, so the text no longer spills over the border.
+Low-stock bags: the warning icon now sits inside the grams label, with the same margin from the border and close to the number. With large system text the labels grow, so the text no longer spills over the border.

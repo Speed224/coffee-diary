@@ -1,1 +1,1 @@
-Chip di scorta bassa: l'icona di avviso ora è dentro il testo, con lo stesso margine dal bordo. I chip compatti crescono con il testo grande di sistema e il testo non esce più dal bordo.
+Sacchetti in esaurimento: il simbolo di avviso ora sta dentro l'etichetta dei grammi, con lo stesso margine dal bordo e vicino al numero. Con il testo di sistema grande le etichette crescono e il testo non esce più dal bordo.
