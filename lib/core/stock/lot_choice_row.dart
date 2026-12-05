@@ -86,25 +86,25 @@ class LotChoiceRow extends StatelessWidget {
                 StatusChip(
                   label: roaster,
                   tone: StatusTone.secondary,
-                  dense: true,
+                  compact: true,
                 ),
               StatusChip(
                 label: l10n.unitGramsDecimal(gramsLeft),
                 tone: StatusTone.positive,
-                dense: true,
+                compact: true,
                 icon: low ? Icons.warning_amber_rounded : null,
               ),
               if (roast != null)
                 StatusChip(
                   label: l10n.lotRowRoasted(_date(roast, locale)),
                   tone: StatusTone.primary,
-                  dense: true,
+                  compact: true,
                 ),
               if (opened != null)
                 StatusChip(
                   label: l10n.lotRowOpened(_date(opened, locale)),
                   tone: StatusTone.neutral,
-                  dense: true,
+                  compact: true,
                 ),
             ],
           ),

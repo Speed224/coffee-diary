@@ -3991,7 +3991,7 @@
   "@lotOpenedHelper": {
     "description": "Helper under the opened-date field."
   },
-  "lotRowRoasted": "roasted {date}",
+  "lotRowRoasted": "roast {date}",
   "@lotRowRoasted": {
     "description": "Chip on a bag row: roast date, short.",
     "placeholders": {

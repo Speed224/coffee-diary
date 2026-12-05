@@ -31,6 +31,7 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.tone,
     this.dense = false,
+    this.compact = false,
     this.maxLines = 1,
     this.icon,
     this.semanticsLabel,
@@ -50,6 +51,10 @@ class StatusChip extends StatelessWidget {
   /// Tighter height and padding, for non-interactive uses such as the share
   /// card image.
   final bool dense;
+
+  /// Smaller text (11 sp) and tighter padding, for several chips on one line
+  /// (the bag row); implies [dense].
+  final bool compact;
 
   /// Lines the text may take; more than one wraps instead of ellipsizing the
   /// first line (long guided text).
@@ -78,7 +83,9 @@ class StatusChip extends StatelessWidget {
       StatusTone.primary => scheme.primary.withValues(alpha: fillAlpha),
       _ => Colors.transparent,
     };
-    final textStyle = Theme.of(context).textTheme.labelMedium;
+    final textTheme = Theme.of(context).textTheme;
+    final textStyle = compact ? textTheme.labelSmall : textTheme.labelMedium;
+    final dense = this.dense || compact;
     final chip = Chip(
       avatar: icon == null
           ? null
@@ -97,7 +104,7 @@ class StatusChip extends StatelessWidget {
           : VisualDensity.compact,
       padding: dense ? EdgeInsets.zero : null,
       labelPadding: dense
-          ? const EdgeInsets.symmetric(horizontal: Spacing.s)
+          ? EdgeInsets.symmetric(horizontal: compact ? 6 : Spacing.s)
           : null,
       materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
     );

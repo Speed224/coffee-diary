@@ -3,8 +3,11 @@ import 'package:coffee_diary/core/stock/lot_choice_row.dart';
 import 'package:coffee_diary/core/ui/marquee_text.dart';
 import 'package:coffee_diary/core/ui/status_chip.dart';
 import 'package:coffee_diary/core/ui/theme.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/real_font.dart';
 
 const _name = 'Ethiopia Guji Hambela Natural Anaerobic Reserve lot 14';
 
@@ -44,6 +47,35 @@ LotChoiceRow _full({bool low = false, bool animate = false}) => LotChoiceRow(
 );
 
 void main() {
+  setUpAll(loadRoboto);
+
+  for (final lang in ['en', 'it']) {
+    testWidgets('chips sit on one line at 360 dp ($lang)', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _host(
+          LotChoiceRow(
+            name: 'Kenya',
+            roaster: 'Gardelli',
+            gramsLeft: 250,
+            roastDate: DateTime.utc(DateTime.now().year, 10, 3),
+            openedDate: DateTime.utc(DateTime.now().year, 10, 21),
+            semanticLabel: 'x',
+          ),
+          lang: lang,
+        ),
+      );
+      final tops = {
+        for (final c in tester.widgetList(find.byType(StatusChip)))
+          tester.getTopLeft(find.byWidget(c)).dy,
+      };
+      expect(tops, hasLength(1));
+      expect(tester.getRect(find.byType(LotChoiceRow)).right, lessThan(360));
+    });
+  }
+
   for (final lang in ['en', 'it']) {
     for (final scale in [1.0, 2.0]) {
       for (final dir in TextDirection.values) {
