@@ -513,7 +513,7 @@ stock of coffee bags that decreases as brews are logged.
     at 09:00 local, once per cycle; tap opens the list).
   - BT28–BT30 **"Your year" / "Il tuo anno"** card in Stats: the current year in December, past years always;
     shared as an image. CD: content (brews, kg, coffees, countries, top method and coffee, best rated, average,
-    busiest month, month strip), no prices, Stats filters do not apply.
+    busiest month, month strip, spend and cost per cup when prices exist), Stats filters do not apply.
   - BT31–BT33 **Grinder burrs**: type chips Conical / Flat / Blade and burr size from a list (38–98 mm) or typed.
   - BT34–BT38 **Favourite coffee** (a coffee, never a bag): star in the coffee detail top bar (brown), star next to
     the name in Stock and in the brew form's bag rows, "Favourites" filter in Stock and Stats, favourites first in

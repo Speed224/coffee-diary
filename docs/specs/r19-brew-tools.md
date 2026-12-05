@@ -101,7 +101,7 @@ How each golden rule applies:
 | # | Decision | Source |
 |---|---|---|
 | BT28 | Stats shows an **"Il tuo anno"** card at the top: the current year only in **December**, past years with brews **always**. It shows the latest available year and opens the preview. | Owner |
-| BT29 | The card image (share-card size, Carta light/dark, transparent PNG outside the card, theme toggle at the bottom) holds: "Il mio 2026 in caffè", brews, kg of coffee, coffees tried, origin countries, most used method, most brewed coffee, best rated coffee (≥ 2 rated brews), average score, busiest month, a 12-bar month strip. Values that do not exist are left out. No prices. | Owner (card) + CD (content) |
+| BT29 | The card image (share-card size, Carta light/dark, transparent PNG outside the card, theme toggle at the bottom) holds: "Il mio 2026 in caffè", brews, kg of coffee, coffees tried, origin countries, most used method, most brewed coffee, best rated coffee (≥ 2 rated brews), average score, busiest month, a 12-bar month strip, and the year's spend with cost per cup (as in the approved mockup "Spesa: 186 € · 0,45 € a tazza"; only when bag prices exist, same cost-per-cup rule as the Stats card). Values that do not exist are left out. | Owner (card, incl. spend) + CD (rest of content) |
 | BT30 | Stats filters and the period do **not** apply: it is the whole calendar year (local). Year chips in the preview when more than one year is available. | CD |
 
 ### Grinder burrs (7)
