@@ -25,6 +25,7 @@ import '../../../core/equipment/water_field.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
 import '../../../core/platform/reminder_scheduler.dart';
+import '../../../core/platform/speech.dart';
 import '../../../core/platform/timer_cues.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/stock/depletion.dart';
@@ -41,6 +42,8 @@ import 'brew_form_grams.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
+import 'timer/guide_voice.dart';
+import 'timer/guide_voice_toggle.dart';
 import 'timer/timer_feedback.dart';
 import 'widgets/brew_pours_block.dart';
 import 'widgets/brew_recipe_field.dart';
@@ -94,6 +97,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late final _notes = TextEditingController(text: widget.entry?.brew.notes);
   late final _stored = widget.entry?.brew;
   late final TimerFeedback _feedback;
+  late final GuideVoice _voice;
   // Created once in didChangeDependencies, where the locale is available.
   TextEditingController? _tdsOrNull;
   TextEditingController get _tds => _tdsOrNull!;
@@ -125,6 +129,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(timerCuesProvider),
     );
     unawaited(_feedback.prepare());
+    _voice = GuideVoice(
+      speech: ref.read(speechProvider),
+      settings: () => ref.read(settingsProvider),
+      l10n: () => context.l10n,
+      onLost: (_) {
+        if (mounted) snack(context, context.l10n.guideVoiceUnavailable);
+      },
+    );
     if (widget.again?.bagSwitched ?? false) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) snack(context, context.l10n.brewAgainBagSwitched);
@@ -172,6 +184,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   void dispose() {
     // Never leave the screen locked awake, whatever the setting says.
     unawaited(_feedback.release());
+    unawaited(_voice.release());
     _notes.dispose();
     _tdsOrNull?.dispose();
     _valuesOrNull?.dispose();
@@ -309,6 +322,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     }
     _page.markDirty();
     unawaited(_giveFeedback(event));
+    unawaited(_voice.update(_timer));
   }
 
   /// Feedback is best effort: a failing haptic must not break the timer.
@@ -420,6 +434,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       title: _stored == null ? l10n.brewNew : l10n.brewEditTitle,
       guardDiscard: true,
       expand: guiding,
+      appBarActions: [
+        if (_timer.guided)
+          GuideVoiceButton(
+            onChanged: (on) {
+              if (on) _voice.forget();
+              unawaited(_voice.update(_timer));
+            },
+          ),
+      ],
       controller: _page,
       onSave: _save,
       actions: (context, save) => BrewTimerBar(

@@ -18,6 +18,7 @@ import '../../../core/ui/coffee_mark.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/setting_tile.dart';
 import '../../../core/ui/snack.dart';
+import '../../brew/ui/timer/guide_voice_toggle.dart';
 import 'backup_status.dart';
 import 'notifications_section.dart';
 import 'reset_flow.dart';
@@ -157,6 +158,14 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.screen_lock_portrait_outlined,
             value: s.timerKeepAwake,
             onChanged: (v) => change((x) => x.copyWith(timerKeepAwake: v)),
+          ),
+          SettingTile<bool>(
+            title: l10n.settingsGuideVoice,
+            subtitle: l10n.settingsGuideVoiceHint,
+            icon: Icons.record_voice_over_outlined,
+            value: s.guideVoice,
+            // The same check as the guided screen's speaker button.
+            onChanged: (v) => setGuideVoice(context, ref, on: v),
           ),
           NotificationsSection(change: change),
           SectionHeader(l10n.settingsSectionEquipment),

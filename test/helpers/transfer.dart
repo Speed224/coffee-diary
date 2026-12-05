@@ -29,6 +29,7 @@ const AppSettings nonDefaultSettings = AppSettings(
   timerHaptics: false,
   timerSound: false,
   timerKeepAwake: false,
+  guideVoice: true,
   autoArchiveFinishedLots: true,
   stockView: StockView(
     status: StockFilter.archived,

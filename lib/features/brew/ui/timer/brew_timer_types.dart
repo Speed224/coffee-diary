@@ -65,8 +65,5 @@ enum TimerEvent {
   stepSkipped,
 }
 
-/// Seconds before a guided step at which [TimerEvent.stepSoon] fires.
-const Duration stepLead = Duration(seconds: 3);
-
 /// No lead cue for a step closer than this to the one before it.
 const Duration stepLeadMinGap = Duration(seconds: 4);

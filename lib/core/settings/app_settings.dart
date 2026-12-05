@@ -48,6 +48,7 @@ class AppSettings {
     this.timerHaptics = true,
     this.timerSound = true,
     this.timerKeepAwake = true,
+    this.guideVoice = false,
     this.autoArchiveFinishedLots = false,
     this.stockView = const StockView(),
   });
@@ -81,6 +82,7 @@ class AppSettings {
       timerHaptics: _boolOf(json['timerHaptics'], d.timerHaptics),
       timerSound: _boolOf(json['timerSound'], d.timerSound),
       timerKeepAwake: _boolOf(json['timerKeepAwake'], d.timerKeepAwake),
+      guideVoice: _boolOf(json['guideVoice'], d.guideVoice),
       autoArchiveFinishedLots: _boolOf(
         json['autoArchiveFinishedLots'],
         d.autoArchiveFinishedLots,
@@ -120,6 +122,9 @@ class AppSettings {
   /// Keep the screen awake while the timer runs.
   final bool timerKeepAwake;
 
+  /// Read guided recipe steps aloud with the phone's offline voice (R19).
+  final bool guideVoice;
+
   /// Archive a bag automatically when it runs out (otherwise ask).
   final bool autoArchiveFinishedLots;
 
@@ -138,6 +143,7 @@ class AppSettings {
     bool? timerHaptics,
     bool? timerSound,
     bool? timerKeepAwake,
+    bool? guideVoice,
     bool? autoArchiveFinishedLots,
     StockView? stockView,
   }) {
@@ -152,6 +158,7 @@ class AppSettings {
       timerHaptics: timerHaptics ?? this.timerHaptics,
       timerSound: timerSound ?? this.timerSound,
       timerKeepAwake: timerKeepAwake ?? this.timerKeepAwake,
+      guideVoice: guideVoice ?? this.guideVoice,
       autoArchiveFinishedLots:
           autoArchiveFinishedLots ?? this.autoArchiveFinishedLots,
       stockView: stockView ?? this.stockView,
@@ -169,6 +176,7 @@ class AppSettings {
     'timerHaptics': timerHaptics,
     'timerSound': timerSound,
     'timerKeepAwake': timerKeepAwake,
+    'guideVoice': guideVoice,
     'autoArchiveFinishedLots': autoArchiveFinishedLots,
     ...stockView.toJson(),
   };
@@ -185,6 +193,7 @@ class AppSettings {
       other.timerHaptics == timerHaptics &&
       other.timerSound == timerSound &&
       other.timerKeepAwake == timerKeepAwake &&
+      other.guideVoice == guideVoice &&
       other.autoArchiveFinishedLots == autoArchiveFinishedLots &&
       other.stockView == stockView;
 
@@ -199,6 +208,7 @@ class AppSettings {
     timerHaptics,
     timerSound,
     timerKeepAwake,
+    guideVoice,
     autoArchiveFinishedLots,
     stockView,
   );

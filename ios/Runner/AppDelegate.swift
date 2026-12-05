@@ -36,6 +36,7 @@ import UserNotifications
     PhotosChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     OcrChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     TimerCuesChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
+    SpeechChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     LaunchChannel.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     // Quick actions arrive as scene events (cold launch options, running app).
     engineBridge.pluginRegistry.registrar(forPlugin: "CoffeeDiaryLaunch")?

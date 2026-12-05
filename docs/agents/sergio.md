@@ -121,3 +121,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - A form started from another record is "not dirty" simply by not calling `markDirty` and seeding controllers/`_grinderId` from the copied values; programmatic `controller.text =` never marks dirty, so chip taps must call `markDirty`.
 - macOS `sed -i` needs `-i ''`; use python for multi-line edits. `dart format lib` can touch other agents' files: format own folders only.
 - New ARB keys added without asking (no way to ask mid-run): `brewAgainCopied`, `brewCompareOnlyDifferences`, `brewCompareNoDifferences`; mention in the hand-off.
+
+## 2026-12-05 (R19 step 5)
+- A new element above a fixed-height layout (the pour labels on the guided screen) can push the "as many cards as fit" counts down in the small phone test view: relax the count, state why, never the layout.
+- Platform channel recipe: Dart `Speech` interface + `ChannelSpeech` (swallow Platform/MissingPlugin) + provider + `FakeSpeech` in `test/helpers`; new Swift files must be added by hand to `project.pbxproj` (4 places); Kotlin compiles with `flutter build apk --release` too.
+- Android `TextToSpeech` init is async: queue the `prepare` results and answer them in `onInit`; `release` must answer the waiting ones or Dart hangs.
+- APK delta: build the base commit in a `git worktree` (copy `android/local.properties`, run `pub get` + build_runner) so both builds are unaffected by edits; compare `unzip -l` entries, zip alignment hides small deltas.
+- Timer tap guard (`acceptsTap`) swallows a `reset()` right after a tap: advance the fake clock in tests.

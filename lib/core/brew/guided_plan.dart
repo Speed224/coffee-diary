@@ -9,6 +9,10 @@ export 'guide_progress.dart';
 // a sorted list of events, and what the guided view shows at a given time.
 // Pure Dart; the timer fires the events, the view only reads [guideProgress].
 
+/// How long before a guided step the timer gives its lead cue
+/// ([TimerEvent.stepSoon]) and the voice coach reads it (ADR-0056).
+const Duration stepLead = Duration(seconds: 3);
+
 /// What happens at a planned instant.
 enum GuideEventKind {
   /// The Blooming water stops (the Blooming itself starts at Start).

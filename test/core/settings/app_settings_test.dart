@@ -17,6 +17,7 @@ void main() {
       timerHaptics: false,
       timerSound: false,
       timerKeepAwake: false,
+      guideVoice: true,
       autoArchiveFinishedLots: true,
       stockView: StockView(bagSort: BagSort.pricePerKg, bagDescending: true),
     );
@@ -34,6 +35,14 @@ void main() {
       ..remove('stockBagDescending');
     expect(AppSettings.fromJson(old).stockView.bagSort, BagSort.roastDate);
     expect(AppSettings.fromJson(old).stockView.bagDescending, isFalse);
+  });
+
+  test('guideVoice: off by default, from old backups and wrong types', () {
+    expect(defaults.guideVoice, isFalse);
+    final old = defaults.toJson()..remove('guideVoice');
+    expect(AppSettings.fromJson(old).guideVoice, isFalse);
+    expect(AppSettings.fromJson({'guideVoice': 'yes'}).guideVoice, isFalse);
+    expect(AppSettings.fromJson({'guideVoice': true}).guideVoice, isTrue);
   });
 
   test('notifications: on by default and for backups without the key', () {

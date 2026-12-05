@@ -73,4 +73,9 @@ Facts that shape the choice:
   iOS: compile check, unverified on a real iPhone.
 
 ## Notes
-- TODO (S10): record the measured APK delta here.
+- Measured in S10 (2026-12-05), unsigned `flutter build apk --release --target-platform android-arm64`, same tree
+  with and without the change: APK 56,820,044 → 56,820,336 bytes (**+292 B**, the zip keeps entries aligned);
+  `classes.dex` +3,948 B uncompressed, `AndroidManifest.xml` +212 B, `libapp.so` unchanged in size (page padding).
+- iOS: `SpeechChannel.swift` compiles in the simulator build; behaviour unverified on a real iPhone.
+- Timing limit: the coach runs on timer events, not its own ticker. A step 3-4 s after the previous one has no lead
+  cue (`stepLeadMinGap`), so it is read at the previous event or at its own step event, possibly less than 3 s ahead.
