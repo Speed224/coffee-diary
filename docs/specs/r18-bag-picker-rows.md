@@ -30,7 +30,7 @@ How each golden rule applies:
 |---|---|---|
 | BP1 | The brew form's bag picker shows each bag as a **3-line row**, the same widget in the choice sheet and in the closed `LotField`. | Owner |
 | BP2 | **Line 1:** the coffee name on one line. When it does not fit, it scrolls sideways ("titolo che scorre solo quando serve"). In the sheet only the **selected** row scrolls; every other row ends with "…". The closed field scrolls. With the OS "remove animations" setting on (`MediaQuery.disableAnimations`) nothing moves and the text ends with "…". | Owner |
-| BP3 | **Marquee motion:** wait 2 s at rest → scroll at 32 dp/s until the start of a second copy (48 dp after the end) reaches the start → wait 2 s → repeat. This is a seamless loop: no jump back, no reverse. It runs while visible and stops on a covered route (`TickerMode`) or in the background. Parent rebuilds (typing a dose) never restart it; a change of text, style, width or direction does. | CD (timing) |
+| BP3 | **Marquee motion (revised 2026-12-05 after the emulator check):** wait 2 s at rest → scroll at 32 dp/s until the end of the text reaches the trailing edge → wait 1.5 s → scroll back to the start → repeat. One copy, no blank gap (the owner saw the 48 dp loop gap as "spazio strano"). A 16 dp edge fade shows on each side only while text is hidden there. It runs while visible and stops on a covered route (`TickerMode`) or in the background. Parent rebuilds (typing a dose) never restart it; a change of text, font metrics, width or direction does. | CD (timing) |
 | BP4 | **Line 2: chips**, only for values that exist, in this order: roaster, grams left, roast date, opened. The colours are fixed per type, from the app palette. **Roaster:** brown fill (secondary tint). **Grams:** green text and the `tertiaryOutline` border, as today's positive chip. **Roast date** "tost. 12 nov": brand-red tint fill. **Opened** "aperto 28 nov": outlined neutral, no fill. No label-colour dot ("il pallino con il colore non lo voglio"). | Owner |
 | BP5 | **Low stock** keeps the green grams chip and adds a small warning icon (`Icons.warning_amber_rounded`) in the chip's own green. **CD:** the icon also shows for a finished (0 g) or overdrawn bag. The number shows as is ("0 g", "−12 g"), and the semantics say which state. | Owner (low) + CD (finished, overdrawn, icon colour) |
 | BP6 | Chips wrap to a second line when space is short (text scale 2, narrow phone). Nothing is cut except a very long roaster, which ends with "…" inside its chip. | CD |
@@ -142,8 +142,12 @@ Contract:
   and in full. The static states are plain `Text`, which already reads in full.
 - **Tickers:** the vsync follows `TickerMode`, so it stops under a pushed route. Dispose the controller.
 
-Rejected: the `marquee` package (a dependency for ~120 lines; golden rule 3). Also rejected: ping-pong scrolling,
-because reading direction reverses and the eye loses the start.
+Rejected: the `marquee` package (a dependency for ~120 lines; golden rule 3).
+
+> **As built (2026-12-05, coordinator):** the seamless two-copy loop above was replaced by back-and-forth motion
+> with one copy, `endPause` 1.5 s and a 16 dp `fade` on the hidden side(s) (BP3). On the emulator the 48 dp loop
+> gap read as an odd empty space next to short notes. The restart key uses font metrics, not colour, so a theme
+> switch does not restart it.
 
 ### 3.2 Kit: chip tones — `lib/core/ui/status_chip.dart` (Dario)
 

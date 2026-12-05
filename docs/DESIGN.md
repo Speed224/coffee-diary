@@ -326,7 +326,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   pair at the hand's anchor (a fitting row is as wide as its buttons) and the secondary on the inner side, stacking (primary at the bottom, same edge) instead of
   squeezing when the row does not fit, e.g. the scan match card at 360 dp in Italian. Filter and choice sheets have no OK/Done (R8).
 - `marquee_text.dart` (`MarqueeText(text, style, animate)`, R18): one line; plain when it fits; scrolls only when
-  it overflows and `animate` (2 s rest, 32 dp/s, 48 dp gap, seamless loop; RTL moves right); with `animate: false`
+  it overflows and `animate` (2 s rest, 32 dp/s to the end, 1.5 s rest, back; 16 dp fade on the hidden side; RTL mirrored); with `animate: false`
   or `MediaQuery.disableAnimations` it ends with "...". Phase survives parent rebuilds, ticker follows `TickerMode`,
   semantics read the text once. Use `animate` so only the selected sheet row and the closed field move.
 - `picker_field.dart` (`PickerField`, `content` = a widget instead of the text (counts as filled), `hintText` = text in
