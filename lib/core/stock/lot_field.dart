@@ -3,23 +3,64 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../settings/settings_providers.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import '../utils/fold.dart';
+import 'lot_choice_row.dart';
 import 'stock_math.dart';
 import 'stock_providers.dart';
 
-/// The picker label of [c]: coffee name, roaster, roast date and grams left,
-/// skipping missing parts.
-String lotChoiceLabel(AppLocalizations l10n, String locale, LotChoice c) {
-  final roaster = c.coffee.roaster?.trim() ?? '';
+String _oneLine(String? text) =>
+    (text ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// Bag notes, " - ", coffee notes (either alone), whitespace runs as one
+/// space; null when both are blank.
+String? lotChoiceNotes(LotChoice c) {
+  final parts = [
+    _oneLine(c.stock.lot.notes),
+    _oneLine(c.coffee.notes),
+  ].where((p) => p.isNotEmpty);
+  return parts.isEmpty ? null : parts.join(' - ');
+}
+
+/// What the sheet's search matches: name, roaster, bag notes, coffee notes.
+String lotChoiceSearchText(LotChoice c) => [
+  c.coffee.name,
+  c.coffee.roaster,
+  c.stock.lot.notes,
+  c.coffee.notes,
+].map(_oneLine).where((p) => p.isNotEmpty).join(' ');
+
+/// The full sentence a screen reader reads for a row (BP15).
+String lotChoiceLabel(
+  AppLocalizations l10n,
+  String locale,
+  LotChoice c,
+  int defaultThreshold,
+) {
+  final roaster = _oneLine(c.coffee.roaster);
   final roast = c.stock.lot.roastDate;
+  final opened = c.stock.effectiveOpenedDate;
+  final notes = lotChoiceNotes(c);
+  final date = DateFormat.yMMMd(locale);
+  final status = switch (c.stock.statusWith(defaultThreshold)) {
+    StockStatus.ok => null,
+    StockStatus.low => l10n.stockStatusLow,
+    StockStatus.finished => l10n.stockStatusFinished,
+    StockStatus.overdrawn => l10n.stockStatusOverdrawn,
+  };
   return [
     c.coffee.name,
     if (roaster.isNotEmpty) roaster,
-    if (roast != null) DateFormat.MMMd(locale).format(roast),
-    l10n.unitGramsDecimal(c.stock.remainingGrams),
-  ].join(' · ');
+    l10n.lotRowGramsLeft(
+      NumberFormat.decimalPattern(locale).format(c.stock.remainingGrams),
+    ),
+    ?status,
+    if (roast != null) l10n.lotRowRoastedFull(date.format(roast)),
+    if (opened != null) l10n.lotRowOpened(date.format(opened)),
+    ?notes,
+  ].join(', ');
 }
 
 /// The bags to offer: active ones plus [selectedId], recently brewed first
@@ -82,8 +123,20 @@ class LotField extends ConsumerWidget {
         : left < 0
         ? l10n.brewLotOverdrawn(-left)
         : l10n.brewLotLeftAfter(left);
-    String label(LotChoice? c) =>
-        c == null ? l10n.brewNoLot : lotChoiceLabel(l10n, locale, c);
+    final threshold = ref.watch(
+      settingsProvider.select((s) => s.lowStockDefaultGrams),
+    );
+    LotChoiceRow row(LotChoice c, {required bool animate}) => LotChoiceRow(
+      name: c.coffee.name,
+      roaster: c.coffee.roaster,
+      gramsLeft: c.stock.remainingGrams,
+      low: c.stock.statusWith(threshold) != StockStatus.ok,
+      roastDate: c.stock.lot.roastDate,
+      openedDate: c.stock.effectiveOpenedDate,
+      notes: lotChoiceNotes(c),
+      animate: animate,
+      semanticLabel: lotChoiceLabel(l10n, locale, c, threshold),
+    );
 
     Future<void> open() async {
       final picked = await showChoiceSheet<LotChoice?>(
@@ -91,7 +144,9 @@ class LotField extends ConsumerWidget {
         title: l10n.brewLotField,
         options: [null, ...options],
         selected: current,
-        labelOf: label,
+        labelOf: (c) => c == null ? l10n.brewNoLot : lotChoiceSearchText(c),
+        titleOf: (c, selected) =>
+            c == null ? Text(l10n.brewNoLot) : row(c, animate: selected),
         searchable: true,
       );
       if (picked != null) onChanged(picked.value?.stock.lot.id);
@@ -99,7 +154,7 @@ class LotField extends ConsumerWidget {
 
     return PickerField(
       label: l10n.brewLotField,
-      value: current == null ? null : label(current),
+      content: current == null ? null : row(current, animate: true),
       helperText: helper,
       onTap: open,
       onClear: current == null ? null : () => onChanged(null),

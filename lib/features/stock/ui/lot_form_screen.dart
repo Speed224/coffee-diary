@@ -151,6 +151,7 @@ class _LotFormState extends ConsumerState<_LotForm> {
             controller: _fields,
             weightRequired: true,
             weightHelperText: _weightHelper(l10n),
+            firstBrewedAt: widget.stock?.firstBrewedAt,
           ),
         ),
         if (widget.stock case final stock?)

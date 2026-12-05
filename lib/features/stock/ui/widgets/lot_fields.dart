@@ -32,6 +32,7 @@ class LotFieldsController extends ChangeNotifier {
       ),
       notes = TextEditingController(text: lot?.notes),
       _roastDate = lot?.roastDate,
+      _openedDate = lot?.openedDate,
       _purchaseDate = lot == null
           ? calendarDateUtc(today ?? DateTime.now())
           : lot.purchaseDate {
@@ -65,6 +66,7 @@ class LotFieldsController extends ChangeNotifier {
 
   DateTime? _roastDate;
   DateTime? _purchaseDate;
+  DateTime? _openedDate;
 
   /// Roast date (date-only UTC).
   DateTime? get roastDate => _roastDate;
@@ -77,6 +79,13 @@ class LotFieldsController extends ChangeNotifier {
   DateTime? get purchaseDate => _purchaseDate;
   set purchaseDate(DateTime? value) {
     _purchaseDate = value;
+    notifyListeners();
+  }
+
+  /// Opened date (date-only UTC); null = the first brew's day (ADR-0055).
+  DateTime? get openedDate => _openedDate;
+  set openedDate(DateTime? value) {
+    _openedDate = value;
     notifyListeners();
   }
 
@@ -168,6 +177,7 @@ class LotFieldsController extends ChangeNotifier {
       weightGrams: grams,
       roastDate: _roastDate,
       purchaseDate: _purchaseDate,
+      openedDate: _openedDate,
       price: parseDecimal(price.text),
       lowStockThresholdGrams: parseDecimal(threshold.text)?.round(),
       notes: notes.text,
@@ -197,6 +207,7 @@ class LotFields extends ConsumerWidget {
     required this.controller,
     required this.weightRequired,
     this.weightHelperText,
+    this.firstBrewedAt,
     super.key,
   });
 
@@ -209,6 +220,9 @@ class LotFields extends ConsumerWidget {
   /// Helper under the weight field.
   final String? weightHelperText;
 
+  /// When the bag was first brewed (UTC); null for a new bag or no brew.
+  final DateTime? firstBrewedAt;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -220,6 +234,13 @@ class LotFields extends ConsumerWidget {
       builder: (context, _) {
         final waiting = controller.waitingForWeight;
         final needsWeight = l10n.lotPriceNeedsWeight;
+        final first = math.openedDateOf(null, firstBrewedAt);
+        final openedHint = first == null
+            ? null
+            : l10n.lotOpenedFirstBrew(
+                DateFormat.yMMMd(Localizations.localeOf(context).toString())
+                    .format(first),
+              );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
@@ -242,6 +263,13 @@ class LotFields extends ConsumerWidget {
               label: l10n.fieldPurchaseDate,
               value: controller.purchaseDate,
               onChanged: (d) => controller.purchaseDate = d,
+            ),
+            DateField(
+              label: l10n.lotOpenedDate,
+              value: controller.openedDate,
+              onChanged: (d) => controller.openedDate = d,
+              hintText: openedHint,
+              helperText: l10n.lotOpenedHelper,
             ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

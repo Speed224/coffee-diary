@@ -6,6 +6,7 @@ import '../../../../core/stock/stock_math.dart';
 import '../../../../core/ui/status_chip.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/dates.dart';
+import '../../../../core/utils/text.dart';
 
 /// One bag: grams left with a progress bar, roast age and a status chip.
 class LotTile extends StatelessWidget {
@@ -99,11 +100,22 @@ class LotTile extends StatelessWidget {
     final lot = stock.lot;
     final format = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     final roast = lot.roastDate;
-    if (roast != null) {
-      return '${format.format(roast)} · '
-          '${context.l10n.stockDaysOffRoast(daysSince(roast))}';
-    }
     final bought = lot.purchaseDate;
-    return bought == null ? null : format.format(bought);
+    final opened = stock.effectiveOpenedDate;
+    final status = stockStatusOf(stock.remainingGrams, threshold);
+    final showOpened =
+        opened != null &&
+        !lot.archived &&
+        (status == StockStatus.ok || status == StockStatus.low);
+    return blankToNull(
+      [
+        if (roast != null)
+          '${format.format(roast)} · '
+              '${context.l10n.stockDaysOffRoast(daysSince(roast))}'
+        else if (bought != null)
+          format.format(bought),
+        if (showOpened) context.l10n.stockOpenedDays(daysSince(opened)),
+      ].join(' · '),
+    );
   }
 }
