@@ -150,6 +150,8 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
           segments: timingSegments(strip),
           bloomOpen: false,
           captionVisible: false,
+          stripHeight: 10,
+          labelOf: (s) => _segmentGrams(g.plan, s, grams),
           nowMs: ms,
           semanticsLabel: l10n.guideTimelineSummary(
             g.plan.steps.length,
@@ -214,6 +216,24 @@ class _GuidedBrewViewState extends State<GuidedBrewView>
       ],
     );
   }
+}
+
+/// The grams written above a strip segment: the plan's bloom or pour n.
+String? _segmentGrams(
+  RecipePlan plan,
+  TimingSegment s,
+  String Function(double) grams,
+) {
+  final steps = switch (s.kind) {
+    SegmentKind.bloomPour => plan.steps.where(
+      (x) => x.kind == RecipeStepKind.bloom,
+    ),
+    SegmentKind.pour =>
+      plan.steps.where((x) => x.kind == RecipeStepKind.pour).skip(s.pour - 1),
+    _ => const <RecipeStep>[],
+  };
+  final v = steps.firstOrNull?.grams;
+  return v == null ? null : grams(v);
 }
 
 String _time(int v) =>
