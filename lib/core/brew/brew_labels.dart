@@ -44,19 +44,31 @@ double? brewEntryExtraction(BrewEntry e) => extractionYield(
   dose: e.brew.values.doseGrams,
 );
 
+/// `20.1 % · ideal 18–22 %` for the extraction yield [ey] (form helper and
+/// detail tile).
+String brewExtractionText(AppLocalizations l10n, String locale, double ey) =>
+    l10n.brewExtractionValue(
+      NumberFormat('0.0', locale).format(ey),
+      idealExtraction.min.round().toString(),
+      idealExtraction.max.round().toString(),
+    );
+
 /// Title of a brew row: the coffee name, or the method when there is no bag.
 String brewTitle(AppLocalizations l10n, BrewEntry e) =>
     e.coffee?.name ?? methodLabel(l10n, e.method);
 
 /// Subtitle of a brew row: method (when the title is the coffee), dose, ratio,
-/// total time and the water name, joined with ` · `.
+/// extraction yield (when the TDS is known), total time and the water name, joined with ` · `.
 String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
   final ratio = brewEntryRatio(e);
   final total = e.brew.totalTimeMs;
+  final ey = brewEntryExtraction(e);
   return [
     if (e.coffee != null) methodLabel(l10n, e.method),
     l10n.unitGramsDecimal(e.brew.doseGrams),
     if (ratio != null) brewRatioText(l10n, ratio),
+    if (ey != null)
+      l10n.brewExtractionShort(NumberFormat('0.0', locale).format(ey)),
     if (total != null) formatBrewDuration(Duration(milliseconds: total)),
     ?e.water?.name,
   ].join(' · ');

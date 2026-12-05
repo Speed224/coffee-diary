@@ -107,3 +107,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - `sed -i` failing in an `&&` chain silently skips the rest (including heredocs that create files): check the file exists before analyzing.
 - Parallel agent in the same checkout: format only own paths (`dart format lib/core` touched Dario's files); another agent's in-progress `brew_timeline.dart` broke `brew_guided_flow_test` during my run.
 - A typed `typedef` for record rows avoids `dynamic` from `map[k] ?? const []` (avoid_dynamic_calls).
+
+## 2026-12-05 (R19 step 3)
+- A shared sheet that needs a custom inline error gets a parameter (`showChoiceSheet.createErrorText`), not a fork; `onCreate` throwing an `Exception` is the validation channel.
+- Filters built by constructing a new value object (`StatsFilter(...)` in the sheet's `set`) silently drop new fields: pass every field through or use `withX`. Boolean `with` setters use a named `{required bool on}` (avoid_positional_boolean_parameters).
+- An unknown stored enum text (newer app) is kept via a "touched" flag in the form: untouched save passes `keepBurrType`, any chip tap clears it.
+- Stats tests for bags bought need `purchaseDate` inside the range (fixture lots default to `createdAt` outside it).
+- Running several test dirs in one `flutter test` call can exceed the 120 s tool limit; run by area with `timeout 115`.

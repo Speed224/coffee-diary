@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/brew/extraction.dart';
 import '../../../core/brew/pour_grams_controller.dart';
 import '../../../core/brew/recipe_plan.dart' show RecipePlan;
 import '../../../core/brew/retention.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
+import '../../../core/equipment/brew_method_config.dart';
 import '../../../core/equipment/brew_values.dart';
 import '../../../core/equipment/brew_values_fields.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -26,6 +30,8 @@ import '../../../core/stock/depletion.dart';
 import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/lot_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/number_field.dart';
+import '../../../core/utils/numbers.dart';
 import 'brew_form_grams.dart';
 import 'brew_times_page.dart';
 import 'timer/brew_clock.dart';
@@ -69,6 +75,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late final _stored = widget.entry?.brew;
   late final TimerFeedback _feedback;
   // Created once in didChangeDependencies, where the locale is available.
+  TextEditingController? _tdsOrNull;
+  TextEditingController get _tds => _tdsOrNull!;
   BrewValuesController? _valuesOrNull;
   BrewValuesController get _values => _valuesOrNull!;
   BrewTimer? _timerOrNull;
@@ -107,6 +115,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       locale: locale,
       initial: _stored?.values ?? const BrewValues(),
     )..addListener(_grinderChanged);
+    _tdsOrNull = TextEditingController(
+      text: _stored?.tdsPercent == null
+          ? ''
+          : NumberFormat('0.##', locale).format(_stored!.tdsPercent),
+    );
     final method = ref
         .read(brewMethodsProvider)
         .requireValue
@@ -131,6 +144,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     // Never leave the screen locked awake, whatever the setting says.
     unawaited(_feedback.release());
     _notes.dispose();
+    _tdsOrNull?.dispose();
     _valuesOrNull?.dispose();
     _linkOrNull?.dispose();
     _timerOrNull?.dispose();
@@ -160,6 +174,39 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         ? null
         : l10n.brewYieldEstimate(l10n.unitGramsDecimal(estimate));
   }
+
+  /// The TDS field with its live helper: the extraction yield, or the hint
+  /// to enter Coffee in cup first (R19).
+  Widget _tdsField(BrewValues values) => ListenableBuilder(
+    listenable: _tds,
+    builder: (context, _) {
+      final l10n = context.l10n;
+      final tds = parseDecimal(_tds.text);
+      final ey = extractionYield(
+        tds: tds,
+        beverage: values.beverageGrams,
+        dose: values.doseGrams,
+      );
+      final helper = ey != null
+          ? brewExtractionText(
+              l10n,
+              Localizations.localeOf(context).toString(),
+              ey,
+            )
+          : tds != null && values.beverageGrams == null
+          ? l10n.brewExtractionNeedsCup
+          : null;
+      return NumberField(
+        label: l10n.fieldTds,
+        controller: _tds,
+        decimals: tdsDecimals,
+        min: tdsMin,
+        max: tdsMax,
+        suffixText: '%',
+        helperText: helper,
+      );
+    },
+  );
 
   /// The user's average retention on this method (other brews), set in
   /// build from the diary; null below [minRetentionBrews] brews.
@@ -267,6 +314,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       timing: _grams.applyTo(_timer.toTiming()),
       notes: _notes.text,
       waterId: _waterId,
+      tdsPercent: parseDecimal(_tds.text),
     );
     final stored = _stored;
     // Asked for after the first reminder-enabled brew; read before awaiting.
@@ -362,7 +410,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                     controller: _values,
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
+                    afterOf: (field, values) =>
+                        field == BrewField.beverage ? _tdsField(values) : null,
                   ),
+                ),
+              // A method without Coffee in cup keeps a stored TDS (B11).
+              if (method != null &&
+                  _stored?.tdsPercent != null &&
+                  !method
+                      .valueFieldsWith(_stored?.values.present ?? const {})
+                      .contains(BrewField.beverage))
+                ListenableBuilder(
+                  listenable: _values,
+                  builder: (context, _) => _tdsField(_values.toValues()),
                 ),
               WaterField(
                 selectedId: _waterId,
