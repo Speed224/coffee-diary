@@ -29,28 +29,48 @@ void main() {
     }
   });
 
-  testWidgets('icon sits close to the label (compact and normal)', (
-    tester,
-  ) async {
+  testWidgets('icon hugs the label, padding symmetric (compact/normal, '
+      'scale, LTR/RTL)', (tester) async {
     for (final compact in [true, false]) {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.of(Brightness.light),
-          home: Scaffold(
-            body: Center(
-              child: StatusChip(
-                label: '5 g',
-                tone: StatusTone.warning,
-                compact: compact,
-                icon: Icons.warning_amber_rounded,
+      for (final scale in [1.0, 1.5]) {
+        for (final dir in TextDirection.values) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.of(Brightness.light),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: Directionality(textDirection: dir, child: child!),
+              ),
+              home: Scaffold(
+                body: Center(
+                  child: StatusChip(
+                    label: '5 g',
+                    tone: StatusTone.warning,
+                    compact: compact,
+                    icon: Icons.warning_amber_rounded,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      );
-      final icon = tester.getRect(find.byType(Icon));
-      final label = tester.getRect(find.text('5 g'));
-      expect(label.left - icon.right, inInclusiveRange(0, 6));
+          );
+          final chip = tester.getRect(find.byType(Chip));
+          final icon = tester.getRect(find.byType(Icon));
+          final text = tester.getRect(find.text('5 g'));
+          final ltr = dir == TextDirection.ltr;
+          final gap = ltr ? text.left - icon.right : icon.left - text.right;
+          final iconEdge = ltr
+              ? icon.left - chip.left
+              : chip.right - icon.right;
+          final textEdge = ltr
+              ? chip.right - text.right
+              : text.left - chip.left;
+          final why = 'compact=$compact scale=$scale $dir';
+          expect(gap, inInclusiveRange(0, 4), reason: why);
+          expect(iconEdge, greaterThanOrEqualTo(5), reason: why);
+          expect(iconEdge, closeTo(textEdge, 1), reason: why);
+        }
+      }
     }
   });
 }
