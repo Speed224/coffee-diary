@@ -1,4 +1,5 @@
 import '../db/app_database.dart';
+import '../utils/dates.dart';
 
 /// How much of a bag is left, relative to its low-stock threshold.
 enum StockStatus {
@@ -56,6 +57,12 @@ StockStatus stockStatusOf(double remaining, int threshold) {
 /// Whether a change took a bag from some grams left to none (or less).
 bool crossedDepletion(double before, double after) => before > 0 && after <= 0;
 
+/// The day a bag was opened: [stored], else the local calendar day of
+/// [firstBrewedAt] (an instant), else null. The only derivation (ADR-0055).
+DateTime? openedDateOf(DateTime? stored, DateTime? firstBrewedAt) =>
+    stored ??
+    (firstBrewedAt == null ? null : calendarDateUtc(firstBrewedAt.toLocal()));
+
 /// A bag with the grams used by its brews.
 class LotStock {
   /// Creates a bag-with-usage value.
@@ -64,6 +71,7 @@ class LotStock {
     required this.usedGrams,
     this.withdrawnGrams = 0,
     this.lastBrewedAt,
+    this.firstBrewedAt,
   });
 
   /// The bag.
@@ -77,6 +85,13 @@ class LotStock {
 
   /// When a brew last used this bag (UTC); null when never used.
   final DateTime? lastBrewedAt;
+
+  /// When a brew first used this bag (UTC); null when never used.
+  final DateTime? firstBrewedAt;
+
+  /// The stored opened date, else the day of the first brew (ADR-0055).
+  DateTime? get effectiveOpenedDate =>
+      openedDateOf(lot.openedDate, firstBrewedAt);
 
   /// Grams that left the bag: brews plus removals.
   double get takenGrams => usedGrams + withdrawnGrams;

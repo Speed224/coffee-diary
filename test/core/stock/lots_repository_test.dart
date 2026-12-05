@@ -157,6 +157,56 @@ void main() {
       expect(stocks[other]!.withdrawnGrams, 0);
     });
 
+    test('firstBrewedAt: earliest of 3 brews, no sum multiplication, moves on '
+        'delete (ADR-0055)', () async {
+      init();
+      final lot = await bag();
+      final never = await bag();
+      final b1 = await fx.brew(lot, 18, brewedAt: DateTime.utc(2026, 3, 10, 8));
+      await fx.brew(lot, 20, brewedAt: DateTime.utc(2026, 3, 12, 8));
+      await fx.brew(lot, 22, brewedAt: DateTime.utc(2026, 3, 15, 8));
+      await repo.removeGrams(lot, 10);
+      await repo.removeGrams(lot, 5);
+      var stocks = {for (final s in await repo.watchAll().first) s.lot.id: s};
+      expect(stocks[lot]!.firstBrewedAt, DateTime.utc(2026, 3, 10, 8));
+      expect(stocks[lot]!.usedGrams, 60);
+      expect(stocks[lot]!.withdrawnGrams, 15);
+      expect(stocks[never]!.firstBrewedAt, isNull);
+      expect(
+        (await repo.watchChoices().first)
+            .firstWhere((c) => c.stock.lot.id == lot)
+            .stock
+            .firstBrewedAt,
+        DateTime.utc(2026, 3, 10, 8),
+      );
+      await (fx.db.delete(fx.db.brews)..where((t) => t.id.equals(b1))).go();
+      stocks = {for (final s in await repo.watchAll().first) s.lot.id: s};
+      expect(stocks[lot]!.firstBrewedAt, DateTime.utc(2026, 3, 12, 8));
+    });
+
+    test('a removal alone opens nothing; openedDate round-trips', () async {
+      init();
+      final c = await fx.coffee();
+      final id = await repo.insert(
+        c,
+        LotDraft(weightGrams: 100, openedDate: DateTime.utc(2026, 3, 2)),
+      );
+      expect((await fx.readLot(id)).openedDate, DateTime.utc(2026, 3, 2));
+      await repo.removeGrams(id, 5);
+      var stock = (await repo.watchAll().first).single;
+      expect(stock.firstBrewedAt, isNull);
+      expect(stock.effectiveOpenedDate, DateTime.utc(2026, 3, 2));
+      await repo.update(id, const LotDraft(weightGrams: 100));
+      expect((await fx.readLot(id)).openedDate, isNull);
+      stock = (await repo.watchAll().first).single;
+      expect(stock.effectiveOpenedDate, isNull);
+      await repo.update(
+        id,
+        LotDraft(weightGrams: 100, openedDate: DateTime.utc(2026, 3, 9)),
+      );
+      expect((await fx.readLot(id)).openedDate, DateTime.utc(2026, 3, 9));
+    });
+
     test('watchAll re-emits when a removal is added and deleted', () async {
       init();
       final lot = await bag();

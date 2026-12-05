@@ -1,8 +1,59 @@
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/stock/stock_math.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('openedDateOf (ADR-0055)', () {
+    test('stored wins over the first brew; none gives null', () {
+      final stored = DateTime.utc(2026, 11, 25);
+      expect(openedDateOf(stored, DateTime.utc(2026, 11, 28, 9)), stored);
+      expect(openedDateOf(stored, null), stored);
+      expect(openedDateOf(null, null), isNull);
+    });
+
+    test(
+      'fallback is the local calendar day of the first brew, as UTC date',
+      () {
+        // Built from a local time, so it crosses midnight in any zone.
+        final brewed = DateTime(2026, 11, 29, 0, 30).toUtc();
+        expect(openedDateOf(null, brewed), DateTime.utc(2026, 11, 29));
+        final late = DateTime(2026, 11, 28, 23, 30).toUtc();
+        expect(openedDateOf(null, late), DateTime.utc(2026, 11, 28));
+        expect(openedDateOf(null, late)!.isUtc, isTrue);
+      },
+    );
+
+    test('LotStock.effectiveOpenedDate uses the same rule', () {
+      final lot = Lot(
+        id: 'l',
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+        coffeeId: 'c',
+        weightGrams: 250,
+        archived: false,
+      );
+      final brewed = DateTime(2026, 11, 29, 0, 30).toUtc();
+      expect(LotStock(lot: lot, usedGrams: 0).effectiveOpenedDate, isNull);
+      expect(
+        LotStock(
+          lot: lot,
+          usedGrams: 0,
+          firstBrewedAt: brewed,
+        ).effectiveOpenedDate,
+        DateTime.utc(2026, 11, 29),
+      );
+      expect(
+        LotStock(
+          lot: lot.copyWith(openedDate: Value(DateTime.utc(2026, 11, 25))),
+          usedGrams: 0,
+          firstBrewedAt: brewed,
+        ).effectiveOpenedDate,
+        DateTime.utc(2026, 11, 25),
+      );
+    });
+  });
+
   group('LotStock with removals (ADR-0054)', () {
     Lot lot(int weight) => Lot(
       id: 'l',

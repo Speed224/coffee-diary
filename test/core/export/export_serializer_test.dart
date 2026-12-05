@@ -31,6 +31,7 @@ void main() {
         weightGrams: 250,
         roastDate: DateTime.utc(2026, 2, 28),
         purchaseDate: DateTime.utc(2026, 3),
+        openedDate: DateTime.utc(2026, 3, 5),
         price: 12.5,
         lowStockThresholdGrams: 0,
         archived: true,
@@ -51,13 +52,14 @@ void main() {
       final json = row.toJson(serializer: exportSerializer);
       expect(json.keys.toSet(), {
         'id', 'coffeeId', 'weightGrams', 'roastDate', 'purchaseDate', //
-        'price', 'lowStockThresholdGrams', 'archived', 'notes',
+        'openedDate', 'price', 'lowStockThresholdGrams', 'archived', 'notes',
         'createdAt', 'updatedAt',
       });
       expectIso(json['createdAt']);
       if (row.roastDate != null) {
         expectIso(json['roastDate']);
         expectIso(json['purchaseDate']);
+        expectIso(json['openedDate']);
       } else {
         expect(json['roastDate'], isNull);
       }

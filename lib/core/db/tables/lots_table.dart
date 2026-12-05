@@ -20,6 +20,10 @@ class Lots extends Table with EntityColumns {
   /// Purchase date, date-only (`DateTime.utc(y, m, d)`).
   DateTimeColumn get purchaseDate => dateTime().nullable()();
 
+  /// Opened date, date-only (`DateTime.utc(y, m, d)`); null = the day of the
+  /// first brew counts (ADR-0055).
+  DateTimeColumn get openedDate => dateTime().nullable()();
+
   /// Price as a plain number (no currency).
   RealColumn get price => real().nullable()();
 

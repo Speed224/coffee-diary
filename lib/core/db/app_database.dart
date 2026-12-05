@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 19;
+  static const int latestSchemaVersion = 20;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -222,6 +222,10 @@ class AppDatabase extends _$AppDatabase {
         // Grams removed without a brew (ADR-0054).
         await m.create(schema.lotWithdrawals);
         await m.create(schema.lotWithdrawalsLot);
+      },
+      from19To20: (m, schema) async {
+        // The day a bag was opened; null = its first brew's day (ADR-0055).
+        await m.addColumn(schema.lots, schema.lots.openedDate);
       },
     ),
     beforeOpen: (details) async {
