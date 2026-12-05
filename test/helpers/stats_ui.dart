@@ -117,11 +117,12 @@ Future<void> applyFilter(WidgetTester t, String field, String option) async {
   await closeFilters(t);
 }
 
-/// Closes the filters sheet by tapping outside it: filters apply live and
-/// the sheet has no OK button.
+/// Closes the filters sheet with the system back gesture: filters apply live
+/// and the sheet has no OK button. (A tap outside misses at large text, where
+/// the sheet reaches the top of the screen.)
 Future<void> closeFilters(WidgetTester t) async {
   expect(find.text('OK'), findsNothing);
-  await t.tapAt(const Offset(10, 10));
+  await t.binding.handlePopRoute();
   await t.pumpAndSettle();
   expect(find.text('Clear filters'), findsNothing);
 }
