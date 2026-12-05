@@ -9,6 +9,7 @@ import '../core/l10n/l10n.dart';
 import '../core/platform/photo_capture.dart';
 import '../core/sync/sync_button.dart';
 import '../core/ui/photo_viewer_page.dart';
+import '../features/brew/ui/brew_compare_screen.dart';
 import '../features/brew/ui/brew_detail_screen.dart';
 import '../features/brew/ui/brew_form_screen.dart';
 import '../features/brew/ui/diary_screen.dart';
@@ -84,6 +85,9 @@ abstract final class AppRoutes {
 
   /// New brew form starting from brew [id] ("Brew again").
   static String brewAgain(String id) => '$brewNew?from=$id';
+
+  /// Compare screen of brews [a] (left) and [b] (right).
+  static String brewCompare(String a, String b) => '/brews/$a/compare/$b';
 
   /// Detail of brew [id].
   static String brew(String id) => '/brews/$id';
@@ -325,6 +329,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/brews/:brewId/edit',
         builder: (context, state) =>
             BrewFormScreen(brewId: state.pathParameters['brewId']),
+      ),
+      GoRoute(
+        path: '/brews/:brewId/compare/:otherId',
+        builder: (context, state) => BrewCompareScreen(
+          idA: state.pathParameters['brewId']!,
+          idB: state.pathParameters['otherId']!,
+        ),
       ),
       GoRoute(
         path: '/brews/:brewId/share',

@@ -758,6 +758,8 @@
   "brewCompareSameCoffee": "Stesso caffè",
   "brewCompareOther": "Altre estrazioni",
   "brewCompareNone": "Ancora nessun’altra estrazione da confrontare.",
+  "brewCompareOnlyDifferences": "Mostra solo le differenze",
+  "brewCompareNoDifferences": "Le due estrazioni coincidono su tutto ciò che si vede.",
   "brewCompareRowSemantics": "{label}: {a}, {b}{differs, select, true{, diversi} other{}}",
   "brewCompareDaysFromRoast": "Giorni dalla tostatura",
   "brewComparePourCount": "Versate",

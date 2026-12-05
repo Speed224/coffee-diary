@@ -4073,6 +4073,14 @@
   "@brewCompareNone": {
     "description": "SnackBar when there is no other brew to compare with."
   },
+  "brewCompareOnlyDifferences": "Show only differences",
+  "@brewCompareOnlyDifferences": {
+    "description": "Switch on the compare screen: hide the rows that are the same."
+  },
+  "brewCompareNoDifferences": "These two brews match on everything shown.",
+  "@brewCompareNoDifferences": {
+    "description": "Shown on the compare screen when only differences are shown and there are none."
+  },
   "brewCompareRowSemantics": "{label}: {a}, {b}{differs, select, true{, different} other{}}",
   "@brewCompareRowSemantics": {
     "description": "Spoken label of one compare row: label, the two values, and \"different\" when they differ. differs is \"true\" or \"false\".",

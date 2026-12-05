@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/rating_providers.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
+import 'brew_compare_pick.dart';
 
 /// The menu of a brew, shared by the diary rows and the brew detail.
 ///
@@ -33,6 +34,11 @@ List<EntityAction> brewActions(
       icon: brewAgainIcon,
       label: l10n.brewAgain,
       onSelected: (ctx) => ctx.push(AppRoutes.brewAgain(brewId)),
+    ),
+    EntityAction(
+      icon: Icons.compare_arrows,
+      label: l10n.brewCompareWith,
+      onSelected: (ctx) => pickCompareBrew(ctx, ref, brewId),
     ),
     if (!detail) ...[
       // Pencil = edit, star = rate (the first rating).
