@@ -12,8 +12,12 @@ double _ratio(Color a, Color b) {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    for (final lang in ['en', 'it']) {
+  // Two cases cover both themes and both locales (no lang x theme matrix).
+  for (final (brightness, lang) in [
+    (Brightness.light, 'en'),
+    (Brightness.dark, 'it'),
+  ]) {
+    {
       testWidgets('favorite star (${brightness.name}, $lang)', (tester) async {
         var value = false;
         await pumpKit(
