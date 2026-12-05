@@ -225,6 +225,26 @@ this file is the checklist. When the owner decides something new, add a line her
   Coordinator decisions (to validate): more than what is left is allowed with a warning, as for brews; removals
   never count in Stats; the sheet's "Togli" button sits at the hand side (spec r17, ADR-0054).
 
+## Bag picker rows and opened date (R18, 2026-12-05)
+- Origin: "Quando selezioni un caffè un nome lungo manda a capo e rende difficile trovare le informazioni." The brew
+  form's bag picker (choice sheet rows **and** the closed field) shows each bag as the approved row "B", the same
+  widget in both places (spec r18).
+- Line 1: the coffee name on one line; it scrolls sideways only when it does not fit ("titolo che scorre solo quando
+  serve"). In the sheet only the selected row scrolls, the others end with "…"; the closed field scrolls. With the
+  system's "remove animations" on nothing moves (ellipsis).
+- Line 2: chips, only for values that exist, each type always the same colour, from the app palette (about generic
+  colours: "i colori non c'entrano molto con l'app"): roaster brown, grams left green (low stock: same green plus a
+  small warning icon), roast date "tost. 12 nov" brand red tint, opened "aperto 28 nov" outlined neutral. No
+  label-colour dot: "il pallino con il colore non lo voglio".
+- Line 3: free notes, only when present: the bag's notes, " - ", the coffee's notes (one alone if the other is
+  missing); not flavour notes. "Sempre su una riga sempre a scorrimento se troppo lunga."
+- New optional bag field "Data di apertura". Empty = the day of the bag's first brew; neither = no opened date. The
+  bag form shows "Primo caffè: 28 nov 2026" in the empty field plus a helper line. The coffee detail and Stock show
+  "aperto da N giorni" (ADR-0055).
+  Coordinator decisions (to validate): marquee waits 2 s then loops at a slow pace; search also matches the notes;
+  the warning icon also shows for finished/overdrawn bags; "aperto da N giorni" only on active bags with coffee
+  left; removing grams does not open a bag.
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

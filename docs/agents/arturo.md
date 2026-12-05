@@ -4,7 +4,7 @@ Agent definition: [.claude/agents/arturo.md](../../.claude/agents/arturo.md).
 Append dated bullets. Keep it under ~100 lines; Carlo prunes it (pass 2026-12-04: merged by theme, milestone-by-milestone status dropped, it lives in ROADMAP and the specs).
 
 ## Workflow and numbering
-- ADR numbers: the next free one is in `docs/adr/` (0054 used by R17; next 0055). Gaps (0029) are reserved by parallel runs: check before numbering.
+- ADR numbers: the next free one is in `docs/adr/` (0055 used by R18; next 0056). Gaps (0029) are reserved by parallel runs: check before numbering.
 - Decision-ID prefixes (spec rules: P, B, R, E, O, ST, SC, G, RL, Q, OF, GD, WA, WP, SY, GR, IM, DR) must not collide with task IDs (S, D, T, C) or with each other; grep before adding a prefix.
 - Parallel Arturo instances split ADR ranges; check the index before writing.
 - Cross-spec: fold a later spec's change into the milestone where the shared piece first appears; mark the later spec's bullet "already applied".
@@ -92,3 +92,10 @@ Append dated bullets. Keep it under ~100 lines; Carlo prunes it (pass 2026-12-04
 - An action with its own Undo plus a depletion follow-up shows ONE SnackBar: `resolveDepletion(message:, undo:)`, never two snacks.
 - Stock cards' compact bag rows have no menu; bag actions reach Stock through the coffee menu (with a bag choice), so ⋮ and long-press stay the same menu.
 - Decision prefix RG used (R17).
+
+## 2026-12-05 (R18 bag picker rows, opened date)
+- "Stored optional + derived fallback at read" (ADR-0055) beats stamping a value on the first event: no write side effect, follows deletes, never overwrites what the user typed. Next ADR 0056; schema v20; prefix BP used.
+- Extra per-bag facts ride the one grouped stock query as more aggregates (`min(brewedAt)` next to `sum`/`max`): picker data with no N+1 and no second join.
+- An instant becomes a date-only value only through `calendarDateUtc(instant.toLocal())` in one named function; date-only columns themselves never see `toLocal()`.
+- Custom rows in the generic choice sheet: add a `titleOf(option, selected)` builder and keep `labelOf` as the search text, instead of a second sheet. Visual chip kinds = new `StatusTone`s, not a new chip widget.
+- Endless kit animations (marquee) break `pumpAndSettle`: say so in the spec's test notes, and honour `MediaQuery.disableAnimations` + `TickerMode`.

@@ -57,7 +57,8 @@ lib/
                         # country_flag.dart (emoji flag of a built-in origin, share card)
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009);
                         # label_color.dart (LabelColor, Automatic default) + coffee_label.dart (label data)
-                        # (ADR-0052)
+                        # (ADR-0052); lot_field.dart + lot_choice_row.dart = the brew form's bag picker
+                        # (one row widget for sheet and field, R18)
     equipment/          # brew fields, built-in methods, methods/grinders/waters/recipes repos, pickers,
                         # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035);
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
@@ -94,7 +95,8 @@ lib/
     settings/           # AppSettings model + repository + providers
     ui/                 # SHARED UI KIT (Dario) — buttons, fields, cards, handed layout;
                         # coffee_mark.dart = the brand mark painter (ADR-0031); qr_code_view.dart (ADR-0051);
-                        # coffee_label_art.dart = the generated label (ADR-0052)
+                        # coffee_label_art.dart = the generated label (ADR-0052); marquee_text.dart =
+                        # one-line text that scrolls only when it does not fit (R18)
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8)
   features/
     stock/              # coffees, lots (F2); coffee link import: data/coffee_link_import.dart,
@@ -135,7 +137,7 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
 (`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **19** (R17: `lot_withdrawals`, ADR-0054;
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **20** (R18: `lots.openedDate`, ADR-0055; v19 = R17: `lot_withdrawals`, ADR-0054;
 v18 = R15: `coffees.labelColor`, ADR-0052; v17 = R12: guided recipes, the recipe
 plan as one `recipes.steps` list, ADR-0049; v16 = grams per pour, bloom water
 grams, recipe pour plan, the yield on every built-in method, ADR-0047; v15 = removed sync sources kept; v14 = sync
@@ -147,7 +149,7 @@ v11 = water conductivity, ADR-0040).
 | `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
 | `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052) |
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
-| `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate (date-only), price, lowStockThresholdGrams (nullable = use default), archived, notes |
+| `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate, openedDate (v20, nullable; date-only; null = the day of the first brew counts, ADR-0055), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `lot_withdrawals` | (v19, R17) grams removed from a bag without a brew: lotId → lots (cascade; index `lot_withdrawals_lot`), grams (real, 0.1–100,000, ≤ 1 decimal), removedAt (UTC, set on create), reason (nullable, ≤ 100 chars). Rule `checkWithdrawal` (`core/stock/lot_rules.dart`); written only by `LotsRepository`. Not consumption: Stats ignore it. ADR-0054 |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
@@ -170,7 +172,12 @@ v11 = water conductivity, ADR-0040).
   auto-archive or "Archive this bag?" per setting (ADR-0009). Archived lots are hidden from pickers.
 - **Catalog values** (built-in + custom) live in `catalog_items`; built-ins are seeded on open with
   deterministic ids, labelled via one ARB `select` per kind, never renamed or removed (ADR-0008).
-- **Date-only fields** (roastDate, purchaseDate) store `DateTime.utc(y, m, d)`; never `toLocal()`.
+- **Date-only fields** (roastDate, purchaseDate, openedDate) store `DateTime.utc(y, m, d)`; never `toLocal()`.
+- **Opened date is derived at read** (ADR-0055): `openedDateOf(lot.openedDate, firstBrewedAt)`
+  (`core/stock/stock_math.dart`, the only derivation; `LotStock.effectiveOpenedDate`) = the stored date, else the
+  local calendar day of the bag's first brew (`min(brews.brewedAt)`, read by the one stock query next to the sums),
+  else none. Removals do not open a bag; nothing is written when a brew is saved; the effective date is never
+  stored or exported.
 - **Optional text** is trimmed; blank is stored as `null`. `price` is a plain number (no currency).
 - A lot or coffee referenced by brews cannot be deleted (`StockInUseException`); archive instead.
 - **Method behaviour is data** (ADR-0011). `BrewField` enum (`dose, water, beverage, temperature,
@@ -372,7 +379,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":19,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":20,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -390,7 +397,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   columns), one consistent snapshot (one transaction).
 - Rows are drift's generated `toJson`/`fromJson` with `exportSerializer` (ADR-0010): field names are the
   camelCase column getters, enums by name, durations in ms. Date-times are written as ISO-8601 **UTC**
-  whatever zone the value was read in; date-only columns (`lots.roastDate`, `purchaseDate`) as UTC midnight.
+  whatever zone the value was read in; date-only columns (`lots.roastDate`, `purchaseDate`, `openedDate`) as UTC midnight.
 - Field lists per milestone: M2 `catalogItems` (built-ins included), `coffees`, `coffeeCatalogItems`,
   `lots`, `brews` ([m2](specs/m2-stock.md#27-export-implications-adr-0010)); M3 `grinders`, `brewMethods`
   (built-ins included; `fields` = JSON array of `BrewField` names in enum order), `recipes`
@@ -452,6 +459,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   removedAt, reason`). `exportSteps[18]` is identity (a v18 file has none; fixture `v18.json`). Import: `reason`
   normalized (trimmed, blank → null), `checkLotWithdrawal` (`invalidData`), `lotId` must resolve in the file; merge by
   id like every entity. CSV unchanged; not a sync target.
+- v20 (R18, ADR-0055) adds `lots.openedDate` (date-only like `roastDate`/`purchaseDate`, in `dateOnlyColumns`; string
+  or null). `exportSteps[19]` is identity (absent = null; fixture `v19.json`). No new check; CSV, sync and coffee links
+  unchanged.
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
