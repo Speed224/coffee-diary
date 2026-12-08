@@ -296,6 +296,16 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   legend show only with two or more; segment colours are a fixed app-palette sequence (not label colours); the
   detail, Diary, compare, share card, CSV and export list every coffee with its grams; stats and cost per cup
   count each coffee's share; "brew again" copies the blend.
+- Two kinds of blend, both wanted: "posso fare un blend dei miei caffè oppure creare un tipo di caffè di una
+  torrefazione che è un blend alla base". The second is a COFFEE made of several origins (roaster blend).
+- Roaster blend (mockup "Miscela A · origini con %", owner: "Va bene la A ma puoi capire da solo se è mono origine
+  o miscela, se i caffè aggiunti sono > 1 è per forza una miscela"): no Monorigine/Miscela switch; one origin =
+  single origin, two or more = blend, derived. Each origin row: species, country, region, variety, process,
+  altitude and an optional percentage; same split bar + legend as brew blends.
+- Species (new): "le miscele possono essere arabica o robusta al momento questa info non c'è". Every origin has a
+  species, Arabica or Robusta; the coffee shows the computed mix ("Arabica 70 % · Robusta 30 %").
+  Coordinator decisions (to validate): built-in species are Arabica and Robusta only (Liberica/Excelsa can be
+  added later as catalog values); percentages optional (missing = equal shares on the map and stats).
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
