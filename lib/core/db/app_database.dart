@@ -20,6 +20,7 @@ import 'built_ins.dart';
 import 'legacy_preset_waters.dart';
 import 'pour_intervals_converter.dart';
 import 'recipe_steps_converter.dart';
+import 'tables/brew_lots_table.dart';
 import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
@@ -49,6 +50,7 @@ part 'app_database.g.dart';
     Lots,
     LotWithdrawals,
     Brews,
+    BrewLots,
     Grinders,
     MaintenanceItems,
     BrewMethods,
@@ -77,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 21;
+  static const int latestSchemaVersion = 22;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -238,6 +240,20 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.grinders, schema.grinders.burrSizeMm);
         await m.create(schema.maintenanceItems);
         await m.create(schema.maintenanceItemsGrinder);
+      },
+      from21To22: (m, schema) async {
+        // R20 (ADR-0059): a brew's bags move to brew_lots; brews.lot_id goes.
+        await m.create(schema.brewLots);
+        await m.create(schema.brewLotsLot);
+        await m.database.customStatement(
+          'INSERT INTO brew_lots (brew_id, lot_id, grams, position) '
+          'SELECT id, lot_id, dose_grams, 0 FROM brews '
+          'WHERE lot_id IS NOT NULL',
+        );
+        // alterTable re-creates the table's old indexes from sqlite_master:
+        // brews_lot would point at a dropped column, so it goes first.
+        await m.database.customStatement('DROP INDEX IF EXISTS brews_lot');
+        await m.alterTable(TableMigration(schema.brews)); // drops lot_id
       },
     ),
     beforeOpen: (details) async {

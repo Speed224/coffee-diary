@@ -332,7 +332,6 @@ extension FixturesEverything on Fixtures {
         .insert(
           BrewsCompanion.insert(
             id: 'brew-full',
-            lotId: const Value('lot-full'),
             methodId: 'method:v60',
             recipeId: const Value(null),
             doseGrams: 15.5,
@@ -360,6 +359,16 @@ extension FixturesEverything on Fixtures {
             updatedAt: t3,
           ),
         );
+    await db
+        .into(db.brewLots)
+        .insert(
+          BrewLotsCompanion.insert(
+            brewId: 'brew-full',
+            lotId: 'lot-full',
+            grams: 15.5,
+            position: 0,
+          ),
+        );
     final brewBare = await brew(null, 18, brewedAt: t3, createdAt: t3);
     await db
         .into(db.brews)
@@ -375,6 +384,19 @@ extension FixturesEverything on Fixtures {
             updatedAt: t1,
           ),
         );
+    // A blend of two bags (R20): 10.5 + 8 = the dose.
+    for (final (i, part) in [('lot-full', 10.5), (lotBare, 8.0)].indexed) {
+      await db
+          .into(db.brewLots)
+          .insert(
+            BrewLotsCompanion.insert(
+              brewId: 'brew-recipe',
+              lotId: part.$1,
+              grams: part.$2,
+              position: i,
+            ),
+          );
+    }
 
     await db
         .into(db.ratings)

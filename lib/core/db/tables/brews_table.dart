@@ -4,23 +4,18 @@ import '../pour_intervals_converter.dart';
 import 'brew_methods_table.dart';
 import 'entity_columns.dart';
 import 'grinders_table.dart';
-import 'lots_table.dart';
 import 'recipes_table.dart';
 import 'waters_table.dart';
 
-/// A brew: method, bag, values and timing (ADR-0009, ADR-0013, ADR-0044).
+/// A brew: method, values and timing; its bags are `BrewLots` (ADR-0009,
+/// ADR-0013, ADR-0044, ADR-0059).
 @DataClassName('Brew')
-@TableIndex(name: 'brews_lot', columns: {#lotId})
 @TableIndex(name: 'brews_method', columns: {#methodId})
 @TableIndex(name: 'brews_recipe', columns: {#recipeId})
 @TableIndex(name: 'brews_grinder', columns: {#grinderId})
 @TableIndex(name: 'brews_brewed_at', columns: {#brewedAt})
 @TableIndex(name: 'brews_water', columns: {#waterId})
 class Brews extends Table with EntityColumns {
-  /// The bag used; a lot with brews cannot be deleted.
-  TextColumn get lotId =>
-      text().nullable().references(Lots, #id, onDelete: KeyAction.restrict)();
-
   /// The method; a method with brews cannot be deleted.
   TextColumn get methodId =>
       text().references(BrewMethods, #id, onDelete: KeyAction.restrict)();

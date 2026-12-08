@@ -262,14 +262,20 @@ void main() {
       // Realistic stock: no brew before its bag was bought, no negative
       // stock, and every finished bag is really used up.
       final lotRows = await source.select(source.lots).get();
-      final brewRows = await source.select(source.brews).get();
+      final brewRows = {
+        for (final b in await source.select(source.brews).get()) b.id: b,
+      };
+      final partRows = await source.select(source.brewLots).get();
       for (final lot in lotRows) {
-        final used = brewRows.where((b) => b.lotId == lot.id);
-        for (final b in used) {
-          expect(b.brewedAt.isBefore(lot.purchaseDate!), isFalse);
+        final used = partRows.where((p) => p.lotId == lot.id);
+        for (final p in used) {
+          expect(
+            brewRows[p.brewId]!.brewedAt.isBefore(lot.purchaseDate!),
+            isFalse,
+          );
         }
         final left =
-            lot.weightGrams - used.fold<double>(0, (a, b) => a + b.doseGrams);
+            lot.weightGrams - used.fold<double>(0, (a, p) => a + p.grams);
         expect(left, greaterThanOrEqualTo(-1e-9));
         if (lot.archived) expect(left.abs(), lessThan(1e-9));
       }

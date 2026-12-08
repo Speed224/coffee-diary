@@ -76,7 +76,8 @@ class Fixtures {
     return id;
   }
 
-  /// Inserts a brew using [dose] grams of [lotId]; returns its id.
+  /// Inserts a brew using [dose] grams of [lotId] (one part), or the blend
+  /// [parts] (the caller keeps [dose] = their sum); returns its id.
   ///
   /// Raw insert: nothing is validated. [methodId] defaults to the seeded V60.
   Future<String> brew(
@@ -101,6 +102,7 @@ class Fixtures {
     int? bloomEndMs,
     List<PourInterval> pours = const [],
     DateTime? createdAt,
+    List<({String lotId, double grams})>? parts,
   }) async {
     final id = newId();
     await db
@@ -108,7 +110,6 @@ class Fixtures {
         .insert(
           BrewsCompanion.insert(
             id: id,
-            lotId: Value(lotId),
             methodId: methodId,
             recipeId: Value(recipeId),
             grinderId: Value(grinderId),
@@ -132,6 +133,20 @@ class Fixtures {
             updatedAt: createdAt ?? fixtureTime,
           ),
         );
+    // One part for [lotId] (grams = dose), or the given blend [parts].
+    final all = parts ?? [if (lotId != null) (lotId: lotId, grams: dose)];
+    for (final (i, p) in all.indexed) {
+      await db
+          .into(db.brewLots)
+          .insert(
+            BrewLotsCompanion.insert(
+              brewId: id,
+              lotId: p.lotId,
+              grams: p.grams,
+              position: i,
+            ),
+          );
+    }
     return id;
   }
 

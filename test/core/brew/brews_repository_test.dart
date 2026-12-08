@@ -30,7 +30,7 @@ void main() {
     String? notes,
   }) => BrewDraft(
     methodId: methodId,
-    lotId: lotId,
+    parts: [if (lotId != null) (lotId: lotId, grams: null)],
     recipeId: recipeId,
     values: values,
     timing: timing,
@@ -214,10 +214,9 @@ void main() {
     final entries = await repo.watchDiary().first;
     expect(entries.map((e) => e.brew.id), [tieB, tieA, old]);
     expect(entries[1].grinder?.name, 'Niche');
-    expect(entries[1].coffee?.name, 'Kenya');
-    expect(entries[1].lot?.id, lot);
-    expect(entries[2].lot, isNull);
-    expect(entries[2].coffee, isNull);
+    expect(entries[1].parts.single.coffee.name, 'Kenya');
+    expect(entries[1].parts.single.lot.id, lot);
+    expect(entries[2].parts, isEmpty);
     expect(entries[2].method.id, v60);
   });
 

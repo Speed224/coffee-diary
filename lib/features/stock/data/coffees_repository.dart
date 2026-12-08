@@ -201,10 +201,13 @@ class CoffeesRepository {
   /// brews.
   Future<void> delete(String id) async {
     final old = await _db.transaction(() async {
-      final count = _db.brews.id.count();
+      final count = _db.brewLots.brewId.count(distinct: true);
       final used =
-          await (_db.selectOnly(_db.brews).join([
-                  innerJoin(_db.lots, _db.lots.id.equalsExp(_db.brews.lotId)),
+          await (_db.selectOnly(_db.brewLots).join([
+                  innerJoin(
+                    _db.lots,
+                    _db.lots.id.equalsExp(_db.brewLots.lotId),
+                  ),
                 ])
                 ..addColumns([count])
                 ..where(_db.lots.coffeeId.equals(id)))
