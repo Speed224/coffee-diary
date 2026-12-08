@@ -68,3 +68,6 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - `debugDefaultTargetPlatformOverride` needs try/finally; two `pumpApp` in one test warn about two DBs: one test per platform.
 - 2026-12-08 (R20 T1-T3): `Fixtures.brew(parts: [(lotId:, grams:)])` writes blend rows (a lone `lotId` = one part, grams = dose). `v21.json` was derived from v20.json by script (3 bags, 4 brews, 1 rating); a v22 file for refused-blend cases is built in the test from v21.json (drop `lotId`, set `brewLots`), one parametrised test over `refused(json)`. Export text puts one row per line: assert `{"brewId":...,"position":0}` fragments, not a whole array.
 - 2026-12-08: Merge-of-parts test exports the device DB, edits `brews[].updatedAt` and `brewLots` in the JSON, then merges (newer wins, tie/older keep). Stats blend scenario: 10+5 blend rated 8 plus a single 15 g brew rated 6 gives Etiopia avg 6.8, totals 7.0 (shares add to 1).
+- 2026-12-08 (R20 T4): a child-less `DecoratedBox` in a loose Row has height 0 and every "exists" test still
+  passes; assert `tester.getSize` (SplitBar regression, 0.0 vs 8.0). `find.textContaining('%')` also hits the TDS
+  suffix, use `' %'`. Check read-only via the `EditableText` under the field.
