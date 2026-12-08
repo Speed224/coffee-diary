@@ -127,6 +127,7 @@ JsonMap _coffeeOrigins(JsonMap json) {
     final coffee = c.cast<String, Object?>();
     if (coffee['region'] != null ||
         coffee['altitudeMinM'] != null ||
+        coffee['altitudeMaxM'] != null ||
         originOf.contains(coffee['id'])) {
       origins.add({
         'id': '${coffee['id']}:origin',

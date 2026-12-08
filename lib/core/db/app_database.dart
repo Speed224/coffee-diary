@@ -272,6 +272,7 @@ class AppDatabase extends _$AppDatabase {
           "SELECT c.id || ':origin', c.id, 0, NULL, c.region, "
           'c.altitude_min_m, c.altitude_max_m FROM coffees c '
           'WHERE c.region IS NOT NULL OR c.altitude_min_m IS NOT NULL OR '
+          'c.altitude_max_m IS NOT NULL OR '
           'EXISTS (SELECT 1 FROM coffee_catalog_items x JOIN catalog_items i '
           'ON i.id = x.item_id WHERE x.coffee_id = c.id AND i.kind IN $moved)',
         );
