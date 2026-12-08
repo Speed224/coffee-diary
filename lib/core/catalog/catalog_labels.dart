@@ -21,6 +21,7 @@ String catalogBuiltInLabel(
     CatalogKind.roastLevel => l10n.catalogRoastLevel(key),
     CatalogKind.variety => l10n.catalogVariety(key),
     CatalogKind.flavor => l10n.catalogFlavor(key),
+    CatalogKind.species => l10n.catalogSpecies(key),
   };
   return label.isEmpty ? key : label;
 }
