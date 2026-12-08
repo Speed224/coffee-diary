@@ -158,3 +158,10 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - `+b.method_id` is also needed on the GROUP BY key of the method group once the query has `COUNT(DISTINCT ...)`: otherwise SQLite scans `brews_method` instead of the `brews_brewed_at` range (query-plan test catches it).
 - Export of a link table with non-catalog items: `_checkLinks` skips links whose item table is not `catalogItems`; per-brew rules (positions, sum = dose) live in `_checkBlends`. A v9 fixture with a bad `brews.lotId` now fails as `brewLots` / `brewId|lotId`.
 - Interim brew form (before step 4): keeps the stored parts when untouched (a blend is not collapsed by an edit), picking a bag makes it a single part.
+
+## 2026-12-08 (R20 part 2: origins, species)
+- Per-origin vs per-coffee catalog kinds is data (`CatalogKind.perOrigin`, `originKinds`); the repository, export registry (`ExportLink.onlyKinds`) and stats SQL all read it, no kind branches.
+- A link of a link (origin items -> origin -> coffee) needs importer winners recorded for link tables, and `exportSteps[21]` must mirror the DB step with the deterministic origin id `<coffeeId>:origin`.
+- Test fixtures: `Fixtures.link` routes per-origin kinds to the coffee's first origin (made on demand); `linksOf` returns the union. Reuse them instead of writing coffeeCatalogItems rows by hand.
+- Stats SQL for origin shares lives in one const (`originShareSql`) mirroring `originShares`; brew-blend shares multiply with it (RB14).
+- On macOS use python for multi-line edits; `sed -i` needs an empty-string suffix. Run the full suite in the background (it exceeds the 10-minute tool timeout).
