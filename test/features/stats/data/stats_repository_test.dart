@@ -10,6 +10,7 @@ import 'package:drift/drift.dart'
         ApplyInterceptor,
         QueryExecutor,
         QueryInterceptor,
+        Value,
         Variable,
         driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -141,6 +142,80 @@ void main() {
         .watchBagsBought(range, filter: const StatsFilter(roaster: 'nobody'))
         .first;
     expect(bags.count, 0);
+  });
+
+  test('a blend counts each coffee its grams, whole brews, share-weighted '
+      'average, priced only when every bag is (BL15-BL18)', () async {
+    final et = await fx.coffee(name: 'Etiopia');
+    final br = await fx.coffee(name: 'Brasile');
+    await fx.linkBuiltIn(et, CatalogKind.origin, 'ET');
+    await fx.linkBuiltIn(br, CatalogKind.origin, 'BR');
+    final a = await fx.lot(et, weight: 1000, price: 20);
+    final b = await fx.lot(br, weight: 500);
+    final blend = await fx.brew(
+      null,
+      15,
+      brewedAt: jan(2),
+      parts: [(lotId: a, grams: 10), (lotId: b, grams: 5)],
+    );
+    final single = await fx.brew(a, 15, brewedAt: jan(3));
+    await fx.rating(blend, 8);
+    await fx.rating(single, 6);
+
+    Future<Map<String?, GroupStat>> coffees([
+      StatsFilter filter = StatsFilter.none,
+    ]) async => {
+      for (final g
+          in await repo
+              .watchGroups(StatsGroup.coffee, range, filter: filter)
+              .first)
+        g.key: g,
+    };
+
+    var t = await repo.watchTotals(range).first;
+    var g = await coffees();
+    // Grams are each coffee's share; a blend is one brew in each coffee.
+    expect((g[et]!.grams, g[br]!.grams), (25, 5));
+    expect((g[et]!.brews, g[br]!.brews, t.brews), (2, 1, 2));
+    expect((t.grams, t.coffees), (30, 2));
+    // Etiopia: (10/15 x 8 + 1 x 6) / (10/15 + 1); totals: shares add to 1.
+    expect(g[et]!.averageOverall, closeTo(6.8, 1e-9));
+    expect(g[br]!.averageOverall, 8);
+    expect(t.averageOverall, closeTo(7.0, 1e-9));
+    // The blend has an unpriced bag: it is left out, never half-counted.
+    expect(t.pricedBrews, 1);
+    expect(t.cost, closeTo(brewCost(15, 20, 1000)!, 1e-9));
+    expect((g[et]!.pricedBrews, g[et]!.cost), (1, t.cost));
+
+    // Origin filter: only the matching parts count (BL18).
+    final onlyEt = await repo
+        .watchTotals(range, filter: const StatsFilter(originId: 'origin:ET'))
+        .first;
+    expect((onlyEt.brews, onlyEt.grams), (2, 25));
+    final filtered = await coffees(const StatsFilter(originId: 'origin:ET'));
+    expect(filtered.keys.toSet(), {et});
+    final blendOnly = await repo
+        .watchTotals(range, filter: const StatsFilter(originId: 'origin:BR'))
+        .first;
+    expect((blendOnly.brews, blendOnly.grams), (1, 5));
+
+    // Price the second bag: the blend is priced, cost = sum of the parts.
+    await (db.update(db.lots)..where((l) => l.id.equals(b))).write(
+      const LotsCompanion(price: Value(10)),
+    );
+    t = await repo.watchTotals(range).first;
+    expect(t.pricedBrews, 2);
+    expect(
+      t.cost,
+      closeTo(
+        partsCost([
+              (grams: 10, price: 20, weightGrams: 1000),
+              (grams: 5, price: 10, weightGrams: 500),
+            ])! +
+            brewCost(15, 20, 1000)!,
+        1e-9,
+      ),
+    );
   });
 
   test('a water filter narrows brews, not bags bought', () async {
