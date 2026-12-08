@@ -35,11 +35,38 @@ class Fixtures {
             id: id,
             name: name,
             roaster: Value(roaster),
-            altitudeMinM: Value(altitudeMinM),
-            altitudeMaxM: Value(altitudeMaxM),
             favorite: Value(favorite),
             createdAt: createdAt ?? fixtureTime,
             updatedAt: createdAt ?? fixtureTime,
+          ),
+        );
+    if (altitudeMinM != null || altitudeMaxM != null) {
+      await origin(id, altitudeMinM: altitudeMinM, altitudeMaxM: altitudeMaxM);
+    }
+    return id;
+  }
+
+  /// Inserts an origin of [coffeeId]; returns its id.
+  Future<String> origin(
+    String coffeeId, {
+    int position = 0,
+    int? percent,
+    String? region,
+    int? altitudeMinM,
+    int? altitudeMaxM,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.coffeeOrigins)
+        .insert(
+          CoffeeOriginsCompanion.insert(
+            id: id,
+            coffeeId: coffeeId,
+            position: position,
+            percent: Value(percent),
+            region: Value(region),
+            altitudeMinM: Value(altitudeMinM),
+            altitudeMaxM: Value(altitudeMaxM),
           ),
         );
     return id;
@@ -151,14 +178,8 @@ class Fixtures {
   }
 
   /// Links [coffeeId] to built-in catalog value [kind]/[key].
-  Future<void> linkBuiltIn(String coffeeId, CatalogKind kind, String key) => db
-      .into(db.coffeeCatalogItems)
-      .insert(
-        CoffeeCatalogItemsCompanion.insert(
-          coffeeId: coffeeId,
-          itemId: CatalogRepository.builtInId(kind, key),
-        ),
-      );
+  Future<void> linkBuiltIn(String coffeeId, CatalogKind kind, String key) =>
+      link(coffeeId, CatalogRepository.builtInId(kind, key));
 
   /// Inserts a water; returns its id.
   Future<String> water({
@@ -288,23 +309,59 @@ class Fixtures {
     return id;
   }
 
-  /// Links [coffeeId] to catalog item [itemId] (any id).
-  Future<void> link(String coffeeId, String itemId) => db
-      .into(db.coffeeCatalogItems)
-      .insert(
-        CoffeeCatalogItemsCompanion.insert(coffeeId: coffeeId, itemId: itemId),
-      );
+  /// Links [coffeeId] to catalog item [itemId] (any id). Per-origin kinds
+  /// (R20) go to the coffee's first origin, made on demand.
+  Future<void> link(String coffeeId, String itemId) async {
+    final item = await (db.select(
+      db.catalogItems,
+    )..where((t) => t.id.equals(itemId))).getSingleOrNull();
+    final kind = item?.kind;
+    if (kind == null || !kind.perOrigin) {
+      await db
+          .into(db.coffeeCatalogItems)
+          .insert(
+            CoffeeCatalogItemsCompanion.insert(
+              coffeeId: coffeeId,
+              itemId: itemId,
+            ),
+          );
+      return;
+    }
+    final origins =
+        await (db.select(db.coffeeOrigins)
+              ..where((t) => t.coffeeId.equals(coffeeId))
+              ..orderBy([(t) => OrderingTerm.asc(t.position)]))
+            .get();
+    final originId = origins.isEmpty
+        ? await origin(coffeeId)
+        : origins.first.id;
+    await db
+        .into(db.coffeeOriginItems)
+        .insert(
+          CoffeeOriginItemsCompanion.insert(originId: originId, itemId: itemId),
+        );
+  }
 
   /// Reads coffee [id].
   Future<Coffee> readCoffee(String id) =>
       (db.select(db.coffees)..where((t) => t.id.equals(id))).getSingle();
 
-  /// The item ids linked to coffee [id].
+  /// The item ids linked to coffee [id], per-origin ones included.
   Future<Set<String>> linksOf(String id) async => {
     for (final l in await (db.select(
       db.coffeeCatalogItems,
     )..where((t) => t.coffeeId.equals(id))).get())
       l.itemId,
+    for (final l
+        in await db
+            .customSelect(
+              'SELECT i.item_id FROM coffee_origin_items i '
+              'JOIN coffee_origins o ON o.id = i.origin_id '
+              'WHERE o.coffee_id = ?',
+              variables: [Variable.withString(id)],
+            )
+            .get())
+      l.read<String>('item_id'),
   };
 
   /// Inserts a rating of [brewId] (raw, nothing is validated) with built-in

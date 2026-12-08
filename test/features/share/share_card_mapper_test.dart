@@ -40,13 +40,33 @@ CoffeeView _view({
     updatedAt: _t,
     roaster: ' Rossi ',
     name: 'Yirgacheffe',
-    region: region,
     farm: farm,
     notes: 'Sweet',
     photoPath: 'photos/a.jpg',
-    altitudeMinM: altitudeMinM,
-    altitudeMaxM: altitudeMaxM,
   ),
+  origins: [
+    CoffeeOriginView(
+      origin: CoffeeOrigin(
+        id: 'o',
+        coffeeId: 'c',
+        position: 0,
+        region: region,
+        altitudeMinM: altitudeMinM,
+        altitudeMaxM: altitudeMaxM,
+      ),
+      items: {
+        if (origin != null)
+          CatalogKind.origin: [_item(CatalogKind.origin, key: origin)],
+        if (customOrigin != null)
+          CatalogKind.origin: [_item(CatalogKind.origin, label: customOrigin)],
+        CatalogKind.process: [_item(CatalogKind.process, key: 'washed')],
+        CatalogKind.variety: [
+          _item(CatalogKind.variety, key: 'gesha'),
+          _item(CatalogKind.variety, key: 'bourbon'),
+        ],
+      },
+    ),
+  ],
   items: {
     if (origin != null)
       CatalogKind.origin: [_item(CatalogKind.origin, key: origin)],

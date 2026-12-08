@@ -27,10 +27,16 @@ void main() {
       CoffeeDraft(
         name: ' Guji ',
         roaster: ' Tim ',
-        region: 'Guji',
+        origins: [
+          CoffeeOriginDraft(
+            region: 'Guji',
+            itemIds: {
+              CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
+              CatalogKind.process: [id(CatalogKind.process, 'natural')],
+            },
+          ),
+        ],
         itemIds: {
-          CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
-          CatalogKind.process: [id(CatalogKind.process, 'natural')],
           CatalogKind.flavor: [
             id(CatalogKind.flavor, 'blueberry'),
             id(CatalogKind.flavor, 'jasmine'),
@@ -82,11 +88,14 @@ void main() {
 
   test('altitude: stored, cleared, and checked by the one rule', () async {
     final coffeeId = await repo.create(
-      const CoffeeDraft(name: 'Huila', altitude: Altitude(1800, 2100)),
+      const CoffeeDraft(
+        name: 'Huila',
+        origins: [CoffeeOriginDraft(altitude: Altitude(1800, 2100))],
+      ),
     );
     Future<(int?, int?)> stored() async {
-      final c = (await repo.watch(coffeeId).first)!.coffee;
-      return (c.altitudeMinM, c.altitudeMaxM);
+      final o = (await repo.watch(coffeeId).first)!.origins.firstOrNull?.origin;
+      return (o?.altitudeMinM, o?.altitudeMaxM);
     }
 
     expect(await stored(), (1800, 2100));
@@ -94,7 +103,13 @@ void main() {
     expect(await stored(), (null, null));
     for (final bad in const [Altitude(2100, 1800), Altitude(0, 6001)]) {
       await expectLater(
-        repo.update(coffeeId, CoffeeDraft(name: 'Huila', altitude: bad)),
+        repo.update(
+          coffeeId,
+          CoffeeDraft(
+            name: 'Huila',
+            origins: [CoffeeOriginDraft(altitude: bad)],
+          ),
+        ),
         throwsRangeError,
       );
     }

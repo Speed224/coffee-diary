@@ -14,7 +14,6 @@ import '../../../core/photos/photo_flow.dart';
 import '../../../core/photos/photo_providers.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/platform/photo_capture.dart';
-import '../../../core/stock/altitude.dart';
 import '../../../core/stock/label_color.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/form_page.dart';
@@ -25,7 +24,8 @@ import '../../../core/ui/section_header.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
-import 'widgets/altitude_fields.dart';
+import 'coffee_origins_controller.dart';
+import 'widgets/coffee_origins_section.dart';
 import 'widgets/lot_fields.dart';
 
 enum _PhotoAction { view, take, choose, read, remove }
@@ -70,13 +70,10 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     text: widget.view?.coffee.roaster,
   );
   late final _name = TextEditingController(text: widget.view?.coffee.name);
-  late final _region = TextEditingController(text: widget.view?.coffee.region);
   late final _farm = TextEditingController(text: widget.view?.coffee.farm);
-  late final _altitude = AltitudeController(
-    Altitude.of(
-      widget.view?.coffee.altitudeMinM,
-      widget.view?.coffee.altitudeMaxM,
-    ),
+  late final _origins = CoffeeOriginsController(
+    widget.view?.origins ?? const [],
+    onChoice: _page.markDirty,
   );
   late final _notes = TextEditingController(text: widget.view?.coffee.notes);
   LotFieldsController? _firstBag;
@@ -98,11 +95,15 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
   /// The raw capture of the last photo (read by the label, then deleted).
   File? _original;
   bool _saved = false;
+  // The coffee's own kinds (roast level, flavours); the origin kinds live in
+  // the origin blocks.
   late Map<CatalogKind, List<String>> _ids = {
     for (final kind in CatalogKind.values)
-      kind: [
-        for (final i in widget.view?.items[kind] ?? const <CatalogItem>[]) i.id,
-      ],
+      if (!kind.perOrigin)
+        kind: [
+          for (final i in widget.view?.items[kind] ?? const <CatalogItem>[])
+            i.id,
+        ],
   };
 
   @override
@@ -129,10 +130,10 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
 
   @override
   void dispose() {
-    for (final c in [_roaster, _name, _region, _farm, _notes]) {
+    for (final c in [_roaster, _name, _farm, _notes]) {
       c.dispose();
     }
-    _altitude.dispose();
+    _origins.dispose();
     _firstBag?.dispose();
     if (!_saved) {
       for (final path in _taken) {
@@ -148,14 +149,17 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     final texts = {
       ScanField.roaster: _roaster,
       ScanField.name: _name,
-      ScanField.region: _region,
+      ScanField.region: _origins.blocks.first.region,
       ScanField.farm: _farm,
     };
+    final first = _origins.blocks.first;
     return {
       for (final f in ScanField.values)
-        if (f.kind != null
-            ? _ids[f.kind]!.isNotEmpty
-            : texts[f]!.text.trim().isNotEmpty)
+        if (f.kind == null
+            ? texts[f]!.text.trim().isNotEmpty
+            : f.kind!.perOrigin
+            ? first.idsOf(f.kind!).isNotEmpty
+            : _ids[f.kind]!.isNotEmpty)
           f,
     };
   }
@@ -215,7 +219,7 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
         filled: _filled,
         newCoffee: widget.view == null,
         bagFilled: _bagFilled,
-        altitudeFilled: _altitude.value != null,
+        altitudeFilled: _origins.blocks.first.altitude.value != null,
       ),
     );
     if (!mounted) return;
@@ -256,15 +260,29 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
           case ScanField.name:
             _name.text = e.value;
           case ScanField.region:
-            _region.text = e.value;
+            _origins.blocks.first.region.text = e.value;
           case ScanField.farm:
             _farm.text = e.value;
           default:
             break;
         }
       }
-      if (prefill.altitude case final altitude?) _altitude.value = altitude;
-      _ids = mergeItemIds(_ids, prefill);
+      if (prefill.altitude case final altitude?) {
+        _origins.blocks.first.altitude.value = altitude;
+      }
+      // The review fills the first origin block (RB19).
+      final first = _origins.blocks.first;
+      final merged = mergeItemIds({
+        for (final kind in CatalogKind.values)
+          kind: kind.perOrigin ? first.idsOf(kind) : _ids[kind] ?? const [],
+      }, prefill);
+      for (final kind in originKinds) {
+        first.setIds(kind, merged[kind] ?? const []);
+      }
+      _ids = {
+        for (final e in merged.entries)
+          if (!e.key.perOrigin) e.key: e.value,
+      };
       _notes.text = appendNotes(_notes.text, prefill.notes);
     });
     _page.markDirty();
@@ -322,15 +340,14 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
     final draft = CoffeeDraft(
       name: _name.text,
       roaster: _roaster.text,
-      region: _region.text,
       farm: _farm.text,
       notes: _notes.text,
       photoPath: _photo,
-      altitude: _altitude.value,
       labelColor: _labelColorPicked
           ? _labelColor?.name
           : widget.view?.coffee.labelColor,
       itemIds: _ids,
+      origins: _origins.drafts,
     );
     final id = widget.view?.coffee.id;
     if (id == null) {
@@ -419,13 +436,9 @@ class _CoffeeFormState extends ConsumerState<_CoffeeForm> {
           validator: (v) =>
               (v ?? '').trim().isEmpty ? l10n.validationRequired : null,
         ),
-        for (final kind in CatalogKind.values) _catalog(kind),
-        TextFormField(
-          controller: _region,
-          decoration: InputDecoration(labelText: l10n.fieldRegion),
-          textCapitalization: TextCapitalization.words,
-        ),
-        AltitudeFields(controller: _altitude),
+        CoffeeOriginsSection(controller: _origins, onChanged: _page.markDirty),
+        for (final kind in CatalogKind.values)
+          if (!kind.perOrigin) _catalog(kind),
         TextFormField(
           controller: _farm,
           decoration: InputDecoration(labelText: l10n.fieldFarm),

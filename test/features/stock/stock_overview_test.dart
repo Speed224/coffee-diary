@@ -43,12 +43,16 @@ void main() {
         CoffeeDraft(
           name: name,
           roaster: roaster,
-          itemIds: {
+          origins: [
             if (origin != null)
-              CatalogKind.origin: [
-                CatalogRepository.builtInId(CatalogKind.origin, origin),
-              ],
-          },
+              CoffeeOriginDraft(
+                itemIds: {
+                  CatalogKind.origin: [
+                    CatalogRepository.builtInId(CatalogKind.origin, origin),
+                  ],
+                },
+              ),
+          ],
         ),
       );
 

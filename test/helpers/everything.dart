@@ -125,17 +125,20 @@ extension FixturesEverything on Fixtures {
             id: 'coffee-full',
             name: 'Kivu Washed',
             roaster: const Value('Tostatura Uno'),
-            region: const Value('South Kivu'),
             farm: const Value('Co-op'),
             notes: const Value('Sweet\nand clean'),
-            altitudeMinM: const Value(1800),
-            altitudeMaxM: const Value(2100),
             labelColor: const Value('terracotta'),
             favorite: const Value(true),
             createdAt: t1,
             updatedAt: t2,
           ),
         );
+    await origin(
+      'coffee-full',
+      region: 'South Kivu',
+      altitudeMinM: 1800,
+      altitudeMaxM: 2100,
+    );
     final coffeeBare = await coffee(name: 'Plain', createdAt: t1);
     for (final itemId in [
       customOrigin,
