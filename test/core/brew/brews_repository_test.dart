@@ -327,6 +327,50 @@ void main() {
     });
   });
 
+  test(
+    'a blend takes each bag\'s own grams; an edit moves them (R20)',
+    () async {
+      final a = await fx.lot(coffee, weight: 20);
+      final b = await fx.lot(coffee, weight: 8);
+      Future<Map<String, double>> left() async => {
+        for (final s in await lots.watchAll().first) s.lot.id: s.remainingGrams,
+      };
+      BrewDraft blend(List<({String lotId, double? grams})> parts) => BrewDraft(
+        methodId: v60,
+        parts: parts,
+        values: const BrewValues(doseGrams: 99), // ignored: the sum wins
+      );
+
+      final r = await repo.create(
+        blend([(lotId: a, grams: 10), (lotId: b, grams: 5)]),
+      );
+      expect(r.depletion.isEmpty, isTrue);
+      expect(await left(), {a: 10, b: 3});
+      final created = (await repo.watch(r.id).first)!;
+      expect(created.brew.doseGrams, 15);
+      expect(created.parts.map((p) => (p.lot.id, p.grams)), [(a, 10), (b, 5)]);
+
+      clock = DateTime.utc(2026, 4, 2);
+      final edited = await repo.update(
+        r.id,
+        blend([(lotId: b, grams: 8), (lotId: a, grams: 4)]),
+      );
+      expect(edited.archived, [b]);
+      expect(await left(), {a: 16, b: 0});
+      final after = (await repo.watch(r.id).first)!;
+      expect(after.brew.updatedAt, DateTime.utc(2026, 4, 2));
+      expect((after.brew.doseGrams, after.isBlend), (12, true));
+      expect(after.parts.map((p) => p.lot.id), [b, a]);
+
+      // Back to one bag: the other bag gets its grams back.
+      await repo.update(
+        r.id,
+        draft(lotId: a, values: const BrewValues(doseGrams: 12)),
+      );
+      expect(await left(), {a: 8, b: 8});
+    },
+  );
+
   group('references (more)', () {
     test(
       'an archived method with brews is still in use; unused can go',
