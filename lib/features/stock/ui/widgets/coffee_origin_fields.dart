@@ -106,7 +106,7 @@ class CoffeeOriginFields extends ConsumerWidget {
     final remove = onRemove == null
         ? null
         : IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.remove_circle_outline),
             tooltip: l10n.coffeeOriginRemove,
             constraints: const BoxConstraints(
               minWidth: Sizes.minTouch,
@@ -176,7 +176,7 @@ class CoffeeOriginFields extends ConsumerWidget {
                                     controller: controller.percent,
                                     min: 1,
                                     max: 100,
-                                    suffixText: '%',
+                                    suffixText: l10n.unitPercentSuffix,
                                     hintText: shareHint == null
                                         ? null
                                         : l10n.coffeeOriginShareHint(

@@ -4689,7 +4689,7 @@
   "@coffeeOriginRemove": {
     "description": "Tooltip of the button that removes an origin block."
   },
-  "coffeeOriginPercent": "Percentage",
+  "coffeeOriginPercent": "Share",
   "@coffeeOriginPercent": {
     "description": "Label of the share of an origin in a blend."
   },

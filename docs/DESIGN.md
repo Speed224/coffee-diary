@@ -349,7 +349,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `coffee_origin_fields.dart` (`CoffeeOriginFields(controller, index, showPercent, shareHint, onRemove)`, R20 part 2,
   in `features/stock/ui/widgets`): one card per origin of the coffee form. Top row: split colour dot (only with 2+
   origins), country (`CatalogField`), percentage `NumberField` (1 to 100, `Sizes.percentField` 104 dp, the effective
-  share as hint "≈ 35 %"), then the "Remove origin" X (48 dp) on the hand's side (left hand: first). Under it a
+  share as hint "≈ 35 %", label "Share" / "Quota": short so it never truncates in 104 dp, same pattern as the brew Grams field), then the "Remove origin" `remove_circle_outline` button (48 dp; never a plain X: the country field already has its clear X inside, and two X side by side get confused. Rule: a button that removes a whole row/block uses `remove_circle_outline`, an X only clears a field's value; the brew blend bag row has just the field's clear X, so no change there) on the hand's side (left hand: first). Under it a
   `Wrap` of `CatalogField` chips (`CatalogFieldStyle.chip`: outlined with the value, or "+ Process" when empty;
   `inkChip` = filled with `inverseSurface` for the species), then Region and `AltitudeFields`. `CoffeeOriginController`
   (a `ChangeNotifier`) holds region, altitude, percent texts and the catalog ids per origin kind; it notifies on id

@@ -851,7 +851,7 @@
   "coffeeOriginTitle": "Origine {n}",
   "coffeeOriginAdd": "Aggiungi un’origine",
   "coffeeOriginRemove": "Togli origine",
-  "coffeeOriginPercent": "Percentuale",
+  "coffeeOriginPercent": "Quota",
   "coffeeOriginShareHint": "≈ {percent} %",
   "coffeeOriginPercentsOver": "Le percentuali superano il 100 %",
   "coffeeOriginPercentsNot100": "Se le indichi tutte, le percentuali devono fare 100 %",

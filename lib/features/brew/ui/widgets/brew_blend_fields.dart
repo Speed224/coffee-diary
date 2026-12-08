@@ -145,7 +145,7 @@ class BrewBlendFields extends ConsumerWidget {
                       allowNone: false,
                     );
                     final id = picked?.lotId;
-                    if (id == null) return;
+                    if (id == null || !context.mounted) return;
                     controller.add(id);
                     onChanged();
                   },

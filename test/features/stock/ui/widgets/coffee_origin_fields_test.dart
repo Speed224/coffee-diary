@@ -60,7 +60,7 @@ void main() {
     );
     expect(find.text('Arabica'), findsOneWidget);
     expect(find.text('+ Process'), findsOneWidget);
-    expect(find.text('Percentage'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
     expect(find.text('≈ 35 %'), findsOneWidget);
     await tester.tap(find.byTooltip('Remove origin'));
     expect(removed, 1);
@@ -69,7 +69,7 @@ void main() {
       tester,
       _scope(CoffeeOriginFields(controller: c, index: 0, showPercent: false)),
     );
-    expect(find.text('Percentage'), findsNothing);
+    expect(find.text('Share'), findsNothing);
     expect(find.byTooltip('Remove origin'), findsNothing);
   });
 
