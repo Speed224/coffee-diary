@@ -78,8 +78,8 @@ void main() {
           w.decoration is BoxDecoration &&
           (w.decoration! as BoxDecoration).color != null,
     );
-    // Dose and the ratio it changes.
-    expect(tinted, findsNWidgets(2));
+    // Dose, the ratio it changes and the coffee row with its grams (BL24).
+    expect(tinted, findsNWidgets(3));
     await tapAndSettle(tester, find.text('Show only differences'));
     expect(find.text('Water grams'), findsNothing);
     expect(find.text('Dose'), findsOneWidget);

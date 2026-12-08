@@ -152,3 +152,9 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 
 ## 2026-12-08 (R20 ratio pill)
 - Live ratio is a `RatioPill` (core/ui) right under the Dose + ratio-basis `FieldPair` in `BrewValuesFields`; with no pair it falls back to the pill at the end. `afterOf` hooks for paired fields render after the pill.
+
+## 2026-12-08 (R20 steps 1 and 3)
+- Link table of a brew (`brew_lots`): fixtures insert the part next to the brew (`Fixtures.brew(..., parts:)`); raw-SQL helpers (`stats_bulk`) need their own `INSERT INTO brew_lots`. Old-version migration tests that read through latest data classes now check `brewLots` instead of `brews.lotId` (covers `from21To22` end to end).
+- `+b.method_id` is also needed on the GROUP BY key of the method group once the query has `COUNT(DISTINCT ...)`: otherwise SQLite scans `brews_method` instead of the `brews_brewed_at` range (query-plan test catches it).
+- Export of a link table with non-catalog items: `_checkLinks` skips links whose item table is not `catalogItems`; per-brew rules (positions, sum = dose) live in `_checkBlends`. A v9 fixture with a bad `brews.lotId` now fails as `brewLots` / `brewId|lotId`.
+- Interim brew form (before step 4): keeps the stored parts when untouched (a blend is not collapsed by an edit), picking a bag makes it a single part.
