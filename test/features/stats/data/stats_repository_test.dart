@@ -144,6 +144,62 @@ void main() {
     expect(bags.count, 0);
   });
 
+  test('origin group: bag share x origin share; counts stay whole '
+      '(RB14-RB16)', () async {
+    // A 70/30 Brasile-Etiopia roaster blend and a single-origin Etiopia.
+    final house = await fx.coffee(name: 'House');
+    await fx.origin(house, percent: 70);
+    await fx.origin(house, position: 1);
+    final byPosition = {
+      for (final o in await db.select(db.coffeeOrigins).get()) o.position: o.id,
+    };
+    await db
+        .into(db.coffeeOriginItems)
+        .insert(
+          CoffeeOriginItemsCompanion.insert(
+            originId: byPosition[0]!,
+            itemId: 'origin:BR',
+          ),
+        );
+    await db
+        .into(db.coffeeOriginItems)
+        .insert(
+          CoffeeOriginItemsCompanion.insert(
+            originId: byPosition[1]!,
+            itemId: 'origin:ET',
+          ),
+        );
+    final single = await fx.coffee(name: 'Single');
+    await fx.linkBuiltIn(single, CatalogKind.origin, 'ET');
+    final lh = await fx.lot(house);
+    final ls = await fx.lot(single);
+    final brew = await fx.brew(
+      null,
+      15,
+      brewedAt: jan(2),
+      parts: [(lotId: lh, grams: 10), (lotId: ls, grams: 5)],
+    );
+    await fx.rating(brew, 8);
+
+    final groups = {
+      for (final g in await repo.watchGroups(StatsGroup.origin, range).first)
+        g.key: g,
+    };
+    expect(groups.keys.toSet(), {'origin:BR', 'origin:ET'});
+    expect(groups['origin:BR']!.grams, closeTo(7, 1e-9));
+    expect(groups['origin:ET']!.grams, closeTo(8, 1e-9));
+    // One brew counts once in every country it touched.
+    expect((groups['origin:BR']!.brews, groups['origin:ET']!.brews), (1, 1));
+    expect(groups['origin:ET']!.coffees, 2);
+    expect(groups['origin:BR']!.coffees, 1);
+
+    // Filter Origin = Etiopia keeps the brew, and the blend coffee whole.
+    final filtered = await repo
+        .watchTotals(range, filter: const StatsFilter(originId: 'origin:ET'))
+        .first;
+    expect(filtered.brews, 1);
+  });
+
   test('a blend counts each coffee its grams, whole brews, share-weighted '
       'average, priced only when every bag is (BL15-BL18)', () async {
     final et = await fx.coffee(name: 'Etiopia');

@@ -71,3 +71,7 @@ Append dated bullets. Keep it under ~60 lines; Carlo prunes it.
 - 2026-12-08 (R20 T4): a child-less `DecoratedBox` in a loose Row has height 0 and every "exists" test still
   passes; assert `tester.getSize` (SplitBar regression, 0.0 vs 8.0). `find.textContaining('%')` also hits the TDS
   suffix, use `' %'`. Check read-only via the `EditableText` under the field.
+- 2026-12-08 (R20 part 2): The origin block has no visible "Origin N" text (only a Semantics label; the origin picker is the header): find the blocks by their fields, not by title.
+- 2026-12-08: A failing widget test through `pumpCoffeeDiary` can hang the runner at teardown ("Cannot close sink"); rerun with `timeout 120 flutter test --timeout 60s` to see the real failure.
+- 2026-12-08: `test/fixtures/export/v21.json` now carries origin/process/roast-level links; tests that bump it to schema 22 must drop `coffeeCatalogItems` (old-shaped links).
+- 2026-12-08: `Fixtures.link` routes per-origin kinds to the coffee's first origin; use `fx.origin(coffeeId, position:, percent:)` plus raw `coffeeOriginItems` inserts for multi-origin stats data.

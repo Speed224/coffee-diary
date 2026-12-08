@@ -620,6 +620,29 @@ void main() {
     );
     // The step only converts what is there.
     expect(exportSteps[21]!({'x': 1}), {'x': 1});
+    // ADR-0060: region, altitude, origin and process move to the origin
+    // `<coffeeId>:origin`; the roast level stays on the coffee.
+    expect(
+      plan.rows['coffeeOrigins']!.cast<CoffeeOrigin>().map(
+        (o) => (o.id, o.coffeeId, o.position, o.percent, o.region),
+      ),
+      [
+        ('coffee-1:origin', 'coffee-1', 0, null, 'Gedeo'),
+        ('coffee-2:origin', 'coffee-2', 0, null, 'Kivu'),
+      ],
+    );
+    expect(
+      plan.rows['coffeeOriginItems']!.cast<CoffeeOriginItem>().map(
+        (l) => (l.originId, l.itemId),
+      ),
+      [('coffee-1:origin', 'origin:ET'), ('coffee-1:origin', 'process:washed')],
+    );
+    expect(
+      plan.rows['coffeeCatalogItems']!.cast<CoffeeCatalogItem>().map(
+        (l) => l.itemId,
+      ),
+      ['roastLevel:light'],
+    );
 
     await Importer(
       db,

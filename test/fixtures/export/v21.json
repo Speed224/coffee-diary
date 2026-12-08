@@ -8,7 +8,16 @@
     "locale": "en",
     "timerSound": false
   },
-  "catalogItems": [],
+  "catalogItems": [
+    {"id": "origin:ET", "kind": "origin", "builtInKey": "ET", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"},
+    {"id": "process:washed", "kind": "process", "builtInKey": "washed", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"},
+    {"id": "roastLevel:light", "kind": "roastLevel", "builtInKey": "light", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+  ],
+  "coffeeCatalogItems": [
+    {"coffeeId": "coffee-1", "itemId": "origin:ET"},
+    {"coffeeId": "coffee-1", "itemId": "process:washed"},
+    {"coffeeId": "coffee-1", "itemId": "roastLevel:light"}
+  ],
   "coffees": [
     {
       "id": "coffee-1",

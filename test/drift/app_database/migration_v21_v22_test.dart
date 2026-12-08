@@ -78,4 +78,80 @@ void main() {
       await db.close();
     },
   );
+
+  test('coffees: region, altitude, origin, process and varieties move to the '
+      'origin <id>:origin; roast level stays (ADR-0060)', () async {
+    final schema = await verifier.schemaAt(21);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO catalog_items (id, created_at, updated_at, kind, '
+        'built_in_key, label) VALUES '
+        "('origin:ET', $stamp, $stamp, 'origin', 'ET', NULL), "
+        "('process:washed', $stamp, $stamp, 'process', 'washed', NULL), "
+        "('variety:a', $stamp, $stamp, 'variety', NULL, 'Heirloom'), "
+        "('variety:b', $stamp, $stamp, 'variety', NULL, 'Gesha'), "
+        "('roastLevel:light', $stamp, $stamp, 'roastLevel', 'light', NULL)",
+      )
+      ..execute(
+        'INSERT INTO coffees (id, created_at, updated_at, name, region, '
+        'altitude_min_m, altitude_max_m) VALUES '
+        "('full', $stamp, $edited, 'Full', 'Guji', 1800, 2100), "
+        "('onlyAlt', $stamp, $stamp, 'Alt', NULL, 1500, NULL), "
+        "('onlyRoast', $stamp, $stamp, 'Roast', NULL, NULL, NULL), "
+        "('none', $stamp, $stamp, 'None', NULL, NULL, NULL)",
+      )
+      ..execute(
+        'INSERT INTO coffee_catalog_items (coffee_id, item_id) VALUES '
+        "('full', 'origin:ET'), ('full', 'process:washed'), "
+        "('full', 'variety:a'), ('full', 'variety:b'), "
+        "('full', 'roastLevel:light'), ('onlyRoast', 'roastLevel:light')",
+      );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 22);
+
+    final origins = await db.select(db.coffeeOrigins).get();
+    expect(
+      origins
+          .map(
+            (o) => (
+              o.id,
+              o.coffeeId,
+              o.position,
+              o.percent,
+              o.region,
+              o.altitudeMinM,
+              o.altitudeMaxM,
+            ),
+          )
+          .toSet(),
+      {
+        ('full:origin', 'full', 0, null, 'Guji', 1800, 2100),
+        ('onlyAlt:origin', 'onlyAlt', 0, null, null, 1500, null),
+      },
+    );
+    final originLinks = await db.select(db.coffeeOriginItems).get();
+    expect(originLinks.map((l) => (l.originId, l.itemId)).toSet(), {
+      ('full:origin', 'origin:ET'),
+      ('full:origin', 'process:washed'),
+      ('full:origin', 'variety:a'),
+      ('full:origin', 'variety:b'),
+    });
+    final kept = await db.select(db.coffeeCatalogItems).get();
+    expect(kept.map((l) => (l.coffeeId, l.itemId)).toSet(), {
+      ('full', 'roastLevel:light'),
+      ('onlyRoast', 'roastLevel:light'),
+    });
+    final columns = await db.customSelect('PRAGMA table_info(coffees)').get();
+    final names = columns.map((r) => r.read<String>('name')).toSet();
+    expect(
+      names.intersection({'region', 'altitude_min_m', 'altitude_max_m'}),
+      isEmpty,
+    );
+    final full = await (db.select(
+      db.coffees,
+    )..where((c) => c.id.equals('full'))).getSingle();
+    expect(full.updatedAt, DateTime.utc(2026, 2, 3, 4, 5, 6));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+  });
 }

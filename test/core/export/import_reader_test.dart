@@ -852,6 +852,8 @@ void main() {
         File('test/fixtures/export/v21.json').readAsStringSync(),
       ) as Json;
       json['schemaVersion'] = 22;
+      // The v21 fixture's origin links are in the old shape (ADR-0060).
+      json.remove('coffeeCatalogItems');
       for (var i = 4; i <= 6; i++) {
         rowsOf(
           json,
