@@ -2,6 +2,7 @@ import 'package:coffee_diary/core/brew/pour_interval.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/stock/lots_repository.dart';
 import 'package:coffee_diary/core/ui/icon_action_button.dart';
+import 'package:coffee_diary/core/ui/split_bar.dart';
 import 'package:coffee_diary/features/brew/ui/brew_detail_screen.dart';
 import 'package:coffee_diary/features/brew/ui/brew_form_screen.dart';
 import 'package:coffee_diary/features/share/ui/share_card_screen.dart';
@@ -202,6 +203,44 @@ void main() {
       await tapAndSettle(tester, _confirm('Delete'));
       expect(await rig.brews(), isEmpty);
       expect(find.byType(BrewDetailScreen), findsNothing);
+    });
+
+    testWidgets('a blend: coffee names joined, parts grams, split bar and one '
+        'tile per coffee (BL19-BL20)', (tester) async {
+      await BrewRig.pump(
+        tester,
+        seed: (fx) async {
+          final a = await fx.lot(
+            await fx.coffee(name: 'Etiopia'),
+            weight: 1000,
+            price: 20,
+          );
+          final b = await fx.lot(
+            await fx.coffee(name: 'Brasile'),
+            weight: 500,
+            price: 10,
+          );
+          await fx.brew(
+            null,
+            15,
+            water: 225,
+            brewedAt: _day(0),
+            parts: [(lotId: a, grams: 10), (lotId: b, grams: 5)],
+          );
+        },
+      );
+      expect(find.text('Etiopia + Brasile'), findsOneWidget);
+      expect(find.textContaining('V60 · 10 g + 5 g · 1:15'), findsOneWidget);
+
+      await tapText(tester, 'Etiopia + Brasile');
+      expect(find.byType(BrewDetailScreen), findsOneWidget);
+      expect(find.byType(SplitBar), findsOneWidget);
+      expect(find.text('Etiopia 67 %'), findsOneWidget);
+      expect(find.text('Brasile 33 %'), findsOneWidget);
+      expect(find.text('10 g · 67 %'), findsOneWidget);
+      expect(find.text('5 g · 33 %'), findsOneWidget);
+      // Both bags priced: one cost tile (BL16).
+      expect(find.text('Cost'), findsOneWidget);
     });
 
     testWidgets('shows every stored value', (tester) async {

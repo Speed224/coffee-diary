@@ -173,7 +173,7 @@ void main() {
     };
 
     var t = await repo.watchTotals(range).first;
-    var g = await coffees();
+    final g = await coffees();
     // Grams are each coffee's share; a blend is one brew in each coffee.
     expect((g[et]!.grams, g[br]!.grams), (25, 5));
     expect((g[et]!.brews, g[br]!.brews, t.brews), (2, 1, 2));

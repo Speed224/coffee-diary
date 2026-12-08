@@ -92,4 +92,41 @@ void main() {
       expect([for (final x in await hints(exclude: edited)) x.setting], ['w']);
     },
   );
+
+  test(
+    'a blend only hints from brews of the same set of coffees (BL22)',
+    () async {
+      final other = await fx.lot(await fx.coffee(name: 'Other'));
+      Future<void> blend(String setting, List<String> lots) async => fx.brew(
+        null,
+        18,
+        grinderId: grinder,
+        grindSetting: setting,
+        brewedAt: DateTime.utc(2026, 3, 1),
+        parts: [for (final l in lots) (lotId: l, grams: 9)],
+      );
+      await brew('single');
+      await blend('mix', [lot, other]);
+      await blend('mix-reversed', [other, lot]);
+      await blend('trio', [lot, other, await fx.lot(await fx.coffee())]);
+
+      final repo = BrewsRepository(
+        db,
+        DepletionService(LotsRepository(db), db, autoArchive: () => false),
+      );
+      final diary = await repo.watchDiary().first;
+      Set<String?> settings(Set<String> coffees) => {
+        for (final h in grindHints(
+          diary,
+          coffeeIds: coffees,
+          grinderId: grinder,
+        ))
+          h.setting,
+      };
+      final otherCoffee = (await fx.readLot(other)).coffeeId;
+      expect(settings({coffee}), {'single'});
+      expect(settings({coffee, otherCoffee}), {'mix', 'mix-reversed'});
+      expect(settings({}), isEmpty);
+    },
+  );
 }
