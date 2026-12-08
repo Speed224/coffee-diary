@@ -346,6 +346,15 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   part with a value, sized by it, 2 dp gaps, colours `AppColors.splitColors` by index; under it a `Wrap` legend
   (10 dp swatch + "Etiopia 67 %", whole percents from `blendPercents`, so they add up to 100). One semantics node
   ("Blend: ..."). Empty when fewer than 2 parts have a value; a part without value keeps a "0 %" legend entry.
+- `coffee_origin_fields.dart` (`CoffeeOriginFields(controller, index, showPercent, shareHint, onRemove)`, R20 part 2,
+  in `features/stock/ui/widgets`): one card per origin of the coffee form. Top row: split colour dot (only with 2+
+  origins), country (`CatalogField`), percentage `NumberField` (1 to 100, `Sizes.percentField` 104 dp, the effective
+  share as hint "≈ 35 %"), then the "Remove origin" X (48 dp) on the hand's side (left hand: first). Under it a
+  `Wrap` of `CatalogField` chips (`CatalogFieldStyle.chip`: outlined with the value, or "+ Process" when empty;
+  `inkChip` = filled with `inverseSurface` for the species), then Region and `AltitudeFields`. `CoffeeOriginController`
+  (a `ChangeNotifier`) holds region, altitude, percent texts and the catalog ids per origin kind; it notifies on id
+  changes so the form can mark dirty. The section header "Origins", the bar, the species mix and "Add an origin" are
+  the form's, not the card's. Region stays a text field (free text), not a chip.
 - `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
   neutral (ink), plus two filled kinds (R18): secondary (brown tint, roaster) and primary (brand-red tint, roast date);
