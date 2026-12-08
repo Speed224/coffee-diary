@@ -20,7 +20,7 @@ void main() {
 
     // A single origin: no percentage, no bar, no remove button.
     expect(find.byType(SplitBar), findsNothing);
-    expect(find.text('Percentage'), findsNothing);
+    expect(find.text('Share'), findsNothing);
     expect(find.byTooltip('Remove origin'), findsNothing);
 
     await tester.enterText(_field('Name'), 'House');
@@ -28,7 +28,7 @@ void main() {
     await tester.ensureVisible(find.text('Add an origin'));
     await tester.tap(find.text('Add an origin'));
     await _settle(tester);
-    expect(find.text('Percentage'), findsNWidgets(2));
+    expect(find.text('Share'), findsNWidgets(2));
     expect(find.byTooltip('Remove origin'), findsNWidgets(2));
 
     // Species for both blocks.
@@ -43,8 +43,8 @@ void main() {
     }
 
     // 70 on the first; the second gets the rest.
-    await tester.ensureVisible(_field('Percentage').first);
-    await tester.enterText(_field('Percentage').first, '70');
+    await tester.ensureVisible(_field('Share').first);
+    await tester.enterText(_field('Share').first, '70');
     await endEditing(tester);
     await _settle(tester);
     expect(find.byType(SplitBar), findsOneWidget);
@@ -63,5 +63,40 @@ void main() {
     });
     // The detail shows the blend.
     expect(find.text('Arabica 70 % · Robusta 30 %'), findsOneWidget);
+  });
+
+  testWidgets('a blank second origin is dropped on save: one origin, no '
+      'percent (R20)', (tester) async {
+    useTallView(tester);
+    final db = await pumpCoffeeDiary(tester);
+    await tapNavDestination(tester, 'Stock');
+    await tester.tap(find.byTooltip('Add coffee'));
+    await _settle(tester);
+    await tester.enterText(_field('Name'), 'Solo');
+    await endEditing(tester);
+    await tester.ensureVisible(find.text('Add an origin'));
+    await tester.tap(find.text('Add an origin'));
+    await _settle(tester);
+
+    final add = find.text('+ Species').first;
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await _settle(tester);
+    await tester.tap(find.text('Arabica').last);
+    await _settle(tester);
+    await tester.ensureVisible(_field('Share').first);
+    await tester.enterText(_field('Share').first, '70');
+    await endEditing(tester);
+    await _settle(tester);
+
+    await tester.tap(find.byTooltip('Save'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+
+    final origins = await db.select(db.coffeeOrigins).get();
+    expect(origins.map((o) => (o.position, o.percent)), [(0, null)]);
+    expect((await db.select(db.coffeeOriginItems).get()).map((l) => l.itemId), [
+      'species:arabica',
+    ]);
   });
 }

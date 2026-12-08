@@ -191,6 +191,22 @@ void main() {
       expect((await repo.watch(ok).first)!.shares, [0.5, 0.5]);
     });
 
+    test(
+      'a lone filled origin next to a blank one saves with no percent',
+      () async {
+        final coffeeId = await repo.create(
+          CoffeeDraft(
+            name: 'Solo',
+            origins: [origin('BR', percent: 70), const CoffeeOriginDraft()],
+          ),
+        );
+        final view = (await repo.watch(coffeeId).first)!;
+        expect(view.origins.map((o) => (o.origin.position, o.origin.percent)), [
+          (0, null),
+        ]);
+      },
+    );
+
     test('update replaces the origins', () async {
       final coffeeId = await repo.create(
         CoffeeDraft(name: 'Z', origins: [origin('BR'), origin('ET')]),

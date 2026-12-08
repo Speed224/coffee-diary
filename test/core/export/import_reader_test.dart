@@ -927,6 +927,59 @@ void main() {
     }
   });
 
+  test('R20 origins: broken blends are refused, a v21 max-only altitude is not '
+      'dropped (RB5)', () async {
+    // v22 file: coffee-1 has the given origins (percent, position).
+    Json v22(List<(int?, int)> origins) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v21.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 22;
+      json.remove('coffeeCatalogItems');
+      for (final b in rowsOf(json, 'brews')) {
+        b.remove('lotId');
+      }
+      json['brewLots'] = <Object?>[];
+      json['coffeeOrigins'] = [
+        for (final (i, (percent, position)) in origins.indexed)
+          {
+            'id': 'o$i',
+            'coffeeId': 'coffee-1',
+            'position': position,
+            'percent': percent,
+            'region': null,
+            'altitudeMinM': null,
+            'altitudeMaxM': null,
+          },
+      ];
+      return json;
+    }
+
+    final plan = await read(v22([(70, 0), (null, 1)]));
+    expect(plan.rows['coffeeOrigins']!.length, 2);
+
+    for (final (name, json) in <(String, Json)>[
+      ('a single origin with a percent', v22([(100, 0)])),
+      ('a gap in positions', v22([(null, 0), (null, 2)])),
+      ('70 + 40', v22([(70, 0), (40, 1)])),
+      ('six origins', v22([for (var i = 0; i < 6; i++) (null, i)])),
+    ]) {
+      final e = await refused(json);
+      expect(e.problem, ImportProblem.invalidData, reason: '$name: $e');
+      expect(e.table, 'coffeeOrigins', reason: name);
+    }
+
+    // v21 coffee with only a max altitude: the origin is made (the value does
+    // not vanish) and the half-set range is refused like a v12 one.
+    final v21 = jsonDecode(
+      File('test/fixtures/export/v21.json').readAsStringSync(),
+    ) as Json;
+    rowsOf(v21, 'coffees').last['altitudeMaxM'] = 2100;
+    final e = await refused(v21);
+    expect(e.problem, ImportProblem.invalidData);
+    expect(e.table, 'coffeeOrigins');
+  });
+
   test('reading never writes to the database', () async {
     final before = await db.select(db.coffees).get();
     await read(base());
