@@ -231,7 +231,7 @@
   "settingsNotificationsOff": "Le notifiche sono disattivate",
   "settingsNotificationsOffHint": "I promemoria compaiono solo con l’app aperta. Tocca per attivare le notifiche.",
   "catalogCustomGroup": "Aggiunti da te",
-  "csvColumn": "{key, select, brewedAt{Data dell’estrazione} coffee{Caffè} roaster{Torrefazione} origin{Origine} process{Processo} roastLevel{Livello di tostatura} variety{Varietà} roastDate{Data di tostatura} method{Metodo} recipe{Ricetta} grinder{Macinino} grindSetting{Grado di macinatura} dose{Dose (g)} water{Acqua (g)} yield{Caffè in tazza (g)} ratio{Rapporto} temperature{Temperatura dell’acqua (°C)} totalTime{Tempo totale (s)} bloomPourEnd{Fine acqua del blooming (s)} bloomPourGrams{Acqua del blooming (g)} bloomEnd{Fine blooming (s)} pours{Versate} drawdown{Percolazione (s)} brewNotes{Note dell’estrazione} overall{Voto complessivo} aroma{Aroma} acidity{Acidità} body{Corpo} sweetness{Dolcezza} aftertaste{Retrogusto} flavors{Note di sapore} ratingNotes{Note della valutazione} brewId{ID estrazione} grindClicks{Scatti} grindRpm{Giri/min} brewWater{Acqua} altitudeMin{Altitudine min (m)} altitudeMax{Altitudine max (m)} tdsPercent{TDS (%)} extractionYield{Estrazione (%)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Data dell’estrazione} coffee{Caffè} roaster{Torrefazione} origin{Origine} process{Processo} roastLevel{Livello di tostatura} variety{Varietà} roastDate{Data di tostatura} method{Metodo} recipe{Ricetta} grinder{Macinino} grindSetting{Grado di macinatura} dose{Dose (g)} water{Acqua (g)} yield{Caffè in tazza (g)} ratio{Rapporto} temperature{Temperatura dell’acqua (°C)} totalTime{Tempo totale (s)} bloomPourEnd{Fine acqua del blooming (s)} bloomPourGrams{Acqua del blooming (g)} bloomEnd{Fine blooming (s)} pours{Versate} drawdown{Percolazione (s)} brewNotes{Note dell’estrazione} overall{Voto complessivo} aroma{Aroma} acidity{Acidità} body{Corpo} sweetness{Dolcezza} aftertaste{Retrogusto} flavors{Note di sapore} ratingNotes{Note della valutazione} brewId{ID estrazione} grindClicks{Scatti} grindRpm{Giri/min} brewWater{Acqua} altitudeMin{Altitudine min (m)} altitudeMax{Altitudine max (m)} tdsPercent{TDS (%)} extractionYield{Estrazione (%)} coffeeGrams{Grammi per caffè (g)} other{}}",
   "settingsSectionData": "Dati",
   "dataTitle": "Backup ed esportazione",
   "dataSectionExport": "Esporta",
@@ -835,5 +835,15 @@
   "yearCardAverageCaption": "Voto medio",
   "yearCardTopMethodValue": "{method} · {percent}%",
   "yearCardBestCoffeeValue": "{coffee} · {score}",
-  "yearCardMore": "{names} +{count}"
+  "yearCardMore": "{names} +{count}",
+  "brewBlendAdd": "Aggiungi un caffè al blend",
+  "brewBlendRemove": "Togli dal blend",
+  "brewBlendGrams": "Grammi",
+  "brewDoseSum": "Dose · somma",
+  "brewBlendLabel": "Blend",
+  "brewBlendShare": "{name} {percent} %",
+  "brewBlendSemantics": "Blend: {parts}",
+  "brewBlendPartValue": "{grams} · {percent} %",
+  "shareCardBlendLine": "{coffee} · {grams} ({percent} %)",
+  "shareCardMoreCoffees": "+{count}"
 }
