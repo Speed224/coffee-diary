@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-/// A stadium-shaped tinted pill: a small [label] and a larger [value]
+/// A full-width stadium-shaped tinted pill, content centred: a small [label] and a larger [value]
 /// (e.g. "Ratio" and "1:15.0").
 class RatioPill extends StatelessWidget {
   /// Creates the pill.
@@ -18,8 +18,8 @@ class RatioPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onPrimaryContainer;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
+    return SizedBox(
+      width: double.infinity,
       child: Semantics(
         container: true,
         label: '$label $value',
@@ -35,7 +35,7 @@ class RatioPill extends StatelessWidget {
               vertical: Spacing.s,
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               spacing: Spacing.s,

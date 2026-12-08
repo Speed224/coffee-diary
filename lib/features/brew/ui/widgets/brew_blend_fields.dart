@@ -28,6 +28,9 @@ class BrewBlendFields extends ConsumerWidget {
     super.key,
   });
 
+  /// Width of a row's Grams field.
+  static const double gramsWidth = 96;
+
   /// The rows.
   final BrewBlendController controller;
 
@@ -104,21 +107,31 @@ class BrewBlendFields extends ConsumerWidget {
           children: [
             if (bar.length > 1) SplitBar(parts: bar),
             if (rows.isEmpty) lotField(null),
-            for (var i = 0; i < rows.length; i++) ...[
-              lotField(i),
-              if (blend)
-                NumberField(
-                  key: ObjectKey(rows[i]),
-                  label: l10n.brewBlendGrams,
-                  controller: rows[i].grams,
-                  decimals: 1,
-                  min: 1,
-                  max: 1000,
-                  required: true,
-                  autofocus: rows[i].autofocus,
-                  suffixText: l10n.unitGramsSuffix,
-                ),
-            ],
+            for (var i = 0; i < rows.length; i++)
+              // The bag row and, in a blend, its compact Grams field side by
+              // side, top-aligned (the chips wrap in the remaining width).
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Spacing.s,
+                children: [
+                  Expanded(child: lotField(i)),
+                  if (blend)
+                    SizedBox(
+                      width: gramsWidth,
+                      child: NumberField(
+                        key: ObjectKey(rows[i]),
+                        label: l10n.brewBlendGrams,
+                        controller: rows[i].grams,
+                        decimals: 1,
+                        min: 1,
+                        max: 1000,
+                        required: true,
+                        autofocus: rows[i].autofocus,
+                        suffixText: l10n.unitGramsSuffix,
+                      ),
+                    ),
+                ],
+              ),
             if (canAdd)
               HandedAlign(
                 child: TextButton.icon(

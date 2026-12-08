@@ -54,6 +54,9 @@ class SplitBar extends StatelessWidget {
           SizedBox(
             height: barHeight,
             child: Row(
+              // Stretch: a segment has no child, so without it the Row's
+              // loose height would shrink it to nothing.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: gap,
               children: [
                 for (var i = 0; i < parts.length; i++)
