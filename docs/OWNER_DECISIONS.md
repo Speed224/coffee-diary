@@ -304,8 +304,10 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   altitude and an optional percentage; same split bar + legend as brew blends.
 - Species (new): "le miscele possono essere arabica o robusta al momento questa info non c'è". Every origin has a
   species, Arabica or Robusta; the coffee shows the computed mix ("Arabica 70 % · Robusta 30 %").
-  Coordinator decisions (to validate): built-in species are Arabica and Robusta only (Liberica/Excelsa can be
-  added later as catalog values); percentages optional (missing = equal shares on the map and stats).
+  Species apply to every coffee (a single origin has one). Owner: "aggiungi anche quelle due specie se esistono":
+  built-in species are Arabica, Robusta, Liberica, Excelsa (Excelsa is botanically a Liberica variety, but sold and
+  labelled as its own species). Coordinator decision (to validate): percentages optional (missing = equal shares
+  on the map and stats).
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
