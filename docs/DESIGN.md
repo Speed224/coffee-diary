@@ -26,6 +26,8 @@ Material 3 with hand-tuned `ColorScheme` roles (roles not listed below are fille
 | `error` | Material default for the scheme | — | — |
 | `AppColors.warning` / `warningOutline` | amber, "needs attention" (low stock chip) | `#8A5A00` / `#D1A45A` | `#E5B867` / `#8A6A2E` |
 
+Blend bar (R20): `AppColors.splitColors`, five colours in order of first appearance (light `#A8323A #B7791F #4D6B3F #4F7A94 #7A5A48`, dark `#E0676D #E5B867 #8FB07E #6FA0BC #D6BBA9`): app palette, not label colours, each at least 3 : 1 on the page (light 3.4 to 6.2, dark 5.6 to 10), neighbours differ in hue.
+
 Favourites (R19): the star is `secondary` brown, never amber (amber = attention).
 
 Rules: red is reserved for the primary action and the active nav item; never use it for
@@ -336,7 +338,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   the empty field (label floats), `DateField` forwards `hintText`/`helperText`; `enabled: false` = disabled look, no tap, no clear button, `prefix` = a widget before the value, e.g. the method icon): read-only input-look field that runs `onTap`; base of `DateField`
   (date-only UTC values, never `toLocal()`) and `CatalogField`. `number_field.dart` (`NumberField`):
   accepts `,` or `.`, validates required / number / range (grams, threshold and price are one widget); `hintText` and `helperText` are forwarded, use `helperText` for
-  default-value hints so they stay visible when the field is labelled.
+  default-value hints so they stay visible when the field is labelled. `readOnly` (R20) = a computed value
+  (the blend's Dose): no keyboard, focus or selection, faint ink fill (4 %), full-ink text, checks still run.
+  `PickerField.clearTooltip` renames the clear button ("Remove from the blend"). `BrewValuesFields.computedLabels`
+  (`Map<BrewField, String>`) makes those numeric fields read-only under the given label.
+- `split_bar.dart` (`SplitBar(parts: [(label, value)], semanticLabel)`, R20): an 8 dp bar, one stadium segment per
+  part with a value, sized by it, 2 dp gaps, colours `AppColors.splitColors` by index; under it a `Wrap` legend
+  (10 dp swatch + "Etiopia 67 %", whole percents from `blendPercents`, so they add up to 100). One semantics node
+  ("Blend: ..."). Empty when fewer than 2 parts have a value; a part without value keeps a "0 %" legend entry.
 - `confirm_dialog.dart` (`showConfirmDialog`, false on dismiss; `destructive` uses the error color; `message` optional; `cancelLabel` defaults to Cancel; `acknowledge` adds a checkbox that must be ticked before confirm works and focuses Cancel, for what cannot be undone).
 - `status_chip.dart` (`StatusChip(label, tone)`): tones positive (green), warning (amber), danger (error),
   neutral (ink), plus two filled kinds (R18): secondary (brown tint, roaster) and primary (brand-red tint, roast date);

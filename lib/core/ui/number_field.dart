@@ -20,6 +20,7 @@ class NumberField extends StatelessWidget {
     this.helperText,
     this.helperStyle,
     this.autofocus = false,
+    this.readOnly = false,
     this.extraValidator,
     super.key,
   });
@@ -57,6 +58,10 @@ class NumberField extends StatelessWidget {
   /// Whether the field takes focus (and the keyboard) when shown.
   final bool autofocus;
 
+  /// Shows a computed value: not editable, no keyboard or focus, a faint fill;
+  /// the checks still run, so an out-of-range value shows its error.
+  final bool readOnly;
+
   /// Extra check on the trimmed text, run after the built-in ones pass (also
   /// on an empty optional field); returns an error text or null.
   final String? Function(String text)? extraValidator;
@@ -87,7 +92,10 @@ class NumberField extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     return TextFormField(
       controller: controller,
-      autofocus: autofocus,
+      autofocus: autofocus && !readOnly,
+      readOnly: readOnly,
+      canRequestFocus: !readOnly,
+      enableInteractiveSelection: !readOnly,
       keyboardType: TextInputType.numberWithOptions(decimal: decimals > 0),
       textInputAction: TextInputAction.next,
       inputFormatters: [
@@ -98,6 +106,10 @@ class NumberField extends StatelessWidget {
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (text) => _validate(text, l10n, locale),
       decoration: InputDecoration(
+        filled: readOnly,
+        fillColor: readOnly
+            ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04)
+            : null,
         labelText: label,
         suffixText: suffixText,
         hintText: hintText,

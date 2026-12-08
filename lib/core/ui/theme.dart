@@ -14,6 +14,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warningOutline,
     required this.mapFew,
     required this.mapMany,
+    required this.splitColors,
   });
 
   /// Border of green (tertiary) chips.
@@ -31,6 +32,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Origins map: darkest green (most brews).
   final Color mapMany;
 
+  /// Segments of the blend bar, in order of first appearance (R20): five app
+  /// palette colours, not label colours, each at least 3 : 1 on the page and
+  /// differing from the next in hue and lightness.
+  final List<Color> splitColors;
+
   @override
   AppColors copyWith({
     Color? tertiaryOutline,
@@ -38,12 +44,14 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? warningOutline,
     Color? mapFew,
     Color? mapMany,
+    List<Color>? splitColors,
   }) => AppColors(
     tertiaryOutline: tertiaryOutline ?? this.tertiaryOutline,
     warning: warning ?? this.warning,
     warningOutline: warningOutline ?? this.warningOutline,
     mapFew: mapFew ?? this.mapFew,
     mapMany: mapMany ?? this.mapMany,
+    splitColors: splitColors ?? this.splitColors,
   );
 
   @override
@@ -59,6 +67,14 @@ class AppColors extends ThemeExtension<AppColors> {
           warningOutline: Color.lerp(warningOutline, other.warningOutline, t)!,
           mapFew: Color.lerp(mapFew, other.mapFew, t)!,
           mapMany: Color.lerp(mapMany, other.mapMany, t)!,
+          splitColors: [
+            for (var i = 0; i < splitColors.length; i++)
+              Color.lerp(
+                splitColors[i],
+                other.splitColors[i % other.splitColors.length],
+                t,
+              )!,
+          ],
         );
 }
 
@@ -85,6 +101,13 @@ const _lightColors = AppColors(
   warningOutline: Color(0xFFD1A45A),
   mapFew: Color(0xFFAECB9E),
   mapMany: Color(0xFF4D6B3F),
+  splitColors: [
+    Color(0xFFA8323A),
+    Color(0xFFB7791F),
+    Color(0xFF4D6B3F),
+    Color(0xFF4F7A94),
+    Color(0xFF7A5A48),
+  ],
 );
 const _darkColors = AppColors(
   tertiaryOutline: Color(0xFF5D7A50),
@@ -92,6 +115,13 @@ const _darkColors = AppColors(
   warningOutline: Color(0xFF8A6A2E),
   mapFew: Color(0xFF8FB07E),
   mapMany: Color(0xFF3F5E33),
+  splitColors: [
+    Color(0xFFE0676D),
+    Color(0xFFE5B867),
+    Color(0xFF8FB07E),
+    Color(0xFF6FA0BC),
+    Color(0xFFD6BBA9),
+  ],
 );
 
 /// The brand hex values: the only place they are written (theme and brand mark).

@@ -138,6 +138,7 @@ class BrewValuesFields extends StatelessWidget {
     this.extraFields = const {},
     this.helperOf,
     this.afterOf,
+    this.computedLabels = const {},
     super.key,
   });
 
@@ -158,9 +159,13 @@ class BrewValuesFields extends StatelessWidget {
   /// Coffee in cup, the grind hints after the grind setting); null for none.
   final Widget? Function(BrewField field, BrewValues values)? afterOf;
 
+  /// Numeric fields whose value is computed elsewhere (the blend's Dose, the
+  /// sum of its bags): each shows read-only under the given label.
+  final Map<BrewField, String> computedLabels;
+
   Widget _field(BuildContext context, BrewField field, BrewValues values) {
     final l10n = context.l10n;
-    final label = brewFieldLabel(l10n, field);
+    final label = computedLabels[field] ?? brewFieldLabel(l10n, field);
     Widget number(String suffix) => NumberField(
       label: label,
       controller: controller.textOf(field),
@@ -168,6 +173,7 @@ class BrewValuesFields extends StatelessWidget {
       min: field.min,
       max: field.max,
       required: field.alwaysOn,
+      readOnly: computedLabels.containsKey(field),
       suffixText: suffix,
       helperText: helperOf?.call(field, values),
     );
