@@ -597,6 +597,42 @@ void main() {
     expect((await other.select(other.maintenanceItems).getSingle()).id, 'm-1');
   });
 
+  test('v21: each bagged brew becomes one part with grams = dose '
+      '(ADR-0059)', () async {
+    final (db, plan) = await readFixture('v21.json');
+    expect(plan.sourceSchemaVersion, 21);
+    expect(plan.count('brews'), 4);
+    expect(plan.count('lots'), 3);
+    expect(plan.count('ratings'), 1);
+    expect(
+      plan.rows['brewLots']!.cast<BrewLot>().map(
+        (p) => (p.brewId, p.lotId, p.grams, p.position),
+      ),
+      [
+        ('brew-1', 'lot-1', 15.0, 0),
+        ('brew-2', 'lot-1', 15.0, 0),
+        ('brew-3', 'lot-3', 18.0, 0),
+      ],
+    );
+    // The step only converts what is there.
+    expect(exportSteps[21]!({'x': 1}), {'x': 1});
+
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    final text = await exportText(db);
+    expect(text, contains('"schemaVersion":22'));
+    expect(text, isNot(contains('"lotId":"lot-1","methodId"')));
+    expect(
+      text,
+      contains('{"brewId":"brew-1","lotId":"lot-1","grams":15.0,"position":0}'),
+    );
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(await exportText(other), text);
+  });
+
   test('the user order survives export and replace import', () async {
     final db = createTestDb();
     await replaceWith(db, fixture('v8.json').readAsStringSync());

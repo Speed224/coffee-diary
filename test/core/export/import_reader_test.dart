@@ -845,6 +845,87 @@ void main() {
     });
   });
 
+  test('R20 blends: a valid one imports, broken ones are refused '
+      '(ADR-0059)', () async {
+    // v22 file: brew-1 (dose 15) uses [parts] (lot, grams) in order.
+    Json v22(List<(String, num)> parts, {num? dose, List<int>? positions}) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v21.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 22;
+      for (var i = 4; i <= 6; i++) {
+        rowsOf(
+          json,
+          'lots',
+        ).add({...rowsOf(json, 'lots').first, 'id': 'lot-$i'});
+      }
+      for (final b in rowsOf(json, 'brews')) {
+        b.remove('lotId');
+      }
+      if (dose != null) rowsOf(json, 'brews').first['doseGrams'] = dose;
+      json['brewLots'] = [
+        for (final (i, (lot, grams)) in parts.indexed)
+          {
+            'brewId': 'brew-1',
+            'lotId': lot,
+            'grams': grams,
+            'position': positions?[i] ?? i,
+          },
+      ];
+      return json;
+    }
+
+    final plan = await read(v22([('lot-1', 10), ('lot-2', 5)]));
+    expect(plan.rows['brewLots']!.cast<BrewLot>().map((p) => p.grams), [10, 5]);
+
+    for (final (name, json, problem) in <(String, Json, ImportProblem)>[
+      (
+        'six parts',
+        v22([for (var i = 1; i <= 6; i++) ('lot-$i', 2.5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a bag twice',
+        v22([('lot-1', 10), ('lot-1', 5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a gap in positions',
+        v22([('lot-1', 10), ('lot-2', 5)], positions: [0, 2]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'sum differs from the dose',
+        v22([('lot-1', 10), ('lot-2', 4)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'zero grams',
+        v22([('lot-1', 15), ('lot-2', 0)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'negative grams',
+        v22([('lot-1', 20), ('lot-2', -5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'two decimals',
+        v22([('lot-1', 10.25), ('lot-2', 4.75)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a bag missing from the file',
+        v22([('lot-1', 10), ('ghost', 5)]),
+        ImportProblem.brokenReference,
+      ),
+    ]) {
+      final e = await refused(json);
+      expect(e.problem, problem, reason: '$name: $e');
+      expect(e.table, 'brewLots', reason: name);
+    }
+  });
+
   test('reading never writes to the database', () async {
     final before = await db.select(db.coffees).get();
     await read(base());

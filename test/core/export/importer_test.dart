@@ -180,6 +180,51 @@ void main() {
     );
   });
 
+  group('merge of a brew\'s bags (ADR-0059)', () {
+    test('the bags follow the brew: a newer file brew replaces them, an older '
+        'one leaves them', () async {
+      final f = Fixtures(db);
+      final coffee = await f.coffee();
+      final a = await f.lot(coffee);
+      final b = await f.lot(coffee);
+      final brew = await f.brew(a, 15); // updated at fixtureTime
+      final file = fileOf(db, await exportText(db));
+      rowsOf(file, 'brewLots')
+        ..clear()
+        ..addAll([
+          {'brewId': brew, 'lotId': a, 'grams': 10.0, 'position': 0},
+          {'brewId': brew, 'lotId': b, 'grams': 5.0, 'position': 1},
+        ]);
+      for (final (stamp, wins) in [
+        ('2026-03-01T12:00:01.000Z', true),
+        ('2026-03-01T12:00:00.000Z', false),
+        ('2026-03-01T11:59:59.000Z', false),
+      ]) {
+        await db.delete(db.brewLots).go();
+        await db
+            .into(db.brewLots)
+            .insert(
+              BrewLotsCompanion.insert(
+                brewId: brew,
+                lotId: a,
+                grams: 15,
+                position: 0,
+              ),
+            );
+        rowsOf(file, 'brews').single['updatedAt'] = stamp;
+        await importer.apply(await plan(file), ImportMode.merge);
+        final parts = await (db.select(
+          db.brewLots,
+        )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+        expect(
+          parts.map((p) => (p.lotId, p.grams)),
+          wins ? [(a, 10.0), (b, 5.0)] : [(a, 15.0)],
+          reason: stamp,
+        );
+      }
+    });
+  });
+
   group('merge of lot withdrawals (ADR-0054)', () {
     late String lotId;
     late LotWithdrawal device;
