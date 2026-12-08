@@ -5,10 +5,12 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 
 ## Error handling and data
 - `on Object` / `catchError((Object _) {})` swallow programming Errors: ask for `on Exception` plus a test that throws an Exception. Errors that skip `on Exception` (StateError, TypeError, RangeError from `.characters`) need their own probe.
+- Repository rule checks throw `ArgumentError`, and `FormPage` catches only `on Exception`: a check the UI validator does not mirror is a silent failed save. Ask for normalising, or a mirrored validator. "Drop blank rows, then check": the validator judges the same filtered list as the repository, and promised normalisation runs first. Probe: a second block left empty, a value meaningful only with 2+ on the first.
 - Restore dirty flags in `finally` unless the save completed. Not-found paths reachable from routes throw the same exception type in every repository (`getSingle()` throws StateError).
 - Number parsers: probe with a 400-digit line (`double.tryParse` gives Infinity). Every numeric field needs an upper bound.
-- Text limits: `maxLength` counts graphemes, Dart `length` counts UTF-16. For every new `max*Length` rule grep for `.characters.length` (precedent `recipe_plan_rules.dart`) and probe with 60 emoji.
-- Import: probe junk per column (null, '', -1, 1e300, [], {}, bad dates); expect ImportException or a byte-identical re-import. "One transaction" claims: make `create` throw, then count rows.
+- Text limits: `maxLength` counts graphemes, Dart `length` counts UTF-16. For every new `max*Length` rule grep `.characters.length` (precedent `recipe_plan_rules.dart`) and probe with 60 emoji.
+- Import: probe junk per column (null, '', -1, 1e300, [], {}, bad dates); expect ImportException or a byte-identical re-import. Each import-wide check needs its own refused-file test (untracked test importing edited JSON). An export step's "has data" test must cover every column it moves.
+- "One transaction" claims: make `create` throw, then count rows.
 - Drift `alterTable` on a parent is safe only with `PRAGMA foreign_keys` off during `onUpgrade`; probe rebuilds with child rows. Migrations must not stop the app opening: keep the old value on a failed convert. Enum retirement: check the old value in every consumer.
 - `sink.addStream(s).timeout(..)` then `sink.close()` in `finally` throws StateError: probe stalled bodies with a loopback server that flushes a few bytes and hangs.
 - Shared OCR folding applied to both sides turns ordinary words into catalog names ("Ball" -> Bali): fold only the input side or pin with tests. JS `labels[key]` hits the prototype: use `Object.hasOwn`.
@@ -21,43 +23,38 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - "Pre-fill only while blank" breaks when the pre-fill counts as typed: compare with the last loaded value. Fill rules list every input.
 - Provenance by content baselines: absent keys are the absent value, or a schema bump flips rows to "edited".
 - Pause-lifting hooks trust only the file they were made for. Reactive schedulers settle every due item, not only those scheduled in this process.
-- A race of a running write against a location change: `_runOnce` captures the location before its first await; the loop checks `paused` before every iteration.
+- A running write against a location change: `_runOnce` captures the location before its first await; the loop checks `paused` before every iteration.
+- Derived "due/now" state in a non-autoDispose `StreamProvider` freezes at the last DB emission: ask for an injected clock (`nowProvider`), autoDispose, and a resume/day tick.
+- Grep every new `customSelect` for `Variable.withDateTime(DateTime(` / local edges: text-stored DateTimes compare as strings, so bind `.toUtc()`. Run date tests under `TZ=America/Los_Angeles` and `Europe/Rome`, not only UTC.
 
 ## UI, layout and touch
 - Forms on a lazy ListView skip validators outside the cache extent: SingleChildScrollView + Column; probe at 360x640 with focus away. Sheets whose bottom field rides on the keyboard fill a 360x640 screen: probe field hit-testability.
 - "Constant height" cards: probe every second of the run, EN and IT, text scale 1.0 and 1.3, longest content. A wrapped live value grows (9 g -> 14 g at 1.3).
 - `Row(mainAxisSize.min)` children need Flexible; fixed touch targets are never Flexible and stay 48 dp. Fixed-height dense boxes do not grow with text scale: probe at 2.0.
-- Chip geometry: a Chip reused across pumps with/without `avatar` animates the avatar drawer; pump a fresh key or settle before measuring.
-- `FittedBox(scaleDown)` hides unreadable shrink: measure the factor. Ahem makes width probes pessimistic: load Roboto.
+- Chip geometry: a Chip reused across pumps with/without `avatar` animates the avatar drawer; pump a fresh key or settle before measuring. `FittedBox(scaleDown)` hides unreadable shrink: measure the factor. Ahem makes width probes pessimistic: load Roboto.
 - `Center(widthFactor: 1)` without `heightFactor` fills the max height in a bounded parent. Probe prefix rects LTR/RTL at x1/x2.
-- Tap detection: Material Slider acts at tap-down (100 ms): probe with `startGesture` + `pump(150 ms)` + `up`, long press, double tap.
-- Tap-outside unfocus runs before the tapped control's `onTap`. Android Back hides the keyboard but keeps focus: ask whether that is intended.
+- Tap detection: Material Slider acts at tap-down (100 ms): probe with `startGesture` + `pump(150 ms)` + `up`, long press, double tap. Tap-outside unfocus runs before the tapped control's `onTap`. Android Back hides the keyboard but keeps focus: ask whether that is intended.
 - A kit widget that gains a scroll view: check every caller for an unbounded parent. Keyed children moved into one Column become siblings: duplicate keys on identical steps.
-- A looping kit animation (marquee) breaks every `pumpAndSettle` on its screen: grep `integration_test/` and `tool/store/screenshots.dart` (`_settle`) for screens that show it with real data.
+- A looping kit animation (marquee) breaks every `pumpAndSettle` on its screen: grep `integration_test/` and `tool/store/screenshots.dart` (`_settle`).
 - Margin asserts under `pumpKit` (16 dp) pass with the old value too: assert the exact offset at full width, or mutate the token and expect red. A kit margin change leaves sibling sheets at 16 dp: check every sheet using `HandedActionArea`.
-- Grep new widgets for unit literals (`suffixText: 'g'`, `'$x g'`): use `unitGramsSuffix` / `unitGramsDecimal`. The ` · ` join is the project convention.
+- Grep new widgets for unit literals (`suffixText: 'g'`, `'$x g'`, `suffixText: '%'`): use `unitGramsSuffix` / `unitGramsDecimal` / `unitPercent`. Grep every new ARB key for a use site (a dead key slipped once).
+- Unawaited async work that reads `context` (`l10n: () => context.l10n`) runs after dispose: check `mounted` or capture the strings first.
 
 ## Platform, release and assets
 - Android: `flutter create` can drop secret rules from `.gitignore` (*.jks, key.properties, *.p12, *.p8, *.mobileprovision): diff against main. Manifest checks: `aapt2 dump xmltree` of the fresh APK; `^uses-permission:` misses `uses-permission-sdk-23`.
-- Exported `activity-alias` accepts explicit intents: the guard is the decoder plus the user's tap; native path checks are exact, not `startsWith`. Static shortcuts: a non-exported trampoline is fine. Native compile check: `./gradlew --offline -q :app:compileReleaseKotlin`.
+- Exported `activity-alias` accepts explicit intents: the guard is the decoder plus the user's tap; native path checks are exact, not `startsWith`. Native compile check: `./gradlew --offline -q :app:compileReleaseKotlin`.
+- Native channels with async init (TTS): every callback in try/catch, capture the instance in the init lambda, never leave a pending `Result` after `result.error`.
 - Release gates: every signed APK needs the certificate check (AAB no). `for x in $(...)` fails open: capture to a variable first. Signed `workflow_dispatch` from any branch needs a protected environment.
 - Network Security Config pin on `<application>`, no expiration or debug overrides; grep "only X opens connections" misses SecureSocket, RawSocket, NetworkImage.
 - Renaming an asset in one CI job: trace producer, artifact path, merge-multiple and `gh release create`. Generated assets: pin the source SHA, rebuild twice, `cmp`.
 - 1Password `op://` references allow only ASCII letters, digits, `-`, `_`, `.`, spaces: use IDs for other names. Do not run `op` in review; flag it for the owner.
-- Values copied across repos need a guard per copy (hex swatches, catalog labels, decoder vectors). Two decoders of one format (Dart + JS): run a differential fuzz; check URL prefixes (case, port, userinfo, `..`, spaces). QR cap (280 bytes) probed with the real alphabet (`%XX`, `~`, `,`, `*`, `+`).
+- Values copied across repos need a guard per copy (hex swatches, catalog labels, decoder vectors). Two decoders of one format (Dart + JS): differential fuzz; check URL prefixes (case, port, userinfo, `..`, spaces). QR cap (280 bytes) probed with the real alphabet.
 - Android Auto Backup restores `files/` with device-local state: ask for exclusions in `fullBackupContent` and `dataExtractionRules`. "Cannot repeat" claims must hold against OS restores.
-- Native "is something there?" probes fail closed: a null or empty cursor, a provider's size 0, or an NSFileCoordinator error counts as "found, unknown". SAF find-then-`createDocument` trusts one child query: cloud providers return partial lists (`EXTRA_LOADING`) and auto-rename ("(1)"): check the created document's display name.
+- Native "is something there?" probes fail closed: a null or empty cursor, size 0, or an NSFileCoordinator error counts as "found, unknown". SAF find-then-`createDocument` trusts one child query: check the created document's display name.
 
 ## Workflow habits
 - Reproduce CI in a clean clone under the scratchpad; diff `ci.yml` against the spec snippet. Probes: an untracked `zz_rita_probe/` under the package root, deleted afterwards; wrap runs in `timeout`; kill only your own PIDs.
 - Mutation-test wiring and each new test: mutate a scratch copy back to the base commit; expect red. A new screen-to-widget argument is often tested only at widget level: delete the screen line in a scratch copy and expect red.
-- Local-day tests built as `DateTime(y, m, d, 0, 30).toUtc()` are no-ops under `TZ=UTC` (CI): run the mutant with `TZ=UTC` and ask for a TZ-set step.
 - "The chosen item is used" flow tests that assert `contains(id)` over all ids always pass: ask for the exact id.
 - Accepted deviations change the ADR consequences and the spec AC/DoD too. Milestone reviews are one round; minor findings are fixed and verified by Tommaso's tests. Check every claim in a hand-off against the actual diff before approving.
-- To probe "phase survives a parent rebuild", change state inside one app (ValueNotifier); a re-pumped `MaterialApp` starts an AnimatedTheme lerp that restarts keys holding a `TextStyle`.
-
-## R19 (2026-12-05)
-- Grep every new `customSelect` for `Variable.withDateTime(DateTime(` / local edges: text-stored DateTimes compare as strings, so bind `.toUtc()` (stats `_at`). Run the new date tests under `TZ=America/Los_Angeles` and `Europe/Rome`, not only UTC.
-- Derived "due/now" state in a non-autoDispose `StreamProvider` freezes at the last DB emission: ask for an injected clock (`nowProvider`), autoDispose, and a resume/day tick.
-- Native channels with async init (TTS): every callback body in try/catch, capture the instance (not the field) in the init lambda, and never leave a pending `Result` in a queue after `result.error`.
-- Unawaited async work that reads `context` (`l10n: () => context.l10n`) runs after dispose: check `mounted` or capture the strings first.
+- To probe "phase survives a parent rebuild", change state inside one app (ValueNotifier); a re-pumped `MaterialApp` restarts AnimatedTheme lerps.

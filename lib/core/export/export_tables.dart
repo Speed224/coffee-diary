@@ -21,7 +21,7 @@ class ExportLink {
     required this.parentKey,
     required this.parentColumn,
     this.itemColumn = 'itemId',
-    this.onlyKind,
+    this.onlyKinds,
   });
 
   /// The `ExportTable.key` of the parent table.
@@ -30,11 +30,12 @@ class ExportLink {
   /// The link column (JSON key) that points at the parent's primary key.
   final String parentColumn;
 
-  /// The link column (JSON key) that points at a catalog item.
-  final String itemColumn;
+  /// The link column (JSON key) that points at a catalog item or a bag; null
+  /// when the table links to no item (a coffee's origins).
+  final String? itemColumn;
 
-  /// When set, every linked catalog item must be of this kind.
-  final CatalogKind? onlyKind;
+  /// When set, every linked catalog item must be of one of these kinds.
+  final Set<CatalogKind>? onlyKinds;
 }
 
 /// One exported table (ADR-0010, ADR-0020). List order is import order
@@ -235,6 +236,14 @@ Object? _storedReason(Object? value) {
 /// text is kept for the row check.
 Object? _trimmed(Object? value) => value is String ? value.trim() : value;
 
+/// A text column as the repository stores it: trimmed, blank is null. A value
+/// that is not text is kept for the row check.
+Object? _trimmedOrNull(Object? value) {
+  if (value is! String) return value;
+  final text = value.trim();
+  return text.isEmpty ? null : text;
+}
+
 /// Every exported table, parents first.
 final List<ExportTable> exportTables = [
   ExportTable<CatalogItem>(
@@ -249,12 +258,46 @@ final List<ExportTable> exportTables = [
     fromJson: (j) => Coffee.fromJson(j, serializer: exportSerializer),
     check: checkCoffee,
   ),
+  ExportTable<CoffeeOrigin>(
+    key: 'coffeeOrigins',
+    table: (db) => db.coffeeOrigins,
+    fromJson: (j) => CoffeeOrigin.fromJson(j, serializer: exportSerializer),
+    check: checkCoffeeOriginRow,
+    link: const ExportLink(
+      parentKey: 'coffees',
+      parentColumn: 'coffeeId',
+      itemColumn: null,
+    ),
+    columnNormalizers: {'region': _trimmedOrNull},
+  ),
+  ExportTable<CoffeeOriginItem>(
+    key: 'coffeeOriginItems',
+    table: (db) => db.coffeeOriginItems,
+    fromJson: (j) => CoffeeOriginItem.fromJson(j, serializer: exportSerializer),
+    link: const ExportLink(
+      parentKey: 'coffeeOrigins',
+      parentColumn: 'originId',
+      onlyKinds: {
+        CatalogKind.species,
+        CatalogKind.origin,
+        CatalogKind.process,
+        CatalogKind.variety,
+      },
+    ),
+  ),
   ExportTable<CoffeeCatalogItem>(
     key: 'coffeeCatalogItems',
     table: (db) => db.coffeeCatalogItems,
     fromJson: (j) =>
         CoffeeCatalogItem.fromJson(j, serializer: exportSerializer),
-    link: const ExportLink(parentKey: 'coffees', parentColumn: 'coffeeId'),
+    link: ExportLink(
+      parentKey: 'coffees',
+      parentColumn: 'coffeeId',
+      onlyKinds: {
+        for (final k in CatalogKind.values)
+          if (!k.perOrigin) k,
+      },
+    ),
   ),
   ExportTable<Lot>(
     key: 'lots',
@@ -308,6 +351,17 @@ final List<ExportTable> exportTables = [
     fromJson: (j) => Brew.fromJson(j, serializer: exportSerializer),
     check: checkBrew,
   ),
+  ExportTable<BrewLot>(
+    key: 'brewLots',
+    table: (db) => db.brewLots,
+    fromJson: (j) => BrewLot.fromJson(j, serializer: exportSerializer),
+    check: checkBrewLotRow,
+    link: const ExportLink(
+      parentKey: 'brews',
+      parentColumn: 'brewId',
+      itemColumn: 'lotId',
+    ),
+  ),
   ExportTable<Rating>(
     key: 'ratings',
     table: (db) => db.ratings,
@@ -321,7 +375,7 @@ final List<ExportTable> exportTables = [
     link: const ExportLink(
       parentKey: 'ratings',
       parentColumn: 'brewId',
-      onlyKind: CatalogKind.flavor,
+      onlyKinds: {CatalogKind.flavor},
     ),
   ),
   ExportTable<SyncSource>(
@@ -360,18 +414,20 @@ const Map<String, Set<String>> dateOnlyColumns = {
 /// Foreign keys: table key to column (JSON key) to the parent table key.
 /// A test compares it with SQLite's `PRAGMA foreign_key_list`.
 const Map<String, Map<String, String>> exportReferences = {
+  'coffeeOrigins': {'coffeeId': 'coffees'},
+  'coffeeOriginItems': {'originId': 'coffeeOrigins', 'itemId': 'catalogItems'},
   'coffeeCatalogItems': {'coffeeId': 'coffees', 'itemId': 'catalogItems'},
   'lots': {'coffeeId': 'coffees'},
   'lotWithdrawals': {'lotId': 'lots'},
   'maintenanceItems': {'grinderId': 'grinders'},
   'recipes': {'methodId': 'brewMethods', 'grinderId': 'grinders'},
   'brews': {
-    'lotId': 'lots',
     'methodId': 'brewMethods',
     'recipeId': 'recipes',
     'grinderId': 'grinders',
     'waterId': 'waters',
   },
+  'brewLots': {'brewId': 'brews', 'lotId': 'lots'},
   'ratings': {'brewId': 'brews'},
   'ratingFlavorTags': {'brewId': 'ratings', 'itemId': 'catalogItems'},
   'syncRecords': {'sourceId': 'syncSources'},

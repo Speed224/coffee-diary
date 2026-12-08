@@ -60,9 +60,10 @@ void main() {
     expect((lot.coffeeId, lot.weightGrams), ('c1', 250.0));
     final b = await db.select(db.brews).getSingle();
     expect(
-      (b.lotId, b.methodId, b.doseGrams, b.waterGrams, b.grindClicks),
-      ('l1', 'm1', 15.0, 250.0, 12.5),
+      (b.methodId, b.doseGrams, b.waterGrams, b.grindClicks),
+      ('m1', 15.0, 250.0, 12.5),
     );
+    expect((await db.select(db.brewLots).getSingle()).lotId, 'l1');
     expect(b.waterId, isNull);
     // The only waters are the presets of the later v10 -> v11 step.
     final waters = await db.select(db.waters).get();

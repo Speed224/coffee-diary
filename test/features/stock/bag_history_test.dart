@@ -4,6 +4,23 @@ import 'package:coffee_diary/core/equipment/brew_field.dart' show RatioBasis;
 import 'package:coffee_diary/features/stock/data/bag_history.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+final _coffee = Coffee(
+  id: 'c',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  name: 'Kenya',
+  favorite: false,
+);
+
+Lot _lot(String id) => Lot(
+  id: id,
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  coffeeId: 'c',
+  weightGrams: 250,
+  archived: false,
+);
+
 final _m = BrewMethod(
   id: 'm',
   builtInKey: 'v60',
@@ -18,9 +35,12 @@ final _m = BrewMethod(
 
 BrewEntry _brew(String id, String? lotId, DateTime at, {DateTime? created}) =>
     BrewEntry(
+      parts: [
+        if (lotId != null)
+          BrewPart(lot: _lot(lotId), coffee: _coffee, grams: 18),
+      ],
       brew: Brew(
         id: id,
-        lotId: lotId,
         methodId: 'm',
         doseGrams: 18,
         pours: const [],

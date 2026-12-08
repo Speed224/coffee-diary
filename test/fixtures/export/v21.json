@@ -1,0 +1,565 @@
+{
+  "format": "coffee-diary",
+  "schemaVersion": 21,
+  "exportedAt": "2026-12-08T12:00:00.000Z",
+  "appVersion": "1.0.0-rc.25",
+  "settings": {
+    "themeMode": "light",
+    "locale": "en",
+    "timerSound": false
+  },
+  "catalogItems": [
+    {"id": "origin:ET", "kind": "origin", "builtInKey": "ET", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"},
+    {"id": "process:washed", "kind": "process", "builtInKey": "washed", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"},
+    {"id": "roastLevel:light", "kind": "roastLevel", "builtInKey": "light", "label": null, "createdAt": "2026-01-01T00:00:00.000Z", "updatedAt": "2026-01-01T00:00:00.000Z"}
+  ],
+  "coffeeCatalogItems": [
+    {"coffeeId": "coffee-1", "itemId": "origin:ET"},
+    {"coffeeId": "coffee-1", "itemId": "process:washed"},
+    {"coffeeId": "coffee-1", "itemId": "roastLevel:light"}
+  ],
+  "coffees": [
+    {
+      "id": "coffee-1",
+      "roaster": null,
+      "name": "Yirgacheffe",
+      "region": "Gedeo",
+      "farm": null,
+      "notes": null,
+      "photoPath": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:30:00.000Z",
+      "altitudeMinM": 1900,
+      "altitudeMaxM": 2100,
+      "labelColor": "sage",
+      "favorite": false
+    },
+    {
+      "id": "coffee-2",
+      "roaster": "Local",
+      "name": "Kivu",
+      "region": "Kivu",
+      "farm": null,
+      "notes": null,
+      "photoPath": null,
+      "createdAt": "2026-03-01T09:00:00.000Z",
+      "updatedAt": "2026-03-01T09:00:00.000Z",
+      "altitudeMinM": null,
+      "altitudeMaxM": null,
+      "labelColor": null,
+      "favorite": false
+    }
+  ],
+  "lots": [
+    {
+      "id": "lot-1",
+      "coffeeId": "coffee-1",
+      "weightGrams": 250,
+      "roastDate": "2026-01-20",
+      "purchaseDate": null,
+      "price": null,
+      "lowStockThresholdGrams": null,
+      "archived": false,
+      "notes": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "openedDate": "2026-02-05"
+    },
+    {
+      "id": "lot-2",
+      "coffeeId": "coffee-2",
+      "weightGrams": 500,
+      "roastDate": "2026-02-20",
+      "purchaseDate": null,
+      "price": null,
+      "lowStockThresholdGrams": null,
+      "archived": false,
+      "notes": null,
+      "createdAt": "2026-03-01T09:00:00.000Z",
+      "updatedAt": "2026-03-01T09:00:00.000Z",
+      "openedDate": null
+    },
+    {
+      "id": "lot-3",
+      "coffeeId": "coffee-2",
+      "weightGrams": 1000,
+      "roastDate": "2026-03-01",
+      "purchaseDate": null,
+      "price": null,
+      "lowStockThresholdGrams": null,
+      "archived": false,
+      "notes": null,
+      "createdAt": "2026-03-05T09:00:00.000Z",
+      "updatedAt": "2026-03-05T09:00:00.000Z",
+      "openedDate": null
+    }
+  ],
+  "grinders": [
+    {
+      "id": "grinder-1",
+      "name": "Comandante",
+      "notes": null,
+      "clickMin": 0,
+      "clickMax": 40,
+      "clickStep": 1,
+      "rpmMin": null,
+      "rpmMax": null,
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "burrType": null,
+      "burrSizeMm": null
+    },
+    {
+      "id": "grinder-2",
+      "name": "Niche Zero",
+      "notes": null,
+      "clickMin": null,
+      "clickMax": null,
+      "clickStep": null,
+      "rpmMin": null,
+      "rpmMax": null,
+      "sortOrder": 1,
+      "archived": false,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "burrType": null,
+      "burrSizeMm": null
+    }
+  ],
+  "brewMethods": [
+    {
+      "id": "method-custom",
+      "builtInKey": null,
+      "name": "Kalita",
+      "icon": "pourOver",
+      "fields": [
+        "dose",
+        "water",
+        "grinder",
+        "grindSetting"
+      ],
+      "ratioBasis": "water",
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    {
+      "id": "method:v60",
+      "builtInKey": "v60",
+      "name": null,
+      "icon": "pourOver",
+      "fields": [
+        "dose",
+        "water",
+        "temperature",
+        "grinder",
+        "grindSetting",
+        "pours"
+      ],
+      "ratioBasis": "water",
+      "sortOrder": 1,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-05-01T00:00:00.000Z"
+    },
+    {
+      "id": "method:espresso",
+      "builtInKey": "espresso",
+      "name": null,
+      "icon": "machine",
+      "fields": [
+        "dose",
+        "temperature",
+        "grinder",
+        "grindSetting"
+      ],
+      "ratioBasis": "beverage",
+      "sortOrder": 2,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-05-01T00:00:00.000Z"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe-1",
+      "methodId": "method:v60",
+      "name": "Plain",
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": 93,
+      "grinderId": null,
+      "grindSetting": null,
+      "grindClicks": null,
+      "grindRpm": null,
+      "notes": null,
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "steps": null
+    },
+    {
+      "id": "recipe-2",
+      "methodId": "method:v60",
+      "name": "Three pours",
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": 93,
+      "grinderId": null,
+      "grindSetting": null,
+      "grindClicks": null,
+      "grindRpm": null,
+      "notes": null,
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "steps": [
+        {
+          "kind": "bloom",
+          "grams": 40.5
+        },
+        {
+          "kind": "pour",
+          "grams": 100.0
+        },
+        {
+          "kind": "pour",
+          "grams": 110.5
+        }
+      ]
+    },
+    {
+      "id": "recipe-3",
+      "methodId": "method:v60",
+      "name": "Pours only",
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": 93,
+      "grinderId": null,
+      "grindSetting": null,
+      "grindClicks": null,
+      "grindRpm": null,
+      "notes": null,
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "steps": [
+        {
+          "kind": "pour",
+          "grams": 120.0
+        },
+        {
+          "kind": "pour",
+          "grams": 130.0
+        }
+      ]
+    },
+    {
+      "id": "source-1:recipes:v60-plan",
+      "methodId": "method:v60",
+      "name": "Synced plan",
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": 93,
+      "grinderId": null,
+      "grindSetting": null,
+      "grindClicks": null,
+      "grindRpm": null,
+      "notes": null,
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "steps": [
+        {
+          "kind": "bloom",
+          "grams": 40.0
+        },
+        {
+          "kind": "pour",
+          "grams": 100.0
+        },
+        {
+          "kind": "pour",
+          "grams": 110.0
+        }
+      ]
+    }
+  ],
+  "brews": [
+    {
+      "id": "brew-1",
+      "lotId": "lot-1",
+      "methodId": "method-custom",
+      "recipeId": null,
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": null,
+      "grinderId": "grinder-1",
+      "grindSetting": "14",
+      "grindClicks": 14,
+      "grindRpm": null,
+      "totalTimeMs": null,
+      "bloomEndMs": null,
+      "bloomPourEndMs": null,
+      "pours": [],
+      "waterId": "water:fiuggi",
+      "notes": null,
+      "brewedAt": "2026-06-01T09:00:00.000Z",
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "bloomPourGrams": null,
+      "tdsPercent": null
+    },
+    {
+      "id": "brew-2",
+      "lotId": "lot-1",
+      "methodId": "method:v60",
+      "recipeId": "recipe-1",
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": null,
+      "grinderId": "grinder-1",
+      "grindSetting": "14",
+      "grindClicks": 14,
+      "grindRpm": null,
+      "totalTimeMs": 150000,
+      "bloomEndMs": 40000,
+      "bloomPourEndMs": 10000,
+      "pours": [
+        {
+          "startMs": 45000,
+          "endMs": 65000
+        },
+        {
+          "startMs": 75000,
+          "endMs": 95000
+        }
+      ],
+      "waterId": null,
+      "notes": null,
+      "brewedAt": "2026-06-01T09:00:00.000Z",
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "bloomPourGrams": null,
+      "tdsPercent": null
+    },
+    {
+      "id": "brew-3",
+      "lotId": "lot-3",
+      "methodId": "method-custom",
+      "recipeId": null,
+      "doseGrams": 18.0,
+      "waterGrams": 250.0,
+      "beverageGrams": 220.0,
+      "waterTempC": null,
+      "grinderId": "grinder-2",
+      "grindSetting": "20",
+      "grindClicks": null,
+      "grindRpm": null,
+      "totalTimeMs": null,
+      "bloomEndMs": null,
+      "bloomPourEndMs": null,
+      "pours": [],
+      "waterId": null,
+      "notes": null,
+      "brewedAt": "2026-06-02T08:00:00.000Z",
+      "createdAt": "2026-06-02T08:00:00.000Z",
+      "updatedAt": "2026-06-02T08:00:00.000Z",
+      "bloomPourGrams": null,
+      "tdsPercent": null
+    },
+    {
+      "id": "brew-4",
+      "lotId": null,
+      "methodId": "method-custom",
+      "recipeId": null,
+      "doseGrams": 20.0,
+      "waterGrams": 300.0,
+      "beverageGrams": null,
+      "waterTempC": null,
+      "grinderId": null,
+      "grindSetting": null,
+      "grindClicks": null,
+      "grindRpm": null,
+      "totalTimeMs": null,
+      "bloomEndMs": null,
+      "bloomPourEndMs": null,
+      "pours": [],
+      "waterId": null,
+      "notes": null,
+      "brewedAt": "2026-06-03T07:30:00.000Z",
+      "createdAt": "2026-06-03T07:30:00.000Z",
+      "updatedAt": "2026-06-03T07:30:00.000Z",
+      "bloomPourGrams": null,
+      "tdsPercent": null
+    }
+  ],
+  "ratings": [
+    {
+      "brewId": "brew-1",
+      "overall": 8,
+      "aroma": null,
+      "acidity": null,
+      "body": null,
+      "sweetness": null,
+      "aftertaste": null,
+      "notes": null,
+      "createdAt": "2026-06-01T10:00:00.000Z",
+      "updatedAt": "2026-06-01T10:00:00.000Z"
+    }
+  ],
+  "ratingFlavorTags": [],
+  "waters": [
+    {
+      "id": "water-1",
+      "name": "Casa",
+      "brand": null,
+      "kind": "tap",
+      "tdsMgL": 310.5,
+      "calciumMgL": 80.2,
+      "magnesiumMgL": 20.1,
+      "bicarbonateMgL": 290,
+      "ph": 7.6,
+      "conductivityUsCm": 520.5,
+      "sodiumMgL": 12,
+      "potassiumMgL": 1.5,
+      "chlorideMgL": 20,
+      "sulfateMgL": 30.25,
+      "nitrateMgL": 8,
+      "notes": "Kitchen tap",
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-03-01T08:00:00.000Z"
+    },
+    {
+      "id": "water:panna",
+      "name": "Panna",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 143,
+      "calciumMgL": 32.3,
+      "magnesiumMgL": 6.7,
+      "bicarbonateMgL": 107,
+      "ph": null,
+      "conductivityUsCm": 225,
+      "sodiumMgL": 7,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": "My bottle",
+      "sortOrder": 2,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "water:fiuggi",
+      "name": "Fiuggi",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 150,
+      "calciumMgL": 25,
+      "magnesiumMgL": 7.8,
+      "bicarbonateMgL": null,
+      "ph": null,
+      "conductivityUsCm": 210,
+      "sodiumMgL": 8.1,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": null,
+      "sortOrder": 3,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "water:boario",
+      "name": "Boario",
+      "brand": null,
+      "kind": "bottled",
+      "tdsMgL": 565,
+      "calciumMgL": 120,
+      "magnesiumMgL": 40,
+      "bicarbonateMgL": 300,
+      "ph": null,
+      "conductivityUsCm": 745,
+      "sodiumMgL": 4.9,
+      "potassiumMgL": null,
+      "chlorideMgL": null,
+      "sulfateMgL": null,
+      "nitrateMgL": null,
+      "notes": null,
+      "sortOrder": 4,
+      "archived": true,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "syncSources": [
+    {
+      "id": "coffee-diary",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "name": "Coffee Diary",
+      "baseUrl": "https://raw.githubusercontent.com/Speed224/coffee-diary/main/data/",
+      "enabled": true,
+      "lastSyncedAt": "2026-11-30T09:00:00.000Z",
+      "removed": false
+    },
+    {
+      "id": "source-1",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T09:00:00.000Z",
+      "name": "Club",
+      "baseUrl": "https://example.com/club/",
+      "enabled": false,
+      "lastSyncedAt": null,
+      "removed": false
+    }
+  ],
+  "syncRecords": [
+    {
+      "id": "source-1:waters:acqua",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T09:00:00.000Z",
+      "sourceId": "source-1",
+      "target": "waters",
+      "recordId": "acqua",
+      "state": "released",
+      "baseline": null,
+      "goneUpstream": false
+    },
+    {
+      "id": "source-1:recipes:v60-plan",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T09:00:00.000Z",
+      "sourceId": "source-1",
+      "target": "recipes",
+      "recordId": "v60-plan",
+      "state": "linked",
+      "baseline": "{\"methodId\":\"method:v60\",\"name\":\"Synced plan\",\"doseGrams\":15.0,\"waterGrams\":250.0,\"beverageGrams\":null,\"waterTempC\":93,\"grinderId\":null,\"grindSetting\":null,\"grindClicks\":null,\"grindRpm\":null,\"notes\":null,\"steps\":[{\"kind\":\"bloom\",\"grams\":40.0},{\"kind\":\"pour\",\"grams\":100.0},{\"kind\":\"pour\",\"grams\":110.0}]}",
+      "goneUpstream": false
+    }
+  ],
+  "lotWithdrawals": [
+    {
+      "id": "w-1",
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "lotId": "lot-1",
+      "grams": 18.0,
+      "removedAt": "2026-02-01T09:00:00.000Z",
+      "reason": null
+    }
+  ],
+  "maintenanceItems": []
+}

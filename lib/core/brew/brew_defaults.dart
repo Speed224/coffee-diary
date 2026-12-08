@@ -51,39 +51,54 @@ BrewDefaults chooseBrewDefaults({
   );
 }
 
-/// What "Brew again" starts from (BT2-BT5); [bagSwitched] = the newest bag
-/// of the coffee replaced a finished one.
+/// What "Brew again" starts from (BT2-BT5, BL21); [bagSwitched] = the newest
+/// bag of a coffee replaced a finished one.
 typedef BrewAgainStart = ({
   String methodId,
-  String? lotId,
+  List<({String lotId, double grams})> parts,
   String? recipeId,
   BrewValues values,
   String? waterId,
   bool bagSwitched,
 });
 
-/// The values a new brew copies from [source]: its method, bag (BT3),
-/// recipe (BT5), numbers and water. Rating, notes, time and TDS stay out.
+/// The values a new brew copies from [source]: its method, bags with their
+/// grams (BT3 per part, BL21), recipe (BT5), numbers and water. Rating,
+/// notes, time and TDS stay out.
+///
+/// Parts that land on the same bag merge (grams added, first position kept).
 BrewAgainStart brewAgainStart(
   BrewEntry source,
   List<LotChoice> choices,
   List<Recipe> recipes,
 ) {
   final brew = source.brew;
-  final lotId = brew.lotId;
-  final own = choices.where((c) => c.stock.lot.id == lotId).firstOrNull;
-  var chosen = lotId;
+  final parts = <({String lotId, double grams})>[];
   var switched = false;
-  if (own != null && !_hasCoffee(own)) {
-    final newest = _newestActive(choices, own.coffee.id);
-    if (newest != null) {
-      chosen = newest.stock.lot.id;
-      switched = true;
+  for (final part in source.parts) {
+    final lotId = part.lot.id;
+    final own = choices.where((c) => c.stock.lot.id == lotId).firstOrNull;
+    var chosen = lotId;
+    if (own != null && !_hasCoffee(own)) {
+      final newest = _newestActive(choices, own.coffee.id);
+      if (newest != null) {
+        chosen = newest.stock.lot.id;
+        switched = true;
+      }
+    }
+    final at = parts.indexWhere((p) => p.lotId == chosen);
+    if (at < 0) {
+      parts.add((lotId: chosen, grams: part.grams));
+    } else {
+      parts[at] = (
+        lotId: chosen,
+        grams: roundGrams(parts[at].grams + part.grams),
+      );
     }
   }
   return (
     methodId: brew.methodId,
-    lotId: chosen,
+    parts: parts,
     recipeId: recipes.any((r) => r.id == brew.recipeId) ? brew.recipeId : null,
     values: brew.values,
     waterId: brew.waterId,

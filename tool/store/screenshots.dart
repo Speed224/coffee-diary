@@ -295,8 +295,13 @@ Future<String> _polish(AppDatabase db) async {
     if (names == null) continue;
     final (lot, reserve, altitude) = names;
     await (db.update(db.coffees)..where((t) => t.id.equals(c.id))).write(
-      CoffeesCompanion(
-        name: Value(kind == 'reserve' ? reserve ?? lot : lot),
+      CoffeesCompanion(name: Value(kind == 'reserve' ? reserve ?? lot : lot)),
+    );
+    // The altitude lives on the coffee's origin (R20).
+    await (db.update(
+      db.coffeeOrigins,
+    )..where((t) => t.coffeeId.equals(c.id))).write(
+      CoffeeOriginsCompanion(
         altitudeMinM: Value(altitude),
         altitudeMaxM: Value(altitude + 200),
       ),
@@ -323,13 +328,17 @@ Future<String> _polish(AppDatabase db) async {
   // The newest rated V60 with pours becomes the hero and the newest brew
   // (so the new brew form starts on its method, bag and water).
   final rated = {for (final r in await db.select(db.ratings).get()) r.brewId};
+  final withBag = {
+    for (final p in await db.select(db.brewLots).get()) p.brewId,
+  };
   final v60 =
       await (db.select(db.brews)
             ..where((b) => b.methodId.equals('method:v60'))
             ..orderBy([(b) => OrderingTerm.desc(b.brewedAt)]))
           .get();
   final hero = v60.firstWhere(
-    (b) => rated.contains(b.id) && b.pours.length == 2 && b.lotId != null,
+    (b) =>
+        rated.contains(b.id) && b.pours.length == 2 && withBag.contains(b.id),
   );
   final recipe = await (db.select(
     db.recipes,

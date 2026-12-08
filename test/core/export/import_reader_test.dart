@@ -489,8 +489,8 @@ void main() {
     }
 
     final plan = await read(v12(1800, 2100));
-    final coffee = plan.rows['coffees']!.single as Coffee;
-    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect((origin.altitudeMinM, origin.altitudeMaxM), (1800, 2100));
     for (final (min, max) in [
       (2100, 1800),
       (1800, 6001),
@@ -500,8 +500,7 @@ void main() {
       await expectRefused(
         v12(min, max),
         ImportProblem.invalidData,
-        table: 'coffees',
-        row: 'coffee-1',
+        table: 'coffeeOrigins',
       );
     }
   });
@@ -665,8 +664,8 @@ void main() {
     test('a brew to a missing lot', () async {
       await expectRefusedRef(
         (j) => rowsOf(j, 'brews').first['lotId'] = 'nope',
-        'brews',
-        'brew-1',
+        'brewLots',
+        'brew-1|nope',
       );
     });
 
@@ -843,6 +842,142 @@ void main() {
         row: 'm-1',
       );
     });
+  });
+
+  test('R20 blends: a valid one imports, broken ones are refused '
+      '(ADR-0059)', () async {
+    // v22 file: brew-1 (dose 15) uses [parts] (lot, grams) in order.
+    Json v22(List<(String, num)> parts, {num? dose, List<int>? positions}) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v21.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 22;
+      // The v21 fixture's origin links are in the old shape (ADR-0060).
+      json.remove('coffeeCatalogItems');
+      for (var i = 4; i <= 6; i++) {
+        rowsOf(
+          json,
+          'lots',
+        ).add({...rowsOf(json, 'lots').first, 'id': 'lot-$i'});
+      }
+      for (final b in rowsOf(json, 'brews')) {
+        b.remove('lotId');
+      }
+      if (dose != null) rowsOf(json, 'brews').first['doseGrams'] = dose;
+      json['brewLots'] = [
+        for (final (i, (lot, grams)) in parts.indexed)
+          {
+            'brewId': 'brew-1',
+            'lotId': lot,
+            'grams': grams,
+            'position': positions?[i] ?? i,
+          },
+      ];
+      return json;
+    }
+
+    final plan = await read(v22([('lot-1', 10), ('lot-2', 5)]));
+    expect(plan.rows['brewLots']!.cast<BrewLot>().map((p) => p.grams), [10, 5]);
+
+    for (final (name, json, problem) in <(String, Json, ImportProblem)>[
+      (
+        'six parts',
+        v22([for (var i = 1; i <= 6; i++) ('lot-$i', 2.5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a bag twice',
+        v22([('lot-1', 10), ('lot-1', 5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a gap in positions',
+        v22([('lot-1', 10), ('lot-2', 5)], positions: [0, 2]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'sum differs from the dose',
+        v22([('lot-1', 10), ('lot-2', 4)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'zero grams',
+        v22([('lot-1', 15), ('lot-2', 0)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'negative grams',
+        v22([('lot-1', 20), ('lot-2', -5)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'two decimals',
+        v22([('lot-1', 10.25), ('lot-2', 4.75)]),
+        ImportProblem.invalidData,
+      ),
+      (
+        'a bag missing from the file',
+        v22([('lot-1', 10), ('ghost', 5)]),
+        ImportProblem.brokenReference,
+      ),
+    ]) {
+      final e = await refused(json);
+      expect(e.problem, problem, reason: '$name: $e');
+      expect(e.table, 'brewLots', reason: name);
+    }
+  });
+
+  test('R20 origins: broken blends are refused, a v21 max-only altitude is not '
+      'dropped (RB5)', () async {
+    // v22 file: coffee-1 has the given origins (percent, position).
+    Json v22(List<(int?, int)> origins) {
+      final json = jsonDecode(
+        File('test/fixtures/export/v21.json').readAsStringSync(),
+      ) as Json;
+      json['schemaVersion'] = 22;
+      json.remove('coffeeCatalogItems');
+      for (final b in rowsOf(json, 'brews')) {
+        b.remove('lotId');
+      }
+      json['brewLots'] = <Object?>[];
+      json['coffeeOrigins'] = [
+        for (final (i, (percent, position)) in origins.indexed)
+          {
+            'id': 'o$i',
+            'coffeeId': 'coffee-1',
+            'position': position,
+            'percent': percent,
+            'region': null,
+            'altitudeMinM': null,
+            'altitudeMaxM': null,
+          },
+      ];
+      return json;
+    }
+
+    final plan = await read(v22([(70, 0), (null, 1)]));
+    expect(plan.rows['coffeeOrigins']!.length, 2);
+
+    for (final (name, json) in <(String, Json)>[
+      ('a single origin with a percent', v22([(100, 0)])),
+      ('a gap in positions', v22([(null, 0), (null, 2)])),
+      ('70 + 40', v22([(70, 0), (40, 1)])),
+      ('six origins', v22([for (var i = 0; i < 6; i++) (null, i)])),
+    ]) {
+      final e = await refused(json);
+      expect(e.problem, ImportProblem.invalidData, reason: '$name: $e');
+      expect(e.table, 'coffeeOrigins', reason: name);
+    }
+
+    // v21 coffee with only a max altitude: the origin is made (the value does
+    // not vanish) and the half-set range is refused like a v12 one.
+    final v21 = jsonDecode(
+      File('test/fixtures/export/v21.json').readAsStringSync(),
+    ) as Json;
+    rowsOf(v21, 'coffees').last['altitudeMaxM'] = 2100;
+    final e = await refused(v21);
+    expect(e.problem, ImportProblem.invalidData);
+    expect(e.table, 'coffeeOrigins');
   });
 
   test('reading never writes to the database', () async {

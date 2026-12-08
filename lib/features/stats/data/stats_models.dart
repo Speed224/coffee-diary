@@ -48,8 +48,8 @@ class GroupStat {
   final double cost;
 }
 
-/// Cost per cup of a period (R9): the brews whose bag has a price, each
-/// costing `brewCost` (dose × price per kg / 1000).
+/// Cost per cup of a period (R9): the brews whose bags all have a price, each
+/// costing the sum of its parts' `brewCost` (grams × price per kg / 1000).
 class CupCost {
   /// Creates the figures.
   const CupCost({
@@ -71,7 +71,7 @@ class CupCost {
   /// Spent on the coffee of the priced brews.
   final double total;
 
-  /// Brews left out: no bag, or a bag without price or weight.
+  /// Brews left out: no bag, or a bag of it without price or weight.
   final int unpriced;
 }
 
@@ -202,6 +202,11 @@ class StatsFilter {
 
   /// Only favourite coffees.
   final bool favoritesOnly;
+
+  /// Whether the filter narrows the coffees (origin, roaster, process,
+  /// favourites): a brew then counts its matching parts only (BL18).
+  bool get hasCoffeeFilter =>
+      originId != null || roaster != null || processId != null || favoritesOnly;
 
   /// How many fields filter.
   int get count =>

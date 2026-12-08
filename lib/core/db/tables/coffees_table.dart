@@ -2,7 +2,8 @@ import 'package:drift/drift.dart';
 
 import 'entity_columns.dart';
 
-/// A coffee (product); its bags are rows of `lots`.
+/// A coffee (product); its bags are rows of `lots`, its origins rows of
+/// `coffee_origins` (R20, ADR-0060).
 @DataClassName('Coffee')
 class Coffees extends Table with EntityColumns {
   /// Roaster name.
@@ -10,9 +11,6 @@ class Coffees extends Table with EntityColumns {
 
   /// Coffee name (required).
   TextColumn get name => text()();
-
-  /// Region within the origin country.
-  TextColumn get region => text().nullable()();
 
   /// Farm or producer.
   TextColumn get farm => text().nullable()();
@@ -24,13 +22,6 @@ class Coffees extends Table with EntityColumns {
   /// `photos/<uuid>.jpg` (ADR-0022); null = no photo. Photo files never change
   /// once written.
   TextColumn get photoPath => text().nullable()();
-
-  /// Lowest growing altitude in metres above sea level (v12, ADR-0042); a
-  /// single value has min = max; both or none.
-  IntColumn get altitudeMinM => integer().nullable()();
-
-  /// Highest growing altitude in metres above sea level (v12, ADR-0042).
-  IntColumn get altitudeMaxM => integer().nullable()();
 
   /// The generated label's colour (v18, ADR-0052): a `LabelColor` name; null =
   /// Automatic. Unknown names (a newer palette) are kept and drawn as Automatic.

@@ -66,7 +66,7 @@ void main() {
     final newId = await importer.apply(full);
     final view = (await coffees.watch(newId).first)!;
     expect(view.coffee.name, 'Guji');
-    expect(view.coffee.altitudeMinM, 1900);
+    expect(view.origins.single.origin.altitudeMinM, 1900);
     expect(view.coffee.labelColor, 'sage');
     expect(
       view.items[CatalogKind.origin]!.single.id,
@@ -170,13 +170,19 @@ void main() {
         CoffeeDraft(
           name: 'Guji \u00c8 caf\u00e9 ~ 1, 2+3',
           roaster: 'Tim',
-          region: 'Guji',
           farm: 'Hambela',
-          altitude: const Altitude(1900, 2200),
           labelColor: 'terracotta',
+          origins: [
+            CoffeeOriginDraft(
+              region: 'Guji',
+              altitude: const Altitude(1900, 2200),
+              itemIds: {
+                CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
+                CatalogKind.process: [id(CatalogKind.process, 'washed')],
+              },
+            ),
+          ],
           itemIds: {
-            CatalogKind.origin: [id(CatalogKind.origin, 'ET')],
-            CatalogKind.process: [id(CatalogKind.process, 'washed')],
             CatalogKind.flavor: [id(CatalogKind.flavor, 'peach'), custom.id],
           },
         ),
@@ -196,9 +202,24 @@ void main() {
       final got = (await CoffeesRepository(other).watch(newId).first)!;
 
       final a = source.coffee, b = got.coffee;
+      final ao = source.origins.single.origin, bo = got.origins.single.origin;
       expect(
-        [b.name, b.roaster, b.region, b.farm, b.altitudeMinM, b.altitudeMaxM],
-        [a.name, a.roaster, a.region, a.farm, a.altitudeMinM, a.altitudeMaxM],
+        [
+          b.name,
+          b.roaster,
+          b.farm,
+          bo.region,
+          bo.altitudeMinM,
+          bo.altitudeMaxM,
+        ],
+        [
+          a.name,
+          a.roaster,
+          a.farm,
+          ao.region,
+          ao.altitudeMinM,
+          ao.altitudeMaxM,
+        ],
       );
       expect(b.labelColor, 'terracotta');
       expect(got.items[CatalogKind.origin]!.single.builtInKey, 'ET');

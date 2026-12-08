@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.26] - 2026-12-08
+
+### Added
+- Live ratio: Dose and the water (or the coffee in the cup, for methods that use it) sit side by side, and the ratio shows right under them. It updates while you type, even with the keyboard open.
+- Brew blends: a brew can use up to 5 bags, each with its own grams. Dose becomes the sum, and a bar shows each coffee's share in percent.
+- Each bag's stock goes down by the grams taken from it in a blend.
+- Stats and cost per cup count each coffee's share of a blend.
+- Roaster blends: a coffee can have several origins, each with an optional percentage, shown as a bar and a legend.
+- Coffee species per origin: Arabica, Robusta, Liberica or Excelsa, with the species mix shown on the coffee. Species are also read from labels.
+
+### Changed
+- Database v21→v22 and export v22 (older backups still import). Brews keep their list of bags and grams, and coffee origins are stored one by one.
+- CSV export has a coffeeGrams column with the grams of every coffee in a brew, and a species column.
+
+### Fixed
+- Saving a coffee with an empty second origin no longer fails.
+
 ## [1.0.0-rc.25] - 2026-12-05
 
 ### Added

@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
+import '../ui/field_pair.dart';
 import '../ui/number_field.dart';
+import '../ui/ratio_pill.dart';
 import '../ui/tokens.dart';
 import '../utils/numbers.dart';
 import '../utils/text.dart';
@@ -17,7 +19,7 @@ import 'method_labels.dart';
 /// Holds the typed brew values for [BrewValuesFields] (also M4's recipe prefill).
 ///
 /// It owns one text controller per numeric or text field and the grinder id,
-/// and notifies on every change so the ratio line updates while typing.
+/// and notifies on every change so the ratio pill updates while typing.
 class BrewValuesController extends ChangeNotifier {
   /// Creates the controller; [locale] formats numbers in [load].
   BrewValuesController({
@@ -124,7 +126,7 @@ class BrewValuesController extends ChangeNotifier {
   }
 }
 
-/// The value fields a [method] asks for, in enum order, plus the ratio line.
+/// The value fields a [method] asks for, in enum order, plus the live ratio pill.
 ///
 /// This holds the only `switch` over `BrewInput` that builds controls (see
 /// `brewFieldValueText` for text): which control each field uses.
@@ -136,6 +138,7 @@ class BrewValuesFields extends StatelessWidget {
     this.extraFields = const {},
     this.helperOf,
     this.afterOf,
+    this.computedLabels = const {},
     super.key,
   });
 
@@ -156,9 +159,13 @@ class BrewValuesFields extends StatelessWidget {
   /// Coffee in cup, the grind hints after the grind setting); null for none.
   final Widget? Function(BrewField field, BrewValues values)? afterOf;
 
+  /// Numeric fields whose value is computed elsewhere (the blend's Dose, the
+  /// sum of its bags): each shows read-only under the given label.
+  final Map<BrewField, String> computedLabels;
+
   Widget _field(BuildContext context, BrewField field, BrewValues values) {
     final l10n = context.l10n;
-    final label = brewFieldLabel(l10n, field);
+    final label = computedLabels[field] ?? brewFieldLabel(l10n, field);
     Widget number(String suffix) => NumberField(
       label: label,
       controller: controller.textOf(field),
@@ -166,6 +173,7 @@ class BrewValuesFields extends StatelessWidget {
       min: field.min,
       max: field.max,
       required: field.alwaysOn,
+      readOnly: computedLabels.containsKey(field),
       suffixText: suffix,
       helperText: helperOf?.call(field, values),
     );
@@ -196,18 +204,40 @@ class BrewValuesFields extends StatelessWidget {
         final ratio = method.fields.contains(basis.field)
             ? brewRatio(values, basis)
             : null;
+        final shown = method.valueFieldsWith(extraFields);
+        // Dose and the ratio's other field share a row, the ratio pill under.
+        final pair =
+            shown.contains(BrewField.dose) &&
+                shown.contains(basis.field) &&
+                basis.field != BrewField.dose
+            ? [BrewField.dose, basis.field]
+            : const <BrewField>[];
+        Widget? afterOrNull(BrewField f) => afterOf?.call(f, values);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
           children: [
-            for (final f in method.valueFieldsWith(extraFields)) ...[
-              _field(context, f, values),
-              ?afterOf?.call(f, values),
+            if (pair.isNotEmpty) ...[
+              FieldPair(
+                _field(context, pair[0], values),
+                _field(context, pair[1], values),
+              ),
+              if (ratio != null)
+                RatioPill(
+                  label: l10n.brewRatioCaption,
+                  value: brewRatioText(l10n, ratio),
+                ),
+              for (final f in pair) ?afterOrNull(f),
             ],
-            if (ratio != null)
-              Text(
-                l10n.brewRatioLabel(brewRatioText(l10n, ratio)),
-                style: Theme.of(context).textTheme.titleMedium,
+            for (final f in shown)
+              if (!pair.contains(f)) ...[
+                _field(context, f, values),
+                ?afterOrNull(f),
+              ],
+            if (pair.isEmpty && ratio != null)
+              RatioPill(
+                label: l10n.brewRatioCaption,
+                value: brewRatioText(l10n, ratio),
               ),
           ],
         );

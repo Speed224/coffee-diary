@@ -44,6 +44,23 @@ double? brewCost(double doseGrams, double? price, int? weightGrams) {
   return doseGrams * price / weightGrams;
 }
 
+/// Cost of a brew's parts: the sum of grams x price / weight, or null when a
+/// part's bag has no price or weight, or there is no part (BL16). The Stats
+/// SQL mirrors it.
+double? partsCost(
+  Iterable<({double grams, double? price, int? weightGrams})> parts,
+) {
+  var total = 0.0;
+  var any = false;
+  for (final p in parts) {
+    final cost = brewCost(p.grams, p.price, p.weightGrams);
+    if (cost == null) return null;
+    total += cost;
+    any = true;
+  }
+  return any ? total : null;
+}
+
 /// Status of a bag: below 0 overdrawn, 0 finished, below [threshold] low.
 ///
 /// "Below" is strict; a threshold of 0 means never low.
@@ -77,7 +94,7 @@ class LotStock {
   /// The bag.
   final Lot lot;
 
-  /// Sum of the doses of the brews that used this bag.
+  /// Sum of the grams the brews took from this bag (their parts' grams).
   final double usedGrams;
 
   /// Sum of the grams removed from this bag without a brew (ADR-0054).

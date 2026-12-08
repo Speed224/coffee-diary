@@ -229,6 +229,7 @@ final List<SyncTarget> syncTargets = [
       nameFields: const ['label'],
       uses: const [
         SyncUse('coffeeCatalogItems', 'itemId'),
+        SyncUse('coffeeOriginItems', 'itemId'),
         SyncUse('ratingFlavorTags', 'itemId'),
       ],
       fixed: {'kind': kind.name, 'builtInKey': null},

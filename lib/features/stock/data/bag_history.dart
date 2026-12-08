@@ -7,12 +7,11 @@ import '../../../core/stock/stock_providers.dart';
 
 /// One line of a bag's history (R17): a brew or a removal, never both.
 class BagHistoryEntry {
-  /// A brew that used the bag.
-  BagHistoryEntry.brew(BrewEntry this.brewEntry)
+  /// A brew that used the bag; [grams] is what its part took from it.
+  BagHistoryEntry.brew(BrewEntry this.brewEntry, {required this.grams})
     : withdrawal = null,
       at = brewEntry.brew.brewedAt,
-      createdAt = brewEntry.brew.createdAt,
-      grams = brewEntry.brew.doseGrams;
+      createdAt = brewEntry.brew.createdAt;
 
   /// Grams removed from the bag without a brew.
   BagHistoryEntry.removal(LotWithdrawal this.withdrawal)
@@ -33,7 +32,7 @@ class BagHistoryEntry {
   /// Tie-break when two lines share [at].
   final DateTime createdAt;
 
-  /// Grams that left the bag: the dose or the removed grams.
+  /// Grams that left the bag: the brew part's grams or the removed grams.
   final double grams;
 }
 
@@ -46,7 +45,8 @@ List<BagHistoryEntry> bagHistory(
 ) {
   final entries = [
     for (final e in diary)
-      if (e.brew.lotId == lotId) BagHistoryEntry.brew(e),
+      for (final part in e.parts)
+        if (part.lot.id == lotId) BagHistoryEntry.brew(e, grams: part.grams),
     for (final r in removals) BagHistoryEntry.removal(r),
   ];
   entries.sort((a, b) {

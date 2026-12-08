@@ -26,8 +26,8 @@ Future<void> pickCompareBrew(
   final diary = await ref.read(diaryProvider.future);
   if (!context.mounted) return;
   final source = diary.where((e) => e.brew.id == brewId).firstOrNull;
-  final coffeeId = source?.coffee?.id;
-  bool same(BrewEntry e) => coffeeId != null && e.coffee?.id == coffeeId;
+  final coffeeIds = source?.coffeeIds ?? const <String>{};
+  bool same(BrewEntry e) => coffeeIds.isNotEmpty && e.sameCoffeesAs(coffeeIds);
   final others = [
     for (final e in diary)
       if (e.brew.id != brewId) e,

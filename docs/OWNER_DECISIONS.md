@@ -280,6 +280,35 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   coffee and grinder, each with its rating, best first, tap to fill; B) guided screen pour timeline bar under the
   timer (done steps green, current lighter, a "now" line in espresso ink, target grams above each pour).
 
+## Blends and the live ratio (R20, 2026-12-08)
+- Origin: "quando scegli il brew devi avere la possibilità di fare blend di caffè in caso qualcuno voglia usarne
+  diversi. inoltre se cambio l'acqua e i grammi voglio vedere il ratio subito non togliere la tastiera e scorrere
+  sotto." Mockups `Blend e rapporto` (4 artboards); owner picked "Per il rapporto A, per il blend A ma con la barra
+  sopra che mostra le percentuali ad occhio e scritte da qualche parte le % calcolate".
+- Ratio (option A): Dose and the ratio's other field (Grammi acqua, or Caffè in tazza where the method's ratio is
+  on the beverage) sit side by side on one row, and the ratio "Rapporto 1:15,0" sits right under them as a tinted
+  pill, live while typing, visible with the keyboard open. The ratio line at the bottom of the fields goes away.
+- Blend (option A): a brew can use several coffees (bags). Each bag row in the brew form has its own "Grammi"
+  field; with two or more, Dose becomes their sum (read-only, "Dose · somma"). Above the rows: a split bar (one
+  segment per coffee, sized by grams) and a legend with each coffee's computed percentage ("Etiopia 67 %"). Add with
+  "Aggiungi un caffè al blend". Each bag's stock drops by its own grams.
+  Coordinator decisions (to validate): one coffee looks exactly as today (one Caffè field, Dose typed); the bar and
+  legend show only with two or more; segment colours are a fixed app-palette sequence (not label colours); the
+  detail, Diary, compare, share card, CSV and export list every coffee with its grams; stats and cost per cup
+  count each coffee's share; "brew again" copies the blend.
+- Two kinds of blend, both wanted: "posso fare un blend dei miei caffè oppure creare un tipo di caffè di una
+  torrefazione che è un blend alla base". The second is a COFFEE made of several origins (roaster blend).
+- Roaster blend (mockup "Miscela A · origini con %", owner: "Va bene la A ma puoi capire da solo se è mono origine
+  o miscela, se i caffè aggiunti sono > 1 è per forza una miscela"): no Monorigine/Miscela switch; one origin =
+  single origin, two or more = blend, derived. Each origin row: species, country, region, variety, process,
+  altitude and an optional percentage; same split bar + legend as brew blends.
+- Species (new): "le miscele possono essere arabica o robusta al momento questa info non c'è". Every origin has a
+  species, Arabica or Robusta; the coffee shows the computed mix ("Arabica 70 % · Robusta 30 %").
+  Species apply to every coffee (a single origin has one). Owner: "aggiungi anche quelle due specie se esistono":
+  built-in species are Arabica, Robusta, Liberica, Excelsa (Excelsa is botanically a Liberica variety, but sold and
+  labelled as its own species). Coordinator decision (to validate): percentages optional (missing = equal shares
+  on the map and stats).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

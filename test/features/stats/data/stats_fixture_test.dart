@@ -149,7 +149,7 @@ void main() {
           target.id,
           BrewDraft(
             methodId: 'method:espresso',
-            lotId: data.houseLot,
+            parts: [(lotId: data.houseLot, grams: null)],
             values: const BrewValues(doseGrams: 30),
           ),
         );

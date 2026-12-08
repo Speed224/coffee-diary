@@ -74,22 +74,24 @@ class ShareCardScreen extends ConsumerWidget {
         });
         final brew = ref.watch(brewEntryProvider(brewId));
         final rating = ref.watch(ratingEntryProvider(brewId));
-        final coffeeId = brew.value?.coffee?.id;
-        final coffee = coffeeId == null
-            ? null
-            : ref.watch(coffeeViewProvider(coffeeId));
-        error = brew.error ?? rating.error ?? coffee?.error;
-        photoPath = coffee?.value?.coffee.photoPath;
+        // One view per distinct coffee, in part order (BL23).
+        final coffeeIds = [
+          ...{...?brew.value?.parts.map((p) => p.coffee.id)},
+        ];
+        final coffees = [
+          for (final id in coffeeIds) ref.watch(coffeeViewProvider(id)),
+        ];
+        error =
+            brew.error ??
+            rating.error ??
+            coffees.map((c) => c.error).nonNulls.firstOrNull;
+        photoPath = coffees.firstOrNull?.value?.coffee.photoPath;
         if (brew.value != null &&
             rating.hasValue &&
-            (coffee == null || coffee.hasValue)) {
-          data = brewCardData(
-            l10n,
-            locale,
-            brew.value!,
-            rating.value,
-            coffee?.value,
-          );
+            coffees.every((c) => c.hasValue)) {
+          data = brewCardData(l10n, locale, brew.value!, rating.value, [
+            for (final c in coffees) ?c.value,
+          ]);
         }
       case ShareCoffee(:final coffeeId):
         ref.listen(coffeeViewProvider(coffeeId), (_, next) {

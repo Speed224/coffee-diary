@@ -174,7 +174,7 @@
       }
     }
   },
-  "catalogKind": "{key, select, origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} flavor{Flavor notes} other{}}",
+  "catalogKind": "{key, select, origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} flavor{Flavor notes} species{Species} other{}}",
   "@catalogKind": {
     "description": "Title of a catalog field, by kind name.",
     "placeholders": {
@@ -621,7 +621,7 @@
   "@equipmentRecipes": {
     "description": "Settings row title: list of recipes."
   },
-  "catalogKindPlural": "{key, select, origin{Origins} process{Processes} roastLevel{Roast levels} variety{Varieties} flavor{Flavor notes} other{}}",
+  "catalogKindPlural": "{key, select, origin{Origins} process{Processes} roastLevel{Roast levels} variety{Varieties} flavor{Flavor notes} species{Species} other{}}",
   "@catalogKindPlural": {
     "description": "Plural title of a catalog list (settings row and screen title), by kind name.",
     "placeholders": {
@@ -873,6 +873,10 @@
         "type": "String"
       }
     }
+  },
+  "brewRatioCaption": "Ratio",
+  "@brewRatioCaption": {
+    "description": "Small caption of the live ratio pill in the brew form."
   },
   "brewCostLabel": "Cost",
   "@brewCostLabel": {
@@ -1159,7 +1163,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} tdsPercent{TDS (%)} extractionYield{Extraction yield (%)} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} tdsPercent{TDS (%)} extractionYield{Extraction yield (%)} coffeeGrams{Coffee grams (g)} species{Species} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -4575,6 +4579,147 @@
       },
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "brewBlendAdd": "Add a coffee to the blend",
+  "@brewBlendAdd": {
+    "description": "Button under the bag rows of the brew form: adds another bag to the blend."
+  },
+  "brewBlendRemove": "Remove from the blend",
+  "@brewBlendRemove": {
+    "description": "Tooltip of the clear button of a bag row when the brew is a blend."
+  },
+  "brewBlendGrams": "Grams",
+  "@brewBlendGrams": {
+    "description": "Label of the grams taken from one bag of a blend."
+  },
+  "brewDoseSum": "Dose · sum",
+  "@brewDoseSum": {
+    "description": "Label of the read-only Dose field of a blend: the sum of the bags’ grams."
+  },
+  "brewBlendLabel": "Blend",
+  "@brewBlendLabel": {
+    "description": "Title of the blend part of the brew detail."
+  },
+  "brewBlendShare": "{name} {percent} %",
+  "@brewBlendShare": {
+    "description": "Legend entry of the blend bar: coffee name and its share.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "brewBlendSemantics": "Blend: {parts}",
+  "@brewBlendSemantics": {
+    "description": "Screen reader text of the blend bar; parts is the list of the coffees with their share.",
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "brewBlendPartValue": "{grams} · {percent} %",
+  "@brewBlendPartValue": {
+    "description": "Value of a coffee tile in the brew detail of a blend: grams and share.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardBlendLine": "{coffee} · {grams} ({percent} %)",
+  "@shareCardBlendLine": {
+    "description": "Info line of the share card of a blend: one coffee, its grams and share.",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardMoreCoffees": "+{count}",
+  "@shareCardMoreCoffees": {
+    "description": "Last info line of the share card when a blend has more coffees than lines; count = the hidden coffees.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogSpecies": "{key, select, arabica{Arabica} robusta{Robusta} liberica{Liberica} excelsa{Excelsa} other{}}",
+  "@catalogSpecies": {
+    "description": "Coffee species, by stable key.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "coffeeOrigins": "Origins",
+  "@coffeeOrigins": {
+    "description": "Title of the origins section of the coffee form."
+  },
+  "coffeeOriginTitle": "Origin {n}",
+  "@coffeeOriginTitle": {
+    "description": "Header of one origin block in the coffee form and detail.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "coffeeOriginAdd": "Add an origin",
+  "@coffeeOriginAdd": {
+    "description": "Button that adds an origin block to the coffee form."
+  },
+  "coffeeOriginRemove": "Remove origin",
+  "@coffeeOriginRemove": {
+    "description": "Tooltip of the button that removes an origin block."
+  },
+  "coffeeOriginPercent": "Share",
+  "@coffeeOriginPercent": {
+    "description": "Label of the share of an origin in a blend."
+  },
+  "coffeeOriginShareHint": "≈ {percent} %",
+  "@coffeeOriginShareHint": {
+    "description": "Helper of an empty percentage field: the share the origin gets anyway.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "coffeeOriginPercentsOver": "The percentages add up to more than 100 %",
+  "@coffeeOriginPercentsOver": {
+    "description": "Error under the origins bar."
+  },
+  "coffeeOriginPercentsNot100": "With every percentage set, they must add up to 100 %",
+  "@coffeeOriginPercentsNot100": {
+    "description": "Error under the origins bar."
+  },
+  "coffeeSpeciesUnknown": "Species not set",
+  "@coffeeSpeciesUnknown": {
+    "description": "Part of the species mix for origins with no species."
+  },
+  "coffeeOriginsSemantics": "Origins: {parts}",
+  "@coffeeOriginsSemantics": {
+    "description": "Screen reader text of the origins bar; parts lists the origins with their share.",
+    "placeholders": {
+      "parts": {
+        "type": "String"
       }
     }
   }

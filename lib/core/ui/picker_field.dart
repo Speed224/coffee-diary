@@ -13,6 +13,7 @@ class PickerField extends StatelessWidget {
     this.content,
     this.hintText,
     this.onClear,
+    this.clearTooltip,
     this.helperText,
     this.prefix,
     this.enabled = true,
@@ -37,6 +38,10 @@ class PickerField extends StatelessWidget {
 
   /// When set and [value] is not null, shows a clear button.
   final VoidCallback? onClear;
+
+  /// Tooltip and screen reader text of the clear button; the Material
+  /// "Clear" when null.
+  final String? clearTooltip;
 
   /// Optional helper line under the field.
   final String? helperText;
@@ -72,7 +77,9 @@ class PickerField extends StatelessWidget {
           suffixIcon: clear
               ? IconButton(
                   icon: const Icon(Icons.close),
-                  tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                  tooltip:
+                      clearTooltip ??
+                      MaterialLocalizations.of(context).clearButtonTooltip,
                   onPressed: onClear,
                 )
               : const Icon(Icons.arrow_drop_down),

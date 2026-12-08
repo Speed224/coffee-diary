@@ -7,66 +7,14 @@ import '../../../core/db/repository_exceptions.dart';
 import '../../../core/photos/photo_janitor.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/stock/altitude.dart';
+import '../../../core/stock/coffee_origins.dart';
 import '../../../core/stock/label_color.dart';
 import '../../../core/stock/lots_repository.dart';
 import '../../../core/utils/ids.dart';
 import '../../../core/utils/text.dart';
+import 'coffee_models.dart';
 
-/// Form values of a coffee (immutable); validated by the repository.
-class CoffeeDraft {
-  /// Creates a draft; [itemIds] holds the picked catalog ids per kind.
-  const CoffeeDraft({
-    required this.name,
-    this.roaster,
-    this.region,
-    this.farm,
-    this.notes,
-    this.photoPath,
-    this.altitude,
-    this.labelColor,
-    this.itemIds = const {},
-  });
-
-  /// Coffee name (required, non-blank).
-  final String name;
-
-  /// Roaster name.
-  final String? roaster;
-
-  /// Region within the origin country.
-  final String? region;
-
-  /// Farm or producer.
-  final String? farm;
-
-  /// Free notes.
-  final String? notes;
-
-  /// The photo as a relative path `photos/<uuid>.jpg` (null = no photo).
-  final String? photoPath;
-
-  /// Growing altitude (null = unknown), checked with [checkAltitude].
-  final Altitude? altitude;
-
-  /// The generated label's colour as a `LabelColor` name (null = Automatic,
-  /// ADR-0052); checked with [checkLabelColor].
-  final String? labelColor;
-
-  /// Selected catalog item ids per kind (at most one for single kinds).
-  final Map<CatalogKind, List<String>> itemIds;
-}
-
-/// A coffee with its resolved catalog values.
-class CoffeeView {
-  /// Creates a view.
-  const CoffeeView({required this.coffee, required this.items});
-
-  /// The coffee row.
-  final Coffee coffee;
-
-  /// Its catalog values per kind (kinds with no value are absent).
-  final Map<CatalogKind, List<CatalogItem>> items;
-}
+export 'coffee_models.dart';
 
 /// Reads and writes coffees and their catalog links.
 class CoffeesRepository {
@@ -82,11 +30,11 @@ class CoffeesRepository {
   final LotsRepository _lots;
 
   /// Streams every coffee with its catalog values (unsorted).
-  Stream<List<CoffeeView>> watchAll() => _viewsQuery().watch().map(_group);
+  Stream<List<CoffeeView>> watchAll() => _watchViews();
 
   /// Streams one coffee; `null` once it no longer exists.
   Stream<CoffeeView?> watch(String id) =>
-      _viewsQuery(id).watch().map((rows) => _group(rows).firstOrNull);
+      _watchViews(id).map((views) => views.firstOrNull);
 
   /// Creates a coffee, its links and optionally its first bag; returns its id.
   Future<String> create(CoffeeDraft draft, {LotDraft? firstLot}) async {
@@ -103,16 +51,13 @@ class CoffeesRepository {
               createdAt: now,
               updatedAt: now,
               roaster: Value(fields.roaster),
-              region: Value(fields.region),
               farm: Value(fields.farm),
               notes: Value(fields.notes),
               photoPath: Value(fields.photoPath),
-              altitudeMinM: Value(draft.altitude?.minM),
-              altitudeMaxM: Value(draft.altitude?.maxM),
               labelColor: Value(draft.labelColor),
             ),
           );
-      await _insertLinks(id, draft);
+      await _insertLinks(id, draft, fields.origins);
       if (firstLot != null) await _lots.insert(id, firstLot);
       return id;
     });
@@ -143,12 +88,9 @@ class CoffeesRepository {
         CoffeesCompanion(
           name: Value(fields.name),
           roaster: Value(fields.roaster),
-          region: Value(fields.region),
           farm: Value(fields.farm),
           notes: Value(fields.notes),
           photoPath: Value(fields.photoPath),
-          altitudeMinM: Value(draft.altitude?.minM),
-          altitudeMaxM: Value(draft.altitude?.maxM),
           labelColor: Value(draft.labelColor),
           updatedAt: Value(_now().toUtc()),
         ),
@@ -156,7 +98,11 @@ class CoffeesRepository {
       await (_db.delete(
         _db.coffeeCatalogItems,
       )..where((t) => t.coffeeId.equals(id))).go();
-      await _insertLinks(id, draft);
+      // The origin items go with their origins (cascade).
+      await (_db.delete(
+        _db.coffeeOrigins,
+      )..where((t) => t.coffeeId.equals(id))).go();
+      await _insertLinks(id, draft, fields.origins);
       return before;
     });
     _committed(fields.photoPath);
@@ -201,10 +147,13 @@ class CoffeesRepository {
   /// brews.
   Future<void> delete(String id) async {
     final old = await _db.transaction(() async {
-      final count = _db.brews.id.count();
+      final count = _db.brewLots.brewId.count(distinct: true);
       final used =
-          await (_db.selectOnly(_db.brews).join([
-                  innerJoin(_db.lots, _db.lots.id.equalsExp(_db.brews.lotId)),
+          await (_db.selectOnly(_db.brewLots).join([
+                  innerJoin(
+                    _db.lots,
+                    _db.lots.id.equalsExp(_db.brewLots.lotId),
+                  ),
                 ])
                 ..addColumns([count])
                 ..where(_db.lots.coffeeId.equals(id)))
@@ -235,16 +184,45 @@ class CoffeesRepository {
   ({
     String name,
     String? roaster,
-    String? region,
     String? farm,
     String? notes,
     String? photoPath,
+    List<({CoffeeOriginDraft draft, String? region, int? percent})> origins,
   })
   _checked(CoffeeDraft draft) {
     final name = requireName(draft.name);
     checkSingleValued(draft.itemIds);
-    checkAltitude(draft.altitude?.minM, draft.altitude?.maxM);
     checkLabelColor(draft.labelColor);
+    for (final kind in draft.itemIds.keys) {
+      if (kind.perOrigin) {
+        throw ArgumentError.value(kind, 'itemIds', 'belongs to an origin');
+      }
+    }
+    final filled = [
+      for (final o in draft.origins)
+        if (!o.isEmpty) o,
+    ];
+    // A lone origin has no percentage: a blank second block must not make
+    // the first one's percentage fail the save.
+    final origins = filled.length == 1 && filled.first.percent != null
+        ? [
+            CoffeeOriginDraft(
+              region: filled.first.region,
+              altitude: filled.first.altitude,
+              itemIds: filled.first.itemIds,
+            ),
+          ]
+        : filled;
+    for (final o in origins) {
+      checkSingleValued(o.itemIds);
+      checkAltitude(o.altitude?.minM, o.altitude?.maxM);
+      for (final kind in o.itemIds.keys) {
+        if (!kind.perOrigin) {
+          throw ArgumentError.value(kind, 'itemIds', 'belongs to the coffee');
+        }
+      }
+    }
+    checkOriginPercents([for (final o in origins) o.percent]);
     final photo = draft.photoPath;
     if (photo != null && !PhotoStore.pathPattern.hasMatch(photo)) {
       throw ArgumentError.value(photo, 'photoPath', 'not a photo path');
@@ -252,14 +230,21 @@ class CoffeesRepository {
     return (
       name: name,
       roaster: blankToNull(draft.roaster),
-      region: blankToNull(draft.region),
       farm: blankToNull(draft.farm),
       notes: blankToNull(draft.notes),
       photoPath: photo,
+      origins: [
+        for (final o in origins)
+          (draft: o, region: blankToNull(o.region), percent: o.percent),
+      ],
     );
   }
 
-  Future<void> _insertLinks(String coffeeId, CoffeeDraft draft) async {
+  Future<void> _insertLinks(
+    String coffeeId,
+    CoffeeDraft draft,
+    List<({CoffeeOriginDraft draft, String? region, int? percent})> origins,
+  ) async {
     final ids = {for (final list in draft.itemIds.values) ...list};
     await _db.batch((batch) {
       batch.insertAll(_db.coffeeCatalogItems, [
@@ -270,10 +255,50 @@ class CoffeesRepository {
           ),
       ]);
     });
+    for (final (i, o) in origins.indexed) {
+      final id = newId();
+      await _db
+          .into(_db.coffeeOrigins)
+          .insert(
+            CoffeeOriginsCompanion.insert(
+              id: id,
+              coffeeId: coffeeId,
+              position: i,
+              percent: Value(origins.length > 1 ? o.percent : null),
+              region: Value(o.region),
+              altitudeMinM: Value(o.draft.altitude?.minM),
+              altitudeMaxM: Value(o.draft.altitude?.maxM),
+            ),
+          );
+      final itemIds = {for (final list in o.draft.itemIds.values) ...list};
+      await _db.batch((batch) {
+        batch.insertAll(_db.coffeeOriginItems, [
+          for (final itemId in itemIds)
+            CoffeeOriginItemsCompanion.insert(originId: id, itemId: itemId),
+        ]);
+      });
+    }
   }
 
-  JoinedSelectStatement<HasResultSet, dynamic> _viewsQuery([String? id]) {
-    final query = _db.select(_db.coffees).join([
+  /// One stream of views: any change to a coffee, an origin or their links
+  /// (or the catalog) reloads them (the rows are joined in Dart, so the
+  /// coffee's and the origins' link tables do not multiply each other).
+  Stream<List<CoffeeView>> _watchViews([String? id]) => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.coffees,
+          _db.coffeeCatalogItems,
+          _db.coffeeOrigins,
+          _db.coffeeOriginItems,
+          _db.catalogItems,
+        },
+      )
+      .watch()
+      .asyncMap((_) => _loadViews(id));
+
+  Future<List<CoffeeView>> _loadViews(String? id) async {
+    final coffeeQuery = _db.select(_db.coffees).join([
       leftOuterJoin(
         _db.coffeeCatalogItems,
         _db.coffeeCatalogItems.coffeeId.equalsExp(_db.coffees.id),
@@ -283,23 +308,77 @@ class CoffeesRepository {
         _db.catalogItems.id.equalsExp(_db.coffeeCatalogItems.itemId),
       ),
     ]);
-    if (id != null) query.where(_db.coffees.id.equals(id));
-    return query;
-  }
+    final originQuery = _db.select(_db.coffeeOrigins).join([
+      leftOuterJoin(
+        _db.coffeeOriginItems,
+        _db.coffeeOriginItems.originId.equalsExp(_db.coffeeOrigins.id),
+      ),
+      leftOuterJoin(
+        _db.catalogItems,
+        _db.catalogItems.id.equalsExp(_db.coffeeOriginItems.itemId),
+      ),
+    ])..orderBy([OrderingTerm.asc(_db.coffeeOrigins.position)]);
+    if (id != null) {
+      coffeeQuery.where(_db.coffees.id.equals(id));
+      originQuery.where(_db.coffeeOrigins.coffeeId.equals(id));
+    }
+    final coffeeRows = await coffeeQuery.get();
+    final originRows = await originQuery.get();
 
-  List<CoffeeView> _group(List<TypedResult> rows) {
     final coffees = <String, Coffee>{};
-    final items = <String, Map<CatalogKind, List<CatalogItem>>>{};
-    for (final row in rows) {
+    final own = <String, List<CatalogItem>>{};
+    for (final row in coffeeRows) {
       final coffee = row.readTable(_db.coffees);
       coffees[coffee.id] = coffee;
-      final byKind = items.putIfAbsent(coffee.id, () => {});
-      final item = row.readTableOrNull(_db.catalogItems);
-      if (item != null) (byKind[item.kind] ??= []).add(item);
+      final list = own.putIfAbsent(coffee.id, () => []);
+      if (row.readTableOrNull(_db.catalogItems) case final item?) {
+        list.add(item);
+      }
+    }
+    final origins = <String, Map<String, CoffeeOrigin>>{};
+    final originItems = <String, List<CatalogItem>>{};
+    for (final row in originRows) {
+      final origin = row.readTable(_db.coffeeOrigins);
+      (origins[origin.coffeeId] ??= {})[origin.id] = origin;
+      final list = originItems.putIfAbsent(origin.id, () => []);
+      if (row.readTableOrNull(_db.catalogItems) case final item?) {
+        list.add(item);
+      }
     }
     return [
       for (final e in coffees.entries)
-        CoffeeView(coffee: e.value, items: items[e.key]!),
+        _view(e.value, own[e.key]!, [
+          for (final o in (origins[e.key] ?? const {}).values)
+            CoffeeOriginView(
+              origin: o,
+              items: _byKind(originItems[o.id] ?? const []),
+            ),
+        ]),
     ];
+  }
+
+  Map<CatalogKind, List<CatalogItem>> _byKind(Iterable<CatalogItem> items) {
+    final byKind = <CatalogKind, List<CatalogItem>>{};
+    for (final item in items) {
+      (byKind[item.kind] ??= []).add(item);
+    }
+    return byKind;
+  }
+
+  CoffeeView _view(
+    Coffee coffee,
+    List<CatalogItem> own,
+    List<CoffeeOriginView> origins,
+  ) {
+    final seen = <String>{};
+    final union = [
+      for (final item in [
+        ...own,
+        for (final o in origins)
+          for (final list in o.items.values) ...list,
+      ])
+        if (seen.add(item.id)) item,
+    ];
+    return CoffeeView(coffee: coffee, items: _byKind(union), origins: origins);
   }
 }

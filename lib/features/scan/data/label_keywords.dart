@@ -24,6 +24,10 @@ const Map<ScanField, List<String>> fieldKeywords = {
     'ursprungsland', 'anbauland', 'grown in', 'cultivado en', 'cultive en',
     'coltivato in', 'angebaut in',
   ],
+  ScanField.species: [
+    'species', 'specie', 'especie', 'espece', 'kaffeeart', //
+    'coffee species', 'specie di caffe', 'especie de cafe',
+  ],
   ScanField.process: [
     'process', 'processing', 'processed', 'method', 'processo', //
     'lavorazione', 'metodo', 'proceso', 'processamento', 'traitement',

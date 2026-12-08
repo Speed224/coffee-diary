@@ -42,7 +42,7 @@ void main() {
       find.text('Altitude: 1800–2100 m', findRichText: true),
       findsOneWidget,
     );
-    final coffee = await db.select(db.coffees).getSingle();
-    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    final origin = await db.select(db.coffeeOrigins).getSingle();
+    expect((origin.altitudeMinM, origin.altitudeMaxM), (1800, 2100));
   });
 }

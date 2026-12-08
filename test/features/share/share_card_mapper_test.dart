@@ -40,13 +40,33 @@ CoffeeView _view({
     updatedAt: _t,
     roaster: ' Rossi ',
     name: 'Yirgacheffe',
-    region: region,
     farm: farm,
     notes: 'Sweet',
     photoPath: 'photos/a.jpg',
-    altitudeMinM: altitudeMinM,
-    altitudeMaxM: altitudeMaxM,
   ),
+  origins: [
+    CoffeeOriginView(
+      origin: CoffeeOrigin(
+        id: 'o',
+        coffeeId: 'c',
+        position: 0,
+        region: region,
+        altitudeMinM: altitudeMinM,
+        altitudeMaxM: altitudeMaxM,
+      ),
+      items: {
+        if (origin != null)
+          CatalogKind.origin: [_item(CatalogKind.origin, key: origin)],
+        if (customOrigin != null)
+          CatalogKind.origin: [_item(CatalogKind.origin, label: customOrigin)],
+        CatalogKind.process: [_item(CatalogKind.process, key: 'washed')],
+        CatalogKind.variety: [
+          _item(CatalogKind.variety, key: 'gesha'),
+          _item(CatalogKind.variety, key: 'bourbon'),
+        ],
+      },
+    ),
+  ],
   items: {
     if (origin != null)
       CatalogKind.origin: [_item(CatalogKind.origin, key: origin)],
@@ -98,7 +118,21 @@ BrewEntry _brew({bool bag = true, int? totalMs = 150000}) => BrewEntry(
     archived: false,
     sortOrder: 0,
   ),
-  coffee: bag ? _view().coffee : null,
+  parts: [
+    if (bag)
+      BrewPart(
+        lot: Lot(
+          id: 'lot',
+          createdAt: _t,
+          updatedAt: _t,
+          coffeeId: _view().coffee.id,
+          weightGrams: 250,
+          archived: false,
+        ),
+        coffee: _view().coffee,
+        grams: 15,
+      ),
+  ],
 );
 
 RatingEntry _rating({int flavors = 0}) => RatingEntry(
@@ -129,7 +163,7 @@ void main() {
   });
 
   test('rated brew with a bag shows every part in order', () {
-    final d = brewCardData(en, 'en', _brew(), _rating(flavors: 7), _view());
+    final d = brewCardData(en, 'en', _brew(), _rating(flavors: 7), [_view()]);
     expect(d.eyebrow, '${en.brewMethodName('v60')} · Nov 30, 2026');
     expect(d.title, 'Yirgacheffe');
     expect(d.subtitle, 'Rossi');
@@ -157,7 +191,7 @@ void main() {
         grindSetting: const Value('15'),
       ),
       method: b.method,
-      coffee: b.coffee,
+      parts: b.parts,
       grinder: Grinder(
         id: 'g',
         createdAt: _t,
@@ -167,13 +201,13 @@ void main() {
         sortOrder: 0,
       ),
     );
-    final d = brewCardData(en, 'en', full, null, null);
+    final d = brewCardData(en, 'en', full, null, const []);
     expect(d.recipe.length, maxCardRecipe);
     expect(d.recipe.first, '15 g');
   });
 
   test('unrated brew has no score, taste line or tags', () {
-    final d = brewCardData(en, 'en', _brew(), null, _view());
+    final d = brewCardData(en, 'en', _brew(), null, [_view()]);
     expect([d.score, d.tasteLine, d.notes], [null, null, null]);
     expect(d.flavors, isEmpty);
   });
@@ -184,12 +218,12 @@ void main() {
       'en',
       _brew(bag: false, totalMs: null),
       null,
-      null,
+      const [],
     );
     expect(d.title, en.brewMethodName('v60'));
     expect(d.eyebrow, 'Nov 30, 2026');
     expect(
-      brewCardData(en, 'it', _brew(bag: false), null, null).eyebrow,
+      brewCardData(en, 'it', _brew(bag: false), null, const []).eyebrow,
       '30 nov 2026',
     );
     expect([d.subtitle, d.photoPath], [null, null]);
@@ -198,13 +232,9 @@ void main() {
   });
 
   test('custom origin has no flag', () {
-    final d = brewCardData(
-      en,
-      'en',
-      _brew(),
-      null,
+    final d = brewCardData(en, 'en', _brew(), null, [
       _view(origin: null, customOrigin: 'My farm', region: null),
-    );
+    ]);
     expect(d.lines.first, 'My farm');
   });
 

@@ -94,7 +94,9 @@ void main() {
     expect(plan.sourceSchemaVersion, 2);
     expect(plan.count('catalogItems'), 2);
     expect(plan.count('coffees'), 1);
-    expect(plan.count('coffeeCatalogItems'), 2);
+    // The origin and the process now hang on the coffee's origin (R20).
+    expect(plan.count('coffeeOrigins'), 1);
+    expect(plan.count('coffeeOriginItems'), 2);
     expect(plan.count('lots'), 1);
     expect(plan.count('brews'), 0);
     expect(plan.count('brewMethods'), 0);
@@ -110,7 +112,7 @@ void main() {
     expect(brew.methodId, 'method:v60');
     expect(brew.pours, isEmpty);
     expect(brew.doseGrams, 15.0);
-    expect(brew.lotId, 'lot-1');
+    expect((plan.rows['brewLots']!.single as BrewLot).lotId, 'lot-1');
     expect(plan.count('grinders'), 1);
     expect(plan.count('recipes'), 1);
     // The dose is always on, so the method keeps it (and the fields it had);
@@ -275,8 +277,10 @@ void main() {
     final (_, plan) = await readFixture('v11.json');
     expect(plan.sourceSchemaVersion, 11);
     final coffee = plan.rows['coffees']!.single as Coffee;
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect(origin.coffeeId, coffee.id);
     expect(
-      (coffee.region, coffee.altitudeMinM, coffee.altitudeMaxM),
+      (origin.region, origin.altitudeMinM, origin.altitudeMaxM),
       ('Gedeo', null, null),
     );
     final waters = plan.rows['waters']!.cast<Water>();
@@ -294,8 +298,8 @@ void main() {
     );
     expect(brew.pours, const [PourInterval(70000), PourInterval(110000)]);
     expect(brew.timing.drawdownMs, isNull);
-    final coffee = plan.rows['coffees']!.single as Coffee;
-    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect((origin.altitudeMinM, origin.altitudeMaxM), (1800, 2100));
   });
 
   test('v13: untouched unused presets are dropped; a replace seeds the '
@@ -446,7 +450,7 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":21'));
+    expect(text, contains('"schemaVersion":22'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(
@@ -578,7 +582,7 @@ void main() {
           ),
         );
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":21'));
+    expect(text, contains('"schemaVersion":22'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(await exportText(other), text);
@@ -595,6 +599,65 @@ void main() {
       1.38,
     );
     expect((await other.select(other.maintenanceItems).getSingle()).id, 'm-1');
+  });
+
+  test('v21: each bagged brew becomes one part with grams = dose '
+      '(ADR-0059)', () async {
+    final (db, plan) = await readFixture('v21.json');
+    expect(plan.sourceSchemaVersion, 21);
+    expect(plan.count('brews'), 4);
+    expect(plan.count('lots'), 3);
+    expect(plan.count('ratings'), 1);
+    expect(
+      plan.rows['brewLots']!.cast<BrewLot>().map(
+        (p) => (p.brewId, p.lotId, p.grams, p.position),
+      ),
+      [
+        ('brew-1', 'lot-1', 15.0, 0),
+        ('brew-2', 'lot-1', 15.0, 0),
+        ('brew-3', 'lot-3', 18.0, 0),
+      ],
+    );
+    // The step only converts what is there.
+    expect(exportSteps[21]!({'x': 1}), {'x': 1});
+    // ADR-0060: region, altitude, origin and process move to the origin
+    // `<coffeeId>:origin`; the roast level stays on the coffee.
+    expect(
+      plan.rows['coffeeOrigins']!.cast<CoffeeOrigin>().map(
+        (o) => (o.id, o.coffeeId, o.position, o.percent, o.region),
+      ),
+      [
+        ('coffee-1:origin', 'coffee-1', 0, null, 'Gedeo'),
+        ('coffee-2:origin', 'coffee-2', 0, null, 'Kivu'),
+      ],
+    );
+    expect(
+      plan.rows['coffeeOriginItems']!.cast<CoffeeOriginItem>().map(
+        (l) => (l.originId, l.itemId),
+      ),
+      [('coffee-1:origin', 'origin:ET'), ('coffee-1:origin', 'process:washed')],
+    );
+    expect(
+      plan.rows['coffeeCatalogItems']!.cast<CoffeeCatalogItem>().map(
+        (l) => l.itemId,
+      ),
+      ['roastLevel:light'],
+    );
+
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    final text = await exportText(db);
+    expect(text, contains('"schemaVersion":22'));
+    expect(text, isNot(contains('"lotId":"lot-1","methodId"')));
+    expect(
+      text,
+      contains('{"brewId":"brew-1","lotId":"lot-1","grams":15.0,"position":0}'),
+    );
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(await exportText(other), text);
   });
 
   test('the user order survives export and replace import', () async {

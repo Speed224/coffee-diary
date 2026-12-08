@@ -6,6 +6,7 @@ enum CatalogKind {
   origin(
     multiple: false,
     sortByLabel: false,
+    perOrigin: true,
     // By production, USDA FAS 2025/26 (July 2026), then FAOSTAT 2024
     // (spec f1 §2.8).
     builtInKeys: [
@@ -20,6 +21,7 @@ enum CatalogKind {
   process(
     multiple: false,
     sortByLabel: true,
+    perOrigin: true,
     builtInKeys: [
       'washed',
       'natural',
@@ -35,6 +37,7 @@ enum CatalogKind {
   roastLevel(
     multiple: false,
     sortByLabel: false,
+    perOrigin: false,
     builtInKeys: ['light', 'mediumLight', 'medium', 'mediumDark', 'dark'],
   ),
 
@@ -42,6 +45,7 @@ enum CatalogKind {
   variety(
     multiple: true,
     sortByLabel: true,
+    perOrigin: true,
     builtInKeys: [
       'bourbon', 'typica', 'caturra', 'catuai', 'mundoNovo', 'pacas', //
       'villaSarchi', 'pacamara', 'maragogipe', 'gesha', 'sl28', 'sl34',
@@ -56,6 +60,7 @@ enum CatalogKind {
   flavor(
     multiple: true,
     sortByLabel: false,
+    perOrigin: false,
     builtInKeys: [
       'fruity',
       'berry',
@@ -272,17 +277,31 @@ enum CatalogKind {
       'jasmine': 'floral',
       'hibiscus': 'floral',
     },
+  ),
+
+  /// Coffee species of an origin (R20, ADR-0060). Appended last: the enum is
+  /// stored by name and the order of the origin block is [originKinds].
+  species(
+    multiple: false,
+    sortByLabel: false,
+    perOrigin: true,
+    builtInKeys: ['arabica', 'robusta', 'liberica', 'excelsa'],
   );
 
   const CatalogKind({
     required this.multiple,
     required this.sortByLabel,
+    required this.perOrigin,
     required this.builtInKeys,
     this.builtInParents = const {},
   });
 
   /// Whether a coffee may have several values of this kind.
   final bool multiple;
+
+  /// Whether the value lives on a coffee's origin (true) or on the coffee
+  /// itself (false), R20.
+  final bool perOrigin;
 
   /// Sort by label (true) or keep built-in key order (false).
   final bool sortByLabel;
@@ -304,3 +323,11 @@ enum CatalogKind {
     return at;
   }
 }
+
+/// The kinds an origin holds, in the order of its form block (R20).
+const List<CatalogKind> originKinds = [
+  CatalogKind.species,
+  CatalogKind.origin,
+  CatalogKind.process,
+  CatalogKind.variety,
+];

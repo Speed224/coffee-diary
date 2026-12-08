@@ -69,9 +69,16 @@ void main() {
     final brews = await (db.select(
       db.brews,
     )..orderBy([(b) => OrderingTerm.asc(b.id)])).get();
-    expect(brews.map((b) => (b.id, b.doseGrams, b.totalTimeMs, b.lotId)), [
-      ('b1', 15.0, 120000, 'l1'),
-      ('b2', 20.0, null, 'l1'),
+    expect(brews.map((b) => (b.id, b.doseGrams, b.totalTimeMs)), [
+      ('b1', 15.0, 120000),
+      ('b2', 20.0, null),
+    ]);
+    final parts = await (db.select(
+      db.brewLots,
+    )..orderBy([(p) => OrderingTerm.asc(p.brewId)])).get();
+    expect(parts.map((p) => (p.brewId, p.lotId, p.grams)), [
+      ('b1', 'l1', 15.0),
+      ('b2', 'l1', 20.0),
     ]);
     expect(brews.first.brewedAt, DateTime.utc(2026, 3, 5, 8));
     expect(before, hasLength(2));

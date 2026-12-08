@@ -26,18 +26,21 @@ void main() {
     await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final coffee = await db.select(db.coffees).getSingle();
+    final origin = await db.select(db.coffeeOrigins).getSingle();
     expect(
-      (coffee.name, coffee.region, coffee.altitudeMinM, coffee.altitudeMaxM),
+      (coffee.name, origin.region, origin.altitudeMinM, origin.altitudeMaxM),
       ('Kenya', 'Nyeri', null, null),
     );
     expect(coffee.updatedAt, DateTime.parse(t));
-    await (db.update(db.coffees)..where((c) => c.id.equals('c1'))).write(
-      const CoffeesCompanion(
+    await (db.update(
+      db.coffeeOrigins,
+    )..where((c) => c.coffeeId.equals('c1'))).write(
+      const CoffeeOriginsCompanion(
         altitudeMinM: Value(1800),
         altitudeMaxM: Value(2100),
       ),
     );
-    final after = await db.select(db.coffees).getSingle();
+    final after = await db.select(db.coffeeOrigins).getSingle();
     expect((after.altitudeMinM, after.altitudeMaxM), (1800, 2100));
   });
 }

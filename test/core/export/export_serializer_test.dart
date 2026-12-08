@@ -69,36 +69,30 @@ void main() {
     }
   });
 
-  test('Coffee: every column, altitude as whole metres (ADR-0042)', () {
+  test('Coffee: every column', () {
     final row = Coffee(
       id: 'c1',
       favorite: true,
       roaster: 'R',
       name: 'N',
-      region: 'Huila',
       farm: 'F',
       notes: 'n',
       photoPath: 'photos/a.jpg',
-      altitudeMinM: 1800,
-      altitudeMaxM: 2100,
       labelColor: 'sage',
       createdAt: t1,
       updatedAt: t2,
     );
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
-      'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
-      'altitudeMinM', 'altitudeMaxM', 'labelColor', 'favorite', 'createdAt', //
-      'updatedAt',
+      'id', 'roaster', 'name', 'farm', 'notes', 'photoPath', 'labelColor', //
+      'favorite', 'createdAt', 'updatedAt',
     });
-    expect((json['altitudeMinM'], json['altitudeMaxM']), (1800, 2100));
     expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);
   });
 
   test('Brew', () {
     final full = Brew(
       id: 'b1',
-      lotId: 'l1',
       methodId: 'method:v60',
       recipeId: 'r1',
       doseGrams: 18.2,
@@ -122,7 +116,7 @@ void main() {
     );
     final json = full.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
-      'id', 'lotId', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
+      'id', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
       'beverageGrams',
       'tdsPercent',
       'waterTempC',
@@ -164,14 +158,19 @@ void main() {
       updatedAt: t2,
     );
     final bareJson = bare.toJson(serializer: exportSerializer);
-    expect(bareJson['lotId'], isNull);
     expect(bareJson['pours'], isEmpty);
     final bareBack = Brew.fromJson(
       wire(bareJson),
       serializer: exportSerializer,
     );
     expect(bareBack.pours, isEmpty);
-    expect(bareBack.lotId, isNull);
+  });
+
+  test('BrewLot: the four columns', () {
+    const row = BrewLot(brewId: 'b1', lotId: 'l1', grams: 10.5, position: 1);
+    final json = row.toJson(serializer: exportSerializer);
+    expect(json, {'brewId': 'b1', 'lotId': 'l1', 'grams': 10.5, 'position': 1});
+    expect(BrewLot.fromJson(wire(json), serializer: exportSerializer), row);
   });
 
   test('Water: every column, kind by name, unknown kind fails', () {

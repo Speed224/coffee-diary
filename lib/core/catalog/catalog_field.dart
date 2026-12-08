@@ -11,6 +11,19 @@ import 'catalog_kind.dart';
 import 'catalog_labels.dart';
 import 'catalog_providers.dart';
 
+/// How a [CatalogField] looks.
+enum CatalogFieldStyle {
+  /// A text-field look with the label floating above the value.
+  field,
+
+  /// A pill: the value (outlined), or "+ Kind" while empty.
+  chip,
+
+  /// Like [chip], filled with ink when it has a value (the headline value of
+  /// an origin card, the species).
+  inkChip,
+}
+
 /// A picker for catalog values of one [kind]; opens a searchable sheet.
 class CatalogField extends ConsumerWidget {
   /// Single-valued kinds use a radio sheet, multi-valued ones checkboxes.
@@ -18,8 +31,12 @@ class CatalogField extends ConsumerWidget {
     required this.kind,
     required this.selectedIds,
     required this.onChanged,
+    this.style = CatalogFieldStyle.field,
     super.key,
   });
+
+  /// The look: a field, or a compact chip (R20 origin cards).
+  final CatalogFieldStyle style;
 
   /// Which catalog to pick from.
   final CatalogKind kind;
@@ -88,6 +105,15 @@ class CatalogField extends ConsumerWidget {
       }
     }
 
+    if (style != CatalogFieldStyle.field) {
+      return _CatalogChip(
+        label: value ?? '+ $title',
+        filled: value != null && style == CatalogFieldStyle.inkChip,
+        empty: value == null,
+        semanticLabel: value == null ? title : '$title: $value',
+        onTap: open,
+      );
+    }
     return PickerField(
       label: title,
       value: value,
@@ -99,3 +125,43 @@ class CatalogField extends ConsumerWidget {
 
 bool _sameSet(List<String> a, List<String> b) =>
     a.length == b.length && a.toSet().containsAll(b);
+
+class _CatalogChip extends StatelessWidget {
+  const _CatalogChip({
+    required this.label,
+    required this.filled,
+    required this.empty,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool filled;
+  final bool empty;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelLarge;
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: ActionChip(
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        onPressed: onTap,
+        // Ink on both themes; the label keeps full contrast.
+        backgroundColor: filled ? scheme.inverseSurface : null,
+        side: filled ? BorderSide.none : null,
+        labelStyle: style?.copyWith(
+          color: filled
+              ? scheme.onInverseSurface
+              : (empty ? scheme.onSurfaceVariant : scheme.onSurface),
+        ),
+      ),
+    );
+  }
+}

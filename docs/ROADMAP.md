@@ -59,6 +59,8 @@ Owner feature round R19 (rc.25, 2026-12-05, spec `docs/specs/r19-brew-tools.md`,
 TDS and extraction yield, compare two brews, voice coach for guided recipes, maintenance reminders, "Your year"
 share card, grinder burr type and size, favourite coffees, grind hint chips, guided pour timeline, database v21. See CHANGELOG.
 
+Owner feature round R20 (rc.26, 2026-12-08, specs `docs/specs/r20-blend-ratio.md` and `docs/specs/r20-roaster-blends-species.md`, ADR-0059, ADR-0060) ☑: live ratio beside dose and water, brew blends of up to five bags, roaster blends with origin percentages, coffee species per origin, database v22 with blends and origins in export v22, CSV coffeeGrams and species columns. See CHANGELOG.
+
 Open follow-ups (not blocking rc.23):
 - iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).

@@ -166,9 +166,21 @@ void main() {
                   'updatedAt': '2026-01-01T00:00:00.000Z',
                 },
             ],
-            'coffeeCatalogItems': [
-              {'coffeeId': coffeeId, 'itemId': 'origin:KE'},
-              {'coffeeId': loser, 'itemId': 'origin:KE'},
+            'coffeeOrigins': [
+              for (final id in [coffeeId, loser])
+                {
+                  'id': '$id:origin',
+                  'coffeeId': id,
+                  'position': 0,
+                  'percent': null,
+                  'region': null,
+                  'altitudeMinM': null,
+                  'altitudeMaxM': null,
+                },
+            ],
+            'coffeeOriginItems': [
+              {'originId': '$coffeeId:origin', 'itemId': 'origin:KE'},
+              {'originId': '$loser:origin', 'itemId': 'origin:KE'},
             ],
           },
         );
@@ -178,6 +190,51 @@ void main() {
         expect((await coffeeById(loser)).name, 'Loser');
       },
     );
+  });
+
+  group('merge of a brew\'s bags (ADR-0059)', () {
+    test('the bags follow the brew: a newer file brew replaces them, an older '
+        'one leaves them', () async {
+      final f = Fixtures(db);
+      final coffee = await f.coffee();
+      final a = await f.lot(coffee);
+      final b = await f.lot(coffee);
+      final brew = await f.brew(a, 15); // updated at fixtureTime
+      final file = fileOf(db, await exportText(db));
+      rowsOf(file, 'brewLots')
+        ..clear()
+        ..addAll([
+          {'brewId': brew, 'lotId': a, 'grams': 10.0, 'position': 0},
+          {'brewId': brew, 'lotId': b, 'grams': 5.0, 'position': 1},
+        ]);
+      for (final (stamp, wins) in [
+        ('2026-03-01T12:00:01.000Z', true),
+        ('2026-03-01T12:00:00.000Z', false),
+        ('2026-03-01T11:59:59.000Z', false),
+      ]) {
+        await db.delete(db.brewLots).go();
+        await db
+            .into(db.brewLots)
+            .insert(
+              BrewLotsCompanion.insert(
+                brewId: brew,
+                lotId: a,
+                grams: 15,
+                position: 0,
+              ),
+            );
+        rowsOf(file, 'brews').single['updatedAt'] = stamp;
+        await importer.apply(await plan(file), ImportMode.merge);
+        final parts = await (db.select(
+          db.brewLots,
+        )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+        expect(
+          parts.map((p) => (p.lotId, p.grams)),
+          wins ? [(a, 10.0), (b, 5.0)] : [(a, 15.0)],
+          reason: stamp,
+        );
+      }
+    });
   });
 
   group('merge of lot withdrawals (ADR-0054)', () {
@@ -262,7 +319,6 @@ void main() {
       final good = await planOf(db, await exportText(createTestDb()));
       final ghostBrew = Brew(
         id: 'ghost-brew',
-        lotId: 'no-such-lot',
         methodId: 'method:v60',
         doseGrams: 15,
         pours: const [],
@@ -278,6 +334,14 @@ void main() {
         rows: {
           ...good.rows,
           'brews': [ghostBrew],
+          'brewLots': [
+            const BrewLot(
+              brewId: 'ghost-brew',
+              lotId: 'no-such-lot',
+              grams: 15,
+              position: 0,
+            ),
+          ],
         },
       );
     }

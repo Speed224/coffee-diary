@@ -193,7 +193,7 @@ class Importer {
           photos.addAll(photoPathsOf(table, [kept]));
         }
       } else {
-        final parents = winners[link.parentKey]!;
+        final parents = winners[link.parentKey] ?? const <String>{};
         await table.deleteWhere(_db, link.parentColumn, parents);
         final following = [
           for (final r in rows)
@@ -202,6 +202,8 @@ class Importer {
         for (var i = 0; i < following.length; i += _insertChunk) {
           await table.insertAll(_db, following.skip(i).take(_insertChunk));
         }
+        // A link of a link (origin items) follows the rows inserted here.
+        winners[table.key] = {for (final r in following) table.keyOf(_db, r)};
       }
     }
     return photos;

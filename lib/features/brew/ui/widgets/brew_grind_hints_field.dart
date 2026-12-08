@@ -8,22 +8,22 @@ import '../../../../core/equipment/brew_values_fields.dart';
 import 'grind_hint_chips.dart';
 
 /// The grind hint chips of the brew form (BT39) from the [diary] for
-/// [coffeeId] and the grinder in [values]; null without a coffee, a grinder
+/// [coffeeIds] and the grinder in [values]; null without a coffee, a grinder
 /// or history. A tap fills the setting, clicks and RPM of [controller] and
 /// calls [onPicked]; [excludeBrewId] is the brew being edited.
 Widget? brewGrindHintsField({
   required List<BrewEntry> diary,
-  required String? coffeeId,
+  required Set<String> coffeeIds,
   required BrewValues values,
   required BrewValuesController controller,
   required VoidCallback onPicked,
   String? excludeBrewId,
 }) {
   final grinderId = values.grinderId;
-  if (coffeeId == null || grinderId == null) return null;
+  if (coffeeIds.isEmpty || grinderId == null) return null;
   final hints = grindHints(
     diary,
-    coffeeId: coffeeId,
+    coffeeIds: coffeeIds,
     grinderId: grinderId,
     excludeBrewId: excludeBrewId,
   );

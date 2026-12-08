@@ -28,7 +28,10 @@ List<CompareRow> compareBrews(
   RatingEntry? ratingB,
 }) {
   final lines = <(String, String? Function(BrewEntry, RatingEntry?))>[
-    (l10n.brewLotField, (e, _) => e.coffee?.name),
+    (
+      l10n.brewLotField,
+      (e, _) => e.parts.isEmpty ? null : brewCoffeesText(l10n, e),
+    ),
     (l10n.brewCompareDaysFromRoast, (e, _) => _daysFromRoast(l10n, e)),
     (l10n.fieldMethod, (e, _) => methodLabel(l10n, e.method)),
     (l10n.brewRecipe, (e, _) => e.recipe?.name),
@@ -104,14 +107,22 @@ String? _extraction(AppLocalizations l10n, String locale, BrewEntry e) {
   return ey == null ? null : l10n.unitPercent(formatExtraction(locale, ey));
 }
 
-/// Whole days between the roast date and the day of the brew; null without a
-/// roast date or before it.
+/// Whole days between each bag's roast date and the day of the brew, joined
+/// with ` + ` (`–` for a bag without a roast date or brewed before it); null
+/// when no bag has one.
 String? _daysFromRoast(AppLocalizations l10n, BrewEntry e) {
-  final roast = e.lot?.roastDate;
-  if (roast == null) return null;
   final day = calendarDateUtc(e.brew.brewedAt.toLocal());
-  final days = day.difference(roast).inDays;
-  return days < 0 ? null : l10n.stockDaysOffRoast(days);
+  final texts = [
+    for (final p in e.parts)
+      switch (p.lot.roastDate) {
+        final roast? when !day.isBefore(roast) => l10n.stockDaysOffRoast(
+          day.difference(roast).inDays,
+        ),
+        _ => null,
+      },
+  ];
+  if (texts.every((t) => t == null)) return null;
+  return [for (final t in texts) t ?? '–'].join(' + ');
 }
 
 String? _bloom(AppLocalizations l10n, BrewEntry e) {

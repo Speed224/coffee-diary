@@ -10,18 +10,20 @@ typedef GrindHint = ({
   DateTime lastAt,
 });
 
-/// The grinds used before with [coffeeId] (any bag) on [grinderId], at most
+/// The grinds used before with the coffees [coffeeIds] (any bags; the same
+/// set of coffees, BL22) on [grinderId], at most
 /// [max]: rated ones first by average score, then newest, then the unrated by
 /// newest. Brews are grouped by their stored setting, clicks and RPM; brews
 /// with none of them are skipped, and so is [excludeBrewId] (the brew being
 /// edited).
 List<GrindHint> grindHints(
   List<BrewEntry> diary, {
-  required String coffeeId,
+  required Set<String> coffeeIds,
   required String grinderId,
   String? excludeBrewId,
   int max = 4,
 }) {
+  if (coffeeIds.isEmpty) return const [];
   final groups = <(String?, double?, int?), List<BrewEntry>>{};
   for (final e in diary) {
     final v = e.brew.values;
@@ -32,7 +34,7 @@ List<GrindHint> grindHints(
       v.grindRpm,
     );
     if (e.brew.id == excludeBrewId ||
-        e.coffee?.id != coffeeId ||
+        !e.sameCoffeesAs(coffeeIds) ||
         v.grinderId != grinderId ||
         (key.$1 == null && key.$2 == null && key.$3 == null)) {
       continue;

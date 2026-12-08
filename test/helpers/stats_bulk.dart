@@ -27,12 +27,11 @@ Future<void> seedBulkBrews(AppDatabase db, int count, {DateTime? start}) async {
       ids.add(id);
       final at = first.add(Duration(hours: i));
       b.customStatement(
-        'INSERT INTO brews (id, lot_id, method_id, dose_grams, '
+        'INSERT INTO brews (id, method_id, dose_grams, '
         'total_time_ms, pours, brewed_at, created_at, updated_at) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [
           id,
-          lots[i % 3],
           methods[i % 3],
           15.0 + i % 4,
           i.isEven ? 90000 + i % 60000 : null,
@@ -41,6 +40,11 @@ Future<void> seedBulkBrews(AppDatabase db, int count, {DateTime? start}) async {
           stamp,
           stamp,
         ],
+      );
+      b.customStatement(
+        'INSERT INTO brew_lots (brew_id, lot_id, grams, position) '
+        'VALUES (?, ?, ?, 0)',
+        [id, lots[i % 3], 15.0 + i % 4],
       );
     }
     for (var i = 0; i < count; i++) {

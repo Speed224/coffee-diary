@@ -93,7 +93,7 @@ void main() {
           notes: 'sour',
         );
         final s = await start(id);
-        expect(s.lotId, lot);
+        expect(s.parts, [(lotId: lot, grams: 18.0)]);
         expect(s.bagSwitched, isFalse);
         expect((s.values.doseGrams, s.values.waterGrams), (18, 300));
         expect(s.values.grindSetting, '15');
@@ -108,8 +108,41 @@ void main() {
       await fx.lot(coffee, roastDate: DateTime.utc(2026, 3, 1), archived: true);
       final id = await fx.brew(old, 18);
       final s = await start(id);
-      expect(s.lotId, newest);
+      expect(s.parts, [(lotId: newest, grams: 18.0)]);
       expect(s.bagSwitched, isTrue);
+    });
+
+    test('a blend is copied part by part: finished bags switch, parts landing '
+        'on one bag merge (BL21)', () async {
+      final x = await fx.coffee(name: 'X');
+      final y = await fx.coffee(name: 'Y');
+      final x1 = await fx.lot(x, weight: 10);
+      final x2 = await fx.lot(x, weight: 5);
+      final newest = await fx.lot(x, roastDate: DateTime.utc(2026, 2, 1));
+      final yBag = await fx.lot(y);
+      // Both X bags run out through the blend, so both give way.
+      final merged = await fx.brew(
+        null,
+        15,
+        parts: [(lotId: x1, grams: 10), (lotId: x2, grams: 5)],
+      );
+      final s = await start(merged);
+      expect(s.parts, [(lotId: newest, grams: 15.0)]);
+      expect(s.bagSwitched, isTrue);
+      expect(s.values.doseGrams, 15);
+
+      // An untouched bag stays, in order, with its own grams.
+      final mixed = await fx.brew(
+        null,
+        15,
+        parts: [(lotId: yBag, grams: 10), (lotId: newest, grams: 5)],
+      );
+      final m = await start(mixed);
+      expect(m.parts, [
+        (lotId: yBag, grams: 10.0),
+        (lotId: newest, grams: 5.0),
+      ]);
+      expect(m.bagSwitched, isFalse);
     });
 
     test('no other bag with coffee keeps the old one, quietly', () async {
@@ -118,7 +151,7 @@ void main() {
       await fx.lot(coffee, weight: 10, archived: true);
       final id = await fx.brew(old, 18);
       final s = await start(id);
-      expect(s.lotId, old);
+      expect(s.parts, [(lotId: old, grams: 18.0)]);
       expect(s.bagSwitched, isFalse);
     });
 
@@ -127,7 +160,8 @@ void main() {
       () async {
         final id = await fx.brew(null, 18, recipeId: null);
         final s = await start(id);
-        expect((s.lotId, s.recipeId), (null, null));
+        expect(s.parts, isEmpty);
+        expect(s.recipeId, isNull);
         final recipe = await fx.recipe('method:v60');
         final withRecipe = await fx.brew(null, 18, recipeId: recipe);
         expect((await start(withRecipe)).recipeId, recipe);

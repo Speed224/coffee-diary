@@ -26,7 +26,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) => Scaffold(
     body: LotField(
       selectedId: _id,
-      dose: 1,
+      grams: 1,
       onChanged: (v) {
         widget.log.add(v);
         setState(() => _id = v);
@@ -94,7 +94,7 @@ void main() {
         Scaffold(
           body: LotField(
             selectedId: id,
-            dose: dose,
+            grams: dose,
             counted: counted,
             onChanged: (_) {},
           ),

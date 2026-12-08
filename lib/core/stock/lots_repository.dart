@@ -77,7 +77,7 @@ class LotsRepository {
     LotStock Function(TypedResult row) read,
   })
   _stockQuery({bool withCoffee = false}) {
-    final used = _db.brews.doseGrams.sum();
+    final used = _db.brewLots.grams.sum();
     final last = _db.brews.brewedAt.max();
     final first = _db.brews.brewedAt.min();
     // A correlated subquery, never a second join: two joined child tables
@@ -88,7 +88,10 @@ class LotsRepository {
         ..where(_db.lotWithdrawals.lotId.equalsExp(_db.lots.id)),
     );
     final query = _db.select(_db.lots).join([
-      leftOuterJoin(_db.brews, _db.brews.lotId.equalsExp(_db.lots.id)),
+      // A chain (lots - parts - brews), not two child tables of lots: no
+      // multiplied sums (ADR-0059).
+      leftOuterJoin(_db.brewLots, _db.brewLots.lotId.equalsExp(_db.lots.id)),
+      leftOuterJoin(_db.brews, _db.brews.id.equalsExp(_db.brewLots.brewId)),
       if (withCoffee)
         innerJoin(_db.coffees, _db.coffees.id.equalsExp(_db.lots.coffeeId)),
     ])..addColumns([used, last, first, withdrawn]);
@@ -125,11 +128,11 @@ class LotsRepository {
   /// Grams left in [lotId] (weight minus brews and removals), rounded to
   /// 0.1 g.
   Future<double> remainingGrams(String lotId) async {
-    final used = _db.brews.doseGrams.sum();
+    final used = _db.brewLots.grams.sum();
     final usedRow =
-        await (_db.selectOnly(_db.brews)
+        await (_db.selectOnly(_db.brewLots)
               ..addColumns([used])
-              ..where(_db.brews.lotId.equals(lotId)))
+              ..where(_db.brewLots.lotId.equals(lotId)))
             .getSingle();
     final withdrawn = _db.lotWithdrawals.grams.sum();
     final withdrawnRow =
@@ -205,9 +208,9 @@ class LotsRepository {
   /// Deletes bag [id]; throws [StockInUseException] if brews reference it.
   Future<void> delete(String id) async {
     final used =
-        await (_db.selectOnly(_db.brews)
-              ..addColumns([_db.brews.id])
-              ..where(_db.brews.lotId.equals(id))
+        await (_db.selectOnly(_db.brewLots)
+              ..addColumns([_db.brewLots.brewId])
+              ..where(_db.brewLots.lotId.equals(id))
               ..limit(1))
             .get();
     if (used.isNotEmpty) throw const StockInUseException();

@@ -53,6 +53,20 @@ class CoffeeLinkImporter {
   final Map<CatalogKind, Map<String, String>> _builtInIndex;
   final DateTime Function() _now;
 
+  /// The link's origin as a draft (blank when the link has none).
+  CoffeeOriginDraft _originOf(
+    CoffeeLink coffee,
+    Map<CatalogKind, List<CatalogItem>> items,
+  ) => CoffeeOriginDraft(
+    region: coffee.region,
+    altitude: coffee.altitude,
+    itemIds: {
+      for (final e in items.entries)
+        if (e.key.perOrigin && e.value.isNotEmpty)
+          e.key: [for (final i in e.value) i.id],
+    },
+  );
+
   /// What an import would do; reads only.
   Future<CoffeeImportPlan> plan(
     CoffeeLink coffee, {
@@ -67,10 +81,7 @@ class CoffeeLinkImporter {
         updatedAt: now,
         name: coffee.name,
         roaster: coffee.roaster,
-        region: coffee.region,
         farm: coffee.farm,
-        altitudeMinM: coffee.altitude?.minM,
-        altitudeMaxM: coffee.altitude?.maxM,
         labelColor: coffee.labelColor?.name,
         favorite: false,
       ),
@@ -78,6 +89,24 @@ class CoffeeLinkImporter {
         for (final e in resolved.items.entries)
           if (e.value.isNotEmpty) e.key: e.value,
       },
+      // A link carries the first origin only (RB18).
+      origins: [
+        if (!_originOf(coffee, resolved.items).isEmpty)
+          CoffeeOriginView(
+            origin: CoffeeOrigin(
+              id: '',
+              coffeeId: '',
+              position: 0,
+              region: coffee.region,
+              altitudeMinM: coffee.altitude?.minM,
+              altitudeMaxM: coffee.altitude?.maxM,
+            ),
+            items: {
+              for (final e in resolved.items.entries)
+                if (e.key.perOrigin && e.value.isNotEmpty) e.key: e.value,
+            },
+          ),
+      ],
     );
     return CoffeeImportPlan(
       coffee: coffee,
@@ -96,14 +125,14 @@ class CoffeeLinkImporter {
       CoffeeDraft(
         name: coffee.name,
         roaster: coffee.roaster,
-        region: coffee.region,
         farm: coffee.farm,
-        altitude: coffee.altitude,
         labelColor: coffee.labelColor?.name,
         itemIds: {
           for (final e in resolved.items.entries)
-            if (e.value.isNotEmpty) e.key: [for (final i in e.value) i.id],
+            if (!e.key.perOrigin && e.value.isNotEmpty)
+              e.key: [for (final i in e.value) i.id],
         },
+        origins: [_originOf(coffee, resolved.items)],
       ),
     );
   });
