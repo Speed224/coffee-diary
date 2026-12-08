@@ -147,4 +147,24 @@ void main() {
       expect(brewCost(15, 10, 0), isNull);
     });
   });
+
+  test('partsCost sums grams x price / weight; any unpriced bag, or no part, '
+      'gives null (BL16)', () {
+    expect(
+      partsCost([
+        (grams: 10, price: 20, weightGrams: 1000),
+        (grams: 5, price: 30, weightGrams: 500),
+      ]),
+      closeTo(0.5, 1e-9),
+    );
+    expect(
+      partsCost([
+        (grams: 10, price: 20, weightGrams: 1000),
+        (grams: 5, price: null, weightGrams: 500),
+      ]),
+      isNull,
+    );
+    expect(partsCost([(grams: 5, price: 3, weightGrams: 0)]), isNull);
+    expect(partsCost(const []), isNull);
+  });
 }
