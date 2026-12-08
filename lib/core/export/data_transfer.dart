@@ -124,6 +124,10 @@ class DataTransfer {
     final entries = (await brews.watchDiary().first).reversed;
     final coffeeItems = await catalog.itemsByOwner(CatalogLink.coffees);
     final flavors = await catalog.itemsByOwner(CatalogLink.ratings);
+    final origins = <String, List<CoffeeOrigin>>{};
+    for (final o in await _db.select(_db.coffeeOrigins).get()) {
+      (origins[o.coffeeId] ??= []).add(o);
+    }
     final sink = file.openWrite();
     try {
       await writeBrewsCsv(sink, [
@@ -133,6 +137,7 @@ class DataTransfer {
             coffeeItems: _union([
               for (final id in e.coffeeIds) ...?coffeeItems[id],
             ]),
+            origins: [for (final id in e.coffeeIds) ...?origins[id]],
             flavors: flavors[e.brew.id] ?? const [],
           ),
       ], l10n);

@@ -16,12 +16,12 @@ import '../../../core/equipment/method_labels.dart';
 import '../../../core/equipment/water_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/rating/ratings_repository.dart';
-import '../../../core/stock/altitude.dart';
 import '../../../core/stock/altitude_label.dart';
 import '../../../core/stock/coffee_label.dart';
 import '../../../core/ui/coffee_label_art.dart';
 import '../../../core/utils/durations.dart';
 import '../../../core/utils/text.dart';
+import '../../stock/data/coffee_origin_labels.dart';
 import '../../stock/data/coffees_repository.dart';
 import 'coffee_link_mapper.dart';
 import 'share_card_data.dart';
@@ -108,6 +108,8 @@ List<String> _blendLines(
     final origin = coffees
         .where((v) => v.coffee.id == c.coffeeId)
         .firstOrNull
+        ?.origins
+        .firstOrNull
         ?.items[CatalogKind.origin]
         ?.firstOrNull;
     final flag = origin == null ? null : countryFlag(origin.builtInKey);
@@ -153,43 +155,62 @@ CoffeeLabelData _label(AppLocalizations l10n, CoffeeView view) =>
     coffeeLabelData(
       l10n,
       view.coffee,
-      origin: view.items[CatalogKind.origin]?.firstOrNull,
+      origin: view.origins.firstOrNull?.items[CatalogKind.origin]?.firstOrNull,
     );
 
-/// Origin (flag, label, region, farm), process and roast, varieties and
-/// altitude; blanks skipped, at most [maxCardLines].
+/// Info lines of a coffee, at most [maxCardLines], blanks skipped.
+///
+/// Single origin (RB17): country (flag, region, farm); species, process and
+/// roast; varieties and altitude. A blend: the countries with their shares,
+/// the species mix, the roast level.
 List<String> _lines(
   AppLocalizations l10n,
   CoffeeView? view, {
   required bool farm,
 }) {
   if (view == null) return const [];
-  CatalogItem? first(CatalogKind kind) => view.items[kind]?.firstOrNull;
   String? label(CatalogItem? item) =>
       item == null ? null : blankToNull(catalogLabel(l10n, item));
+  String join(Iterable<String?> parts, [String sep = ' · ']) =>
+      parts.whereType<String>().join(sep);
+  final roast = label(view.items[CatalogKind.roastLevel]?.firstOrNull);
 
+  if (view.isBlend) {
+    final percents = blendPercents(view.shares);
+    return [
+      join([
+        for (final (i, o) in view.origins.indexed)
+          join([
+            if (o.items[CatalogKind.origin]?.firstOrNull case final c?)
+              countryFlag(c.builtInKey),
+            '${originName(l10n, o, i)} ${percents[i]} %',
+          ], ' '),
+      ]),
+      join([speciesMixText(l10n, view)]),
+      join([roast]),
+    ].where((s) => s.isNotEmpty).take(maxCardLines).toList();
+  }
+
+  final o = view.origins.firstOrNull;
+  CatalogItem? first(CatalogKind kind) => o?.items[kind]?.firstOrNull;
   final origin = first(CatalogKind.origin);
   final name = label(origin);
   final flag = name == null ? null : countryFlag(origin?.builtInKey);
   final varieties = sortCatalog(
-    view.items[CatalogKind.variety] ?? const [],
+    o?.items[CatalogKind.variety] ?? const [],
     l10n,
   ).map(label).whereType<String>().join(', ');
-  final altitude = Altitude.of(
-    view.coffee.altitudeMinM,
-    view.coffee.altitudeMaxM,
-  );
-  String join(Iterable<String?> parts, [String sep = ' · ']) =>
-      parts.whereType<String>().join(sep);
+  final altitude = o?.altitude;
   return [
     join([
       join([flag, name], ' '),
-      blankToNull(view.coffee.region),
+      blankToNull(o?.origin.region),
       if (farm) blankToNull(view.coffee.farm),
     ]),
     join([
+      label(first(CatalogKind.species)),
       label(first(CatalogKind.process)),
-      label(first(CatalogKind.roastLevel)),
+      roast,
     ]),
     join([
       blankToNull(varieties),

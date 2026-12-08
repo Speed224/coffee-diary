@@ -489,8 +489,8 @@ void main() {
     }
 
     final plan = await read(v12(1800, 2100));
-    final coffee = plan.rows['coffees']!.single as Coffee;
-    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect((origin.altitudeMinM, origin.altitudeMaxM), (1800, 2100));
     for (final (min, max) in [
       (2100, 1800),
       (1800, 6001),
@@ -500,8 +500,7 @@ void main() {
       await expectRefused(
         v12(min, max),
         ImportProblem.invalidData,
-        table: 'coffees',
-        row: 'coffee-1',
+        table: 'coffeeOrigins',
       );
     }
   });

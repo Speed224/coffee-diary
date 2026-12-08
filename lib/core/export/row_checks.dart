@@ -16,6 +16,7 @@ import '../maintenance/maintenance_rules.dart';
 import '../rating/rating.dart';
 import '../rating/ratings_repository.dart';
 import '../stock/altitude.dart';
+import '../stock/coffee_origins.dart';
 import '../stock/label_color.dart';
 import '../stock/lot_rules.dart';
 import '../sync/sync_ids.dart';
@@ -42,8 +43,20 @@ void checkCatalogItem(CatalogItem row) {
 /// is null or 1-32 characters (ADR-0052).
 void checkCoffee(Coffee row) {
   requireName(row.name);
-  checkAltitude(row.altitudeMinM, row.altitudeMaxM);
   checkLabelColor(row.labelColor);
+}
+
+/// An origin's position is 0..4, its percent null or 1-100 and its altitude
+/// valid (R20, ADR-0060); the coffee-wide rules are `checkOriginPercents`.
+void checkCoffeeOriginRow(CoffeeOrigin row) {
+  if (row.position < 0 || row.position >= maxCoffeeOrigins) {
+    throw RangeError.value(row.position, 'position', 'out of 0-4');
+  }
+  final percent = row.percent;
+  if (percent != null && (percent < 1 || percent > 100)) {
+    throw RangeError.value(percent, 'percent', 'out of 1-100');
+  }
+  checkAltitude(row.altitudeMinM, row.altitudeMaxM);
 }
 
 /// A bag's numbers must be in range.

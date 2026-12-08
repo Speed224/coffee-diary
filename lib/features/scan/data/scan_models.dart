@@ -10,6 +10,9 @@ enum ScanField {
   /// The coffee's own name (text).
   name,
 
+  /// Coffee species (R20).
+  species(CatalogKind.species),
+
   /// Country of origin.
   origin(CatalogKind.origin),
 

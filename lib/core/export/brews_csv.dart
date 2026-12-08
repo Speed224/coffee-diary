@@ -18,6 +18,7 @@ class BrewCsvRow {
   const BrewCsvRow({
     required this.entry,
     this.coffeeItems = const [],
+    this.origins = const [],
     this.flavors = const [],
   });
 
@@ -26,6 +27,9 @@ class BrewCsvRow {
 
   /// The catalog values linked to the coffees of the brew (union, by id).
   final List<CatalogItem> coffeeItems;
+
+  /// The origins of the brew's coffees (altitudes, RB20).
+  final List<CoffeeOrigin> origins;
 
   /// The flavor tags of the rating.
   final List<CatalogItem> flavors;
@@ -76,15 +80,15 @@ String? _perPart(BrewCsvRow r, String? Function(BrewPart p) text) => _joined([
     if (text(p) case final String t when t.trim().isNotEmpty) t,
 ]);
 
-/// The lowest (or highest) of a number over the brew's coffees.
+/// The lowest (or highest) altitude over the origins of the brew's coffees.
 int? _extreme(
   BrewCsvRow r,
-  int? Function(Coffee c) value, {
+  int? Function(CoffeeOrigin o) value, {
   required bool min,
 }) {
   final values = [
-    for (final p in r.entry.parts)
-      if (value(p.coffee) case final int v) v,
+    for (final o in r.origins)
+      if (value(o) case final int v) v,
   ];
   if (values.isEmpty) return null;
   return values.reduce((a, b) => (min ? a < b : a > b) ? a : b);
@@ -116,17 +120,18 @@ final List<CsvColumn> brewCsvColumns = [
   CsvColumn('roaster', (r, l) => _perPart(r, (p) => p.coffee.roaster)),
   CsvColumn('coffeeGrams', (r, l) => _perPart(r, (p) => csvNumber(p.grams))),
   CsvColumn('origin', (r, l) => _kind(r, l, CatalogKind.origin)),
+  CsvColumn('species', (r, l) => _kind(r, l, CatalogKind.species)),
   CsvColumn('process', (r, l) => _kind(r, l, CatalogKind.process)),
   CsvColumn('roastLevel', (r, l) => _kind(r, l, CatalogKind.roastLevel)),
   CsvColumn('variety', (r, l) => _kind(r, l, CatalogKind.variety)),
   CsvColumn(
     'altitudeMin',
-    (r, l) => _metres(_extreme(r, (c) => c.altitudeMinM, min: true)),
+    (r, l) => _metres(_extreme(r, (o) => o.altitudeMinM, min: true)),
     numeric: true,
   ),
   CsvColumn(
     'altitudeMax',
-    (r, l) => _metres(_extreme(r, (c) => c.altitudeMaxM, min: false)),
+    (r, l) => _metres(_extreme(r, (o) => o.altitudeMaxM, min: false)),
     numeric: true,
   ),
   CsvColumn(

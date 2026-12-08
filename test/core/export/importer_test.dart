@@ -166,9 +166,21 @@ void main() {
                   'updatedAt': '2026-01-01T00:00:00.000Z',
                 },
             ],
-            'coffeeCatalogItems': [
-              {'coffeeId': coffeeId, 'itemId': 'origin:KE'},
-              {'coffeeId': loser, 'itemId': 'origin:KE'},
+            'coffeeOrigins': [
+              for (final id in [coffeeId, loser])
+                {
+                  'id': '$id:origin',
+                  'coffeeId': id,
+                  'position': 0,
+                  'percent': null,
+                  'region': null,
+                  'altitudeMinM': null,
+                  'altitudeMaxM': null,
+                },
+            ],
+            'coffeeOriginItems': [
+              {'originId': '$coffeeId:origin', 'itemId': 'origin:KE'},
+              {'originId': '$loser:origin', 'itemId': 'origin:KE'},
             ],
           },
         );

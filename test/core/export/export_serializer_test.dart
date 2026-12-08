@@ -69,29 +69,24 @@ void main() {
     }
   });
 
-  test('Coffee: every column, altitude as whole metres (ADR-0042)', () {
+  test('Coffee: every column', () {
     final row = Coffee(
       id: 'c1',
       favorite: true,
       roaster: 'R',
       name: 'N',
-      region: 'Huila',
       farm: 'F',
       notes: 'n',
       photoPath: 'photos/a.jpg',
-      altitudeMinM: 1800,
-      altitudeMaxM: 2100,
       labelColor: 'sage',
       createdAt: t1,
       updatedAt: t2,
     );
     final json = row.toJson(serializer: exportSerializer);
     expect(json.keys.toSet(), {
-      'id', 'roaster', 'name', 'region', 'farm', 'notes', 'photoPath', //
-      'altitudeMinM', 'altitudeMaxM', 'labelColor', 'favorite', 'createdAt', //
-      'updatedAt',
+      'id', 'roaster', 'name', 'farm', 'notes', 'photoPath', 'labelColor', //
+      'favorite', 'createdAt', 'updatedAt',
     });
-    expect((json['altitudeMinM'], json['altitudeMaxM']), (1800, 2100));
     expect(Coffee.fromJson(wire(json), serializer: exportSerializer), row);
   });
 

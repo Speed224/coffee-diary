@@ -94,7 +94,9 @@ void main() {
     expect(plan.sourceSchemaVersion, 2);
     expect(plan.count('catalogItems'), 2);
     expect(plan.count('coffees'), 1);
-    expect(plan.count('coffeeCatalogItems'), 2);
+    // The origin and the process now hang on the coffee's origin (R20).
+    expect(plan.count('coffeeOrigins'), 1);
+    expect(plan.count('coffeeOriginItems'), 2);
     expect(plan.count('lots'), 1);
     expect(plan.count('brews'), 0);
     expect(plan.count('brewMethods'), 0);
@@ -275,8 +277,10 @@ void main() {
     final (_, plan) = await readFixture('v11.json');
     expect(plan.sourceSchemaVersion, 11);
     final coffee = plan.rows['coffees']!.single as Coffee;
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect(origin.coffeeId, coffee.id);
     expect(
-      (coffee.region, coffee.altitudeMinM, coffee.altitudeMaxM),
+      (origin.region, origin.altitudeMinM, origin.altitudeMaxM),
       ('Gedeo', null, null),
     );
     final waters = plan.rows['waters']!.cast<Water>();
@@ -294,8 +298,8 @@ void main() {
     );
     expect(brew.pours, const [PourInterval(70000), PourInterval(110000)]);
     expect(brew.timing.drawdownMs, isNull);
-    final coffee = plan.rows['coffees']!.single as Coffee;
-    expect((coffee.altitudeMinM, coffee.altitudeMaxM), (1800, 2100));
+    final origin = plan.rows['coffeeOrigins']!.single as CoffeeOrigin;
+    expect((origin.altitudeMinM, origin.altitudeMaxM), (1800, 2100));
   });
 
   test('v13: untouched unused presets are dropped; a replace seeds the '

@@ -49,6 +49,14 @@ enum StatsGroup {
   final bool opensCoffee;
 }
 
+/// The effective share (0-1) of origin `co` of its coffee, in SQL: the set
+/// percentage, else the rest split equally; 1 for a coffee without origin.
+/// The twin of `originShares` (needs the `os` join of `_groups`).
+const String originShareSql =
+    '(CASE WHEN co.id IS NULL THEN 1.0 '
+    'WHEN co.percent IS NOT NULL THEN co.percent / 100.0 '
+    'ELSE (100.0 - os.s) / os.m / 100.0 END)';
+
 /// Live SQL aggregates for the Stats tab (ADR-0025).
 ///
 /// Bucket edges come from Dart on the local calendar and are bound as UTC
@@ -75,9 +83,13 @@ class StatsRepository {
     String c,
     String Function(String) bind,
   ) {
-    final links = _db.coffeeCatalogItems.actualTableName;
+    // Origin and process live on the coffee's origins (R20): a coffee
+    // matches when any of its origins does (RB16).
+    final origins = _db.coffeeOrigins.actualTableName;
+    final links = _db.coffeeOriginItems.actualTableName;
     String linked(String id) =>
-        ' AND EXISTS (SELECT 1 FROM $links x WHERE x.coffee_id = $c.id '
+        ' AND EXISTS (SELECT 1 FROM $origins fo JOIN $links x '
+        'ON x.origin_id = fo.id WHERE fo.coffee_id = $c.id '
         'AND x.item_id = ${bind(id)})';
     final sql = StringBuffer();
     final originId = filter.originId;
@@ -182,8 +194,12 @@ class StatsRepository {
     // and whether every bag of the brew has a price and a weight (BL15-BL17).
     final lots = _db.lots.actualTableName;
     final parts = _db.brewLots.actualTableName;
-    const grams = 'COALESCE(p.grams, b.dose_grams)';
-    const share = 'COALESCE(p.grams / b.dose_grams, 1.0)';
+    // The origin group splits a part by the coffee's origins: a country's
+    // share is the bag's share times the origin's effective share (RB14).
+    final byOrigin = group?.joinsOrigin ?? false;
+    final f = byOrigin ? ' * $originShareSql' : '';
+    final grams = 'COALESCE(p.grams, b.dose_grams)$f';
+    final share = 'COALESCE(p.grams / b.dose_grams, 1.0)$f';
     final priced =
         'p.brew_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM $parts p2 '
         'JOIN $lots l2 ON l2.id = p2.lot_id WHERE p2.brew_id = b.id '
@@ -203,8 +219,8 @@ class StatsRepository {
       )
       ..write('COUNT(DISTINCT CASE WHEN $priced THEN b.id END) AS priced, ')
       ..write(
-        'TOTAL(CASE WHEN $priced THEN p.grams * l.price / l.weight_grams '
-        'END) AS cost ',
+        'TOTAL(CASE WHEN $priced THEN p.grams * l.price / l.weight_grams'
+        '$f END) AS cost ',
       )
       ..write('FROM ${_db.brews.actualTableName} b ')
       ..write('LEFT JOIN $parts p ON p.brew_id = b.id ')
@@ -216,11 +232,16 @@ class StatsRepository {
         'LEFT JOIN ${_db.ratings.actualTableName} r ON r.brew_id = b.id ',
       );
     if (group?.joinsOrigin ?? false) {
+      final origins = _db.coffeeOrigins.actualTableName;
       sql.write(
-        'LEFT JOIN ${_db.coffeeCatalogItems.actualTableName} o '
-        'ON o.coffee_id = c.id AND o.item_id IN (SELECT id FROM '
+        'LEFT JOIN $origins co ON co.coffee_id = c.id '
+        'LEFT JOIN ${_db.coffeeOriginItems.actualTableName} o '
+        'ON o.origin_id = co.id AND o.item_id IN (SELECT id FROM '
         '${_db.catalogItems.actualTableName} WHERE kind = '
-        "'${CatalogKind.origin.name}') ",
+        "'${CatalogKind.origin.name}') "
+        'LEFT JOIN (SELECT coffee_id, TOTAL(percent) AS s, '
+        'COUNT(*) - COUNT(percent) AS m FROM $origins GROUP BY coffee_id) '
+        'os ON os.coffee_id = c.id ',
       );
     }
     final bind = _binder(variables);
@@ -240,7 +261,8 @@ class StatsRepository {
             _db.lots,
             _db.coffees,
             _db.ratings,
-            _db.coffeeCatalogItems,
+            _db.coffeeOrigins,
+            _db.coffeeOriginItems,
             _db.catalogItems,
           },
         )
@@ -298,7 +320,8 @@ class StatsRepository {
             _db.brewLots,
             _db.lots,
             _db.coffees,
-            _db.coffeeCatalogItems,
+            _db.coffeeOrigins,
+            _db.coffeeOriginItems,
           },
         )
         .watch()
@@ -346,7 +369,8 @@ class StatsRepository {
             _db.brewLots,
             _db.lots,
             _db.coffees,
-            _db.coffeeCatalogItems,
+            _db.coffeeOrigins,
+            _db.coffeeOriginItems,
           },
         )
         .watch()
@@ -395,7 +419,12 @@ class StatsRepository {
         .customSelect(
           sql,
           variables: variables,
-          readsFrom: {_db.lots, _db.coffees, _db.coffeeCatalogItems},
+          readsFrom: {
+            _db.lots,
+            _db.coffees,
+            _db.coffeeOrigins,
+            _db.coffeeOriginItems,
+          },
         )
         .watch()
         .map((rows) {

@@ -59,9 +59,13 @@ JsonMap _v20To21(JsonMap json) {
   };
 }
 
-/// v21 → v22 (ADR-0059): each brew's `lotId` becomes one `brewLots` row
-/// (grams = the brew's dose, position 0) and the key goes.
-JsonMap _v21To22(JsonMap json) {
+/// v21 → v22: brew parts (ADR-0059) and coffee origins (ADR-0060), the same
+/// two changes as the DB step `from21To22`.
+JsonMap _v21To22(JsonMap json) => _coffeeOrigins(_brewParts(json));
+
+/// ADR-0059: each brew's `lotId` becomes one `brewLots` row (grams = the
+/// brew's dose, position 0) and the key goes.
+JsonMap _brewParts(JsonMap json) {
   final brews = json['brews'];
   if (brews is! List) return json;
   final parts = <Object?>[
@@ -88,6 +92,80 @@ JsonMap _v21To22(JsonMap json) {
     });
   }
   return {...json, 'brews': migrated, 'brewLots': parts};
+}
+
+/// ADR-0060: every coffee with a region, an altitude or a linked origin,
+/// process or variety gets one origin `<coffeeId>:origin` (position 0, no
+/// percentage, no species) holding them; those links move from
+/// `coffeeCatalogItems` to `coffeeOriginItems`; `region`, `altitudeMinM` and
+/// `altitudeMaxM` leave the coffee. The ids are the DB step's.
+JsonMap _coffeeOrigins(JsonMap json) {
+  final coffees = json['coffees'];
+  if (coffees is! List) return json;
+  const moved = {'origin', 'process', 'variety'};
+  final kindOf = {
+    if (json['catalogItems'] case final List<Object?> items)
+      for (final i in items)
+        if (i is Map) i['id']: i['kind'],
+  };
+  final links = [
+    if (json['coffeeCatalogItems'] case final List<Object?> l) ...l,
+  ];
+  bool isMoved(Object? link) =>
+      link is Map && moved.contains(kindOf[link['itemId']]);
+  final originOf = <Object?>{
+    for (final l in links)
+      if (isMoved(l)) (l! as Map)['coffeeId'],
+  };
+  final origins = <Object?>[];
+  final migrated = <Object?>[];
+  for (final c in coffees) {
+    if (c is! Map) {
+      migrated.add(c);
+      continue;
+    }
+    final coffee = c.cast<String, Object?>();
+    if (coffee['region'] != null ||
+        coffee['altitudeMinM'] != null ||
+        originOf.contains(coffee['id'])) {
+      origins.add({
+        'id': '${coffee['id']}:origin',
+        'coffeeId': coffee['id'],
+        'position': 0,
+        'percent': null,
+        'region': coffee['region'],
+        'altitudeMinM': coffee['altitudeMinM'],
+        'altitudeMaxM': coffee['altitudeMaxM'],
+      });
+    }
+    migrated.add({
+      for (final MapEntry(:key, :value) in coffee.entries)
+        if (key != 'region' && key != 'altitudeMinM' && key != 'altitudeMaxM')
+          key: value,
+    });
+  }
+  return {
+    ...json,
+    'coffees': migrated,
+    'coffeeOrigins': [
+      if (json['coffeeOrigins'] case final List<Object?> existing) ...existing,
+      ...origins,
+    ],
+    'coffeeOriginItems': [
+      if (json['coffeeOriginItems'] case final List<Object?> existing)
+        ...existing,
+      for (final l in links)
+        if (isMoved(l))
+          {
+            'originId': '${(l! as Map)['coffeeId']}:origin',
+            'itemId': (l as Map)['itemId'],
+          },
+    ],
+    'coffeeCatalogItems': [
+      for (final l in links)
+        if (!isMoved(l)) l,
+    ],
+  };
 }
 
 /// Mirrors the DB step `from16To17` (ADR-0049): each recipe's

@@ -5,6 +5,7 @@ import '../brew/brew_rules.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_rules.dart';
 import '../db/app_database.dart';
+import '../stock/coffee_origins.dart';
 import 'export_tables.dart';
 import 'import_exception.dart';
 
@@ -42,6 +43,33 @@ void checkPlanRows(AppDatabase db, Map<String, List<DataClass>> rows) {
   _checkLinks(db, rows);
   _checkRecipeMethods(db, rows);
   _checkBlends(rows);
+  _checkCoffeeOrigins(rows);
+}
+
+/// A coffee's origins have positions 0..n-1 and valid percentages (RB5).
+void _checkCoffeeOrigins(Map<String, List<DataClass>> rows) {
+  final byCoffee = <String, List<CoffeeOrigin>>{};
+  for (final o
+      in (rows['coffeeOrigins'] ?? const <DataClass>[]).cast<CoffeeOrigin>()) {
+    (byCoffee[o.coffeeId] ??= []).add(o);
+  }
+  for (final MapEntry(key: coffeeId, value: origins) in byCoffee.entries) {
+    origins.sort((a, b) => a.position.compareTo(b.position));
+    try {
+      for (var i = 0; i < origins.length; i++) {
+        if (origins[i].position != i) {
+          throw ArgumentError.value(origins[i].position, 'position', 'gap');
+        }
+      }
+      checkOriginPercents([for (final o in origins) o.percent]);
+    } on ArgumentError {
+      throw ImportException(
+        ImportProblem.invalidData,
+        table: 'coffeeOrigins',
+        row: coffeeId,
+      );
+    }
+  }
 }
 
 /// A brew's parts have positions 0..n-1 and agree with its dose: one part
@@ -134,7 +162,9 @@ void _checkLinks(AppDatabase db, Map<String, List<DataClass>> rows) {
   for (final table in exportTables) {
     final link = table.link;
     if (link == null) continue;
-    final itemsKey = exportReferences[table.key]![link.itemColumn]!;
+    final itemColumn = link.itemColumn;
+    if (itemColumn == null) continue;
+    final itemsKey = exportReferences[table.key]![itemColumn]!;
     // Only catalog links have kind rules; brew parts link to bags.
     if (itemsKey != 'catalogItems') continue;
     final kinds = {
@@ -144,9 +174,9 @@ void _checkLinks(AppDatabase db, Map<String, List<DataClass>> rows) {
     final byParent = <String, Map<CatalogKind, List<String>>>{};
     for (final row in rows[table.key] ?? const <DataClass>[]) {
       final json = table.rowJson(row);
-      final itemId = '${json[link.itemColumn]}';
+      final itemId = '${json[itemColumn]}';
       final kind = kinds[itemId]!;
-      if (link.onlyKind != null && kind != link.onlyKind) {
+      if (link.onlyKinds != null && !link.onlyKinds!.contains(kind)) {
         throw ImportException(
           ImportProblem.invalidData,
           table: table.key,

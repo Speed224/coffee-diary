@@ -10,6 +10,14 @@ const Map<CatalogKind, Map<String, List<String>>> labelAliases = {
   CatalogKind.roastLevel: _roastAliases,
   CatalogKind.variety: _varietyAliases,
   CatalogKind.flavor: flavorAliases,
+  CatalogKind.species: _speciesAliases,
+};
+
+const Map<String, List<String>> _speciesAliases = {
+  'arabica': ['coffea arabica', '100% arabica', 'arabica pura'],
+  'robusta': ['coffea canephora', 'canephora', 'conilon'],
+  'liberica': ['coffea liberica'],
+  'excelsa': ['coffea excelsa', 'coffea liberica var dewevrei'],
 };
 
 const Map<String, List<String>> _processAliases = {

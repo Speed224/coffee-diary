@@ -68,11 +68,16 @@ void main() {
     final catalog = CatalogRepository(db);
     final coffeeItems = await catalog.itemsByOwner(CatalogLink.coffees);
     final flavors = await catalog.itemsByOwner(CatalogLink.ratings);
+    final origins = await db.select(db.coffeeOrigins).get();
     return [
       for (final e in (await brews.watchDiary().first).reversed)
         BrewCsvRow(
           entry: e,
           coffeeItems: [for (final id in e.coffeeIds) ...?coffeeItems[id]],
+          origins: [
+            for (final o in origins)
+              if (e.coffeeIds.contains(o.coffeeId)) o,
+          ],
           flavors: flavors[e.brew.id] ?? const [],
         ),
     ];
@@ -100,7 +105,8 @@ void main() {
     expect(
       [for (final c in brewCsvColumns) c.key],
       [
-        'brewedAt', 'coffee', 'roaster', 'coffeeGrams', 'origin', 'process', //
+        'brewedAt', 'coffee', 'roaster', 'coffeeGrams', 'origin', 'species', //
+        'process',
         'roastLevel', 'variety',
         'altitudeMin',
         'altitudeMax',
