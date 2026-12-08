@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/brew/blend.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
@@ -19,6 +20,7 @@ import '../../../core/stock/stock_math.dart';
 import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
+import '../../../core/ui/split_bar.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
@@ -111,8 +113,11 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
   final brew = e.brew;
   final timing = brew.timing;
   final ratio = brewEntryRatio(e);
-  final coffee = e.coffee;
-  final cost = brewCost(brew.doseGrams, e.lot?.price, e.lot?.weightGrams);
+  final cost = partsCost([
+    for (final p in e.parts)
+      (grams: p.grams, price: p.lot.price, weightGrams: p.lot.weightGrams),
+  ]);
+  final percents = blendPercents([for (final p in e.parts) p.grams]);
   final retained = retainedWater(
     water: brew.waterGrams,
     beverage: brew.beverageGrams,
@@ -124,7 +129,29 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         DateFormat.yMMMEd(locale).add_Hm().format(brew.brewedAt.toLocal()),
       ),
     ),
-    if (coffee != null)
+    if (e.isBlend) ...[
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.m,
+          vertical: Spacing.s,
+        ),
+        child: SplitBar(
+          parts: [
+            for (final c in blendByCoffee([
+              for (final p in e.parts)
+                (coffeeId: p.coffee.id, name: p.coffee.name, grams: p.grams),
+            ]))
+              (label: c.name, value: c.grams),
+          ],
+        ),
+      ),
+      for (final (i, p) in e.parts.indexed)
+        _tile(
+          p.coffee.name,
+          l10n.brewBlendPartValue(l10n.unitGramsDecimal(p.grams), percents[i]),
+          onTap: () => context.push(AppRoutes.coffee(p.coffee.id)),
+        ),
+    ] else if (e.parts.firstOrNull?.coffee case final coffee?)
       _tile(
         l10n.brewLotField,
         coffee.name,

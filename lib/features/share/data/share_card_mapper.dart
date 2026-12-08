@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../../../core/brew/blend.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
@@ -34,15 +35,18 @@ const int maxCardFlavors = 6;
 /// Most info lines on a card.
 const int maxCardLines = 3;
 
-/// Card of a brew; [coffee] is the view of its bag (null for a bag-less brew)
-/// and [rating] the rating with its tags (null when unrated).
+/// Card of a brew; [coffees] are the views of its coffees in part order (empty
+/// for a bag-less brew) and [rating] the rating with its tags (null when
+/// unrated). A blend lists one line per coffee with its grams and share
+/// (BL23); the photo and label are the first coffee's.
 ShareCardData brewCardData(
   AppLocalizations l10n,
   String locale,
   BrewEntry brew,
   RatingEntry? rating,
-  CoffeeView? coffee,
+  List<CoffeeView> coffees,
 ) {
+  final coffee = coffees.firstOrNull;
   final method = methodLabel(l10n, brew.method);
   final date = DateFormat.yMMMd(locale).format(brew.brew.brewedAt.toLocal());
   final total = brew.brew.totalTimeMs;
@@ -60,8 +64,15 @@ ShareCardData brewCardData(
     icon: brew.method.methodIcon,
     eyebrow: coffee == null ? date : '$method · $date',
     title: brewTitle(l10n, brew),
-    subtitle: blankToNull(coffee?.coffee.roaster),
-    lines: _lines(l10n, coffee, farm: false),
+    subtitle: brew.isBlend
+        ? blankToNull(
+            {for (final c in coffees) ?blankToNull(c.coffee.roaster)}
+                .join(' · '),
+          )
+        : blankToNull(coffee?.coffee.roaster),
+    lines: brew.isBlend
+        ? _blendLines(l10n, brew, coffees)
+        : _lines(l10n, coffee, farm: false),
     recipe: recipe.take(maxCardRecipe).toList(),
     score: rating?.rating.overall,
     tasteLine: scores.isEmpty
@@ -78,6 +89,42 @@ ShareCardData brewCardData(
       null => null,
     },
   );
+}
+
+/// One line per coffee of a blend, `🇪🇹 Ethiopia · 10 g (67 %)`; with more
+/// coffees than [maxCardLines] the last line is `+N`.
+List<String> _blendLines(
+  AppLocalizations l10n,
+  BrewEntry brew,
+  List<CoffeeView> coffees,
+) {
+  final byCoffee = blendByCoffee([
+    for (final p in brew.parts)
+      (coffeeId: p.coffee.id, name: p.coffee.name, grams: p.grams),
+  ]);
+  final percents = blendPercents([for (final c in byCoffee) c.grams]);
+  String line(int i) {
+    final c = byCoffee[i];
+    final origin = coffees
+        .where((v) => v.coffee.id == c.coffeeId)
+        .firstOrNull
+        ?.items[CatalogKind.origin]
+        ?.firstOrNull;
+    final flag = origin == null ? null : countryFlag(origin.builtInKey);
+    return l10n.shareCardBlendLine(
+      flag == null ? c.name : '$flag ${c.name}',
+      l10n.unitGramsDecimal(c.grams),
+      percents[i],
+    );
+  }
+
+  if (byCoffee.length <= maxCardLines) {
+    return [for (var i = 0; i < byCoffee.length; i++) line(i)];
+  }
+  return [
+    for (var i = 0; i < maxCardLines - 1; i++) line(i),
+    l10n.shareCardMoreCoffees(byCoffee.length - (maxCardLines - 1)),
+  ];
 }
 
 /// Card of a coffee.

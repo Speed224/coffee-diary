@@ -62,7 +62,7 @@ class BrewFormScreen extends ConsumerWidget {
     final sorted = sortMethods(methods, l10n, lastUsed: lastUsed);
     final defaults = chooseBrewDefaults(
       sortedMethods: sorted,
-      lastLotId: diary.firstOrNull?.brew.lotId,
+      lastLotId: diary.firstOrNull?.parts.firstOrNull?.lot.id,
       choices: choices,
       lastWaterId: diary.firstOrNull?.brew.waterId,
       waters: waters,
@@ -71,7 +71,7 @@ class BrewFormScreen extends ConsumerWidget {
       final start = brewAgainStart(source, choices, recipes ?? const []);
       return BrewForm(
         initialMethodId: start.methodId,
-        initialLotId: start.lotId,
+        initialParts: start.parts,
         initialWaterId: start.waterId,
         again: (
           values: start.values,
@@ -84,7 +84,9 @@ class BrewFormScreen extends ConsumerWidget {
     return BrewForm(
       entry: entry,
       initialMethodId: entry?.brew.methodId ?? defaults.methodId,
-      initialLotId: entry == null ? defaults.lotId : entry.brew.lotId,
+      initialParts: entry == null
+          ? [if (defaults.lotId case final id?) (lotId: id, grams: 0)]
+          : [for (final p in entry.parts) (lotId: p.lot.id, grams: p.grams)],
       initialWaterId: entry == null ? defaults.waterId : entry.brew.waterId,
     );
   }

@@ -161,7 +161,7 @@ class RatingReminders {
         title: l10n.reminderTitle,
         body: [
           brewTitle(l10n, e),
-          if (e.coffee != null) methodLabel(l10n, e.method),
+          if (e.parts.isNotEmpty) methodLabel(l10n, e.method),
         ].join(' · '),
         entry: e,
       );

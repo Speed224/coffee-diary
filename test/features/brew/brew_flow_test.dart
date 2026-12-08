@@ -92,7 +92,8 @@ void main() {
 
       final brew = await rig.onlyBrew();
       expect(brew.methodId, _v60);
-      expect(brew.lotId, lotId);
+      final part = await rig.db.select(rig.db.brewLots).getSingle();
+      expect((part.lotId, part.grams), (lotId, 18));
       expect(brew.doseGrams, 18);
       expect(brew.waterGrams, 300);
       expect(

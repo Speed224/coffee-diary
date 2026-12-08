@@ -93,7 +93,7 @@ void main() {
           notes: 'sour',
         );
         final s = await start(id);
-        expect(s.lotId, lot);
+        expect(s.parts, [(lotId: lot, grams: 18.0)]);
         expect(s.bagSwitched, isFalse);
         expect((s.values.doseGrams, s.values.waterGrams), (18, 300));
         expect(s.values.grindSetting, '15');
@@ -108,7 +108,7 @@ void main() {
       await fx.lot(coffee, roastDate: DateTime.utc(2026, 3, 1), archived: true);
       final id = await fx.brew(old, 18);
       final s = await start(id);
-      expect(s.lotId, newest);
+      expect(s.parts, [(lotId: newest, grams: 18.0)]);
       expect(s.bagSwitched, isTrue);
     });
 
@@ -118,7 +118,7 @@ void main() {
       await fx.lot(coffee, weight: 10, archived: true);
       final id = await fx.brew(old, 18);
       final s = await start(id);
-      expect(s.lotId, old);
+      expect(s.parts, [(lotId: old, grams: 18.0)]);
       expect(s.bagSwitched, isFalse);
     });
 
@@ -127,7 +127,8 @@ void main() {
       () async {
         final id = await fx.brew(null, 18, recipeId: null);
         final s = await start(id);
-        expect((s.lotId, s.recipeId), (null, null));
+        expect(s.parts, isEmpty);
+        expect(s.recipeId, isNull);
         final recipe = await fx.recipe('method:v60');
         final withRecipe = await fx.brew(null, 18, recipeId: recipe);
         expect((await start(withRecipe)).recipeId, recipe);

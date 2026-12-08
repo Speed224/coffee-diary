@@ -50,7 +50,7 @@ void main() {
     );
     return grindHints(
       await repo.watchDiary().first,
-      coffeeId: coffee,
+      coffeeIds: {coffee},
       grinderId: grinder,
       excludeBrewId: exclude,
       max: max,

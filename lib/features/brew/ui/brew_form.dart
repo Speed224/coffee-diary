@@ -58,7 +58,7 @@ class BrewForm extends ConsumerStatefulWidget {
   const BrewForm({
     super.key,
     required this.initialMethodId,
-    required this.initialLotId,
+    required this.initialParts,
     required this.initialWaterId,
     this.entry,
     this.again,
@@ -70,8 +70,9 @@ class BrewForm extends ConsumerStatefulWidget {
   /// The method the form starts on.
   final String initialMethodId;
 
-  /// The coffee bag the form starts on, if any.
-  final String? initialLotId;
+  /// The bags the form starts on with their grams (R20): none, or one for a
+  /// single coffee.
+  final List<({String lotId, double grams})> initialParts;
 
   /// The water the form starts on, if any.
   final String? initialWaterId;
@@ -101,7 +102,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   BrewFormGrams get _link => _linkOrNull!;
   PourGramsController get _grams => _link.grams;
   late String _methodId = widget.initialMethodId;
-  late String? _lotId = widget.initialLotId;
+  late List<({String lotId, double grams})> _parts = widget.initialParts;
+  String? get _lotId => _parts.firstOrNull?.lotId;
   late String? _waterId = widget.initialWaterId;
   late String? _recipeId = _stored?.recipeId ?? widget.again?.recipeId;
   late String? _grinderId =
@@ -206,7 +208,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
 
   /// The diary and the coffee of the chosen bag, set in build (grind hints).
   List<BrewEntry> _diary = const [];
-  String? _coffeeId;
+  Set<String> _coffeeIds = const {};
 
   /// The grinder picker is not a form field, so flag its edits here.
   void _grinderChanged() {
@@ -307,7 +309,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref,
       BrewDraft(
         methodId: _methodId,
-        lotId: _lotId,
+        parts: [for (final p in _parts) (lotId: p.lotId, grams: p.grams)],
         recipeId: _recipeId,
         values: _values.toValues(),
         timing: _grams.applyTo(_timer.toTiming()),
@@ -331,11 +333,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     // A recipe that arrives or changes (sync) re-reads its plan.
     ref.listen(recipesProvider, (_, _) => _syncGuide());
     _diary = diary;
-    _coffeeId = (ref.watch(lotChoicesProvider).value ?? const <LotChoice>[])
-        .where((c) => c.stock.lot.id == _lotId)
-        .firstOrNull
-        ?.coffee
-        .id;
+    final choices = ref.watch(lotChoicesProvider).value ?? const <LotChoice>[];
+    _coffeeIds = {
+      for (final c in choices)
+        if (_parts.any((p) => p.lotId == c.stock.lot.id)) c.coffee.id,
+    };
     final guiding = _timer.guided && _timer.status == TimerStatus.running;
     _retention = averageRetention([
       for (final e in diary)
@@ -372,11 +374,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 builder: (context, _) => LotField(
                   selectedId: _lotId,
                   dose: _values.toValues().doseGrams,
-                  counted: _stored?.lotId == _lotId
-                      ? _stored?.doseGrams ?? 0
-                      : 0,
+                  counted:
+                      widget.entry?.parts
+                          .where((p) => p.lot.id == _lotId)
+                          .firstOrNull
+                          ?.grams ??
+                      0,
                   onChanged: (id) {
-                    setState(() => _lotId = id);
+                    setState(
+                      () => _parts = [
+                        if (id != null)
+                          (lotId: id, grams: _values.toValues().doseGrams ?? 0),
+                      ],
+                    );
                     _page.markDirty();
                   },
                 ),
@@ -409,7 +419,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                       ),
                       BrewField.grindSetting => brewGrindHintsField(
                         diary: _diary,
-                        coffeeId: _coffeeId,
+                        coffeeIds: _coffeeIds,
                         values: values,
                         controller: _values,
                         excludeBrewId: _stored?.id,

@@ -65,19 +65,31 @@ String brewExtractionText(AppLocalizations l10n, String locale, double ey) =>
       idealExtraction.max.round().toString(),
     );
 
-/// Title of a brew row: the coffee name, or the method when there is no bag.
-String brewTitle(AppLocalizations l10n, BrewEntry e) =>
-    e.coffee?.name ?? methodLabel(l10n, e.method);
+/// Title of a brew row: the coffee names in order joined with ` + ` (BL19),
+/// or the method when there is no bag.
+String brewTitle(AppLocalizations l10n, BrewEntry e) => e.parts.isEmpty
+    ? methodLabel(l10n, e.method)
+    : e.parts.map((p) => p.coffee.name).join(' + ');
 
-/// Subtitle of a brew row: method (when the title is the coffee), dose, ratio,
-/// extraction yield (when the TDS is known), total time and the water name, joined with ` · `.
+/// The coffees of a brew with their grams: `Ethiopia 10 g + Brazil 5 g`
+/// (compare); empty without a bag.
+String brewCoffeesText(AppLocalizations l10n, BrewEntry e) => e.parts
+    .map((p) => '${p.coffee.name} ${l10n.unitGramsDecimal(p.grams)}')
+    .join(' + ');
+
+/// Subtitle of a brew row: method (when the title is the coffee), dose (the
+/// parts `10 g + 5 g` for a blend), ratio, extraction yield (when the TDS is
+/// known), total time and the water name, joined with ` · `.
 String brewSubtitle(AppLocalizations l10n, String locale, BrewEntry e) {
   final ratio = brewEntryRatio(e);
   final total = e.brew.totalTimeMs;
   final ey = brewEntryExtraction(e);
   return [
-    if (e.coffee != null) methodLabel(l10n, e.method),
-    l10n.unitGramsDecimal(e.brew.doseGrams),
+    if (e.parts.isNotEmpty) methodLabel(l10n, e.method),
+    if (e.isBlend)
+      e.parts.map((p) => l10n.unitGramsDecimal(p.grams)).join(' + ')
+    else
+      l10n.unitGramsDecimal(e.brew.doseGrams),
     if (ratio != null) brewRatioText(l10n, ratio),
     if (ey != null) l10n.brewExtractionShort(formatExtraction(locale, ey)),
     if (total != null) formatBrewDuration(Duration(milliseconds: total)),
