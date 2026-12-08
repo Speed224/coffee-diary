@@ -10,11 +10,13 @@ import 'stats_period.dart';
 ///
 /// The SQL fragments are data used by the one grouped query.
 enum StatsGroup {
-  /// Per coffee (via the bag); brews without a bag have a null key.
+  /// Per coffee (via the bags of the brew's parts); brews without a bag have
+  /// a null key.
   coffee(key: 'c.id', label: 'c.name', detail: 'c.roaster', opensCoffee: true),
 
-  /// Per brew method.
-  method(key: 'b.method_id'),
+  /// Per brew method. The unary `+` keeps the range on `brews_brewed_at`
+  /// (the planner would scan `brews_method` to order the groups).
+  method(key: '+b.method_id'),
 
   /// Per origin value of the coffee.
   origin(key: 'o.item_id', joinsOrigin: true),
@@ -88,22 +90,33 @@ class StatsRepository {
     return sql.toString();
   }
 
+  /// The `EXISTS` / correlated parts' coffee conditions of [filter] on the
+  /// parts of brew `b` (alias `fc` for the coffee): a brew matches when one of
+  /// its parts does (BL18).
+  String _partsOf(StatsFilter filter, String Function(String) bind) {
+    final coffee = _coffeeWhere(filter, 'fc', bind);
+    return 'FROM ${_db.brewLots.actualTableName} fp '
+        'JOIN ${_db.lots.actualTableName} fl ON fl.id = fp.lot_id '
+        'JOIN ${_db.coffees.actualTableName} fc ON fc.id = fl.coffee_id '
+        'WHERE fp.brew_id = b.id$coffee';
+  }
+
   /// Conditions (each starting with ` AND `) keeping the brews of alias `b`
   /// that [filter] matches. The unary `+` keeps the range on
-  /// `brews_brewed_at` (index rule).
-  String _brewWhere(StatsFilter filter, String Function(String) bind) {
+  /// `brews_brewed_at` (index rule). With [coffee] false the coffee filter is
+  /// left out (the caller applies it on the part row, BL18).
+  String _brewWhere(
+    StatsFilter filter,
+    String Function(String) bind, {
+    bool coffee = true,
+  }) {
     final sql = StringBuffer();
     final methodId = filter.methodId;
     if (methodId != null) sql.write(' AND +b.method_id = ${bind(methodId)}');
     final waterId = filter.waterId;
     if (waterId != null) sql.write(' AND +b.water_id = ${bind(waterId)}');
-    final coffee = _coffeeWhere(filter, 'fc', bind);
-    if (coffee.isNotEmpty) {
-      sql.write(
-        ' AND +b.lot_id IN (SELECT fl.id FROM ${_db.lots.actualTableName} fl '
-        'JOIN ${_db.coffees.actualTableName} fc ON fc.id = fl.coffee_id '
-        'WHERE 1$coffee)',
-      );
+    if (coffee && filter.hasCoffeeFilter) {
+      sql.write(' AND EXISTS (SELECT 1 ${_partsOf(filter, bind)})');
     }
     return sql.toString();
   }
@@ -165,20 +178,37 @@ class StatsRepository {
     StatsFilter filter = StatsFilter.none,
   }) {
     final variables = <Variable<Object>>[_at(r.from), _at(r.to)];
+    // A part's grams (a bag-less brew counts its dose), its share of the dose,
+    // and whether every bag of the brew has a price and a weight (BL15-BL17).
+    final lots = _db.lots.actualTableName;
+    final parts = _db.brewLots.actualTableName;
+    const grams = 'COALESCE(p.grams, b.dose_grams)';
+    const share = 'COALESCE(p.grams / b.dose_grams, 1.0)';
+    final priced =
+        'p.brew_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM $parts p2 '
+        'JOIN $lots l2 ON l2.id = p2.lot_id WHERE p2.brew_id = b.id '
+        'AND (l2.price IS NULL OR l2.weight_grams <= 0))';
 
     final sql = StringBuffer('SELECT ')
       ..write(group == null ? 'NULL' : group.key)
       ..write(' AS k, ${group?.label ?? 'NULL'} AS label, ')
       ..write('${group?.detail ?? 'NULL'} AS detail, ')
-      ..write('COUNT(*) AS brews, COUNT(DISTINCT c.id) AS coffees, ')
-      ..write('TOTAL(b.dose_grams) AS grams, ')
-      ..write('COUNT(r.brew_id) AS rated, AVG(r.overall) AS avg_overall, ')
+      ..write('COUNT(DISTINCT b.id) AS brews, ')
+      ..write('COUNT(DISTINCT c.id) AS coffees, ')
+      ..write('TOTAL($grams) AS grams, ')
+      ..write('COUNT(DISTINCT r.brew_id) AS rated, ')
       ..write(
-        'COUNT(CASE WHEN l.weight_grams > 0 THEN l.price END) AS priced, ',
+        'TOTAL($share * r.overall) / NULLIF(TOTAL(CASE WHEN '
+        'r.brew_id IS NOT NULL THEN $share END), 0) AS avg_overall, ',
       )
-      ..write('TOTAL(b.dose_grams * l.price / l.weight_grams) AS cost ')
+      ..write('COUNT(DISTINCT CASE WHEN $priced THEN b.id END) AS priced, ')
+      ..write(
+        'TOTAL(CASE WHEN $priced THEN p.grams * l.price / l.weight_grams '
+        'END) AS cost ',
+      )
       ..write('FROM ${_db.brews.actualTableName} b ')
-      ..write('LEFT JOIN ${_db.lots.actualTableName} l ON l.id = b.lot_id ')
+      ..write('LEFT JOIN $parts p ON p.brew_id = b.id ')
+      ..write('LEFT JOIN $lots l ON l.id = p.lot_id ')
       ..write(
         'LEFT JOIN ${_db.coffees.actualTableName} c ON c.id = l.coffee_id ',
       )
@@ -193,9 +223,12 @@ class StatsRepository {
         "'${CatalogKind.origin.name}') ",
       );
     }
+    final bind = _binder(variables);
     sql
       ..write('WHERE b.brewed_at >= ?1 AND b.brewed_at < ?2')
-      ..write(_brewWhere(filter, _binder(variables)));
+      ..write(_brewWhere(filter, bind, coffee: false))
+      // The coffee filter keeps the matching parts only (BL18).
+      ..write(_coffeeWhere(filter, 'c', bind));
     if (group != null) sql.write(' GROUP BY k');
     return _db
         .customSelect(
@@ -203,6 +236,7 @@ class StatsRepository {
           variables: variables,
           readsFrom: {
             _db.brews,
+            _db.brewLots,
             _db.lots,
             _db.coffees,
             _db.ratings,
@@ -241,19 +275,31 @@ class StatsRepository {
         _at(r.edges[i + 1]),
       ],
     ];
+    final bind = _binder(variables);
+    final where = _brewWhere(filter, bind);
+    // With a coffee filter a brew counts the grams of its matching parts.
+    final dose = filter.hasCoffeeFilter
+        ? '(SELECT TOTAL(fp.grams) ${_partsOf(filter, bind)})'
+        : 'b.dose_grams';
     final sql =
         'WITH bk(i, s, e) AS (VALUES $values) '
         'SELECT bk.i AS i, COUNT(b.id) AS brews, '
-        'TOTAL(b.dose_grams) AS grams '
+        'TOTAL($dose) AS grams '
         'FROM bk LEFT JOIN ${_db.brews.actualTableName} b '
         'ON b.brewed_at >= bk.s AND b.brewed_at < bk.e'
-        '${_brewWhere(filter, _binder(variables))} '
+        '$where '
         'GROUP BY bk.i ORDER BY bk.i';
     return _db
         .customSelect(
           sql,
           variables: variables,
-          readsFrom: {_db.brews, _db.lots, _db.coffees, _db.coffeeCatalogItems},
+          readsFrom: {
+            _db.brews,
+            _db.brewLots,
+            _db.lots,
+            _db.coffees,
+            _db.coffeeCatalogItems,
+          },
         )
         .watch()
         .map(
@@ -295,7 +341,13 @@ class StatsRepository {
         .customSelect(
           sql,
           variables: variables,
-          readsFrom: {_db.brews, _db.lots, _db.coffees, _db.coffeeCatalogItems},
+          readsFrom: {
+            _db.brews,
+            _db.brewLots,
+            _db.lots,
+            _db.coffees,
+            _db.coffeeCatalogItems,
+          },
         )
         .watch()
         .map(
