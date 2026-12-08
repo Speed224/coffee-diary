@@ -21,12 +21,12 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/keep_awake.dart';
 import '../../../core/platform/timer_cues.dart';
 import '../../../core/settings/settings_providers.dart';
-import '../../../core/stock/lot_field.dart';
 import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/utils/numbers.dart';
+import 'brew_blend_controller.dart';
 import 'brew_form_grams.dart';
 import 'brew_form_save.dart';
 import 'brew_times_page.dart';
@@ -34,6 +34,7 @@ import 'timer/brew_clock.dart';
 import 'timer/brew_timer.dart';
 import 'timer/guide_voice.dart';
 import 'timer/timer_feedback.dart';
+import 'widgets/brew_blend_fields.dart';
 import 'widgets/brew_copied_line.dart';
 import 'widgets/brew_grind_hints_field.dart';
 import 'widgets/brew_pours_block.dart';
@@ -102,8 +103,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   BrewFormGrams get _link => _linkOrNull!;
   PourGramsController get _grams => _link.grams;
   late String _methodId = widget.initialMethodId;
-  late List<({String lotId, double grams})> _parts = widget.initialParts;
-  String? get _lotId => _parts.firstOrNull?.lotId;
+  BrewBlendController? _blendOrNull;
+  BrewBlendController get _blend => _blendOrNull!;
   late String? _waterId = widget.initialWaterId;
   late String? _recipeId = _stored?.recipeId ?? widget.again?.recipeId;
   late String? _grinderId =
@@ -143,6 +144,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _tdsOrNull = TextEditingController(
       text: tdsInitialText(locale, _stored?.tdsPercent),
     );
+    _blendOrNull = BrewBlendController(
+      locale: locale,
+      dose: _values.textOf(BrewField.dose),
+      initial: widget.initialParts,
+    )..addListener(_blendChanged);
     final method = ref
         .read(brewMethodsProvider)
         .requireValue
@@ -172,10 +178,16 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     unawaited(_voice.release());
     _notes.dispose();
     _tdsOrNull?.dispose();
+    _blendOrNull?.dispose();
     _valuesOrNull?.dispose();
     _linkOrNull?.dispose();
     _timerOrNull?.dispose();
     super.dispose();
+  }
+
+  // Grams typing and bag changes: the bag set feeds the grind hints.
+  void _blendChanged() {
+    if (mounted) setState(() {});
   }
 
   void _timerChanged() {
@@ -231,6 +243,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   void _pickRecipe(Recipe recipe) {
     setState(() => _recipeId = recipe.id);
     _values.load(recipe.values);
+    _blend.resync();
     // The plan fills the grams only while none are typed (ADR-0047).
     _link.offerPlan(recipe.plan);
     _syncGuide();
@@ -309,7 +322,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref,
       BrewDraft(
         methodId: _methodId,
-        parts: [for (final p in _parts) (lotId: p.lotId, grams: p.grams)],
+        parts: _blend.drafts,
         recipeId: _recipeId,
         values: _values.toValues(),
         timing: _grams.applyTo(_timer.toTiming()),
@@ -336,7 +349,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final choices = ref.watch(lotChoicesProvider).value ?? const <LotChoice>[];
     _coffeeIds = {
       for (final c in choices)
-        if (_parts.any((p) => p.lotId == c.stock.lot.id)) c.coffee.id,
+        if (_blend.rows.any((r) => r.lotId == c.stock.lot.id)) c.coffee.id,
     };
     final guiding = _timer.guided && _timer.status == TimerStatus.running;
     _retention = averageRetention([
@@ -369,27 +382,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                   if (next != null) _setMethod(next);
                 },
               ),
-              ListenableBuilder(
-                listenable: _values,
-                builder: (context, _) => LotField(
-                  selectedId: _lotId,
-                  dose: _values.toValues().doseGrams,
-                  counted:
-                      widget.entry?.parts
-                          .where((p) => p.lot.id == _lotId)
-                          .firstOrNull
-                          ?.grams ??
-                      0,
-                  onChanged: (id) {
-                    setState(
-                      () => _parts = [
-                        if (id != null)
-                          (lotId: id, grams: _values.toValues().doseGrams ?? 0),
-                      ],
-                    );
-                    _page.markDirty();
-                  },
-                ),
+              BrewBlendFields(
+                controller: _blend,
+                onChanged: _page.markDirty,
+                stored: {
+                  for (final p in widget.entry?.parts ?? const <BrewPart>[])
+                    p.lot.id: p.grams,
+                },
               ),
               if (hasRecipes || _recipeId != null)
                 BrewRecipeField(
@@ -410,6 +409,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                   builder: (context, _) => BrewValuesFields(
                     method: method,
                     controller: _values,
+                    computedLabels: _blend.isBlend
+                        ? {BrewField.dose: l10n.brewDoseSum}
+                        : const {},
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
                     afterOf: (field, values) => switch (field) {
