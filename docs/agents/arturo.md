@@ -97,3 +97,12 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - The "no cross-feature `ui/` import" rule had drifted (5 imports into `stats/ui` and `brew/ui`): ARCHITECTURE now
   lists them as debt; check with `grep -rn "import '../../[a-z]*/ui/" lib/features` in every doc pass.
 - One display rule per unit format (`formatMass`) beats per-screen kg/g choices; name it in ARCHITECTURE rules.
+
+## 2026-12-08 — R20 blends + live ratio (spec r20, ADR-0059; next free ADR 0060; decision prefix BL)
+- A 1→N relation (brew → bags) is a link table for EVERY row (single = degenerate case, grams = dose), never a second
+  shape or a denormalised "first" column; the existing "link rows follow their parent" merge path covers it.
+- Drift `alterTable` re-creates the table's old indexes from `sqlite_master`: drop an index on a removed column first.
+- `_checkLinks` assumed every link item is a catalog item: generalise registry checks before adding a non-catalog link.
+- "Each coffee counts its share" = exact grams/cost and share-weighted averages; counts stay whole (plural strings
+  take ints, a 10 % part would round to 0). Priced only when every part is priced: never half-count a cost.
+- Check `git log` on the branch before specifying: a parallel agent had already shipped the ratio pill (226a9a1).

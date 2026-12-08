@@ -75,7 +75,8 @@ lib/
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013); R19: extraction.dart (checkTds, extractionYield),
                         # brew_defaults.dart brewAgainStart, grind_hints.dart, guide_text.dart
-                        # (guideStepInstruction: now card and voice), guide_speech.dart (guideAnnouncements)
+                        # (guideStepInstruction: now card and voice), guide_speech.dart (guideAnnouncements);
+                        # R20: blend.dart (checkBlend, blendPercents, blendByCoffee; ADR-0059)
     maintenance/        # maintenance_rules (checkMaintenance), maintenance_math (MaintenanceStatus, pure),
                         # maintenance_repository (the only writer), maintenance_reminders (notifications),
                         # maintenance_providers (ADR-0057)
@@ -110,7 +111,8 @@ lib/
                         # coffee_label_art.dart = the generated label (ADR-0052); marquee_text.dart =
                         # one-line text that scrolls only when it does not fit (R18);
                         # slim_progress_bar.dart = SlimProgressBar (EntityRow.progress) and
-                        # favorite_star.dart = FavoriteStar, FavoriteName (name + star), FavoriteToggle (R19)
+                        # favorite_star.dart = FavoriteStar, FavoriteName (name + star), FavoriteToggle (R19);
+                        # ratio_pill.dart = RatioPill, split_bar.dart = SplitBar (blend bar + legend) (R20)
     utils/              # ids, calendar dates, decimal parsing, durations, clock.dart (nowProvider, M8;
                         # dayTickProvider, R19), mass_format.dart (formatMass, R19)
   features/
@@ -161,8 +163,9 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
-(`coffee_catalog_items`, `rating_flavor_tags`), which belong to their parent row.
-DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **21** (R19: `brews.tdsPercent`,
+(`coffee_catalog_items`, `rating_flavor_tags`, `brew_lots`), which belong to their parent row.
+DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **22** (R20: the `brew_lots` table, a brew's
+bags with their grams, replaces `brews.lotId`, ADR-0059; one step `from21To22`; v21 = R19: `brews.tdsPercent`,
 `coffees.favorite`, `grinders.burrType`/`burrSizeMm`, the `maintenance_items` table, ADR-0058, ADR-0057; one step
 `from20To21`; v20 = R18: `lots.openedDate`, ADR-0055; v19 = R17: `lot_withdrawals`, ADR-0054;
 v18 = R15: `coffees.labelColor`, ADR-0052; v17 = R12: guided recipes, the recipe
@@ -183,7 +186,8 @@ v11 = water conductivity, ADR-0040).
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
 | `recipes` | methodId → brew_methods (cascade), name, doseGrams, waterGrams, beverageGrams, waterTempC, grinderId → grinders (restrict), grindSetting, grindClicks (real?), grindRpm (int?), notes, steps (v17: JSON text `[{"kind":"bloom","startMs":0,"endMs":10000,"grams":45}, {"kind":"swirl","startMs":10000}, ...]` via `RecipeStepsConverter`, nullable: null = no plan; replaces v16 `bloomPourGrams` + `pourGrams`; ADR-0049) |
-| `brews` | lotId (nullable, → lots restrict), methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, tdsPercent (v21, real?, 0.01–30, ≤ 2 decimals, `checkTds`; a brew-level measurement, not a `BrewField`, ADR-0058), waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). ADR-0009, ADR-0013 |
+| `brews` | methodId (→ brew_methods restrict), recipeId (nullable, → recipes set null), grinderId (nullable, → grinders restrict), waterId (nullable, → waters restrict; index `brews_water`, ADR-0039), doseGrams, waterGrams, beverageGrams, tdsPercent (v21, real?, 0.01–30, ≤ 2 decimals, `checkTds`; a brew-level measurement, not a `BrewField`, ADR-0058), waterTempC, grindSetting, grindClicks (real?), grindRpm (int?), totalTimeMs, bloomPourEndMs (int?, v13), bloomEndMs, bloomPourGrams (real?, v16, needs a bloom end), pours (v13: JSON text `[{startMs, endMs?}]` via `PourIntervalsConverter`, replaces `pourMarksMs`; ADR-0044; v16: optional `grams` per item, key left out when none, ADR-0047), notes, brewedAt. No photo column (brew photos deferred, ADR-0022). Index `brews_brewed_at` (M8, ADR-0025). The bags are in `brew_lots` (v22; `lotId` and index `brews_lot` removed). ADR-0009, ADR-0013 |
+| `brew_lots` | (v22, R20) a brew's bags: brewId → brews (cascade), lotId → lots (restrict; index `brew_lots_lot`), grams (real, 1–1000, ≤ 1 decimal), position (0-based order). PK (brewId, lotId). One row for a single-bag brew (grams = dose), 2–5 for a blend (dose = Σ grams rounded to 0.1); no row = no bag. Rule `checkBlend` (`core/brew/blend.dart`); written only by `BrewsRepository` with the brew row (bumps its `updatedAt`). ADR-0059 |
 | `ratings` | brewId (PK → brews cascade; one rating per brew), overall (1–10), aroma, acidity, body, sweetness, aftertaste (1–10, nullable), notes. ADR-0015 |
 | `rating_flavor_tags` | brewId → ratings (cascade), itemId → catalog_items (restrict, kind `flavor`); PK (brewId, itemId). ADR-0015 |
 | `settings` | key (PK), value (JSON-encoded). One row per `AppSettings` field; see [specs/m1-app-shell.md](specs/m1-app-shell.md) |
@@ -191,9 +195,10 @@ v11 = water conductivity, ADR-0040).
 | `sync_records` | id = `<sourceId>:<target>:<recordId>` (= the local row's id while linked), sourceId → sync_sources (cascade), target (`SyncTarget.key`), recordId, state (`linked` \| `released`), baseline (canonical content as sync last wrote it; null when released), goneUpstream. Index `sync_records_source`. Released rows = the dismissed list. ADR-0043 |
 
 ### Rules
-- **Remaining grams are derived**, never stored: `lot.weightGrams − (Σ brews.doseGrams + Σ lot_withdrawals.grams)`
-  of the bag (`LotStock.takenGrams`, ADR-0054), rounded to 0.1 g, computed only in `LotStock.remainingGrams` and read
-  only through `LotsRepository` (brews joined, removals as a correlated subquery: never two joined child tables).
+- **Remaining grams are derived**, never stored: `lot.weightGrams − (Σ brew_lots.grams + Σ lot_withdrawals.grams)`
+  of the bag (`LotStock.takenGrams`, ADR-0054; since v22 a brew takes its part's grams, ADR-0059), rounded to 0.1 g,
+  computed only in `LotStock.remainingGrams` and read only through `LotsRepository` (`brew_lots` → `brews` joined as
+  a chain, removals as a correlated subquery: never two joined child tables of `lots`).
   Negative is allowed; the UI warns. Removals run inside `DepletionService.track` like brews.
   Status: `< 0` overdrawn, `= 0` finished, `< threshold` low (threshold = lot override or setting; 0 = off).
 - **Depletion** (remaining crossing from > 0 to ≤ 0) is detected only by `DepletionService.track`;
@@ -203,11 +208,16 @@ v11 = water conductivity, ADR-0040).
 - **Date-only fields** (roastDate, purchaseDate, openedDate) store `DateTime.utc(y, m, d)`; never `toLocal()`.
 - **Opened date is derived at read** (ADR-0055): `openedDateOf(lot.openedDate, firstBrewedAt)`
   (`core/stock/stock_math.dart`, the only derivation; `LotStock.effectiveOpenedDate`) = the stored date, else the
-  local calendar day of the bag's first brew (`min(brews.brewedAt)`, read by the one stock query next to the sums),
+  local calendar day of the bag's first brew (`min(brews.brewedAt)` over the bag's parts, read by the one stock query
+  next to the sums; a blend opens every bag in it),
   else none. Removals do not open a bag; nothing is written when a brew is saved; the effective date is never
   stored or exported.
 - **Optional text** is trimmed; blank is stored as `null`. `price` is a plain number (no currency).
-- A lot or coffee referenced by brews cannot be deleted (`StockInUseException`); archive instead.
+- A lot or coffee referenced by brews (through `brew_lots`) cannot be deleted (`StockInUseException`); archive instead.
+- **Blends** (R20, ADR-0059): `BrewEntry.parts` (`BrewPart`: lot, coffee, grams; position order) is the only way to
+  read a brew's bags. Titles join the coffee names with " + "; "same coffee" (compare, grind hints) = the same set
+  of coffees (`BrewEntry.coffeeIds`). A brew's cost = `partsCost` (`core/stock/stock_math.dart`): Σ grams × price ÷
+  weight, null unless every bag has a price.
 - **Method behaviour is data** (ADR-0011). `BrewField` enum (`dose, water, beverage, temperature,
   grinder, grindSetting, bloom, pours`; `beverage` = UI "Coffee in cup", R10) drives which fields the brew form and
   recipe form show and which timer phases exist. `dose` is always on (stock needs it); `bloom` and
@@ -370,6 +380,10 @@ v11 = water conductivity, ADR-0040).
   which refreshes on app resume and at the next local midnight. The stats period is in memory only (not persisted,
   not exported). The Stats "Favourites" filter (`StatsFilter.favoritesOnly`, in memory) adds `c.favorite = 1` in
   the one coffee `WHERE` builder.
+  **Blends** (R20, spec r20 BL15–BL18): stats read one row per brew part; grams and cost count each coffee's share
+  (part grams), brew counts stay whole (a blend counts once in each coffee it used), a coffee's average score
+  weights each brew by its share (grams ÷ dose), and a brew is priced only when every bag it used has a price. A
+  coffee filter keeps only the matching parts.
 - **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
@@ -399,10 +413,13 @@ v11 = water conductivity, ADR-0040).
 - **Brew again** (R19): `brewAgainStart` (`core/brew/brew_defaults.dart`, pure) is the one start; route
   `/brews/new?from=<id>` on the same `BrewForm`. Copies method, bag (same if active with grams, else the newest
   active bag of the coffee with grams), recipe link, values, grinder and water; never notes, TDS, timing or rating.
+  R20: copies every part of a blend with its grams (the bag rule per part; parts landing on one bag merge). A new
+  brew starts with the first bag of the latest brew only.
 - **Compare** (R19): `compareBrews` (`features/brew/data/brew_compare.dart`, pure) builds rows only from the brew
   text helpers; "different" = the two displayed texts differ.
 - **Grind hints** (R19): `grindHints` (`core/brew/grind_hints.dart`, pure) over the diary the form already
-  watches: same coffee and grinder, grouped by the stored (setting, clicks, rpm), ≤ 4, average score first.
+  watches: same coffee (R20: the same set of coffees) and grinder, grouped by the stored (setting, clicks, rpm), ≤ 4,
+  average score first.
 - **Voice coach** (R19, ADR-0056): `guideStepInstruction` (`core/brew/guide_text.dart`) builds the now card text
   and the spoken text; `guideAnnouncements` (`core/brew/guide_speech.dart`, pure) decides what is said `stepLead`
   (3 s, `core/brew/guided_plan.dart`) before each step. `GuideVoice` is driven by the timer events (no own ticker).
@@ -446,7 +463,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":21,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":22,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -459,7 +476,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 ```
 
 - Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, lotWithdrawals, grinders,
-  maintenanceItems, waters, brewMethods, recipes, brews, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
+  maintenanceItems, waters, brewMethods, recipes, brews, brewLots, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
 - Rows are drift's generated `toJson`/`fromJson` with `exportSerializer` (ADR-0010): field names are the
@@ -541,6 +558,12 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   The `grinders` sync target is record schema 2 (`burrType`, `burrSizeMm`; schema 1 records read as null) and lists
   `maintenanceItems.grinderId` as a use. Not exported (derived): extraction yield, grams ground, due state, grind
   hints, year review. Coffee links unchanged (favourite does not travel).
+- v22 (R20, ADR-0059) moves a brew's bag to the `brewLots` link array right after `brews` (`brewId, lotId, grams,
+  position`, rows by `(brewId, lotId)`; parent `brews`, so merge replaces a brew's parts only when the file's brew
+  wins) and removes `brews.lotId`. `exportSteps[21]` (`_v21To22`) turns each brew's `lotId` into one row (grams =
+  `doseGrams`, position 0) and drops the key (fixture `v21.json`). Import: `checkBrewLotRow`, `_checkBlends`
+  (`checkBlend` per brew: positions 0..n-1, ≤ 5 parts, one part = dose, 2+ = Σ = dose; `invalidData`), references
+  `brewId → brews`, `lotId → lots`; `_checkLinks` applies catalog-kind rules only to catalog links.
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
@@ -565,7 +588,9 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   after `bloomPourEnd`; a pour with grams reads `0:45–1:05 · 100 g`; the yield header is "Coffee in cup (g)".
   v21: `tdsPercent` ("TDS (%)", 2 decimals) and the derived `extractionYield` ("Extraction yield (%)" /
   "Estrazione (%)", 1 decimal, `brewEntryExtraction`) right after the yield column, before `ratio`. No favourite
-  or burr column.
+  or burr column. v22 (blends): `coffee`, `roaster`, `roastDate` list each part joined `; ` in position order; new
+  `coffeeGrams` ("Coffee grams (g)" / "Grammi per caffè (g)") after `roaster`; catalog columns = the union of the
+  coffees' values; `altitudeMin`/`Max` = lowest min / highest max.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.
