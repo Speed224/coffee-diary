@@ -6,6 +6,10 @@ migration) · No new Dart or native dependency, no new permission, no new settin
 
 Owner decisions: `docs/OWNER_DECISIONS.md` → "Blends and the live ratio (R20, 2026-12-08)" (binding).
 
+**Part 2** (same milestone, same v21 → v22 migration and `exportSteps[21]`): roaster blends (a coffee of several
+origins) and coffee species — [r20-roaster-blends-species.md](r20-roaster-blends-species.md), ADR-0060. In part 2 a
+brew's country shares multiply: bag share (BL15) × origin share.
+
 Scope:
 1. **Live ratio** (option A): Dose and the ratio's other field side by side, the ratio pill right under them.
    **Already applied** on this branch (226a9a1, Sergio): §3.1 only records it and its acceptance.
@@ -461,3 +465,9 @@ matching parts), BL19–BL24 (titles, detail layout, brew again, same-coffee set
 ## 9. Out of scope
 Saved named blends (a "blend" entity or a blend recipe), blend percentages on recipes, splitting a removal (R17)
 across bags, per-coffee TDS, a blend filter in Stats, more than 5 bags.
+
+## 10. Deviations agreed during implementation
+
+| # | Deviation from §0–§6 | Where |
+|---|---|---|
+| R20-D1 | **Grammi sits beside each bag**, not under it (f04daa6); the ratio pill is full width. BL9 and §3.3 item 2 read "beside". | `features/brew/ui/widgets/brew_blend_fields.dart`, `core/ui/ratio_pill.dart` |

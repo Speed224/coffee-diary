@@ -106,3 +106,7 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - "Each coffee counts its share" = exact grams/cost and share-weighted averages; counts stay whole (plural strings
   take ints, a 10 % part would round to 0). Priced only when every part is priced: never half-count a cost.
 - Check `git log` on the branch before specifying: a parallel agent had already shipped the ratio pill (226a9a1).
+- (R20 part 2, ADR-0060; next free ADR 0061; prefix RB) Unreleased schema: fold a second change into the same vN step
+  and export step (deterministic ids like `<coffeeId>:origin` so the DB step and `exportSteps` agree).
+- Moving catalog kinds one level down: a `perOrigin` flag on `CatalogKind` (data) + keep `CoffeeView.items` as the union,
+  so most readers do not change. A link of a link needs the merge to record link-table keys as winners.

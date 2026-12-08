@@ -63,7 +63,8 @@ lib/
     stock/              # lots, remaining math, depletion check — shared by stock and brew (ADR-0009);
                         # label_color.dart (LabelColor, Automatic default) + coffee_label.dart (label data)
                         # (ADR-0052); lot_field.dart + lot_choice_row.dart = the brew form's bag picker
-                        # (one row widget for sheet and field, R18)
+                        # (one row widget for sheet and field, R18); coffee_origins.dart (origin
+                        # percents, shares, species mix; ADR-0060)
     equipment/          # brew fields, built-in methods, methods/grinders/waters/recipes repos, pickers,
                         # brew value fields, grind_scale.dart + grind_setting_fields.dart (ADR-0035);
                         # ordered items shared by grinders and waters (OrderedItem, OrderedRows,
@@ -163,9 +164,11 @@ Full-screen pages (detail, forms) are top-level go_router routes outside the tab
 
 All tables have `id TEXT PK (uuid)`, `createdAt`, `updatedAt` (UTC) via the `EntityColumns` mixin,
 except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`updatedAt`) and link tables
-(`coffee_catalog_items`, `rating_flavor_tags`, `brew_lots`), which belong to their parent row.
+(`coffee_catalog_items`, `rating_flavor_tags`, `brew_lots`, `coffee_origins`, `coffee_origin_items`), which belong to
+their parent row.
 DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **22** (R20: the `brew_lots` table, a brew's
-bags with their grams, replaces `brews.lotId`, ADR-0059; one step `from21To22`; v21 = R19: `brews.tdsPercent`,
+bags with their grams, replaces `brews.lotId`, ADR-0059; `coffee_origins` + `coffee_origin_items` and the catalog kind
+`species`, ADR-0060; one step `from21To22`; v21 = R19: `brews.tdsPercent`,
 `coffees.favorite`, `grinders.burrType`/`burrSizeMm`, the `maintenance_items` table, ADR-0058, ADR-0057; one step
 `from20To21`; v20 = R18: `lots.openedDate`, ADR-0055; v19 = R17: `lot_withdrawals`, ADR-0054;
 v18 = R15: `coffees.labelColor`, ADR-0052; v17 = R12: guided recipes, the recipe
@@ -176,9 +179,11 @@ v11 = water conductivity, ADR-0040).
 
 | Table | Key fields |
 |---|---|
-| `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor`), builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
-| `coffees` | roaster, name, region, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), altitudeMinM/altitudeMaxM (int m a.s.l., nullable; both or none, single value min = max, 0–6000, `checkAltitude` in `core/stock/altitude.dart`; ADR-0042), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052), favorite (v21, bool NOT NULL default false; written only by `CoffeesRepository.setFavorite`, which bumps `updatedAt`; not in coffee links or CSV; ADR-0058) |
-| `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Origin, process, roast level, varieties, flavor notes |
+| `catalog_items` | kind (`origin` \| `process` \| `roastLevel` \| `variety` \| `flavor` \| `species` (v22: built-ins `arabica`, `robusta`, `liberica`, `excelsa`; ADR-0060)); `CatalogKind.perOrigin` = `species, origin, process, variety` live on a coffee origin, the others on the coffee; builtInKey (nullable; origin key = ISO 3166-1 alpha-2), label (custom only). Unique (kind, builtInKey). Flavor built-ins follow the SCA wheel (3 tiers, wheel order) with parents in `CatalogKind.builtInParents`, not in the schema (ADR-0016). Custom origins have no ISO code and are listed beside the map, not on it (ADR-0028). ADR-0008 |
+| `coffees` | roaster, name, farm, notes, photoPath (nullable, relative `photos/<uuid>.jpg`, ADR-0022), labelColor (v18, nullable text: a `LabelColor` name, null = Automatic; unknown names kept and drawn as Automatic; ADR-0052), favorite (v21, bool NOT NULL default false; written only by `CoffeesRepository.setFavorite`, which bumps `updatedAt`; not in coffee links or CSV; ADR-0058). Region and altitude moved to `coffee_origins` in v22 |
+| `coffee_origins` | (v22, R20) a coffee's origins: id (uuid; `<coffeeId>:origin` when made by the v22 migration), coffeeId → coffees (cascade; index `coffee_origins_coffee`), position (0-based), percent (int 1–100, nullable = equal share of the rest), region, altitudeMinM/altitudeMaxM (int m a.s.l., both or none, 0–6000, `checkAltitude`, ADR-0042). 0..5 per coffee: 1 = single origin, 2+ = blend (derived). Rules `checkOriginPercents`, `originShares`, `speciesMix` (`core/stock/coffee_origins.dart`). ADR-0060 |
+| `coffee_origin_items` | (v22) originId → coffee_origins (cascade), itemId → catalog_items (restrict; index `coffee_origin_items_item`); PK (originId, itemId). Species, country, process (single) and varieties (several) of an origin. ADR-0060 |
+| `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Roast level and flavor notes (since v22; origin, process and varieties are per origin) |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate, openedDate (v20, nullable; date-only; null = the day of the first brew counts, ADR-0055), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `lot_withdrawals` | (v19, R17) grams removed from a bag without a brew: lotId → lots (cascade; index `lot_withdrawals_lot`), grams (real, 0.1–100,000, ≤ 1 decimal), removedAt (UTC, set on create), reason (nullable, ≤ 100 chars). Rule `checkWithdrawal` (`core/stock/lot_rules.dart`); written only by `LotsRepository`. Not consumption: Stats ignore it. ADR-0054 |
 | `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), burrType (v21, nullable text: a `BurrType` name `conical` \| `flat` \| `blade`, ≤ 32 chars; unknown kept, shown as unset, kept by an edit that leaves the chips alone), burrSizeMm (v21, int 10–150, nullable; null for `blade`; `checkGrinderBurrs` in `core/equipment/grinder_burrs.dart`, the list 38–98 mm is UI data), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039, ADR-0058 |
@@ -383,7 +388,9 @@ v11 = water conductivity, ADR-0040).
   **Blends** (R20, spec r20 BL15–BL18): stats read one row per brew part; grams and cost count each coffee's share
   (part grams), brew counts stay whole (a blend counts once in each coffee it used), a coffee's average score
   weights each brew by its share (grams ÷ dose), and a brew is priced only when every bag it used has a price. A
-  coffee filter keeps only the matching parts.
+  coffee filter keeps only the matching parts. **Origins** (R20, ADR-0060): in the origin group (and the map) a
+  country's grams and score weight = bag share × origin share (`originShares`; missing percentages = equal shares of
+  the rest); counts stay whole. Origin and process filters keep a coffee when any of its origins matches.
 - **Charts** are own `CustomPainter`s with one semantics node per bar (ADR-0026, no chart package); colors and
   label styles come only from `ChartStyle` (`features/stats/ui/charts/`), also used by the origins map.
 - **Generated images** are widgets captured at a fixed logical size with no text scaling; nothing about them
@@ -475,7 +482,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 }
 ```
 
-- Arrays in registry order: `catalogItems, coffees, coffeeCatalogItems, lots, lotWithdrawals, grinders,
+- Arrays in registry order: `catalogItems, coffees, coffeeOrigins, coffeeOriginItems, coffeeCatalogItems, lots, lotWithdrawals, grinders,
   maintenanceItems, waters, brewMethods, recipes, brews, brewLots, ratings, ratingFlavorTags, syncSources, syncRecords` (parents first = import order). Layout is fixed so diffs and
   round trips are byte-stable: one compact row per line, rows ordered by primary key (link tables by both
   columns), one consistent snapshot (one transaction).
@@ -564,6 +571,14 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   `doseGrams`, position 0) and drops the key (fixture `v21.json`). Import: `checkBrewLotRow`, `_checkBlends`
   (`checkBlend` per brew: positions 0..n-1, ≤ 5 parts, one part = dose, 2+ = Σ = dose; `invalidData`), references
   `brewId → brews`, `lotId → lots`; `_checkLinks` applies catalog-kind rules only to catalog links.
+  The same v22 (ADR-0060) adds `coffeeOrigins` (`id, coffeeId, position, percent, region, altitudeMinM,
+  altitudeMaxM`) and `coffeeOriginItems` (`originId, itemId`) right after `coffees`, both registry links (origin items
+  follow their origin, which follows its coffee: the merge records a link table's inserted keys as winners), and
+  removes `region`, `altitudeMinM`, `altitudeMaxM` from coffees. `exportSteps[21]` makes one origin
+  `<coffeeId>:origin` per coffee with origin data and moves its origin/process/variety links (no species). Link kinds:
+  `ExportLink.onlyKinds` (`coffeeCatalogItems`: roast level, flavor; `coffeeOriginItems`: species, origin, process,
+  variety); `_checkCoffeeOrigins` (positions, ≤ 5, `checkOriginPercents`). Catalog sync targets gain `species` and the
+  use `coffeeOriginItems.itemId`. Coffee links (v1) carry the first origin only.
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;
@@ -590,7 +605,8 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   "Estrazione (%)", 1 decimal, `brewEntryExtraction`) right after the yield column, before `ratio`. No favourite
   or burr column. v22 (blends): `coffee`, `roaster`, `roastDate` list each part joined `; ` in position order; new
   `coffeeGrams` ("Coffee grams (g)" / "Grammi per caffè (g)") after `roaster`; catalog columns = the union of the
-  coffees' values; `altitudeMin`/`Max` = lowest min / highest max.
+  coffees' (and their origins') values; new `species` after `origin`; `altitudeMin`/`Max` = lowest min / highest max
+  over the origins.
 - Every backup ZIP (export, automatic backup build, import snapshot) is assembled as `<name>.part` (the
   snapshot as `before-import.zip.new`) and renamed into place when complete: never a half-written ZIP under
   the final name.

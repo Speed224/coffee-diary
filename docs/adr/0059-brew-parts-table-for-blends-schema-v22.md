@@ -65,3 +65,7 @@ Golden rule 4: the new data is exported and imported in the same change; older b
   1..21); the migration test covers v21 → v22 with `PRAGMA foreign_key_check`.
 - Not done: named/saved blends, blend shares on recipes, removals split across bags (spec §9). Any of them is a
   new decision.
+
+## Notes
+- 2026-12-08: the same v22 migration (`from21To22`) and `exportSteps[21]` also carry ADR-0060 (coffee origins and
+  species). R20 is unreleased, so no v23. Stats country shares = this ADR's bag share × ADR-0060's origin share.
