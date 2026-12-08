@@ -295,8 +295,13 @@ Future<String> _polish(AppDatabase db) async {
     if (names == null) continue;
     final (lot, reserve, altitude) = names;
     await (db.update(db.coffees)..where((t) => t.id.equals(c.id))).write(
-      CoffeesCompanion(
-        name: Value(kind == 'reserve' ? reserve ?? lot : lot),
+      CoffeesCompanion(name: Value(kind == 'reserve' ? reserve ?? lot : lot)),
+    );
+    // The altitude lives on the coffee's origin (R20).
+    await (db.update(
+      db.coffeeOrigins,
+    )..where((t) => t.coffeeId.equals(c.id))).write(
+      CoffeeOriginsCompanion(
         altitudeMinM: Value(altitude),
         altitudeMaxM: Value(altitude + 200),
       ),

@@ -10,7 +10,8 @@ import 'catalog_kind.dart';
 
 /// A table that links an owner row to catalog values.
 enum CatalogLink {
-  /// Coffee to its origin, process, varieties, ...
+  /// Coffee to its roast level and flavours, and (through its origins) its
+  /// species, country, process and varieties.
   coffees,
 
   /// Rating to its flavor tags.
@@ -137,6 +138,22 @@ class CatalogRepository {
       parentKey: _db.coffees.id,
       parentUpdatedAt: _db.coffees.updatedAt,
     ),
+    // The values of a coffee's origins (R20): the owner is the origin, the
+    // coffee it belongs to is bumped on a replace.
+    _LinkTable(
+      which: CatalogLink.coffees,
+      table: _db.coffeeOriginItems,
+      owner: _db.coffeeOriginItems.originId,
+      item: _db.coffeeOriginItems.itemId,
+      parent: _db.coffeeOrigins,
+      parentKey: _db.coffeeOrigins.id,
+      parentUpdatedAt: _db.coffees.updatedAt,
+      via: _db.coffeeOrigins,
+      viaOwner: _db.coffeeOrigins.id,
+      viaTarget: _db.coffeeOrigins.coffeeId,
+      target: _db.coffees,
+      targetKey: _db.coffees.id,
+    ),
     _LinkTable(
       which: CatalogLink.ratings,
       table: _db.ratingFlavorTags,
@@ -151,22 +168,19 @@ class CatalogRepository {
   /// Every catalog value linked through [link], grouped by owner key
   /// (coffee id or brew id); owners without links are absent.
   Future<Map<String, List<CatalogItem>>> itemsByOwner(CatalogLink link) async {
-    final l = _links.firstWhere((t) => t.which == link);
-    final rows = await _db
-        .customSelect(
-          'SELECT ${l.owner.name} AS owner_id, ${l.item.name} AS item_id '
-          'FROM ${l.table.actualTableName}',
-          readsFrom: {l.table},
-        )
-        .get();
     final items = {
       for (final i in await _db.select(_db.catalogItems).get()) i.id: i,
     };
     final byOwner = <String, List<CatalogItem>>{};
-    for (final r in rows) {
-      final item = items[r.read<String>('item_id')];
-      if (item != null) {
-        (byOwner[r.read<String>('owner_id')] ??= []).add(item);
+    for (final l in _links.where((t) => t.which == link)) {
+      final rows = await _db
+          .customSelect(l.ownerItemsSql, readsFrom: {l.table})
+          .get();
+      for (final r in rows) {
+        final item = items[r.read<String>('item_id')];
+        if (item == null) continue;
+        final list = (byOwner[r.read<String>('owner_id')] ??= []);
+        if (!list.any((i) => i.id == item.id)) list.add(item);
       }
     }
     return byOwner;
@@ -244,6 +258,11 @@ class _LinkTable {
     required this.parent,
     required this.parentKey,
     required this.parentUpdatedAt,
+    this.via,
+    this.viaOwner,
+    this.viaTarget,
+    this.target,
+    this.targetKey,
   });
 
   /// Which link this is.
@@ -266,6 +285,36 @@ class _LinkTable {
 
   /// The owner's `updatedAt` column.
   final GeneratedColumn<DateTime> parentUpdatedAt;
+
+  /// For a link of a link (origin items): the table the owner belongs to, its
+  /// key, the column pointing at the row to bump, and that row's table and key
+  /// (the coffee). All null for a direct link.
+  final TableInfo<Table, dynamic>? via;
+
+  /// The key of [via] that [owner] references.
+  final GeneratedColumn<String>? viaOwner;
+
+  /// The column of [via] that points at the row to bump.
+  final GeneratedColumn<String>? viaTarget;
+
+  /// The table whose `updatedAt` a change bumps (the coffee).
+  final TableInfo<Table, dynamic>? target;
+
+  /// The key of [target].
+  final GeneratedColumn<String>? targetKey;
+
+  /// SQL listing `owner_id` (the coffee or brew) and `item_id` of every link.
+  String get ownerItemsSql {
+    final v = via;
+    if (v == null) {
+      return 'SELECT ${owner.name} AS owner_id, ${item.name} AS item_id '
+          'FROM ${table.actualTableName}';
+    }
+    return 'SELECT v.${viaTarget!.name} AS owner_id, '
+        't.${item.name} AS item_id FROM ${table.actualTableName} t '
+        'JOIN ${v.actualTableName} v ON v.${viaOwner!.name} = '
+        't.${owner.name}';
+  }
 
   /// Keys of the owners linked to [itemId].
   Future<List<String>> ownersOf(AppDatabase db, String itemId) async {
@@ -297,14 +346,20 @@ class _LinkTable {
   Future<void> touch(AppDatabase db, List<String> owners, DateTime at) async {
     if (owners.isEmpty) return;
     final marks = List.filled(owners.length, '?').join(', ');
+    final t = target;
+    final sql = t == null
+        ? 'UPDATE ${parent.actualTableName} SET ${parentUpdatedAt.name} = ? '
+              'WHERE ${parentKey.name} IN ($marks)'
+        : 'UPDATE ${t.actualTableName} SET ${parentUpdatedAt.name} = ? '
+              'WHERE ${targetKey!.name} IN (SELECT ${viaTarget!.name} FROM '
+              '${via!.actualTableName} WHERE ${viaOwner!.name} IN ($marks))';
     await db.customUpdate(
-      'UPDATE ${parent.actualTableName} SET ${parentUpdatedAt.name} = ? '
-      'WHERE ${parentKey.name} IN ($marks)',
+      sql,
       variables: [
         Variable<DateTime>(at),
         for (final o in owners) Variable<String>(o),
       ],
-      updates: {parent},
+      updates: {t ?? parent},
     );
   }
 }

@@ -190,16 +190,6 @@
             "dsl_features": []
           },
           {
-            "name": "region",
-            "getter_name": "region",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
             "name": "farm",
             "getter_name": "farm",
             "moor_type": "string",
@@ -223,26 +213,6 @@
             "name": "photo_path",
             "getter_name": "photoPath",
             "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "altitude_min_m",
-            "getter_name": "altitudeMinM",
-            "moor_type": "int",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "altitude_max_m",
-            "getter_name": "altitudeMaxM",
-            "moor_type": "int",
             "nullable": true,
             "customConstraints": null,
             "default_dart": null,
@@ -284,6 +254,184 @@
     },
     {
       "id": 3,
+      "references": [
+        2
+      ],
+      "type": "table",
+      "data": {
+        "name": "coffee_origins",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "coffee_id",
+            "getter_name": "coffeeId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES coffees (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES coffees (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "coffees",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "position",
+            "getter_name": "position",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "percent",
+            "getter_name": "percent",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "region",
+            "getter_name": "region",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "altitude_min_m",
+            "getter_name": "altitudeMinM",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "altitude_max_m",
+            "getter_name": "altitudeMaxM",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        3,
+        1
+      ],
+      "type": "table",
+      "data": {
+        "name": "coffee_origin_items",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "origin_id",
+            "getter_name": "originId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES coffee_origins (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES coffee_origins (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "coffee_origins",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "item_id",
+            "getter_name": "itemId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES catalog_items (id) ON DELETE RESTRICT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES catalog_items (id) ON DELETE RESTRICT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "catalog_items",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "origin_id",
+          "item_id"
+        ]
+      }
+    },
+    {
+      "id": 5,
       "references": [
         2,
         1
@@ -356,7 +504,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 6,
       "references": [
         2
       ],
@@ -515,9 +663,9 @@
       }
     },
     {
-      "id": 5,
+      "id": 7,
       "references": [
-        4
+        6
       ],
       "type": "table",
       "data": {
@@ -620,7 +768,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 8,
       "references": [],
       "type": "table",
       "data": {
@@ -755,7 +903,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 9,
       "references": [],
       "type": "table",
       "data": {
@@ -916,10 +1064,10 @@
       }
     },
     {
-      "id": 8,
+      "id": 10,
       "references": [
-        6,
-        7
+        8,
+        9
       ],
       "type": "table",
       "data": {
@@ -1122,7 +1270,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "references": [],
       "type": "table",
       "data": {
@@ -1347,12 +1495,12 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "references": [
-        6,
         8,
-        7,
-        9
+        10,
+        9,
+        11
       ],
       "type": "table",
       "data": {
@@ -1657,10 +1805,10 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "references": [
-        10,
-        4
+        12,
+        6
       ],
       "type": "table",
       "data": {
@@ -1750,9 +1898,9 @@
       }
     },
     {
-      "id": 12,
+      "id": 14,
       "references": [
-        7
+        9
       ],
       "type": "table",
       "data": {
@@ -1865,9 +2013,9 @@
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "references": [
-        10
+        12
       ],
       "type": "table",
       "data": {
@@ -2000,9 +2148,9 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "references": [
-        13,
+        15,
         1
       ],
       "type": "table",
@@ -2073,7 +2221,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 17,
       "references": [],
       "type": "table",
       "data": {
@@ -2178,9 +2326,9 @@
       }
     },
     {
-      "id": 16,
+      "id": 18,
       "references": [
-        15
+        17
       ],
       "type": "table",
       "data": {
@@ -2311,13 +2459,51 @@
       }
     },
     {
-      "id": 17,
+      "id": 19,
       "references": [
         3
       ],
       "type": "index",
       "data": {
         "on": 3,
+        "name": "coffee_origins_coffee",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "coffee_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "references": [
+        4
+      ],
+      "type": "index",
+      "data": {
+        "on": 4,
+        "name": "coffee_origin_items_item",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "item_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "references": [
+        5
+      ],
+      "type": "index",
+      "data": {
+        "on": 5,
         "name": "coffee_catalog_items_item",
         "sql": null,
         "unique": false,
@@ -2330,13 +2516,13 @@
       }
     },
     {
-      "id": 18,
+      "id": 22,
       "references": [
-        4
+        6
       ],
       "type": "index",
       "data": {
-        "on": 4,
+        "on": 6,
         "name": "lots_coffee",
         "sql": null,
         "unique": false,
@@ -2349,13 +2535,13 @@
       }
     },
     {
-      "id": 19,
+      "id": 23,
       "references": [
-        5
+        7
       ],
       "type": "index",
       "data": {
-        "on": 5,
+        "on": 7,
         "name": "lot_withdrawals_lot",
         "sql": null,
         "unique": false,
@@ -2368,13 +2554,13 @@
       }
     },
     {
-      "id": 20,
+      "id": 24,
       "references": [
-        10
+        12
       ],
       "type": "index",
       "data": {
-        "on": 10,
+        "on": 12,
         "name": "brews_method",
         "sql": null,
         "unique": false,
@@ -2387,95 +2573,19 @@
       }
     },
     {
-      "id": 21,
+      "id": 25,
       "references": [
-        10
+        12
       ],
       "type": "index",
       "data": {
-        "on": 10,
+        "on": 12,
         "name": "brews_recipe",
         "sql": null,
         "unique": false,
         "columns": [
           {
             "column": "recipe_id",
-            "order_by": null
-          }
-        ]
-      }
-    },
-    {
-      "id": 22,
-      "references": [
-        10
-      ],
-      "type": "index",
-      "data": {
-        "on": 10,
-        "name": "brews_grinder",
-        "sql": null,
-        "unique": false,
-        "columns": [
-          {
-            "column": "grinder_id",
-            "order_by": null
-          }
-        ]
-      }
-    },
-    {
-      "id": 23,
-      "references": [
-        10
-      ],
-      "type": "index",
-      "data": {
-        "on": 10,
-        "name": "brews_brewed_at",
-        "sql": null,
-        "unique": false,
-        "columns": [
-          {
-            "column": "brewed_at",
-            "order_by": null
-          }
-        ]
-      }
-    },
-    {
-      "id": 24,
-      "references": [
-        10
-      ],
-      "type": "index",
-      "data": {
-        "on": 10,
-        "name": "brews_water",
-        "sql": null,
-        "unique": false,
-        "columns": [
-          {
-            "column": "water_id",
-            "order_by": null
-          }
-        ]
-      }
-    },
-    {
-      "id": 25,
-      "references": [
-        11
-      ],
-      "type": "index",
-      "data": {
-        "on": 11,
-        "name": "brew_lots_lot",
-        "sql": null,
-        "unique": false,
-        "columns": [
-          {
-            "column": "lot_id",
             "order_by": null
           }
         ]
@@ -2489,7 +2599,7 @@
       "type": "index",
       "data": {
         "on": 12,
-        "name": "maintenance_items_grinder",
+        "name": "brews_grinder",
         "sql": null,
         "unique": false,
         "columns": [
@@ -2503,11 +2613,87 @@
     {
       "id": 27,
       "references": [
-        8
+        12
       ],
       "type": "index",
       "data": {
-        "on": 8,
+        "on": 12,
+        "name": "brews_brewed_at",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "brewed_at",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "references": [
+        12
+      ],
+      "type": "index",
+      "data": {
+        "on": 12,
+        "name": "brews_water",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "water_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 29,
+      "references": [
+        13
+      ],
+      "type": "index",
+      "data": {
+        "on": 13,
+        "name": "brew_lots_lot",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "lot_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "references": [
+        14
+      ],
+      "type": "index",
+      "data": {
+        "on": 14,
+        "name": "maintenance_items_grinder",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "grinder_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "references": [
+        10
+      ],
+      "type": "index",
+      "data": {
+        "on": 10,
         "name": "recipes_method",
         "sql": null,
         "unique": false,
@@ -2520,13 +2706,13 @@
       }
     },
     {
-      "id": 28,
+      "id": 32,
       "references": [
-        8
+        10
       ],
       "type": "index",
       "data": {
-        "on": 8,
+        "on": 10,
         "name": "recipes_grinder",
         "sql": null,
         "unique": false,
@@ -2539,13 +2725,13 @@
       }
     },
     {
-      "id": 29,
+      "id": 33,
       "references": [
-        14
+        16
       ],
       "type": "index",
       "data": {
-        "on": 14,
+        "on": 16,
         "name": "rating_flavor_tags_item",
         "sql": null,
         "unique": false,
@@ -2558,13 +2744,13 @@
       }
     },
     {
-      "id": 30,
+      "id": 34,
       "references": [
-        16
+        18
       ],
       "type": "index",
       "data": {
-        "on": 16,
+        "on": 18,
         "name": "sync_records_source",
         "sql": null,
         "unique": false,
@@ -2605,7 +2791,25 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"coffees\" (\"id\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"roaster\" TEXT NULL, \"name\" TEXT NOT NULL, \"region\" TEXT NULL, \"farm\" TEXT NULL, \"notes\" TEXT NULL, \"photo_path\" TEXT NULL, \"altitude_min_m\" INTEGER NULL, \"altitude_max_m\" INTEGER NULL, \"label_color\" TEXT NULL, \"favorite\" INTEGER NOT NULL DEFAULT 0 CHECK (\"favorite\" IN (0, 1)), PRIMARY KEY (\"id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"coffees\" (\"id\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"roaster\" TEXT NULL, \"name\" TEXT NOT NULL, \"farm\" TEXT NULL, \"notes\" TEXT NULL, \"photo_path\" TEXT NULL, \"label_color\" TEXT NULL, \"favorite\" INTEGER NOT NULL DEFAULT 0 CHECK (\"favorite\" IN (0, 1)), PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "coffee_origins",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"coffee_origins\" (\"id\" TEXT NOT NULL, \"coffee_id\" TEXT NOT NULL REFERENCES coffees (id) ON DELETE CASCADE, \"position\" INTEGER NOT NULL, \"percent\" INTEGER NULL, \"region\" TEXT NULL, \"altitude_min_m\" INTEGER NULL, \"altitude_max_m\" INTEGER NULL, PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "coffee_origin_items",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"coffee_origin_items\" (\"origin_id\" TEXT NOT NULL REFERENCES coffee_origins (id) ON DELETE CASCADE, \"item_id\" TEXT NOT NULL REFERENCES catalog_items (id) ON DELETE RESTRICT, PRIMARY KEY (\"origin_id\", \"item_id\"));"
         }
       ]
     },
@@ -2732,6 +2936,24 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE TABLE IF NOT EXISTS \"sync_records\" (\"id\" TEXT NOT NULL, \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"source_id\" TEXT NOT NULL REFERENCES sync_sources (id) ON DELETE CASCADE, \"target\" TEXT NOT NULL, \"record_id\" TEXT NOT NULL, \"state\" TEXT NOT NULL, \"baseline\" TEXT NULL, \"gone_upstream\" INTEGER NOT NULL DEFAULT 0 CHECK (\"gone_upstream\" IN (0, 1)), PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "coffee_origins_coffee",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX coffee_origins_coffee ON coffee_origins (coffee_id)"
+        }
+      ]
+    },
+    {
+      "name": "coffee_origin_items_item",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX coffee_origin_items_item ON coffee_origin_items (item_id)"
         }
       ]
     },

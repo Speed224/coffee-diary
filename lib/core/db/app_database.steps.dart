@@ -8282,6 +8282,8 @@ final class Schema22 extends i0.VersionedSchema {
     settings,
     catalogItems,
     coffees,
+    coffeeOrigins,
+    coffeeOriginItems,
     coffeeCatalogItems,
     lots,
     lotWithdrawals,
@@ -8296,6 +8298,8 @@ final class Schema22 extends i0.VersionedSchema {
     ratingFlavorTags,
     syncSources,
     syncRecords,
+    coffeeOriginsCoffee,
+    coffeeOriginItemsItem,
     coffeeCatalogItemsItem,
     lotsCoffee,
     lotWithdrawalsLot,
@@ -8340,7 +8344,7 @@ final class Schema22 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape32 coffees = Shape32(
+  late final Shape36 coffees = Shape36(
     source: i0.VersionedTable(
       entityName: 'coffees',
       withoutRowId: false,
@@ -8352,15 +8356,42 @@ final class Schema22 extends i0.VersionedSchema {
         _column_4,
         _column_8,
         _column_9,
-        _column_10,
         _column_11,
         _column_12,
         _column_48,
-        _column_71,
-        _column_72,
         _column_88,
         _column_94,
       ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape37 coffeeOrigins = Shape37(
+    source: i0.VersionedTable(
+      entityName: 'coffee_origins',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_2,
+        _column_13,
+        _column_102,
+        _column_103,
+        _column_10,
+        _column_71,
+        _column_72,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape38 coffeeOriginItems = Shape38(
+    source: i0.VersionedTable(
+      entityName: 'coffee_origin_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(origin_id, item_id)'],
+      columns: [_column_104, _column_14],
       attachedDatabase: database,
     ),
     alias: null,
@@ -8526,7 +8557,7 @@ final class Schema22 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape36 brews = Shape36(
+  late final Shape39 brews = Shape39(
     source: i0.VersionedTable(
       entityName: 'brews',
       withoutRowId: false,
@@ -8560,13 +8591,13 @@ final class Schema22 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape37 brewLots = Shape37(
+  late final Shape40 brewLots = Shape40(
     source: i0.VersionedTable(
       entityName: 'brew_lots',
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(brew_id, lot_id)'],
-      columns: [_column_40, _column_102, _column_90, _column_103],
+      columns: [_column_40, _column_105, _column_90, _column_102],
       attachedDatabase: database,
     ),
     alias: null,
@@ -8665,6 +8696,14 @@ final class Schema22 extends i0.VersionedSchema {
     ),
     alias: null,
   );
+  final i1.Index coffeeOriginsCoffee = i1.Index(
+    'coffee_origins_coffee',
+    'CREATE INDEX coffee_origins_coffee ON coffee_origins (coffee_id)',
+  );
+  final i1.Index coffeeOriginItemsItem = i1.Index(
+    'coffee_origin_items_item',
+    'CREATE INDEX coffee_origin_items_item ON coffee_origin_items (item_id)',
+  );
   final i1.Index coffeeCatalogItemsItem = i1.Index(
     'coffee_catalog_items_item',
     'CREATE INDEX coffee_catalog_items_item ON coffee_catalog_items (item_id)',
@@ -8731,6 +8770,83 @@ class Shape36 extends i0.VersionedTable {
       columnsByName['created_at']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get updatedAt =>
       columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get roaster =>
+      columnsByName['roaster']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get farm =>
+      columnsByName['farm']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get notes =>
+      columnsByName['notes']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get photoPath =>
+      columnsByName['photo_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get labelColor =>
+      columnsByName['label_color']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get favorite =>
+      columnsByName['favorite']! as i1.GeneratedColumn<int>;
+}
+
+class Shape37 extends i0.VersionedTable {
+  Shape37({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get coffeeId =>
+      columnsByName['coffee_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get position =>
+      columnsByName['position']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get percent =>
+      columnsByName['percent']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get region =>
+      columnsByName['region']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get altitudeMinM =>
+      columnsByName['altitude_min_m']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get altitudeMaxM =>
+      columnsByName['altitude_max_m']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_102(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'position',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_103(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'percent',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+
+class Shape38 extends i0.VersionedTable {
+  Shape38({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get originId =>
+      columnsByName['origin_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get itemId =>
+      columnsByName['item_id']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_104(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'origin_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints:
+          'NOT NULL REFERENCES coffee_origins(id)ON DELETE CASCADE',
+    );
+
+class Shape39 extends i0.VersionedTable {
+  Shape39({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get methodId =>
       columnsByName['method_id']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get recipeId =>
@@ -8771,8 +8887,8 @@ class Shape36 extends i0.VersionedTable {
       columnsByName['brewed_at']! as i1.GeneratedColumn<String>;
 }
 
-class Shape37 extends i0.VersionedTable {
-  Shape37({required super.source, required super.alias}) : super.aliased();
+class Shape40 extends i0.VersionedTable {
+  Shape40({required super.source, required super.alias}) : super.aliased();
   i1.GeneratedColumn<String> get brewId =>
       columnsByName['brew_id']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get lotId =>
@@ -8783,21 +8899,13 @@ class Shape37 extends i0.VersionedTable {
       columnsByName['position']! as i1.GeneratedColumn<int>;
 }
 
-i1.GeneratedColumn<String> _column_102(String aliasedName) =>
+i1.GeneratedColumn<String> _column_105(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'lot_id',
       aliasedName,
       false,
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL REFERENCES lots(id)ON DELETE RESTRICT',
-    );
-i1.GeneratedColumn<int> _column_103(String aliasedName) =>
-    i1.GeneratedColumn<int>(
-      'position',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.int,
-      $customConstraints: 'NOT NULL',
     );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,

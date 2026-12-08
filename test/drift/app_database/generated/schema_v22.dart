@@ -593,14 +593,6 @@ class Coffees extends Table with TableInfo<Coffees, CoffeesData> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<String> region = GeneratedColumn<String>(
-    'region',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
   late final GeneratedColumn<String> farm = GeneratedColumn<String>(
     'farm',
     aliasedName,
@@ -622,22 +614,6 @@ class Coffees extends Table with TableInfo<Coffees, CoffeesData> {
     aliasedName,
     true,
     type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<int> altitudeMinM = GeneratedColumn<int>(
-    'altitude_min_m',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<int> altitudeMaxM = GeneratedColumn<int>(
-    'altitude_max_m',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
@@ -665,12 +641,9 @@ class Coffees extends Table with TableInfo<Coffees, CoffeesData> {
     updatedAt,
     roaster,
     name,
-    region,
     farm,
     notes,
     photoPath,
-    altitudeMinM,
-    altitudeMaxM,
     labelColor,
     favorite,
   ];
@@ -705,10 +678,6 @@ class Coffees extends Table with TableInfo<Coffees, CoffeesData> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      region: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}region'],
-      ),
       farm: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}farm'],
@@ -720,14 +689,6 @@ class Coffees extends Table with TableInfo<Coffees, CoffeesData> {
       photoPath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}photo_path'],
-      ),
-      altitudeMinM: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}altitude_min_m'],
-      ),
-      altitudeMaxM: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}altitude_max_m'],
       ),
       labelColor: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -757,12 +718,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
   final String updatedAt;
   final String? roaster;
   final String name;
-  final String? region;
   final String? farm;
   final String? notes;
   final String? photoPath;
-  final int? altitudeMinM;
-  final int? altitudeMaxM;
   final String? labelColor;
   final int favorite;
   const CoffeesData({
@@ -771,12 +729,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
     required this.updatedAt,
     this.roaster,
     required this.name,
-    this.region,
     this.farm,
     this.notes,
     this.photoPath,
-    this.altitudeMinM,
-    this.altitudeMaxM,
     this.labelColor,
     required this.favorite,
   });
@@ -790,9 +745,6 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
       map['roaster'] = Variable<String>(roaster);
     }
     map['name'] = Variable<String>(name);
-    if (!nullToAbsent || region != null) {
-      map['region'] = Variable<String>(region);
-    }
     if (!nullToAbsent || farm != null) {
       map['farm'] = Variable<String>(farm);
     }
@@ -801,12 +753,6 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
     }
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
-    }
-    if (!nullToAbsent || altitudeMinM != null) {
-      map['altitude_min_m'] = Variable<int>(altitudeMinM);
-    }
-    if (!nullToAbsent || altitudeMaxM != null) {
-      map['altitude_max_m'] = Variable<int>(altitudeMaxM);
     }
     if (!nullToAbsent || labelColor != null) {
       map['label_color'] = Variable<String>(labelColor);
@@ -824,9 +770,6 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
           ? const Value.absent()
           : Value(roaster),
       name: Value(name),
-      region: region == null && nullToAbsent
-          ? const Value.absent()
-          : Value(region),
       farm: farm == null && nullToAbsent ? const Value.absent() : Value(farm),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
@@ -834,12 +777,6 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
-      altitudeMinM: altitudeMinM == null && nullToAbsent
-          ? const Value.absent()
-          : Value(altitudeMinM),
-      altitudeMaxM: altitudeMaxM == null && nullToAbsent
-          ? const Value.absent()
-          : Value(altitudeMaxM),
       labelColor: labelColor == null && nullToAbsent
           ? const Value.absent()
           : Value(labelColor),
@@ -858,12 +795,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
       roaster: serializer.fromJson<String?>(json['roaster']),
       name: serializer.fromJson<String>(json['name']),
-      region: serializer.fromJson<String?>(json['region']),
       farm: serializer.fromJson<String?>(json['farm']),
       notes: serializer.fromJson<String?>(json['notes']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
-      altitudeMinM: serializer.fromJson<int?>(json['altitudeMinM']),
-      altitudeMaxM: serializer.fromJson<int?>(json['altitudeMaxM']),
       labelColor: serializer.fromJson<String?>(json['labelColor']),
       favorite: serializer.fromJson<int>(json['favorite']),
     );
@@ -877,12 +811,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
       'updatedAt': serializer.toJson<String>(updatedAt),
       'roaster': serializer.toJson<String?>(roaster),
       'name': serializer.toJson<String>(name),
-      'region': serializer.toJson<String?>(region),
       'farm': serializer.toJson<String?>(farm),
       'notes': serializer.toJson<String?>(notes),
       'photoPath': serializer.toJson<String?>(photoPath),
-      'altitudeMinM': serializer.toJson<int?>(altitudeMinM),
-      'altitudeMaxM': serializer.toJson<int?>(altitudeMaxM),
       'labelColor': serializer.toJson<String?>(labelColor),
       'favorite': serializer.toJson<int>(favorite),
     };
@@ -894,12 +825,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
     String? updatedAt,
     Value<String?> roaster = const Value.absent(),
     String? name,
-    Value<String?> region = const Value.absent(),
     Value<String?> farm = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     Value<String?> photoPath = const Value.absent(),
-    Value<int?> altitudeMinM = const Value.absent(),
-    Value<int?> altitudeMaxM = const Value.absent(),
     Value<String?> labelColor = const Value.absent(),
     int? favorite,
   }) => CoffeesData(
@@ -908,12 +836,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
     updatedAt: updatedAt ?? this.updatedAt,
     roaster: roaster.present ? roaster.value : this.roaster,
     name: name ?? this.name,
-    region: region.present ? region.value : this.region,
     farm: farm.present ? farm.value : this.farm,
     notes: notes.present ? notes.value : this.notes,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
-    altitudeMinM: altitudeMinM.present ? altitudeMinM.value : this.altitudeMinM,
-    altitudeMaxM: altitudeMaxM.present ? altitudeMaxM.value : this.altitudeMaxM,
     labelColor: labelColor.present ? labelColor.value : this.labelColor,
     favorite: favorite ?? this.favorite,
   );
@@ -924,16 +849,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       roaster: data.roaster.present ? data.roaster.value : this.roaster,
       name: data.name.present ? data.name.value : this.name,
-      region: data.region.present ? data.region.value : this.region,
       farm: data.farm.present ? data.farm.value : this.farm,
       notes: data.notes.present ? data.notes.value : this.notes,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
-      altitudeMinM: data.altitudeMinM.present
-          ? data.altitudeMinM.value
-          : this.altitudeMinM,
-      altitudeMaxM: data.altitudeMaxM.present
-          ? data.altitudeMaxM.value
-          : this.altitudeMaxM,
       labelColor: data.labelColor.present
           ? data.labelColor.value
           : this.labelColor,
@@ -949,12 +867,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('roaster: $roaster, ')
           ..write('name: $name, ')
-          ..write('region: $region, ')
           ..write('farm: $farm, ')
           ..write('notes: $notes, ')
           ..write('photoPath: $photoPath, ')
-          ..write('altitudeMinM: $altitudeMinM, ')
-          ..write('altitudeMaxM: $altitudeMaxM, ')
           ..write('labelColor: $labelColor, ')
           ..write('favorite: $favorite')
           ..write(')'))
@@ -968,12 +883,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
     updatedAt,
     roaster,
     name,
-    region,
     farm,
     notes,
     photoPath,
-    altitudeMinM,
-    altitudeMaxM,
     labelColor,
     favorite,
   );
@@ -986,12 +898,9 @@ class CoffeesData extends DataClass implements Insertable<CoffeesData> {
           other.updatedAt == this.updatedAt &&
           other.roaster == this.roaster &&
           other.name == this.name &&
-          other.region == this.region &&
           other.farm == this.farm &&
           other.notes == this.notes &&
           other.photoPath == this.photoPath &&
-          other.altitudeMinM == this.altitudeMinM &&
-          other.altitudeMaxM == this.altitudeMaxM &&
           other.labelColor == this.labelColor &&
           other.favorite == this.favorite);
 }
@@ -1002,12 +911,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
   final Value<String> updatedAt;
   final Value<String?> roaster;
   final Value<String> name;
-  final Value<String?> region;
   final Value<String?> farm;
   final Value<String?> notes;
   final Value<String?> photoPath;
-  final Value<int?> altitudeMinM;
-  final Value<int?> altitudeMaxM;
   final Value<String?> labelColor;
   final Value<int> favorite;
   final Value<int> rowid;
@@ -1017,12 +923,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     this.updatedAt = const Value.absent(),
     this.roaster = const Value.absent(),
     this.name = const Value.absent(),
-    this.region = const Value.absent(),
     this.farm = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoPath = const Value.absent(),
-    this.altitudeMinM = const Value.absent(),
-    this.altitudeMaxM = const Value.absent(),
     this.labelColor = const Value.absent(),
     this.favorite = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1033,12 +936,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     required String updatedAt,
     this.roaster = const Value.absent(),
     required String name,
-    this.region = const Value.absent(),
     this.farm = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoPath = const Value.absent(),
-    this.altitudeMinM = const Value.absent(),
-    this.altitudeMaxM = const Value.absent(),
     this.labelColor = const Value.absent(),
     this.favorite = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1052,12 +952,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     Expression<String>? updatedAt,
     Expression<String>? roaster,
     Expression<String>? name,
-    Expression<String>? region,
     Expression<String>? farm,
     Expression<String>? notes,
     Expression<String>? photoPath,
-    Expression<int>? altitudeMinM,
-    Expression<int>? altitudeMaxM,
     Expression<String>? labelColor,
     Expression<int>? favorite,
     Expression<int>? rowid,
@@ -1068,12 +965,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (roaster != null) 'roaster': roaster,
       if (name != null) 'name': name,
-      if (region != null) 'region': region,
       if (farm != null) 'farm': farm,
       if (notes != null) 'notes': notes,
       if (photoPath != null) 'photo_path': photoPath,
-      if (altitudeMinM != null) 'altitude_min_m': altitudeMinM,
-      if (altitudeMaxM != null) 'altitude_max_m': altitudeMaxM,
       if (labelColor != null) 'label_color': labelColor,
       if (favorite != null) 'favorite': favorite,
       if (rowid != null) 'rowid': rowid,
@@ -1086,12 +980,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     Value<String>? updatedAt,
     Value<String?>? roaster,
     Value<String>? name,
-    Value<String?>? region,
     Value<String?>? farm,
     Value<String?>? notes,
     Value<String?>? photoPath,
-    Value<int?>? altitudeMinM,
-    Value<int?>? altitudeMaxM,
     Value<String?>? labelColor,
     Value<int>? favorite,
     Value<int>? rowid,
@@ -1102,12 +993,9 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
       updatedAt: updatedAt ?? this.updatedAt,
       roaster: roaster ?? this.roaster,
       name: name ?? this.name,
-      region: region ?? this.region,
       farm: farm ?? this.farm,
       notes: notes ?? this.notes,
       photoPath: photoPath ?? this.photoPath,
-      altitudeMinM: altitudeMinM ?? this.altitudeMinM,
-      altitudeMaxM: altitudeMaxM ?? this.altitudeMaxM,
       labelColor: labelColor ?? this.labelColor,
       favorite: favorite ?? this.favorite,
       rowid: rowid ?? this.rowid,
@@ -1132,9 +1020,6 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (region.present) {
-      map['region'] = Variable<String>(region.value);
-    }
     if (farm.present) {
       map['farm'] = Variable<String>(farm.value);
     }
@@ -1143,12 +1028,6 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
     }
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
-    }
-    if (altitudeMinM.present) {
-      map['altitude_min_m'] = Variable<int>(altitudeMinM.value);
-    }
-    if (altitudeMaxM.present) {
-      map['altitude_max_m'] = Variable<int>(altitudeMaxM.value);
     }
     if (labelColor.present) {
       map['label_color'] = Variable<String>(labelColor.value);
@@ -1170,14 +1049,612 @@ class CoffeesCompanion extends UpdateCompanion<CoffeesData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('roaster: $roaster, ')
           ..write('name: $name, ')
-          ..write('region: $region, ')
           ..write('farm: $farm, ')
           ..write('notes: $notes, ')
           ..write('photoPath: $photoPath, ')
-          ..write('altitudeMinM: $altitudeMinM, ')
-          ..write('altitudeMaxM: $altitudeMaxM, ')
           ..write('labelColor: $labelColor, ')
           ..write('favorite: $favorite, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CoffeeOrigins extends Table
+    with TableInfo<CoffeeOrigins, CoffeeOriginsData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CoffeeOrigins(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> coffeeId = GeneratedColumn<String>(
+    'coffee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES coffees(id)ON DELETE CASCADE',
+  );
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> percent = GeneratedColumn<int>(
+    'percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<String> region = GeneratedColumn<String>(
+    'region',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<int> altitudeMinM = GeneratedColumn<int>(
+    'altitude_min_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<int> altitudeMaxM = GeneratedColumn<int>(
+    'altitude_max_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    coffeeId,
+    position,
+    percent,
+    region,
+    altitudeMinM,
+    altitudeMaxM,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'coffee_origins';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CoffeeOriginsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CoffeeOriginsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      coffeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coffee_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      percent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}percent'],
+      ),
+      region: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}region'],
+      ),
+      altitudeMinM: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}altitude_min_m'],
+      ),
+      altitudeMaxM: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}altitude_max_m'],
+      ),
+    );
+  }
+
+  @override
+  CoffeeOrigins createAlias(String alias) {
+    return CoffeeOrigins(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class CoffeeOriginsData extends DataClass
+    implements Insertable<CoffeeOriginsData> {
+  final String id;
+  final String coffeeId;
+  final int position;
+  final int? percent;
+  final String? region;
+  final int? altitudeMinM;
+  final int? altitudeMaxM;
+  const CoffeeOriginsData({
+    required this.id,
+    required this.coffeeId,
+    required this.position,
+    this.percent,
+    this.region,
+    this.altitudeMinM,
+    this.altitudeMaxM,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['coffee_id'] = Variable<String>(coffeeId);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || percent != null) {
+      map['percent'] = Variable<int>(percent);
+    }
+    if (!nullToAbsent || region != null) {
+      map['region'] = Variable<String>(region);
+    }
+    if (!nullToAbsent || altitudeMinM != null) {
+      map['altitude_min_m'] = Variable<int>(altitudeMinM);
+    }
+    if (!nullToAbsent || altitudeMaxM != null) {
+      map['altitude_max_m'] = Variable<int>(altitudeMaxM);
+    }
+    return map;
+  }
+
+  CoffeeOriginsCompanion toCompanion(bool nullToAbsent) {
+    return CoffeeOriginsCompanion(
+      id: Value(id),
+      coffeeId: Value(coffeeId),
+      position: Value(position),
+      percent: percent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(percent),
+      region: region == null && nullToAbsent
+          ? const Value.absent()
+          : Value(region),
+      altitudeMinM: altitudeMinM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(altitudeMinM),
+      altitudeMaxM: altitudeMaxM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(altitudeMaxM),
+    );
+  }
+
+  factory CoffeeOriginsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CoffeeOriginsData(
+      id: serializer.fromJson<String>(json['id']),
+      coffeeId: serializer.fromJson<String>(json['coffeeId']),
+      position: serializer.fromJson<int>(json['position']),
+      percent: serializer.fromJson<int?>(json['percent']),
+      region: serializer.fromJson<String?>(json['region']),
+      altitudeMinM: serializer.fromJson<int?>(json['altitudeMinM']),
+      altitudeMaxM: serializer.fromJson<int?>(json['altitudeMaxM']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'coffeeId': serializer.toJson<String>(coffeeId),
+      'position': serializer.toJson<int>(position),
+      'percent': serializer.toJson<int?>(percent),
+      'region': serializer.toJson<String?>(region),
+      'altitudeMinM': serializer.toJson<int?>(altitudeMinM),
+      'altitudeMaxM': serializer.toJson<int?>(altitudeMaxM),
+    };
+  }
+
+  CoffeeOriginsData copyWith({
+    String? id,
+    String? coffeeId,
+    int? position,
+    Value<int?> percent = const Value.absent(),
+    Value<String?> region = const Value.absent(),
+    Value<int?> altitudeMinM = const Value.absent(),
+    Value<int?> altitudeMaxM = const Value.absent(),
+  }) => CoffeeOriginsData(
+    id: id ?? this.id,
+    coffeeId: coffeeId ?? this.coffeeId,
+    position: position ?? this.position,
+    percent: percent.present ? percent.value : this.percent,
+    region: region.present ? region.value : this.region,
+    altitudeMinM: altitudeMinM.present ? altitudeMinM.value : this.altitudeMinM,
+    altitudeMaxM: altitudeMaxM.present ? altitudeMaxM.value : this.altitudeMaxM,
+  );
+  CoffeeOriginsData copyWithCompanion(CoffeeOriginsCompanion data) {
+    return CoffeeOriginsData(
+      id: data.id.present ? data.id.value : this.id,
+      coffeeId: data.coffeeId.present ? data.coffeeId.value : this.coffeeId,
+      position: data.position.present ? data.position.value : this.position,
+      percent: data.percent.present ? data.percent.value : this.percent,
+      region: data.region.present ? data.region.value : this.region,
+      altitudeMinM: data.altitudeMinM.present
+          ? data.altitudeMinM.value
+          : this.altitudeMinM,
+      altitudeMaxM: data.altitudeMaxM.present
+          ? data.altitudeMaxM.value
+          : this.altitudeMaxM,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoffeeOriginsData(')
+          ..write('id: $id, ')
+          ..write('coffeeId: $coffeeId, ')
+          ..write('position: $position, ')
+          ..write('percent: $percent, ')
+          ..write('region: $region, ')
+          ..write('altitudeMinM: $altitudeMinM, ')
+          ..write('altitudeMaxM: $altitudeMaxM')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    coffeeId,
+    position,
+    percent,
+    region,
+    altitudeMinM,
+    altitudeMaxM,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CoffeeOriginsData &&
+          other.id == this.id &&
+          other.coffeeId == this.coffeeId &&
+          other.position == this.position &&
+          other.percent == this.percent &&
+          other.region == this.region &&
+          other.altitudeMinM == this.altitudeMinM &&
+          other.altitudeMaxM == this.altitudeMaxM);
+}
+
+class CoffeeOriginsCompanion extends UpdateCompanion<CoffeeOriginsData> {
+  final Value<String> id;
+  final Value<String> coffeeId;
+  final Value<int> position;
+  final Value<int?> percent;
+  final Value<String?> region;
+  final Value<int?> altitudeMinM;
+  final Value<int?> altitudeMaxM;
+  final Value<int> rowid;
+  const CoffeeOriginsCompanion({
+    this.id = const Value.absent(),
+    this.coffeeId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.percent = const Value.absent(),
+    this.region = const Value.absent(),
+    this.altitudeMinM = const Value.absent(),
+    this.altitudeMaxM = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CoffeeOriginsCompanion.insert({
+    required String id,
+    required String coffeeId,
+    required int position,
+    this.percent = const Value.absent(),
+    this.region = const Value.absent(),
+    this.altitudeMinM = const Value.absent(),
+    this.altitudeMaxM = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       coffeeId = Value(coffeeId),
+       position = Value(position);
+  static Insertable<CoffeeOriginsData> custom({
+    Expression<String>? id,
+    Expression<String>? coffeeId,
+    Expression<int>? position,
+    Expression<int>? percent,
+    Expression<String>? region,
+    Expression<int>? altitudeMinM,
+    Expression<int>? altitudeMaxM,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (coffeeId != null) 'coffee_id': coffeeId,
+      if (position != null) 'position': position,
+      if (percent != null) 'percent': percent,
+      if (region != null) 'region': region,
+      if (altitudeMinM != null) 'altitude_min_m': altitudeMinM,
+      if (altitudeMaxM != null) 'altitude_max_m': altitudeMaxM,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CoffeeOriginsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? coffeeId,
+    Value<int>? position,
+    Value<int?>? percent,
+    Value<String?>? region,
+    Value<int?>? altitudeMinM,
+    Value<int?>? altitudeMaxM,
+    Value<int>? rowid,
+  }) {
+    return CoffeeOriginsCompanion(
+      id: id ?? this.id,
+      coffeeId: coffeeId ?? this.coffeeId,
+      position: position ?? this.position,
+      percent: percent ?? this.percent,
+      region: region ?? this.region,
+      altitudeMinM: altitudeMinM ?? this.altitudeMinM,
+      altitudeMaxM: altitudeMaxM ?? this.altitudeMaxM,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (coffeeId.present) {
+      map['coffee_id'] = Variable<String>(coffeeId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (percent.present) {
+      map['percent'] = Variable<int>(percent.value);
+    }
+    if (region.present) {
+      map['region'] = Variable<String>(region.value);
+    }
+    if (altitudeMinM.present) {
+      map['altitude_min_m'] = Variable<int>(altitudeMinM.value);
+    }
+    if (altitudeMaxM.present) {
+      map['altitude_max_m'] = Variable<int>(altitudeMaxM.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoffeeOriginsCompanion(')
+          ..write('id: $id, ')
+          ..write('coffeeId: $coffeeId, ')
+          ..write('position: $position, ')
+          ..write('percent: $percent, ')
+          ..write('region: $region, ')
+          ..write('altitudeMinM: $altitudeMinM, ')
+          ..write('altitudeMaxM: $altitudeMaxM, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CoffeeOriginItems extends Table
+    with TableInfo<CoffeeOriginItems, CoffeeOriginItemsData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CoffeeOriginItems(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<String> originId = GeneratedColumn<String>(
+    'origin_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES coffee_origins(id)ON DELETE CASCADE',
+  );
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES catalog_items(id)ON DELETE RESTRICT',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [originId, itemId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'coffee_origin_items';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {originId, itemId};
+  @override
+  CoffeeOriginItemsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CoffeeOriginItemsData(
+      originId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+    );
+  }
+
+  @override
+  CoffeeOriginItems createAlias(String alias) {
+    return CoffeeOriginItems(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(origin_id, item_id)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class CoffeeOriginItemsData extends DataClass
+    implements Insertable<CoffeeOriginItemsData> {
+  final String originId;
+  final String itemId;
+  const CoffeeOriginItemsData({required this.originId, required this.itemId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['origin_id'] = Variable<String>(originId);
+    map['item_id'] = Variable<String>(itemId);
+    return map;
+  }
+
+  CoffeeOriginItemsCompanion toCompanion(bool nullToAbsent) {
+    return CoffeeOriginItemsCompanion(
+      originId: Value(originId),
+      itemId: Value(itemId),
+    );
+  }
+
+  factory CoffeeOriginItemsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CoffeeOriginItemsData(
+      originId: serializer.fromJson<String>(json['originId']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'originId': serializer.toJson<String>(originId),
+      'itemId': serializer.toJson<String>(itemId),
+    };
+  }
+
+  CoffeeOriginItemsData copyWith({String? originId, String? itemId}) =>
+      CoffeeOriginItemsData(
+        originId: originId ?? this.originId,
+        itemId: itemId ?? this.itemId,
+      );
+  CoffeeOriginItemsData copyWithCompanion(CoffeeOriginItemsCompanion data) {
+    return CoffeeOriginItemsData(
+      originId: data.originId.present ? data.originId.value : this.originId,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoffeeOriginItemsData(')
+          ..write('originId: $originId, ')
+          ..write('itemId: $itemId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(originId, itemId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CoffeeOriginItemsData &&
+          other.originId == this.originId &&
+          other.itemId == this.itemId);
+}
+
+class CoffeeOriginItemsCompanion
+    extends UpdateCompanion<CoffeeOriginItemsData> {
+  final Value<String> originId;
+  final Value<String> itemId;
+  final Value<int> rowid;
+  const CoffeeOriginItemsCompanion({
+    this.originId = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CoffeeOriginItemsCompanion.insert({
+    required String originId,
+    required String itemId,
+    this.rowid = const Value.absent(),
+  }) : originId = Value(originId),
+       itemId = Value(itemId);
+  static Insertable<CoffeeOriginItemsData> custom({
+    Expression<String>? originId,
+    Expression<String>? itemId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (originId != null) 'origin_id': originId,
+      if (itemId != null) 'item_id': itemId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CoffeeOriginItemsCompanion copyWith({
+    Value<String>? originId,
+    Value<String>? itemId,
+    Value<int>? rowid,
+  }) {
+    return CoffeeOriginItemsCompanion(
+      originId: originId ?? this.originId,
+      itemId: itemId ?? this.itemId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (originId.present) {
+      map['origin_id'] = Variable<String>(originId.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoffeeOriginItemsCompanion(')
+          ..write('originId: $originId, ')
+          ..write('itemId: $itemId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8516,6 +8993,8 @@ class DatabaseAtV22 extends GeneratedDatabase {
   late final Settings settings = Settings(this);
   late final CatalogItems catalogItems = CatalogItems(this);
   late final Coffees coffees = Coffees(this);
+  late final CoffeeOrigins coffeeOrigins = CoffeeOrigins(this);
+  late final CoffeeOriginItems coffeeOriginItems = CoffeeOriginItems(this);
   late final CoffeeCatalogItems coffeeCatalogItems = CoffeeCatalogItems(this);
   late final Lots lots = Lots(this);
   late final LotWithdrawals lotWithdrawals = LotWithdrawals(this);
@@ -8530,6 +9009,14 @@ class DatabaseAtV22 extends GeneratedDatabase {
   late final RatingFlavorTags ratingFlavorTags = RatingFlavorTags(this);
   late final SyncSources syncSources = SyncSources(this);
   late final SyncRecords syncRecords = SyncRecords(this);
+  late final Index coffeeOriginsCoffee = Index(
+    'coffee_origins_coffee',
+    'CREATE INDEX coffee_origins_coffee ON coffee_origins (coffee_id)',
+  );
+  late final Index coffeeOriginItemsItem = Index(
+    'coffee_origin_items_item',
+    'CREATE INDEX coffee_origin_items_item ON coffee_origin_items (item_id)',
+  );
   late final Index coffeeCatalogItemsItem = Index(
     'coffee_catalog_items_item',
     'CREATE INDEX coffee_catalog_items_item ON coffee_catalog_items (item_id)',
@@ -8594,6 +9081,8 @@ class DatabaseAtV22 extends GeneratedDatabase {
     settings,
     catalogItems,
     coffees,
+    coffeeOrigins,
+    coffeeOriginItems,
     coffeeCatalogItems,
     lots,
     lotWithdrawals,
@@ -8608,6 +9097,8 @@ class DatabaseAtV22 extends GeneratedDatabase {
     ratingFlavorTags,
     syncSources,
     syncRecords,
+    coffeeOriginsCoffee,
+    coffeeOriginItemsItem,
     coffeeCatalogItemsItem,
     lotsCoffee,
     lotWithdrawalsLot,
@@ -8625,6 +9116,20 @@ class DatabaseAtV22 extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'coffees',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('coffee_origins', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'coffee_origins',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('coffee_origin_items', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'coffees',

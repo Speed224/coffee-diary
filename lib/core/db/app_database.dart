@@ -25,6 +25,8 @@ import 'tables/brew_methods_table.dart';
 import 'tables/brews_table.dart';
 import 'tables/catalog_items_table.dart';
 import 'tables/coffee_catalog_items_table.dart';
+import 'tables/coffee_origin_items_table.dart';
+import 'tables/coffee_origins_table.dart';
 import 'tables/coffees_table.dart';
 import 'tables/grinders_table.dart';
 import 'tables/lot_withdrawals_table.dart';
@@ -46,6 +48,8 @@ part 'app_database.g.dart';
     SettingsTable,
     CatalogItems,
     Coffees,
+    CoffeeOrigins,
+    CoffeeOriginItems,
     CoffeeCatalogItems,
     Lots,
     LotWithdrawals,
@@ -254,6 +258,35 @@ class AppDatabase extends _$AppDatabase {
         // brews_lot would point at a dropped column, so it goes first.
         await m.database.customStatement('DROP INDEX IF EXISTS brews_lot');
         await m.alterTable(TableMigration(schema.brews)); // drops lot_id
+
+        // R20 part 2 (ADR-0060): coffee origins. Deterministic ids, nothing
+        // guessed (no species).
+        await m.create(schema.coffeeOrigins);
+        await m.create(schema.coffeeOriginsCoffee);
+        await m.create(schema.coffeeOriginItems);
+        await m.create(schema.coffeeOriginItemsItem);
+        const moved = "('origin', 'process', 'variety')";
+        await m.database.customStatement(
+          'INSERT INTO coffee_origins (id, coffee_id, position, percent, '
+          'region, altitude_min_m, altitude_max_m) '
+          "SELECT c.id || ':origin', c.id, 0, NULL, c.region, "
+          'c.altitude_min_m, c.altitude_max_m FROM coffees c '
+          'WHERE c.region IS NOT NULL OR c.altitude_min_m IS NOT NULL OR '
+          'EXISTS (SELECT 1 FROM coffee_catalog_items x JOIN catalog_items i '
+          'ON i.id = x.item_id WHERE x.coffee_id = c.id AND i.kind IN $moved)',
+        );
+        await m.database.customStatement(
+          'INSERT INTO coffee_origin_items (origin_id, item_id) '
+          "SELECT x.coffee_id || ':origin', x.item_id "
+          'FROM coffee_catalog_items x JOIN catalog_items i '
+          'ON i.id = x.item_id WHERE i.kind IN $moved',
+        );
+        await m.database.customStatement(
+          'DELETE FROM coffee_catalog_items WHERE item_id IN '
+          '(SELECT id FROM catalog_items WHERE kind IN $moved)',
+        );
+        // coffees has no index on the dropped columns.
+        await m.alterTable(TableMigration(schema.coffees));
       },
     ),
     beforeOpen: (details) async {
