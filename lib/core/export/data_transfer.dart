@@ -107,6 +107,12 @@ class DataTransfer {
     );
   }
 
+  /// [items] without repeats (by id), first occurrence kept.
+  static List<CatalogItem> _union(List<CatalogItem> items) => [
+    for (final id in {for (final i in items) i.id})
+      items.firstWhere((i) => i.id == id),
+  ];
+
   /// Writes every brew, oldest first, to a new CSV export file.
   Future<File> buildBrewsCsv(AppLocalizations l10n) async {
     final file = await newExportFile(brewsCsvFileName(_now()));
@@ -124,7 +130,9 @@ class DataTransfer {
         for (final e in entries)
           BrewCsvRow(
             entry: e,
-            coffeeItems: coffeeItems[e.coffee?.id] ?? const [],
+            coffeeItems: _union([
+              for (final id in e.coffeeIds) ...?coffeeItems[id],
+            ]),
             flavors: flavors[e.brew.id] ?? const [],
           ),
       ], l10n);

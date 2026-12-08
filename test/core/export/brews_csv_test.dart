@@ -72,7 +72,7 @@ void main() {
       for (final e in (await brews.watchDiary().first).reversed)
         BrewCsvRow(
           entry: e,
-          coffeeItems: coffeeItems[e.coffee?.id] ?? const [],
+          coffeeItems: [for (final id in e.coffeeIds) ...?coffeeItems[id]],
           flavors: flavors[e.brew.id] ?? const [],
         ),
     ];
@@ -100,8 +100,8 @@ void main() {
     expect(
       [for (final c in brewCsvColumns) c.key],
       [
-        'brewedAt', 'coffee', 'roaster', 'origin', 'process', 'roastLevel', //
-        'variety',
+        'brewedAt', 'coffee', 'roaster', 'coffeeGrams', 'origin', 'process', //
+        'roastLevel', 'variety',
         'altitudeMin',
         'altitudeMax',
         'roastDate',

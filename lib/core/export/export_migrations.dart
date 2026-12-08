@@ -36,6 +36,8 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // v21: coffees.favorite (false in v20), brews.tdsPercent, grinders.burrType/
   // burrSizeMm (null), maintenanceItems (none); ADR-0058.
   20: _v20To21,
+  // v22: brews.lotId -> brewLots (one row, grams = dose, position 0); ADR-0059.
+  21: _v21To22,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -55,6 +57,37 @@ JsonMap _v20To21(JsonMap json) {
           c,
     ],
   };
+}
+
+/// v21 → v22 (ADR-0059): each brew's `lotId` becomes one `brewLots` row
+/// (grams = the brew's dose, position 0) and the key goes.
+JsonMap _v21To22(JsonMap json) {
+  final brews = json['brews'];
+  if (brews is! List) return json;
+  final parts = <Object?>[
+    if (json['brewLots'] case final List<Object?> existing) ...existing,
+  ];
+  final migrated = <Object?>[];
+  for (final b in brews) {
+    if (b is! Map) {
+      migrated.add(b);
+      continue;
+    }
+    final brew = b.cast<String, Object?>();
+    if (brew['lotId'] case final String lotId) {
+      parts.add({
+        'brewId': brew['id'],
+        'lotId': lotId,
+        'grams': brew['doseGrams'],
+        'position': 0,
+      });
+    }
+    migrated.add({
+      for (final MapEntry(:key, :value) in brew.entries)
+        if (key != 'lotId') key: value,
+    });
+  }
+  return {...json, 'brews': migrated, 'brewLots': parts};
 }
 
 /// Mirrors the DB step `from16To17` (ADR-0049): each recipe's

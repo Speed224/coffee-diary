@@ -21,10 +21,10 @@ class BrewCsvRow {
     this.flavors = const [],
   });
 
-  /// The brew with its method, bag, coffee, grinder, recipe and rating.
+  /// The brew with its method, bags, coffees, grinder, recipe and rating.
   final BrewEntry entry;
 
-  /// The catalog values linked to the coffee.
+  /// The catalog values linked to the coffees of the brew (union, by id).
   final List<CatalogItem> coffeeItems;
 
   /// The flavor tags of the rating.
@@ -70,6 +70,26 @@ String? _kind(BrewCsvRow r, AppLocalizations l10n, CatalogKind kind) =>
         catalogLabel(l10n, i),
     ]);
 
+/// A text per part joined `; ` (blank values left out); null when none.
+String? _perPart(BrewCsvRow r, String? Function(BrewPart p) text) => _joined([
+  for (final p in r.entry.parts)
+    if (text(p) case final String t when t.trim().isNotEmpty) t,
+]);
+
+/// The lowest (or highest) of a number over the brew's coffees.
+int? _extreme(
+  BrewCsvRow r,
+  int? Function(Coffee c) value, {
+  required bool min,
+}) {
+  final values = [
+    for (final p in r.entry.parts)
+      if (value(p.coffee) case final int v) v,
+  ];
+  if (values.isEmpty) return null;
+  return values.reduce((a, b) => (min ? a < b : a > b) ? a : b);
+}
+
 String? _grams(double? v) => v == null ? null : csvNumber(v);
 
 /// A pour as `0:45–1:05 · 100 g` (grams only when entered, ADR-0047).
@@ -92,26 +112,30 @@ String? _score(BrewCsvRow r, RatingAttribute a) {
 /// The columns of the brews CSV, in order (E4).
 final List<CsvColumn> brewCsvColumns = [
   CsvColumn('brewedAt', (r, l) => csvDateTime(r.entry.brew.brewedAt)),
-  CsvColumn('coffee', (r, l) => r.entry.coffee?.name),
-  CsvColumn('roaster', (r, l) => r.entry.coffee?.roaster),
+  CsvColumn('coffee', (r, l) => _perPart(r, (p) => p.coffee.name)),
+  CsvColumn('roaster', (r, l) => _perPart(r, (p) => p.coffee.roaster)),
+  CsvColumn('coffeeGrams', (r, l) => _perPart(r, (p) => csvNumber(p.grams))),
   CsvColumn('origin', (r, l) => _kind(r, l, CatalogKind.origin)),
   CsvColumn('process', (r, l) => _kind(r, l, CatalogKind.process)),
   CsvColumn('roastLevel', (r, l) => _kind(r, l, CatalogKind.roastLevel)),
   CsvColumn('variety', (r, l) => _kind(r, l, CatalogKind.variety)),
   CsvColumn(
     'altitudeMin',
-    (r, l) => _metres(r.entry.coffee?.altitudeMinM),
+    (r, l) => _metres(_extreme(r, (c) => c.altitudeMinM, min: true)),
     numeric: true,
   ),
   CsvColumn(
     'altitudeMax',
-    (r, l) => _metres(r.entry.coffee?.altitudeMaxM),
+    (r, l) => _metres(_extreme(r, (c) => c.altitudeMaxM, min: false)),
     numeric: true,
   ),
-  CsvColumn('roastDate', (r, l) {
-    final d = r.entry.lot?.roastDate;
-    return d == null ? null : csvDate(d);
-  }),
+  CsvColumn(
+    'roastDate',
+    (r, l) => _perPart(r, (p) {
+      final d = p.lot.roastDate;
+      return d == null ? null : csvDate(d);
+    }),
+  ),
   CsvColumn('method', (r, l) => methodLabel(l, r.entry.method)),
   CsvColumn('recipe', (r, l) => r.entry.recipe?.name),
   CsvColumn('grinder', (r, l) => r.entry.grinder?.name),

@@ -665,8 +665,8 @@ void main() {
     test('a brew to a missing lot', () async {
       await expectRefusedRef(
         (j) => rowsOf(j, 'brews').first['lotId'] = 'nope',
-        'brews',
-        'brew-1',
+        'brewLots',
+        'brew-1|nope',
       );
     });
 

@@ -308,6 +308,17 @@ final List<ExportTable> exportTables = [
     fromJson: (j) => Brew.fromJson(j, serializer: exportSerializer),
     check: checkBrew,
   ),
+  ExportTable<BrewLot>(
+    key: 'brewLots',
+    table: (db) => db.brewLots,
+    fromJson: (j) => BrewLot.fromJson(j, serializer: exportSerializer),
+    check: checkBrewLotRow,
+    link: const ExportLink(
+      parentKey: 'brews',
+      parentColumn: 'brewId',
+      itemColumn: 'lotId',
+    ),
+  ),
   ExportTable<Rating>(
     key: 'ratings',
     table: (db) => db.ratings,
@@ -366,12 +377,12 @@ const Map<String, Map<String, String>> exportReferences = {
   'maintenanceItems': {'grinderId': 'grinders'},
   'recipes': {'methodId': 'brewMethods', 'grinderId': 'grinders'},
   'brews': {
-    'lotId': 'lots',
     'methodId': 'brewMethods',
     'recipeId': 'recipes',
     'grinderId': 'grinders',
     'waterId': 'waters',
   },
+  'brewLots': {'brewId': 'brews', 'lotId': 'lots'},
   'ratings': {'brewId': 'brews'},
   'ratingFlavorTags': {'brewId': 'ratings', 'itemId': 'catalogItems'},
   'syncRecords': {'sourceId': 'syncSources'},

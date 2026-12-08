@@ -110,7 +110,7 @@ void main() {
     expect(brew.methodId, 'method:v60');
     expect(brew.pours, isEmpty);
     expect(brew.doseGrams, 15.0);
-    expect(brew.lotId, 'lot-1');
+    expect((plan.rows['brewLots']!.single as BrewLot).lotId, 'lot-1');
     expect(plan.count('grinders'), 1);
     expect(plan.count('recipes'), 1);
     // The dose is always on, so the method keeps it (and the fields it had);
@@ -446,7 +446,7 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":21'));
+    expect(text, contains('"schemaVersion":22'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(
@@ -578,7 +578,7 @@ void main() {
           ),
         );
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":21'));
+    expect(text, contains('"schemaVersion":22'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(await exportText(other), text);

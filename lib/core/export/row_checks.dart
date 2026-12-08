@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../brew/blend.dart';
 import '../brew/brew_timing.dart';
 import '../brew/extraction.dart';
 import '../brew/recipe_plan.dart';
@@ -108,6 +109,15 @@ void checkBrew(Brew row) {
   checkBrewValues(row.values);
   checkBrewTiming(row.timing);
   checkTds(row.tdsPercent);
+}
+
+/// A brew part's grams are 1-1000 with at most 1 decimal and its position is
+/// 0..4 (R20, ADR-0059); the brew-wide rules are `checkBlend`.
+void checkBrewLotRow(BrewLot row) {
+  checkPartGrams(row.grams);
+  if (row.position < 0 || row.position >= maxBlendParts) {
+    throw RangeError.value(row.position, 'position', 'out of 0-4');
+  }
 }
 
 /// A rating's scores must be in 1..10.

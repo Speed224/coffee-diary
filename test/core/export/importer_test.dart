@@ -262,7 +262,6 @@ void main() {
       final good = await planOf(db, await exportText(createTestDb()));
       final ghostBrew = Brew(
         id: 'ghost-brew',
-        lotId: 'no-such-lot',
         methodId: 'method:v60',
         doseGrams: 15,
         pours: const [],
@@ -278,6 +277,14 @@ void main() {
         rows: {
           ...good.rows,
           'brews': [ghostBrew],
+          'brewLots': [
+            const BrewLot(
+              brewId: 'ghost-brew',
+              lotId: 'no-such-lot',
+              grams: 15,
+              position: 0,
+            ),
+          ],
         },
       );
     }
