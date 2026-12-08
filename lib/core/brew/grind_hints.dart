@@ -34,7 +34,7 @@ List<GrindHint> grindHints(
       v.grindRpm,
     );
     if (e.brew.id == excludeBrewId ||
-        !_sameSet(e.coffeeIds, coffeeIds) ||
+        !e.sameCoffeesAs(coffeeIds) ||
         v.grinderId != grinderId ||
         (key.$1 == null && key.$2 == null && key.$3 == null)) {
       continue;
@@ -68,6 +68,3 @@ List<GrindHint> grindHints(
 
 double? _average(List<int> scores) =>
     scores.isEmpty ? null : scores.reduce((a, b) => a + b) / scores.length;
-
-bool _sameSet(Set<String> a, Set<String> b) =>
-    a.length == b.length && a.containsAll(b);

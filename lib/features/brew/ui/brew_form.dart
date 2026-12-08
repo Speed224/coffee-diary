@@ -185,8 +185,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     super.dispose();
   }
 
-  // Grams typing and bag changes: the bag set feeds the grind hints.
+  // Only a change of the bag set (grind hints, blend labels) rebuilds the
+  // form; typing grams does not.
+  String? _blendBags;
   void _blendChanged() {
+    final bags = _blend.rows.map((r) => r.lotId).join(',');
+    if (bags == _blendBags) return;
+    _blendBags = bags;
     if (mounted) setState(() {});
   }
 
