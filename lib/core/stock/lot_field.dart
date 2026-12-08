@@ -84,9 +84,65 @@ List<LotChoice> sortLotChoices(List<LotChoice> all, String? selectedId) {
   });
 }
 
+LotChoiceRow _lotRow(
+  BuildContext context,
+  LotChoice c,
+  int threshold, {
+  required bool animate,
+}) {
+  final l10n = context.l10n;
+  final locale = Localizations.localeOf(context).toString();
+  return LotChoiceRow(
+    name: c.coffee.name,
+    roaster: c.coffee.roaster,
+    gramsLeft: c.stock.remainingGrams,
+    low: c.stock.statusWith(threshold) != StockStatus.ok,
+    favorite: c.coffee.favorite,
+    roastDate: c.stock.lot.roastDate,
+    openedDate: c.stock.effectiveOpenedDate,
+    notes: lotChoiceNotes(c),
+    animate: animate,
+    semanticLabel: lotChoiceLabel(l10n, locale, c, threshold),
+  );
+}
+
+/// Opens the bag sheet; null = dismissed, else the choice (`lotId` null =
+/// "No bag", only offered with [allowNone]). Bags in [hiddenIds] are left
+/// out (the bags a blend already has).
+Future<({String? lotId})?> showLotSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  String? selectedId,
+  Set<String> hiddenIds = const {},
+  bool allowNone = true,
+}) async {
+  final l10n = context.l10n;
+  final all = ref.read(lotChoicesProvider).value ?? const <LotChoice>[];
+  final current = all.where((c) => c.stock.lot.id == selectedId).firstOrNull;
+  final options = [
+    for (final c in sortLotChoices(all, selectedId))
+      if (!hiddenIds.contains(c.stock.lot.id)) c,
+  ];
+  final threshold = ref.read(
+    settingsProvider.select((s) => s.lowStockDefaultGrams),
+  );
+  final picked = await showChoiceSheet<LotChoice?>(
+    context: context,
+    title: l10n.brewLotField,
+    options: [if (allowNone) null, ...options],
+    selected: current,
+    labelOf: (c) => c == null ? l10n.brewNoLot : lotChoiceSearchText(c),
+    titleOf: (c, selected) => c == null
+        ? Text(l10n.brewNoLot)
+        : _lotRow(context, c, threshold, animate: selected),
+    searchable: true,
+  );
+  return picked == null ? null : (lotId: picked.value?.stock.lot.id);
+}
+
 /// An optional bag picker with search and a "No bag" option (brew form).
 ///
-/// Lists active bags plus the current one, even when archived. With a [dose]
+/// Lists active bags plus the current one, even when archived. With [grams]
 /// it shows under the field the grams left after the brew, or a warning when
 /// the bag runs short (B3).
 class LotField extends ConsumerWidget {
@@ -94,8 +150,11 @@ class LotField extends ConsumerWidget {
   const LotField({
     required this.selectedId,
     required this.onChanged,
-    this.dose,
+    this.grams,
     this.counted = 0,
+    this.hiddenIds = const {},
+    this.allowNone = true,
+    this.clearTooltip,
     super.key,
   });
 
@@ -105,23 +164,30 @@ class LotField extends ConsumerWidget {
   /// Called after the sheet closes with a choice.
   final ValueChanged<String?> onChanged;
 
-  /// The dose of this brew in grams; null hides the helper line.
-  final double? dose;
+  /// Grams this brew takes from the bag; null hides the helper line.
+  final double? grams;
 
-  /// The dose this brew already used from the chosen bag (editing a brew).
+  /// The grams this brew already took from the chosen bag (editing a brew).
   final double counted;
+
+  /// Bags the sheet does not offer (the other rows of a blend).
+  final Set<String> hiddenIds;
+
+  /// Whether the sheet offers "No bag".
+  final bool allowNone;
+
+  /// Tooltip of the clear button; null = the default.
+  final String? clearTooltip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toString();
     final all = ref.watch(lotChoicesProvider).value ?? const <LotChoice>[];
     final current = all.where((c) => c.stock.lot.id == selectedId).firstOrNull;
-    final options = sortLotChoices(all, selectedId);
-    final dose = this.dose;
-    final left = current == null || dose == null
+    final grams = this.grams;
+    final left = current == null || grams == null
         ? null
-        : remainingAfterBrew(current.stock, dose: dose, counted: counted);
+        : remainingAfterBrew(current.stock, dose: grams, counted: counted);
     final helper = left == null
         ? null
         : left < 0
@@ -130,39 +196,26 @@ class LotField extends ConsumerWidget {
     final threshold = ref.watch(
       settingsProvider.select((s) => s.lowStockDefaultGrams),
     );
-    LotChoiceRow row(LotChoice c, {required bool animate}) => LotChoiceRow(
-      name: c.coffee.name,
-      roaster: c.coffee.roaster,
-      gramsLeft: c.stock.remainingGrams,
-      low: c.stock.statusWith(threshold) != StockStatus.ok,
-      favorite: c.coffee.favorite,
-      roastDate: c.stock.lot.roastDate,
-      openedDate: c.stock.effectiveOpenedDate,
-      notes: lotChoiceNotes(c),
-      animate: animate,
-      semanticLabel: lotChoiceLabel(l10n, locale, c, threshold),
-    );
-
     Future<void> open() async {
-      final picked = await showChoiceSheet<LotChoice?>(
-        context: context,
-        title: l10n.brewLotField,
-        options: [null, ...options],
-        selected: current,
-        labelOf: (c) => c == null ? l10n.brewNoLot : lotChoiceSearchText(c),
-        titleOf: (c, selected) =>
-            c == null ? Text(l10n.brewNoLot) : row(c, animate: selected),
-        searchable: true,
+      final picked = await showLotSheet(
+        context,
+        ref,
+        selectedId: selectedId,
+        hiddenIds: hiddenIds,
+        allowNone: allowNone,
       );
-      if (picked != null) onChanged(picked.value?.stock.lot.id);
+      if (picked != null) onChanged(picked.lotId);
     }
 
     return PickerField(
       label: l10n.brewLotField,
-      content: current == null ? null : row(current, animate: true),
+      content: current == null
+          ? null
+          : _lotRow(context, current, threshold, animate: true),
       helperText: helper,
       onTap: open,
       onClear: current == null ? null : () => onChanged(null),
+      clearTooltip: clearTooltip,
     );
   }
 }
