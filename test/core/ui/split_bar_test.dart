@@ -42,6 +42,28 @@ void main() {
     expect(find.text('Kenya 0 %'), findsOneWidget);
   });
 
+  testWidgets('segments are drawn: bar height, widths in the value ratio', (
+    tester,
+  ) async {
+    await pumpBar(tester, [
+      (label: 'Etiopia', value: 10),
+      (label: 'Brasile', value: 5),
+    ]);
+    // A segment has no child: it only gets a height from the Row's stretch.
+    final segment = find.descendant(
+      of: find.byType(Expanded),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(segment, findsNWidgets(2));
+    final sizes = [for (var i = 0; i < 2; i++) tester.getSize(segment.at(i))];
+    for (final size in sizes) {
+      expect(size.height, SplitBar.barHeight);
+      expect(size.width, greaterThan(0));
+    }
+    // The gap between the segments is not part of either width.
+    expect(sizes[0].width / sizes[1].width, closeTo(2, 0.01));
+  });
+
   testWidgets('three equal parts show 34 / 33 / 33', (tester) async {
     await pumpBar(tester, [
       for (final n in ['A', 'B', 'C']) (label: n, value: 5),
