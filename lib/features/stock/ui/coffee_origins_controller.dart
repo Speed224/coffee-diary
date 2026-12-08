@@ -72,28 +72,32 @@ class CoffeeOriginsController extends ChangeNotifier {
     WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
   }
 
-  /// The drafts to save (an empty block is dropped by the repository).
-  List<CoffeeOriginDraft> get drafts => [
-    for (final b in _blocks)
+  CoffeeOriginDraft _draftOf(CoffeeOriginController b, {int? percent}) =>
       CoffeeOriginDraft(
-        percent: isBlend ? b.percentValue : null,
+        percent: percent,
         region: b.region.text,
         altitude: b.altitude.value,
         itemIds: {
           for (final kind in originKinds)
             if (b.idsOf(kind).isNotEmpty) kind: b.idsOf(kind),
         },
-      ),
-  ];
+      );
 
-  /// The non-empty drafts: what is saved.
-  List<CoffeeOriginDraft> get _saved => [
-    for (final d in drafts)
-      if (!d.isEmpty) d,
-  ];
+  /// The drafts to save: the filled blocks only. A lone filled block has no
+  /// percentage (RB5), whatever the other, blank blocks hold.
+  List<CoffeeOriginDraft> get drafts {
+    final filled = [
+      for (final b in _blocks)
+        if (!_draftOf(b).isEmpty) b,
+    ];
+    return [
+      for (final b in filled)
+        _draftOf(b, percent: filled.length > 1 ? b.percentValue : null),
+    ];
+  }
 
   /// The percentages of the saved origins (null = not set).
-  List<int?> get percents => [for (final d in _saved) d.percent];
+  List<int?> get percents => [for (final d in drafts) d.percent];
 
   /// The effective shares of the saved origins (equal when the percentages
   /// are invalid, so a bar can still draw).

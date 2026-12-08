@@ -311,10 +311,21 @@ class CoffeesRepository {
         throw ArgumentError.value(kind, 'itemIds', 'belongs to an origin');
       }
     }
-    final origins = [
+    final filled = [
       for (final o in draft.origins)
         if (!o.isEmpty) o,
     ];
+    // A lone origin has no percentage: a blank second block must not make
+    // the first one's percentage fail the save.
+    final origins = filled.length == 1 && filled.first.percent != null
+        ? [
+            CoffeeOriginDraft(
+              region: filled.first.region,
+              altitude: filled.first.altitude,
+              itemIds: filled.first.itemIds,
+            ),
+          ]
+        : filled;
     for (final o in origins) {
       checkSingleValued(o.itemIds);
       checkAltitude(o.altitude?.minM, o.altitude?.maxM);

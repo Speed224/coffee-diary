@@ -162,6 +162,8 @@ List<({String? speciesId, int percent})> speciesMix(
 
 ## 2. Export and import — v22 (with part 1's ADR-0059 changes)
 
+Import stays strict: a file whose coffee has one origin carrying a percentage is `invalidData`; only the form and the repository drop the percentage of a lone filled origin.
+
 | File | Change |
 |---|---|
 | `export_tables.dart` | After `coffees`, before `coffeeCatalogItems`: `coffeeOrigins` (`ExportLink(parentKey: 'coffees', parentColumn: 'coffeeId', itemColumn: null)`, check `checkCoffeeOriginRow`, normalizer `region` trim) and `coffeeOriginItems` (`ExportLink(parentKey: 'coffeeOrigins', parentColumn: 'originId', onlyKinds: {species, origin, process, variety})`). `coffeeCatalogItems` gets `onlyKinds: {roastLevel, flavor}`. `ExportLink.onlyKind` → `onlyKinds` (`Set<CatalogKind>?`); `itemColumn` nullable (no item = no catalog rule). References: `coffeeOrigins: {coffeeId → coffees}`, `coffeeOriginItems: {originId → coffeeOrigins, itemId → catalogItems}`. |
