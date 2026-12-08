@@ -1,3 +1,4 @@
+import '../../../core/brew/blend.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/db/app_database.dart';
@@ -29,6 +30,20 @@ List<({String label, double value})> originBarParts(
     for (final (i, o) in view.origins.indexed)
       (label: originName(l10n, o, i), value: shares[i]),
   ];
+}
+
+/// The spoken form of a blend's bar, `Origins: Brazil 70 %, Ethiopia 30 %`.
+String originsSemantics(
+  AppLocalizations l10n,
+  List<({String label, double value})> parts,
+) {
+  final percents = blendPercents([for (final p in parts) p.value]);
+  return l10n.coffeeOriginsSemantics(
+    [
+      for (final (i, p) in parts.indexed)
+        l10n.brewBlendShare(p.label, percents[i]),
+    ].join(', '),
+  );
 }
 
 /// The species mix of a coffee, `Arabica 70 % · Robusta 30 %` (RB10); a single

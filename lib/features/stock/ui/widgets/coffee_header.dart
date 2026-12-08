@@ -20,7 +20,14 @@ import '../../data/coffees_repository.dart';
 
 /// The rows of one origin (species, country, process, varieties, region,
 /// altitude), blanks left out.
-List<(String, String)> _originRows(AppLocalizations l10n, CoffeeOriginView o) {
+///
+/// [afterProcess] is a coffee row a single origin shows between process and
+/// varieties (the roast level), keeping today's order.
+List<(String, String)> _originRows(
+  AppLocalizations l10n,
+  CoffeeOriginView o, {
+  (String, String)? afterProcess,
+}) {
   String? text(CatalogKind kind) {
     final items = o.items[kind];
     return items == null || items.isEmpty
@@ -30,8 +37,10 @@ List<(String, String)> _originRows(AppLocalizations l10n, CoffeeOriginView o) {
 
   final altitude = o.altitude;
   return [
-    for (final kind in originKinds)
+    for (final kind in originKinds) ...[
       if (text(kind) case final value?) (catalogKindTitle(l10n, kind), value),
+      if (kind == CatalogKind.process) ?afterProcess,
+    ],
     if (o.origin.region != null) (l10n.fieldRegion, o.origin.region!),
     if (altitude != null) (l10n.fieldAltitude, altitudeLabel(l10n, altitude)),
   ];
@@ -66,8 +75,9 @@ class CoffeeHeader extends ConsumerWidget {
     final rows = <(String, String)>[
       if (coffee.roaster != null) (l10n.fieldRoaster, coffee.roaster!),
       if (!view.isBlend && view.origins.isNotEmpty)
-        ..._originRows(l10n, view.origins.first),
-      ?roastRow,
+        ..._originRows(l10n, view.origins.first, afterProcess: roastRow)
+      else
+        ?roastRow,
       if (coffee.farm != null) (l10n.fieldFarm, coffee.farm!),
     ];
     final mix = view.isBlend ? speciesMixText(l10n, view) : null;
@@ -119,7 +129,10 @@ class CoffeeHeader extends ConsumerWidget {
               ),
             ),
           if (view.isBlend) ...[
-            SplitBar(parts: originBarParts(l10n, view)),
+            SplitBar(
+              parts: originBarParts(l10n, view),
+              semanticLabel: originsSemantics(l10n, originBarParts(l10n, view)),
+            ),
             if (mix != null) Text(mix),
             for (final (i, o) in view.origins.indexed)
               _OriginGroup(
@@ -154,7 +167,11 @@ class _OriginGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$title · $percent %', style: theme.textTheme.titleSmall),
+        Text(
+          // "{title} · {percent} %": the part value format, title as text.
+          context.l10n.brewBlendPartValue(title, percent),
+          style: theme.textTheme.titleSmall,
+        ),
         for (final (label, value) in rows)
           Text.rich(
             TextSpan(

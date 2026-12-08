@@ -11,6 +11,7 @@ import '../../../../core/stock/coffee_origins.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/split_bar.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../data/coffee_origin_labels.dart';
 import '../coffee_origins_controller.dart';
 import 'coffee_origin_fields.dart';
 
@@ -71,6 +72,9 @@ class CoffeeOriginsSection extends ConsumerWidget {
         final hints = {for (final (n, i) in filled.indexed) i: wholes[n]};
         final mix = blend ? _mix(l10n, items, blocks, filled, saved) : null;
         final problem = controller.problem;
+        final barParts = [
+          for (final i in filled) (label: nameOf(i), value: shareAt[i]!),
+        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Spacing.m,
@@ -81,10 +85,8 @@ class CoffeeOriginsSection extends ConsumerWidget {
             ),
             if (blend && filled.length > 1) ...[
               SplitBar(
-                parts: [
-                  for (final i in filled)
-                    (label: nameOf(i), value: shareAt[i]!),
-                ],
+                parts: barParts,
+                semanticLabel: originsSemantics(l10n, barParts),
               ),
               if (mix != null) Text(mix),
             ],

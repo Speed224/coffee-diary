@@ -183,7 +183,7 @@ List<String> _lines(
           join([
             if (o.items[CatalogKind.origin]?.firstOrNull case final c?)
               countryFlag(c.builtInKey),
-            '${originName(l10n, o, i)} ${percents[i]} %',
+            l10n.brewBlendShare(originName(l10n, o, i), percents[i]),
           ], ' '),
       ]),
       join([speciesMixText(l10n, view)]),
