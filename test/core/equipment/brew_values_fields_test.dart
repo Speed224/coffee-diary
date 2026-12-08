@@ -55,7 +55,31 @@ void main() {
         _top(tester, _text('Grind setting')),
       ];
       expect(tops, [...tops]..sort());
-      expect(tops.toSet(), hasLength(5));
+      // Dose and Coffee in cup share a row.
+      expect(tops.toSet(), hasLength(4));
+      expect(tops[0], tops[1]);
+    });
+
+    testWidgets('ratio pill sits under the pair and is live', (tester) async {
+      useTallView(tester);
+      final db = createTestDb();
+      final c = BrewValuesController(locale: 'en');
+      await _pump(tester, db, await _builtIn(db, 'v60'), c);
+      expect(_top(tester, _text('Dose')), _top(tester, _text('Water grams')));
+      expect(find.text('Ratio'), findsNothing);
+      await tester.enterText(_text('Dose'), '15');
+      await tester.enterText(_text('Water grams'), '225');
+      await tester.pump();
+      expect(find.text('Ratio'), findsOneWidget);
+      expect(find.text('1:15'), findsOneWidget);
+      expect(
+        _top(tester, find.text('Ratio')),
+        greaterThan(_top(tester, _text('Dose'))),
+      );
+      expect(
+        _top(tester, find.text('Ratio')),
+        lessThan(_top(tester, _text('Water temperature'))),
+      );
     });
   });
 

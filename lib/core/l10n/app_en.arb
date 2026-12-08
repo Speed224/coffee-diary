@@ -874,6 +874,10 @@
       }
     }
   },
+  "brewRatioCaption": "Ratio",
+  "@brewRatioCaption": {
+    "description": "Small caption of the live ratio pill in the brew form."
+  },
   "brewCostLabel": "Cost",
   "@brewCostLabel": {
     "description": "Brew detail row: cost of the coffee used (dose × bag price per kg), a plain number, no currency."

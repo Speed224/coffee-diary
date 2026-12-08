@@ -149,3 +149,6 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Native init callbacks (Kotlin TTS): try/catch, capture the instance, never leave a queued `Result`; Swift delegates compare `=== self.synthesizer`.
 - Read `context.l10n` before any await in code that may outlive the widget; split big files with pure moves (`brew_form` is still 452 lines: next cut is the build children and timer setup).
 - Review follow-up: `export` does not import; a moved-out constant needs both `import` and `export` in the original file.
+
+## 2026-12-08 (R20 ratio pill)
+- Live ratio is a `RatioPill` (core/ui) right under the Dose + ratio-basis `FieldPair` in `BrewValuesFields`; with no pair it falls back to the pill at the end. `afterOf` hooks for paired fields render after the pill.

@@ -170,6 +170,7 @@
   "unitCelsiusSuffix": "°C",
   "brewRatioValue": "1:{ratio}",
   "brewRatioLabel": "Rapporto {ratio}",
+  "brewRatioCaption": "Rapporto",
   "brewCostLabel": "Costo",
   "commonArchive": "Archivia",
   "commonUnarchive": "Riattiva",
