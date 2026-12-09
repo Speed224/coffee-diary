@@ -165,3 +165,7 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Test fixtures: `Fixtures.link` routes per-origin kinds to the coffee's first origin (made on demand); `linksOf` returns the union. Reuse them instead of writing coffeeCatalogItems rows by hand.
 - Stats SQL for origin shares lives in one const (`originShareSql`) mirroring `originShares`; brew-blend shares multiply with it (RB14).
 - On macOS use python for multi-line edits; `sed -i` needs an empty-string suffix. Run the full suite in the background (it exceeds the 10-minute tool timeout).
+
+## 2026-12-09 (bag remaining decimals)
+- Display and logic must share one precision: `roundGrams` (0.1 g) now lives only in `core/utils/numbers.dart`; `LotStock.remainingGrams` (and so `LotsRepository.remainingGrams`, depletion, brew defaults) already use it, so only the display needed fixing.
+- `stockRemaining`'s `remaining` is a String formatted with `formatFieldDecimal(locale, grams)` ("0,4", "12", no ",0"); never `.round()` a bag's grams for display.

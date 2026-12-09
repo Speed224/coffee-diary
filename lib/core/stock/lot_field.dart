@@ -7,6 +7,7 @@ import '../settings/settings_providers.dart';
 import '../ui/choice_sheet.dart';
 import '../ui/picker_field.dart';
 import '../utils/fold.dart';
+import '../utils/numbers.dart';
 import 'lot_choice_row.dart';
 import 'stock_math.dart';
 import 'stock_providers.dart';
@@ -54,9 +55,7 @@ String lotChoiceLabel(
     c.coffee.name,
     if (c.coffee.favorite) l10n.coffeeFavorite,
     if (roaster.isNotEmpty) roaster,
-    l10n.lotRowGramsLeft(
-      NumberFormat.decimalPattern(locale).format(c.stock.remainingGrams),
-    ),
+    l10n.lotRowGramsLeft(formatFieldDecimal(locale, c.stock.remainingGrams)),
     ?status,
     if (roast != null) l10n.lotRowRoastedFull(date.format(roast)),
     if (opened != null) l10n.lotRowOpened(date.format(opened)),

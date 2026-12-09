@@ -119,7 +119,10 @@ class _RemoveGramsSheetState extends State<_RemoveGramsSheet> {
                             formatFieldDecimal(locale, left < 0 ? 0 : left),
                           )
                         : left == left.roundToDouble()
-                        ? l10n.stockRemaining(left.round(), bag.lot.weightGrams)
+                        ? l10n.stockRemaining(
+                            formatFieldDecimal(locale, left),
+                            bag.lot.weightGrams,
+                          )
                         : l10n.unitGramsDecimal(left),
                     helperStyle: helperStyle,
                     autofocus: true,
@@ -166,7 +169,7 @@ class _RemoveGramsSheetState extends State<_RemoveGramsSheet> {
           ChoiceChip(
             label: Text(
               '${name(i, b)} · '
-              '${l10n.stockRemaining(b.remainingGrams.round(), b.lot.weightGrams)}',
+              '${l10n.stockRemaining(formatFieldDecimal(locale, b.remainingGrams), b.lot.weightGrams)}',
             ),
             selected: b.lot.id == _lotId,
             onSelected: (_) => setState(() => _lotId = b.lot.id),

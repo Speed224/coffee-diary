@@ -6,6 +6,7 @@ import '../../../../core/stock/stock_math.dart';
 import '../../../../core/ui/status_chip.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/dates.dart';
+import '../../../../core/utils/numbers.dart';
 import '../../../../core/utils/text.dart';
 
 /// One bag: grams left with a progress bar, roast age and a status chip.
@@ -69,7 +70,13 @@ class LotTile extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              l10n.stockRemaining(remaining.round(), lot.weightGrams),
+              l10n.stockRemaining(
+                formatFieldDecimal(
+                  Localizations.localeOf(context).toString(),
+                  remaining,
+                ),
+                lot.weightGrams,
+              ),
             ),
           ),
           if (chip != null) StatusChip(label: chip.$1, tone: chip.$2),
