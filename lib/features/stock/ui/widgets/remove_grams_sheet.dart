@@ -118,12 +118,10 @@ class _RemoveGramsSheetState extends State<_RemoveGramsSheet> {
                         ? l10n.lotRemoveMoreThanLeft(
                             formatFieldDecimal(locale, left < 0 ? 0 : left),
                           )
-                        : left == left.roundToDouble()
-                        ? l10n.stockRemaining(
+                        : l10n.stockRemaining(
                             formatFieldDecimal(locale, left),
                             bag.lot.weightGrams,
-                          )
-                        : l10n.unitGramsDecimal(left),
+                          ),
                     helperStyle: helperStyle,
                     autofocus: true,
                   ),
