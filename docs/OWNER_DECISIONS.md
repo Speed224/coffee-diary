@@ -309,6 +309,13 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   labelled as its own species). Coordinator decision (to validate): percentages optional (missing = equal shares
   on the map and stats).
 
+## Bag remaining grams show decimals (2026-12-09)
+- Bug report: after "Remove grams" a bag showed "0 g" but stayed "In esaurimento" and was not auto-archived (the
+  display rounded 0.4 g down to 0). Owner: "voglio vedere il .0 che rimane, e archiviarlo solo se è 0 giusto".
+- Remaining grams are shown with their decimal everywhere a bag's left grams appear ("0,4 di 250 g rimasti";
+  whole numbers stay without ",0"). A bag is finished, auto-archived (or the archive question asked) only when
+  the remaining grams are exactly 0 at one-decimal precision (float leftovers such as 0.00000001 count as 0).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

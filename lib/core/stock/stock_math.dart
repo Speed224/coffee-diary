@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../utils/dates.dart';
+import '../utils/numbers.dart';
 
 /// How much of a bag is left, relative to its low-stock threshold.
 enum StockStatus {
@@ -15,9 +16,6 @@ enum StockStatus {
   /// More used than the bag weight.
   overdrawn,
 }
-
-/// Rounds [grams] to 0.1 g (hides floating-point sums).
-double roundGrams(double grams) => (grams * 10).roundToDouble() / 10;
 
 /// Price per kilogram of a bag, rounded to cents; null without price or
 /// weight.

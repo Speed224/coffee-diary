@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/brew/blend.dart';
-import '../../../core/stock/stock_math.dart';
 import '../../../core/utils/numbers.dart';
 
 /// One bag row of the brew form: the bag and its grams field (used from two

@@ -233,7 +233,7 @@
     "description": "Grams left in a bag out of its total weight.",
     "placeholders": {
       "remaining": {
-        "type": "int"
+        "type": "String"
       },
       "total": {
         "type": "int"

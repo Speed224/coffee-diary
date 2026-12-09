@@ -85,6 +85,15 @@ void main() {
     expect(result.single, (lotId: 'a', grams: 18.5, reason: 'Gave it away'));
   });
 
+  testWidgets('a decimal left shows its decimal in EN and IT', (tester) async {
+    await _open(tester, [_bag('a', weight: 250, used: 249.6)]);
+    expect(find.text('0.4 of 250 g left'), findsOneWidget);
+    await _open(tester, [
+      _bag('a', weight: 250, used: 249.6),
+    ], locale: const Locale('it'));
+    expect(find.text('0,4 su 250 g rimasti'), findsOneWidget);
+  });
+
   testWidgets('more than left warns but still removes; blank reason is null', (
     tester,
   ) async {
