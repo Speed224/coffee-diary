@@ -1,5 +1,5 @@
 import '../db/app_database.dart';
-import 'pour_grams.dart';
+import '../utils/numbers.dart';
 
 // Water retained by the grounds and the yield estimate (ADR-0047). Derived,
 // never stored or exported. No rule anywhere compares the yield with the

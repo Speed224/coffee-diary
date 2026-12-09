@@ -26,9 +26,6 @@ void checkPourGrams(double grams, String name) {
 
 double _add(double a, double b) => a + b;
 
-/// [grams] rounded to 0.1 g (sums of decimals drift in binary).
-double roundGrams(double grams) => (grams * 10).round() / 10;
-
 /// What the form does with the water field given the pour grams.
 enum WaterAdvice {
   /// Nothing: a part has no grams, or the water already matches.

@@ -40,3 +40,7 @@ void checkDecimals(double value, int decimals, String name) {
     );
   }
 }
+
+/// Rounds [grams] to 0.1 g (hides floating-point sums). The one precision
+/// rule for grams: a bag is finished only when this is exactly 0.
+double roundGrams(double grams) => (grams * 10).round() / 10;
