@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.27] - 2026-12-09
+
+### Changed
+- A bag's remaining grams show their decimal (for example "0,4 su 250 g rimasti") everywhere.
+
+### Fixed
+- A bag with a few tenths of a gram left no longer shows "0 g" while still listed as running out. It is finished and archived only when it reaches exactly 0.
+
 ## [1.0.0-rc.26] - 2026-12-08
 
 ### Added

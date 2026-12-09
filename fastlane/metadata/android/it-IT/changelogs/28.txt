@@ -1,0 +1,1 @@
+Corretto: un sacchetto con qualche decimo di grammo rimasto mostrava 0 g e restava in Scorte come in esaurimento. Ora i grammi rimasti mostrano il decimale (per esempio 0,4 g su 250 g), e il sacchetto è esaurito solo quando arriva esattamente a 0.

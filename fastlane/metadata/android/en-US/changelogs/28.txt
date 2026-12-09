@@ -1,0 +1,1 @@
+Fixed: a bag with a few tenths of a gram left showed 0 g and stayed in Stock as running out. Now the remaining grams show their decimal (for example 0.4 g of 250 g), and a bag is finished only when it reaches exactly 0.
