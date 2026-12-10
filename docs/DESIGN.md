@@ -57,17 +57,21 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   nav order, `OverflowBar` direction); the anchor decides only where the group sits, as a fraction of the
   free space beside it (Align / FAB location: 0 %, 40 %, 60 %, 100 %). So center-left is exactly the left
   layout shifted toward the middle (a 56 dp FAB centres at ~42 % of a 360 dp screen), center-right the
-  right layout. One exception kept from round 3 (owner): a FAB with a companion (Stock + and camera,
-  `HandedFabGroup`, `fabAxis`) is a column on the side's edge at left/right but ONE row in the centered
-  modes, the secondary on the primary's inner side, the row placed by the same anchor. A stacked `HandedButtonBar` centres its buttons in
-  the centered modes. Old `center` (rc.8 and earlier) reads as center-left (`AppSettings.fromJson`, used
+  right layout. A stacked `HandedButtonBar` centres its buttons in the centered modes.
+  **One FAB height (owner, R21):** every floating primary action sits at the Diary tab's height: its bottom edge
+  `inset + Sizes.navBar (80) + 16` above the screen bottom. The shell (which has the bar) uses
+  `HandedLayout.fabLocation` (`HandedFabLocation(x)`, lift 0); every pushed page has no bar and lifts by
+  `Sizes.navBar` (`pageFabLocation` = `HandedFabLocation(x, lift: Sizes.navBar)`, through `FloatingActionScaffold`).
+  **Stock** has no floating buttons: its bottom row is search field · camera · + inside the tab's bar, toward the
+  hand's side (mirrored for left). In the centered modes that row keeps the side's edge (+ at `Spacing.edgeSafe`,
+  not the 40 / 60 % anchor, which would leave the field about 90 dp wide); the Diary +, Save etc. keep the anchor. Old `center` (rc.8 and earlier) reads as center-left (`AppSettings.fromJson`, used
   by the settings table and by import); export writes the new names. Center-left follows the left side, so
-  action pairs (`HandedButtonBar`) and the FAB row (`HandedFabGroup`) take the left order: compared with the
+  action pairs (`HandedButtonBar`) take the left order: compared with the
   old center they may be swapped (owner: the old Center was "the left layout moved to the centre"). Settings labels: Left, Center-left,
   Center-right, Right / Sinistra, Centro-sinistra, Centro-destra, Destra (a choice sheet row each).
 - Bottom navigation: Diary · Stock · Stats · Settings (Stats since M8). The shell FAB depends on the tab:
   Diary "New brew", Stock "Add coffee", Stats and Settings none. Detail and form screens are full screen
-  (no tab bar) and bring their own handed FAB or `HandedActionArea`.
+  (no tab bar) and bring their own handed FAB (lifted by `Sizes.navBar`, see "One FAB height") or `HandedActionArea`.
   The bar follows handedness: a right-hand layout reverses the order; the centered modes keep their
   side's order and pack the destinations in a middle band with equal empty space at both outer edges (`Handedness.navSideInset`, fed
   through the bar's own SafeArea so its background stays full width). Each centered destination is
@@ -83,8 +87,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `Icons.save_outlined`) and every add only "+" (`addIcon`), with no text; the localized name ("Save",
   "Add bag", "New brew") is the tooltip (long press) and the screen-reader label. Kit widgets in
   `core/ui/icon_action_button.dart`: `IconActionButton(icon, label, onPressed, tonal, style)` /
-  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera FAB is the small one) /
-  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab FABs too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
+  `IconActionButton.save(onPressed)` (a filled button, ≥ 48 dp, inside bars), `IconFab(icon, label, onPressed, small)` (Stock's camera button is the small one) /
+  `IconFab.save(onPressed)` (a regular FAB, grey `surfaceContainerHighest` / `disabledColor` without `onPressed`), `LabelFab(label, onPressed)` (an extended FAB that keeps its text, same grey when disabled) and `AddFab(label, onPressed)` (an `IconFab` with "+"; the shell's tab buttons too). 48 dp buttons keep the standard 24 dp icon; the 72 dp timer pill (icon-only Save
   and the labelled pills) uses `Sizes.pillIcon` (32 dp) through its button style, so it does not look sparse.
   Other actions keep their labels (Fill, Continue, Merge, Clear filters, Add another side, dialog buttons). The
   share card's save-to-gallery button is icon-only (`save_alt`, tooltip "Save the card"). The brew detail's Rate FAB is icon-only too (owner, round 7):
@@ -172,9 +176,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   pick a backup" until connected.
 - **Coffee photo and label reading** (M7, spec m7 §5; kit widgets `PhotoField`, `PhotoThumb`, `PhotoViewerPage`
   are listed under Component kit):
-  - **Stock tab:** a small secondary FAB (camera icon, tooltip "Add coffee from photo") stacked **above** the
-    "Add coffee" FAB on the same handed side (`_ShellAction.secondary` in `app/app_shell.dart`, distinct
-    `heroTag`s); the Stock list's bottom padding clears both FABs so the last card stays visible.
+  - **Stock tab:** a small secondary button (camera icon, tooltip "Add coffee from photo") beside the
+    "Add coffee" + in the bottom row: search field · camera · + (`_ShellAction.secondary` in `app/app_shell.dart`,
+    passed to `StockSearchBar(actions)`); nothing floats over the list, which ends `Spacing.s` above the bar.
+    Without coffees the row has no field and no frame; the buttons stay where they are.
   - **Coffee form:** the first child is the photo area (4:3, full width, ≤ 220 dp). Empty → tap asks camera or
     gallery (pick sheet); with a photo → a pick sheet menu: View photo, Take a photo, Choose from gallery, Read
     the label, Remove photo. A new coffee's first photo opens the review at once; on a saved coffee a new
@@ -231,7 +236,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   filters) sit on the hand's side of their row
   (coordinator, round 7): `HandedAlign(child)` puts them at the side's edge (`Handedness.sideAlignment`: left or
   right, the centered modes keep their side), never a per-screen `Align`.
-  A primary action is a FAB at `handedness.fabLocation` or a child of `HandedActionArea`; nothing else.
+  A primary action is a FAB at `handedness.fabLocation` (shell) / `pageFabLocation` (pushed pages) or a child of `HandedActionArea`; nothing else.
   `HandedActionArea` at the bottom of a page is an `ActionBarFrame` bar: `surfaceContainer` with a 1 dp
   `outlineVariant` top border (both themes, no added height), so its actions read as separate from the page
   (owner, round 4). **A bar only holds several actions** (owner, round 7): Save alone is never a bar but the
@@ -264,18 +269,20 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   cleared on the next keystroke; a SnackBar would hide behind the modal).
 - `search_field.dart`: **every search sits at the bottom, in the thumb zone** (owner, round 7). `SearchField(hint,
   onChanged, controller, errorText)` is the one search field (search glyph, keyboard search action; matching
-  stays with the caller): the choice sheet's last row and, framed as a bar, `BottomSearchBar` (an
-  `ActionBarFrame`). Stock's search is the shell's bar accessory for that tab (`_Destination.bottom`:
-  `StockSearchBar`, the text in `stockQueryProvider`, hidden without coffees) between the tab and the
-  navigation, so the + and camera FABs float above it in every handedness. While typing in it the bar alone
-  rides on the keyboard; the navigation and the FABs step aside until the keyboard closes.
+  stays with the caller): the choice sheet's last row and, framed as a bar, `BottomSearchBar(hint,
+  onChanged, controller, actions = [], search = true)` (an `ActionBarFrame`, one row: field then `actions`, inner to
+  outer, toward the hand's side, mirrored for left; `search: false` drops frame and field, the actions keep their
+  place; 56 dp row, 88 dp bar). Stock's row is the shell's bar accessory for that tab (`_Destination.bottom`:
+  `StockSearchBar(actions)`, the text in `stockQueryProvider`) between the tab and the navigation. While typing
+  in it the bar alone rides on the keyboard with the field spanning the row; camera, + and the navigation step
+  aside until the keyboard closes.
 - `form_page.dart` (`FormPage`): the one scaffold for edit forms. `FormPage(title, onSave, children,
   guardDiscard = false, controller, appBarActions = [])`; `appBarActions` are extra app-bar buttons (R19: the guided
   brew's voice toggle; each >= 48 dp and named); children go in `SingleChildScrollView` + `Column` (spacing `Spacing.m`)
   so every field is mounted and `validate()` covers all. **Save floats** (owner, round 7, replaces round 4's framed
-  save bar): `IconFab.save` at `handedness.fabLocation` (FAB margin above the system inset, no animation, like the
-  shell FABs), no bottom bar; the scroll content ends with `Sizes.fabClearance` + the bottom inset so the FAB never
-  covers the last field. Save validates, is disabled (grey) while `onSave` runs, always resets
+  save bar): `IconFab.save` at `handedness.pageFabLocation` (lifted by `Sizes.navBar` above the system inset, so it
+  sits at the shell FAB's height; no animation), no bottom bar; the scroll content ends with
+  `FloatingActionScaffold.clearance` (168 dp + the bottom inset) so the FAB never covers the last field. Save validates, is disabled (grey) while `onSave` runs, always resets
   the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
   Save **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
@@ -375,7 +382,12 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
   search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,
   `catalogRoastLevel`, `catalogVariety`, `catalogFlavor`); the keys are stable and never renamed.
-- `Sizes.fabClearance` is the bottom padding of lists that have a FAB.
+- `HandedFabLocation(x, {lift})`: the float position raised by `lift` (SnackBars and sheets still push it higher).
+  `Sizes.fabClearance` (88) is the list padding under a FAB above the navigation bar (Diary).
+  `FloatingActionScaffold` is the one scaffold of every pushed page with a floating action (`EntityListPage`, the
+  coffee detail, forms, reviews, Rate): location `pageFabLocation`; `clearance(context)` = 88 + `Sizes.navBar` + inset.
+  `Sizes.navBar` (80) is also the theme's `NavigationBarThemeData.height`. `floatingActionButtonLocation` is set only
+  by `AppShell` and `FloatingActionScaffold`.
 - `filter_button.dart` (`FilterButton(count, tooltip, onPressed)`): the one filters button, always an app bar `IconButton`. Icon only
   (`Icons.tune`); grey with no filter, `primaryContainer` + count `Badge` with some. Sort is an app bar
   `Icons.swap_vert` button placed before it.
@@ -716,8 +728,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - **Strokes** keep their dp width at any zoom (width ÷ fit × zoom): borders of countries with data 1 dp, selection 2 dp.
 - **`OriginsMap`** (`interactive: false` in the card, one label from the card; `true` on the page): in a rounded
   outlined frame (`Radii.card`, `outline`) at least half the screen high, covering it (pan for the rest), with the
-  hint "Tap a coloured country" under it and **+ / − zoom buttons** (48 dp, tonal, bottom corner on the handed side;
-  pinch too, 1x-8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
+  hint "Tap a coloured country" under it and **+ / − zoom buttons** (48 dp, tonal, bottom corner at the side's edge, centred
+  modes included; pinch too, from the whole world (16 dp margin) to 8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
   (`mapScale.last`), tappable; without data: flat `mapLand`, no border, not tappable.
 - **Map page order:** map data caption, legend (follows the metric), 16 dp, framed map, 8 dp, scrolling list. The
   app bar `StatsFiltersButton` opens the sheet: period (shared with Stats), colour by (brews, coffee used, coffees,

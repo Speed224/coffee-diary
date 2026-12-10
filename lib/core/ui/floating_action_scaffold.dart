@@ -5,9 +5,10 @@ import '../settings/settings_providers.dart';
 import 'handed.dart';
 import 'tokens.dart';
 
-/// A page whose one bottom action floats at `handedness.fabLocation`, with no
-/// bar under it (owner, round 7): a form's Save (`FormPage`), the label
-/// review's Fill / Continue (`LabelFab`), the brew detail's Rate.
+/// A page whose one bottom action floats at `handedness.pageFabLocation` (at
+/// the shell FAB's height, lifted by `Sizes.navBar`), with no bar under it (owner, round 7): a form's Save (`FormPage`), the label
+/// review's Fill / Continue (`LabelFab`), the brew detail's Rate, the add
+/// button of a list or detail page.
 ///
 /// The [action] hides while the soft keyboard is open (a button floating on
 /// the keyboard reads as "confirm this field") and, like the shell's FABs,
@@ -40,12 +41,13 @@ class FloatingActionScaffold extends ConsumerWidget {
   /// Bottom padding of a scrolling body under the floating action, read from
   /// the page's [context] (above the Scaffold, so it holds the system inset).
   static double clearance(BuildContext context) =>
-      Sizes.fabClearance + MediaQuery.paddingOf(context).bottom;
+      Sizes.fabClearance + Sizes.navBar + MediaQuery.paddingOf(context).bottom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final action = this.action;
+    final hand = ref.watch(handednessProvider);
     return Scaffold(
       appBar: appBar,
       body: body,
@@ -53,7 +55,9 @@ class FloatingActionScaffold extends ConsumerWidget {
           ? const SizedBox.shrink()
           : action,
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
+      floatingActionButtonLocation: bottomNavigationBar == null
+          ? hand.pageFabLocation
+          : hand.fabLocation,
       bottomNavigationBar: bottomNavigationBar,
     );
   }

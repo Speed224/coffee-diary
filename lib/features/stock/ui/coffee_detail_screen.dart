@@ -12,11 +12,10 @@ import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/capped_list.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/favorite_star.dart';
-import '../../../core/ui/handed.dart';
+import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/section_header.dart';
-import '../../../core/ui/tokens.dart';
 import '../data/coffees_providers.dart';
 import '../data/stock_overview.dart';
 import '../data/stock_view_providers.dart';
@@ -63,7 +62,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
       );
     }
 
-    return Scaffold(
+    return FloatingActionScaffold(
       appBar: AppBar(
         actions: [
           FavoriteToggle(
@@ -101,7 +100,9 @@ class CoffeeDetailScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: Sizes.fabClearance),
+        padding: EdgeInsets.only(
+          bottom: FloatingActionScaffold.clearance(context),
+        ),
         children: [
           CoffeeHeader(view: view),
           if (bagCount == 0)
@@ -128,11 +129,10 @@ class CoffeeDetailScreen extends ConsumerWidget {
           ],
         ],
       ),
-      floatingActionButton: AddFab(
+      action: AddFab(
         label: l10n.coffeeAddBag,
         onPressed: () => context.push(AppRoutes.lotNew(coffeeId)),
       ),
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 }

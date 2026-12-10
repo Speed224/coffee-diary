@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,11 +41,6 @@ extension HandedLayout on Handedness {
   CrossAxisAlignment get crossAxis =>
       leftSide ? CrossAxisAlignment.start : CrossAxisAlignment.end;
 
-  /// Direction of a group of floating buttons: a column at the screen edge,
-  /// one row in the centered modes (owner, round 3), where a column would
-  /// cover the middle of the list.
-  Axis get fabAxis => centered ? Axis.horizontal : Axis.vertical;
-
   /// Branch indexes in physical left-to-right order: a right-hand layout puts
   /// the first branch at the right edge; a left-hand one keeps the order.
   List<int> navOrder(int count) => [
@@ -60,9 +57,14 @@ extension HandedLayout on Handedness {
     required double item,
   }) => centered ? ((width - count * item) / 2).clamp(0, width / 2) : 0;
 
-  /// FAB location matching this handedness.
+  /// FAB location for a scaffold with a navigation bar (only the shell).
   FloatingActionButtonLocation get fabLocation =>
       HandedFabLocation(alignment.x);
+
+  /// FAB location for a pushed page, which has no navigation bar: lifted by
+  /// [Sizes.navBar] so it sits at the height of the shell's FAB.
+  FloatingActionButtonLocation get pageFabLocation =>
+      HandedFabLocation(alignment.x, lift: Sizes.navBar);
 }
 
 /// An inline secondary button (Clear times, Read the label, Show all, Open
@@ -86,11 +88,31 @@ class HandedAlign extends ConsumerWidget {
 
 /// Float position along the bottom edge, between physical left and right.
 class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
-  /// [x] is -1 (left) to 1 (right).
-  const HandedFabLocation(this.x);
+  /// [x] is -1 (left) to 1 (right); [lift] raises the float position (a
+  /// page without the navigation bar lifts by [Sizes.navBar]).
+  const HandedFabLocation(this.x, {this.lift = 0});
 
   /// Horizontal position in [-1, 1].
   final double x;
+
+  /// Extra distance from the bottom, in dp.
+  final double lift;
+
+  @override
+  double getOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) {
+    final g = scaffoldGeometry;
+    final fab = g.floatingActionButtonSize.height;
+    final margin = math.max(
+      kFloatingActionButtonMargin,
+      g.minViewPadding.bottom -
+          (g.scaffoldSize.height - g.contentBottom) +
+          kFloatingActionButtonMargin,
+    );
+    return math.min(
+      super.getOffsetY(g, adjustment),
+      g.contentBottom - fab - margin - lift + adjustment,
+    );
+  }
 
   @override
   double getOffsetX(ScaffoldPrelayoutGeometry geometry, double adjustment) {
@@ -105,49 +127,10 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
   }
 
   @override
-  bool operator ==(Object other) => other is HandedFabLocation && other.x == x;
+  bool operator ==(Object other) => other is HandedFabLocation && other.x == x && other.lift == lift;
 
   @override
-  int get hashCode => x.hashCode;
-}
-
-/// A main FAB with a smaller [secondary] FAB, placed as one group at
-/// `handedness.fabLocation`.
-///
-/// Along [HandedLayout.fabAxis]: at the edges a column (secondary above,
-/// both on the side's edge); centered, one row with the secondary on the
-/// primary's inner side (right of it for center-left, left of it for
-/// center-right), like [HandedActionPair]. Physical order, no RTL mirroring.
-class HandedFabGroup extends ConsumerWidget {
-  /// Creates the group; without [secondary] only the primary shows.
-  const HandedFabGroup({required this.primary, this.secondary, super.key});
-
-  /// The main FAB.
-  final Widget primary;
-
-  /// The smaller companion FAB; null for none.
-  final Widget? secondary;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final secondary = this.secondary;
-    if (secondary == null) return primary;
-    final hand = ref.watch(handednessProvider);
-    final axis = hand.fabAxis;
-    final row = axis == Axis.horizontal;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Flex(
-        direction: axis,
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: row ? CrossAxisAlignment.center : hand.crossAxis,
-        spacing: Spacing.m,
-        children: row && hand.leftSide
-            ? [primary, secondary]
-            : [secondary, primary],
-      ),
-    );
-  }
+  int get hashCode => Object.hash(x, lift);
 }
 
 /// The look of a bottom action bar: a `surfaceContainer` surface with a 1 dp

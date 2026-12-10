@@ -84,7 +84,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           : ListView.builder(
               // Scrolling the list closes the search keyboard.
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: Sizes.fabStackClearance),
+              padding: const EdgeInsets.only(bottom: Spacing.s),
               itemCount: shown.length,
               itemBuilder: (context, i) => _card(shown[i], defaultThreshold),
             ),
