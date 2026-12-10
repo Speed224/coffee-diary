@@ -10,6 +10,7 @@ class MapZoomButtons extends StatelessWidget {
   /// Creates the buttons for [controller].
   const MapZoomButtons({
     required this.controller,
+    required this.minZoom,
     required this.maxZoom,
     required this.onZoom,
     super.key,
@@ -17,6 +18,9 @@ class MapZoomButtons extends StatelessWidget {
 
   /// The map's transformation; the buttons follow its zoom.
   final TransformationController controller;
+
+  /// Zoom at which − is disabled.
+  final double minZoom;
 
   /// Zoom at which + is disabled.
   final double maxZoom;
@@ -45,7 +49,7 @@ class MapZoomButtons extends StatelessWidget {
               tonal: true,
               icon: Icons.remove,
               label: l10n.mapZoomOut,
-              onPressed: zoom > 1.01 ? () => onZoom(false) : null,
+              onPressed: zoom > minZoom + 0.01 ? () => onZoom(false) : null,
             ),
           ],
         );
