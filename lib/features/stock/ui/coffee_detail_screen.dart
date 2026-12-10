@@ -74,7 +74,7 @@ class CoffeeDetailScreen extends ConsumerWidget {
           ),
           if (bagCount > 1)
             IconButton(
-              icon: const Icon(Icons.sort),
+              icon: const Icon(Icons.swap_vert),
               tooltip: l10n.coffeeBagsSortTooltip,
               onPressed: () => showStockSheet(context, StockSortSheet.bags()),
             ),

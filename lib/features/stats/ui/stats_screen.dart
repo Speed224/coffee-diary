@@ -2,9 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/empty_state.dart';
-import '../../../core/ui/handed.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
@@ -23,8 +21,7 @@ import 'widgets/summary_tiles.dart';
 import 'widgets/year_review_card.dart';
 
 /// The Stats tab: summary, consumption, best rated, brew time and spending
-/// for the chosen period and filters, with the small floating filters button
-/// in the thumb zone (handed side).
+/// for the chosen period and filters, with the filters button in the app bar.
 class StatsScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const StatsScreen({super.key});
@@ -61,7 +58,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     final first = ref.watch(firstBrewAtProvider);
     final hasBrews = first.value != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.statsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.statsTitle),
+        actions: [if (hasBrews) const StatsFiltersButton()],
+      ),
       body: switch (first) {
         AsyncError() => Center(child: Text(l10n.commonLoadError)),
         AsyncData(value: null) => EmptyState(
@@ -72,8 +72,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
         AsyncData() => const _StatsBody(),
         _ => const Center(child: CircularProgressIndicator()),
       },
-      floatingActionButton: hasBrews ? const StatsFiltersButton() : null,
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 }
@@ -145,13 +143,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       );
     }
     return ListView(
-      // The last card ends above the floating filters button.
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.m,
-        Spacing.m,
-        Spacing.m,
-        Sizes.smallFabClearance,
-      ),
+      padding: const EdgeInsets.all(Spacing.m),
       children: [
         const YearReviewCard(),
         SummaryTiles(tiles: _tiles(context, totals)),

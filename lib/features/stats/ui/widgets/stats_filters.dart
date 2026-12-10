@@ -27,10 +27,9 @@ import '../stats_providers.dart';
 int statsActiveFilters(StatsPeriod period, StatsFilter filter) =>
     (period == StatsPeriod.initial ? 0 : 1) + filter.count;
 
-/// The filters button of the Stats tab and the origins map: a small floating
-/// [FilterButton] (grey with no filter on, coloured with a count otherwise)
-/// whose tooltip names the period; opens [StatsFiltersSheet]. Goes in the
-/// Scaffold's `floatingActionButton` at the handedness location.
+/// The filters button of the Stats tab and the origins map: [FilterButton]
+/// (plain with no filter on, coloured with a count otherwise) whose tooltip
+/// names the period; opens [StatsFiltersSheet]. An app bar action.
 class StatsFiltersButton extends ConsumerWidget {
   /// Creates the button; [withMetric] adds the map's "Colour by" to the
   /// sheet.
@@ -45,7 +44,6 @@ class StatsFiltersButton extends ConsumerWidget {
     final period = ref.watch(statsPeriodProvider);
     final count = statsActiveFilters(period, ref.watch(statsFilterProvider));
     return FilterButton(
-      floating: true,
       count: count,
       tooltip: l10n.mapFiltersButton(l10n.statsPeriod(period.name), count),
       onPressed: () => showSafeSheet<void>(

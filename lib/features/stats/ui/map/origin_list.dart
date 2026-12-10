@@ -84,8 +84,7 @@ class OriginList extends StatelessWidget {
 
     return ListView(
       primary: false,
-      // The last row ends above the floating filters button.
-      padding: const EdgeInsets.only(bottom: Sizes.smallFabClearance),
+      padding: const EdgeInsets.only(bottom: Spacing.m),
       children: [
         if (data.countries.isNotEmpty) ...[
           SectionHeader(l10n.mapCountries),
