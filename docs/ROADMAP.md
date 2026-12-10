@@ -74,6 +74,7 @@ Next round — owner's queue (recorded 2026-12-10, develop only when the owner s
   OWNER_DECISIONS "Add button placement"): the + always sits just above the navigation bar's height, at the hand
   side, also on pages without a navigation bar (forms' Save follows the same rule). Stock: one row with a shorter
   search field, the camera as its own small button, then the +. Develop when the owner says so.
+- Spec for both items (R21): [docs/specs/r21-fab-height-map-zoom.md](specs/r21-fab-height-map-zoom.md).
 
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
