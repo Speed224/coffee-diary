@@ -14,20 +14,22 @@ import '../../../helpers/stats_ui.dart';
 import '../../../helpers/test_db.dart';
 
 void main() {
-  testWidgets('shows tiles and cards, 4 destinations, only the small '
-      'filters FAB, grey and unlabelled on the right', (t) async {
+  testWidgets('shows tiles and cards, 4 destinations, the filters '
+      'button in the app bar, grey and unlabelled', (t) async {
     await openStats(t);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.byType(SummaryTiles), findsOneWidget);
     expect(find.text('Coffee used'), findsOneWidget);
     expect(find.text('Consumption'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.byTooltip('12m · Filters'), findsOneWidget);
-    final fab = t.widget<FloatingActionButton>(
-      find.byType(FloatingActionButton),
+    final button = t.widget<IconButton>(
+      find.descendant(
+        of: find.byType(StatsFiltersButton),
+        matching: find.byType(IconButton),
+      ),
     );
-    final scheme = Theme.of(t.element(find.byType(StatsScreen))).colorScheme;
-    expect(fab.backgroundColor, scheme.surfaceContainerHighest);
+    expect(button.style?.backgroundColor?.resolve({}), isNull);
     expect(
       find.descendant(
         of: find.byType(StatsFiltersButton),
@@ -35,9 +37,6 @@ void main() {
       ),
       findsNothing,
     );
-    final rect = t.getRect(find.byType(FloatingActionButton));
-    expect(rect.right, greaterThan(300)); // right-handed by default
-    expect(rect.bottom, lessThan(t.getRect(find.byType(NavigationBar)).top));
   });
 
   testWidgets('the cards follow a method filter; the button turns coloured '
@@ -54,8 +53,15 @@ void main() {
     final scheme = Theme.of(t.element(find.byType(StatsScreen))).colorScheme;
     expect(
       t
-          .widget<FloatingActionButton>(find.byType(FloatingActionButton))
-          .backgroundColor,
+          .widget<IconButton>(
+            find.descendant(
+              of: find.byType(StatsFiltersButton),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
       scheme.primaryContainer,
     );
     expect(
