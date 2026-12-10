@@ -1,0 +1,1 @@
+Fixed: sheets that slide up from the bottom, such as Stock filters, sorting and the bag picker, now open above the buttons and the search bar. Buttons like Clear filters are no longer hidden.
