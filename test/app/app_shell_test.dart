@@ -263,7 +263,7 @@ void main() {
       final db = createTestDb();
       final fixtures = Fixtures(db);
       await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
-      final onPage = 24 + Sizes.navBar + 16; // pages keep the navigation bar
+      const onPage = 24 + Sizes.navBar + 16; // pages keep the navigation bar
       await pumpCoffeeDiary(tester, db: db);
       await _tapNav(tester, 'Stock');
       await tester.tap(find.text('Yirgacheffe'));
