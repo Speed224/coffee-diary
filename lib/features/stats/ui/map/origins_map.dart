@@ -101,7 +101,7 @@ class MapViewController extends TransformationController {
       super.value = newValue;
       return;
     }
-    final scale = newValue.getMaxScaleOnAxis();
+    final scale = newValue.storage[0];
     final t = mapClampTranslation(
       Offset(newValue.storage[12], newValue.storage[13]),
       scale,
@@ -110,11 +110,11 @@ class MapViewController extends TransformationController {
     );
     super.value = Matrix4.identity()
       ..translateByDouble(t.dx, t.dy, 0, 1)
-      ..scaleByDouble(scale, scale, 1, 1);
+      ..scaleByDouble(scale, scale, scale, 1);
   }
 
   /// The zoom over the covering fit (1 = no zoom).
-  double get zoom => value.getMaxScaleOnAxis();
+  double get zoom => value.storage[0];
 }
 
 /// The origins map: countries with data in their shade (1..5 in [shades])
@@ -203,7 +203,7 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
         0,
         1,
       )
-      ..scaleByDouble(scale, scale, 1, 1);
+      ..scaleByDouble(scale, scale, scale, 1);
   }
 
   void _zoomBy({

@@ -34,7 +34,7 @@ class MapZoomButtons extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final zoom = controller.value.getMaxScaleOnAxis();
+        final zoom = controller.value.storage[0];
         return Column(
           mainAxisSize: MainAxisSize.min,
           spacing: Spacing.xs,
