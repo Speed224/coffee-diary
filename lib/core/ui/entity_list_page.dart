@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
-import '../settings/settings_providers.dart';
 import 'empty_state.dart';
-import 'handed.dart';
+import 'floating_action_scaffold.dart';
 import 'icon_action_button.dart';
 import 'record_actions.dart';
 import 'reorder_handle.dart';
@@ -96,7 +94,7 @@ class EntitySection {
 /// `Exception` shows `commonSaveError` ([runEntityAction]); long press on a
 /// row opens the same menu as its three dots ([RecordActions]). A section
 /// with `onReorder` can be reordered (ADR-0038).
-class EntityListPage extends ConsumerWidget {
+class EntityListPage extends StatelessWidget {
   /// Creates the page. [onAdd] needs an [addLabel].
   const EntityListPage({
     required this.title,
@@ -252,7 +250,13 @@ class EntityListPage extends ConsumerWidget {
     return CustomScrollView(
       slivers: [
         ...slivers,
-        const SliverToBoxAdapter(child: SizedBox(height: Sizes.fabClearance)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: onAdd == null
+                ? Sizes.fabClearance
+                : FloatingActionScaffold.clearance(context),
+          ),
+        ),
       ],
     );
   }
@@ -276,13 +280,10 @@ class EntityListPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+  Widget build(BuildContext context) => FloatingActionScaffold(
     appBar: AppBar(title: Text(title), actions: actions),
     body: _body(context),
-    floatingActionButton: onAdd == null
-        ? null
-        : AddFab(label: addLabel!, onPressed: onAdd),
-    floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
+    action: onAdd == null ? null : AddFab(label: addLabel!, onPressed: onAdd),
   );
 }
 

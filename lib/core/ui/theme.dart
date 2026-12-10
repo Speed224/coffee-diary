@@ -320,6 +320,7 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
+      height: Sizes.navBar,
       backgroundColor: scheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       indicatorColor: scheme.primary.withValues(alpha: 0.12),

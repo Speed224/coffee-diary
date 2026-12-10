@@ -177,52 +177,115 @@ void main() {
       expect(find.byTooltip('New brew'), findsNothing);
     });
 
-    testWidgets('Stock FABs at 360 dp: left < center-left < center-right < '
-        'right; a column at the edges, one row centered', (tester) async {
+    testWidgets('Stock row at 360 dp: field, camera and + on one row toward '
+        'the hand, mirrored for the left, + at the side edge in every mode', (
+      tester,
+    ) async {
       tester.view
         ..physicalSize = const Size(360, 780)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final xs = <double>[];
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
       for (final h in Handedness.values) {
-        await pumpCoffeeDiary(tester, settings: AppSettings(handedness: h));
+        await pumpCoffeeDiary(
+          tester,
+          db: db,
+          settings: AppSettings(handedness: h),
+        );
         await _tapNav(tester, 'Stock');
         final add = tester.getRect(find.byTooltip('Add coffee'));
         final photo = tester.getRect(find.byTooltip('Add coffee from photo'));
-        if (h.centered) {
-          expect(photo.center.dy, closeTo(add.center.dy, 0.5), reason: '$h');
-          // The secondary on the primary's inner side.
-          expect(
-            h.leftSide ? photo.left > add.right : photo.right < add.left,
-            isTrue,
-            reason: '$h: row order',
-          );
-        } else {
-          expect(photo.bottom, lessThan(add.top), reason: '$h: column');
-          expect(
-            h.leftSide ? photo.left : photo.right,
-            closeTo(h.leftSide ? add.left : add.right, 0.5),
-            reason: '$h: on the side edge',
-          );
+        final field = tester.getRect(find.byType(SearchField));
+        final bar = find.ancestor(
+          of: find.byType(SearchField),
+          matching: find.byType(ActionBarFrame),
+        );
+        expect(bar, findsOneWidget, reason: '$h: buttons live in the bar');
+        for (final r in [add, photo]) {
+          expect(r.center.dy, closeTo(field.center.dy, 0.5), reason: '$h');
         }
-        xs.add(add.center.dx);
+        if (h.leftSide) {
+          expect(add.left, closeTo(Spacing.edgeSafe, 0.5), reason: '$h');
+          expect(add.right, lessThanOrEqualTo(photo.left), reason: '$h');
+          expect(photo.right, lessThanOrEqualTo(field.left), reason: '$h');
+        } else {
+          expect(add.right, closeTo(360 - Spacing.edgeSafe, 0.5), reason: '$h');
+          expect(photo.right, lessThanOrEqualTo(add.left), reason: '$h');
+          expect(field.right, lessThanOrEqualTo(photo.left), reason: '$h');
+        }
+        expect(field.width, greaterThan(150), reason: '$h: usable field');
         expect(tester.takeException(), isNull);
       }
-      for (var i = 1; i < xs.length; i++) {
-        expect(
-          xs[i],
-          greaterThan(xs[i - 1]),
-          reason: Handedness.values[i].name,
-        );
-      }
-      expect(xs[1], lessThan(180));
-      expect(xs[2], greaterThan(180));
+    });
+
+    testWidgets('one FAB height: Diary +, Stock + (with and without coffees) '
+        'and the new-coffee Save share one distance from the bottom', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(bottom: 24)
+        ..viewPadding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.reset);
+      double bottom(String tooltip) =>
+          780 - tester.getRect(find.byTooltip(tooltip)).bottom;
+
+      await pumpCoffeeDiary(tester);
+      final diary = bottom('New brew');
+      expect(diary, closeTo(24 + Sizes.navBar + 16, 0.5));
+      await _tapNav(tester, 'Stock');
+      expect(bottom('Add coffee'), closeTo(diary, 0.5), reason: 'empty Stock');
+
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
+      await pumpCoffeeDiary(tester, db: db);
+      await _tapNav(tester, 'Stock');
+      expect(bottom('Add coffee'), closeTo(diary, 0.5), reason: 'Stock');
+      await tester.tap(find.byTooltip('Add coffee'));
+      await tester.pumpAndSettle();
+      expect(bottom('Save'), closeTo(diary, 0.5), reason: 'new-coffee Save');
+    });
+
+    testWidgets('one FAB height: coffee detail and Settings > Grinders sit '
+        'where the Diary + does', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(bottom: 24)
+        ..viewPadding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.reset);
+      double bottom(String tooltip) =>
+          780 - tester.getRect(find.byTooltip(tooltip)).bottom;
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
+      const onPage = 24 + Sizes.navBar + 16; // pages keep the navigation bar
+      await pumpCoffeeDiary(tester, db: db);
+      await _tapNav(tester, 'Stock');
+      await tester.tap(find.text('Yirgacheffe'));
+      await tester.pumpAndSettle();
+      expect(bottom('Add bag'), closeTo(onPage, 0.5), reason: 'coffee detail');
+      // A fresh app for the list page.
+      await tester.pumpWidget(const SizedBox());
+      await pumpCoffeeDiary(tester);
+      await _tapNav(tester, 'Settings');
+      final grinders = find.text('Grinders');
+      await tester.scrollUntilVisible(grinders, 200);
+      await tester.tap(grinders);
+      await tester.pumpAndSettle();
+      expect(bottom('Add grinder'), closeTo(onPage, 0.5), reason: 'list page');
     });
   });
 
   group('Stock search', () {
-    testWidgets('at 360x640: at the bottom above the navigation, under the '
-        'FABs, in every handedness; typing lifts it alone', (tester) async {
+    testWidgets('at 360x640: the row sits at the bottom above the navigation '
+        'in every handedness; typing hides the buttons, the field stays', (
+      tester,
+    ) async {
       tester.view
         ..physicalSize = const Size(360, 640)
         ..devicePixelRatio = 1;
@@ -242,10 +305,6 @@ void main() {
         final nav = tester.getRect(find.byType(NavigationBar));
         expect(field.bottom, lessThanOrEqualTo(nav.top), reason: '$h');
         expect(field.top, greaterThan(320), reason: '$h: thumb zone');
-        for (final fab in ['Add coffee', 'Add coffee from photo']) {
-          final r = tester.getRect(find.byTooltip(fab));
-          expect(r.bottom, lessThanOrEqualTo(field.top), reason: '$h $fab');
-        }
         expect(
           tester.getRect(find.text('Yirgacheffe')).bottom,
           lessThanOrEqualTo(field.top),
@@ -253,21 +312,43 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      // Typing: the field rides on the keyboard; navigation and FABs go.
-      await tester.showKeyboard(search);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(search).bottom, lessThanOrEqualTo(640 - 300));
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byTooltip('Add coffee'), findsNothing);
-      await tester.enterText(search, 'zzz');
-      await tester.pumpAndSettle();
-      expect(find.text('No results'), findsOneWidget);
-      expect(tester.testTextInput.isVisible, isTrue, reason: 'focus kept');
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byTooltip('Add coffee'), findsOneWidget);
+      // Typing, left and right: the field rides on the keyboard and takes the
+      // row; navigation and buttons go, and the field keeps its focus.
+      for (final h in [Handedness.right, Handedness.left]) {
+        await pumpCoffeeDiary(
+          tester,
+          db: db,
+          settings: AppSettings(handedness: h),
+        );
+        await _tapNav(tester, 'Stock');
+        final before = tester.getRect(search).width;
+        await tester.showKeyboard(search);
+        final focus = tester
+            .widget<EditableText>(
+              find.descendant(of: search, matching: find.byType(EditableText)),
+            )
+            .focusNode;
+        expect(focus.hasFocus, isTrue, reason: '$h: focused');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, isTrue, reason: '$h: kept while buttons leave');
+        expect(FocusManager.instance.primaryFocus, focus, reason: '$h');
+        expect(tester.getRect(search).bottom, lessThanOrEqualTo(640 - 300));
+        expect(tester.getRect(search).width, greaterThan(before));
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.byTooltip('Add coffee'), findsNothing);
+        expect(find.byTooltip('Add coffee from photo'), findsNothing);
+        await tester.enterText(search, 'zzz');
+        await tester.pumpAndSettle();
+        expect(find.text('No results'), findsOneWidget);
+        expect(focus.hasFocus, isTrue, reason: '$h: focus kept');
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, isTrue, reason: '$h: kept when they return');
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byTooltip('Add coffee'), findsOneWidget);
+        expect(find.byTooltip('Add coffee from photo'), findsOneWidget);
+      }
     });
   });
 

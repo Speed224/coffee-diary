@@ -170,7 +170,7 @@ void main() {
         .widget<MapZoomButtons>(find.byType(MapZoomButtons))
         .controller
         .value
-        .getMaxScaleOnAxis();
+        .storage[0];
     final expanded = height();
     await t.tapAt(anchorOf(t, 'FR'));
     await t.pumpAndSettle();

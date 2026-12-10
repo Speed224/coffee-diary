@@ -24,7 +24,7 @@ class _ShellAction {
     this.secondary,
   });
 
-  /// A small button above this one on the handed side (beside it in center).
+  /// A small button beside this one, on its inner side (in the tab's bar).
   final _ShellAction? secondary;
 
   /// The secondary's glyph; the primary is always the add FAB's "+".
@@ -47,9 +47,10 @@ class _Destination {
   final String Function(AppLocalizations) label;
   final _ShellAction? action;
 
-  /// A bar between the tab and the navigation (Stock's search), under the
-  /// FABs; lifted above the keyboard while typing in it.
-  final Widget? bottom;
+  /// A bar between the tab and the navigation (Stock's row) that holds the
+  /// tab's buttons (inner to outer); lifted above the keyboard while typing
+  /// in it. Tabs without one float the primary [AddFab] above the navigation.
+  final Widget Function(List<Widget> actions)? bottom;
 }
 
 // Order matches the branches of the shell route.
@@ -76,7 +77,7 @@ final List<_Destination> _destinations = [
         onPressed: _addCoffeeFromPhoto,
       ),
     ),
-    bottom: const StockSearchBar(),
+    bottom: (actions) => StockSearchBar(actions: actions),
   ),
   _Destination(
     icon: Icons.insights_outlined,
@@ -177,28 +178,27 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
-  /// Icon-only FABs (the long-press menu must not be covered by a label),
-  /// named by their tooltips, grouped by [HandedFabGroup].
-  Widget _fabs(
+  /// Icon-only buttons (the long-press menu must not be covered by a label),
+  /// named by their tooltips, inner to outer: the secondary, then the primary.
+  List<Widget> _buttons(
     BuildContext context,
     _ShellAction action,
     AppLocalizations l10n,
   ) {
     final secondary = action.secondary;
-    return HandedFabGroup(
-      primary: AddFab(
+    return [
+      if (secondary != null)
+        IconFab(
+          small: true,
+          icon: secondary.icon,
+          label: secondary.label(l10n),
+          onPressed: () => secondary.onPressed(context),
+        ),
+      AddFab(
         label: action.label(l10n),
         onPressed: () => action.onPressed(context),
       ),
-      secondary: secondary == null
-          ? null
-          : IconFab(
-              small: true,
-              icon: secondary.icon,
-              label: secondary.label(l10n),
-              onPressed: () => secondary.onPressed(context),
-            ),
-    );
+    ];
   }
 
   @override
@@ -213,21 +213,27 @@ class _AppShellState extends ConsumerState<AppShell> {
     // Typing in the tab's bottom bar (Stock's search; no other field lives
     // on a tab, and a pushed page or dialog makes the shell not current):
     // the bar alone rides on the keyboard, the navigation and the FABs step
-    // aside. Scaffold never lifts its bottom bar itself.
+    // aside (the row keeps only its field). Scaffold never lifts its bottom
+    // bar itself.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final typing =
         bottom != null &&
         keyboard > 0 &&
         (ModalRoute.isCurrentOf(context) ?? true);
+    final buttons = action == null || typing
+        ? <Widget>[]
+        : _buttons(context, action, l10n);
     return Scaffold(
       body: shell,
       // No frills between tabs (owner): the FABs appear, disappear and move
       // instantly. The slot is never null (an empty box on tabs without an
       // action), so Scaffold keeps no exiting copy of the previous FAB; an
-      // empty FAB reserves no room. They float above the tab's bottom bar.
-      floatingActionButton: action == null || typing
+      // empty FAB reserves no room. A tab with a bar holds its buttons in
+      // the bar instead (no FAB slot).
+      // Without a bar only the primary floats: a secondary needs a bar.
+      floatingActionButton: bottom != null || buttons.isEmpty
           ? const SizedBox.shrink()
-          : _fabs(context, action, l10n),
+          : buttons.last,
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
       // The tab's bar stays the first child, so its field keeps its focus
@@ -238,7 +244,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ?bottom,
+            if (bottom != null) bottom(buttons),
             if (!typing)
               KeyedSubtree(
                 key: const ValueKey(#navigation),

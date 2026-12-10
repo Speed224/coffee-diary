@@ -172,3 +172,7 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 
 ## 2026-12-10 (filters in the app bar)
 - Filter/sort controls are always app bar actions (sort `swap_vert` first, then filter `tune`); `FilterButton` has no floating variant and `Sizes.smallFabClearance` is gone. Lists without a FAB end with `Spacing.m`.
+
+## 2026-12-10 (R21 B map zoom)
+- Pan bounds live in `MapViewController.set value` via `mapClampTranslation` (per axis, centres when smaller), so gestures and buttons share them; `InteractiveViewer` needs `boundaryMargin: EdgeInsets.all(double.infinity)` to allow scale below the covering one.
+- Zoom buttons: `Positioned(left/right 0, bottom 0)` + `HandedAlign` puts them at the side's edge in centred modes too; `mapNextZoom` steps min/1/2/4/8.

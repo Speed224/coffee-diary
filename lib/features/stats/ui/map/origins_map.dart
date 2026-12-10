@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/world_map.dart';
@@ -12,11 +11,53 @@ import 'map_zoom_buttons.dart';
 import 'world_map_painter.dart';
 import 'world_map_paths.dart';
 
-/// Zoom factor of one press on a zoom button.
-const double mapZoomStep = 2;
-
 /// Largest zoom.
 const double mapMaxZoom = 8;
+
+/// Margin in dp around the whole world at the minimum zoom.
+const double mapFitMargin = Spacing.m;
+
+/// Zoom tolerance when comparing with the step levels.
+const double mapZoomEpsilon = 0.01;
+
+/// Smallest zoom: the whole world inside [viewport] with [mapFitMargin] on
+/// its tighter axis; [child] is the covering-fit size. In (0, 1].
+double mapMinZoom(Size viewport, Size child) => math.max(
+  // A floor: a frame under twice the margin must not ask for a zero scale.
+  0.05,
+  math.min(
+    1,
+    math.min(
+      (viewport.width - 2 * mapFitMargin) / child.width,
+      (viewport.height - 2 * mapFitMargin) / child.height,
+    ),
+  ),
+);
+
+/// The zoom one + / − press goes to: levels are [min], 1, 2, 4, 8, and a
+/// press never crosses 1.
+double mapNextZoom(double zoom, {required bool zoomIn, required double min}) {
+  if (zoomIn) {
+    return zoom < 1 - mapZoomEpsilon ? 1 : math.min(zoom * 2, mapMaxZoom);
+  }
+  return zoom > 1 + mapZoomEpsilon ? math.max(zoom / 2, 1) : min;
+}
+
+/// [t] limited per axis: a scaled map smaller than [viewport] is centred,
+/// else its edges never come inside the frame.
+Offset mapClampTranslation(Offset t, double scale, Size viewport, Size child) {
+  double axis(double v, double frame, double size) {
+    final scaled = size * scale;
+    return scaled <= frame
+        ? (frame - scaled) / 2
+        : v.clamp(frame - scaled, 0.0);
+  }
+
+  return Offset(
+    axis(t.dx, viewport.width, child.width),
+    axis(t.dy, viewport.height, child.height),
+  );
+}
 
 /// Extra tap slop in dp around a dot (on top of its radius).
 const double mapDotSlop = 12;
@@ -55,9 +96,29 @@ class MapViewController extends TransformationController {
   bool _placed = false;
   Size? _viewport;
   double? _fit;
+  Size? _child;
+
+  @override
+  set value(Matrix4 newValue) {
+    final viewport = _viewport, child = _child;
+    if (viewport == null || child == null) {
+      super.value = newValue;
+      return;
+    }
+    final scale = newValue.storage[0];
+    final t = mapClampTranslation(
+      Offset(newValue.storage[12], newValue.storage[13]),
+      scale,
+      viewport,
+      child,
+    );
+    super.value = Matrix4.identity()
+      ..translateByDouble(t.dx, t.dy, 0, 1)
+      ..scaleByDouble(scale, scale, scale, 1);
+  }
 
   /// The zoom over the covering fit (1 = no zoom).
-  double get zoom => value.getMaxScaleOnAxis();
+  double get zoom => value.storage[0];
 }
 
 /// The origins map: countries with data in their shade (1..5 in [shades])
@@ -136,33 +197,29 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
   }
 
   /// Sets zoom [scale] keeping the scene point under the viewport centre
-  /// [focus] (grid units × fit) there, clamped to the map.
-  ///
-  /// The covering fit makes the scaled map as large as the frame on one side,
-  /// but `map.height * (frame / map.height)` may round to a hair under the
-  /// frame (5.7e-14 dp at 934.48 dp): the lower bound is capped at 0, or
-  /// `clamp` throws and the frame shows an error box (rc.10 grey map).
-  void _show(double scale, Offset focus, Size viewport, Size child) {
+  /// [focus] (grid units × fit) there; the controller clamps the pan.
+  void _show(double scale, Offset focus, Size viewport) {
     final c = viewport.center(Offset.zero);
-    final tx = (c.dx - focus.dx * scale).clamp(
-      math.min<double>(viewport.width - child.width * scale, 0.0),
-      0.0,
-    );
-    final ty = (c.dy - focus.dy * scale).clamp(
-      math.min<double>(viewport.height - child.height * scale, 0.0),
-      0.0,
-    );
     _controller.value = Matrix4.identity()
-      ..translateByDouble(tx, ty, 0, 1)
-      ..scaleByDouble(scale, scale, 1, 1);
+      ..translateByDouble(
+        c.dx - focus.dx * scale,
+        c.dy - focus.dy * scale,
+        0,
+        1,
+      )
+      ..scaleByDouble(scale, scale, scale, 1);
   }
 
-  void _zoomBy(double factor, Size viewport, Size child) {
+  void _zoomBy({
+    required bool zoomIn,
+    required Size viewport,
+    required double minZoom,
+  }) {
     final s = _zoom;
     final t = _controller.value.getTranslation();
     final c = viewport.center(Offset.zero);
     final focus = Offset((c.dx - t.x) / s, (c.dy - t.y) / s);
-    _show((s * factor).clamp(1.0, mapMaxZoom), focus, viewport, child);
+    _show(mapNextZoom(s, zoomIn: zoomIn, min: minZoom), focus, viewport);
   }
 
   /// Places the view for a frame of [viewport]: the first time on the data
@@ -173,6 +230,7 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
     final oldViewport = c._viewport, oldFit = c._fit;
     c
       .._viewport = viewport
+      .._child = child
       .._fit = fit;
     if (!c._placed) {
       _place(viewport, child, fit);
@@ -183,7 +241,11 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
       final t = c.value.getTranslation();
       final centre = oldViewport.center(Offset.zero);
       final focus = Offset((centre.dx - t.x) / s, (centre.dy - t.y) / s);
-      _show(s, focus / oldFit * fit, viewport, child);
+      _show(
+        math.max(s, mapMinZoom(viewport, child)),
+        focus / oldFit * fit,
+        viewport,
+      );
     }
   }
 
@@ -205,7 +267,7 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
                 2 *
                 fit,
           );
-    _show(1, focus, viewport, child);
+    _show(1, focus, viewport);
   }
 
   CustomPaint _paint(Size size) => CustomPaint(
@@ -242,7 +304,6 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
       );
     }
     final scheme = Theme.of(context).colorScheme;
-    final handed = ref.watch(handednessProvider);
     final radius = BorderRadius.circular(Radii.card);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -263,6 +324,7 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
                     viewport.height / map.height,
                   );
                   final child = Size(map.width * fit, map.height * fit);
+                  final minZoom = mapMinZoom(viewport, child);
                   _layout(viewport, child, fit);
                   return Stack(
                     children: [
@@ -270,7 +332,8 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
                         child: InteractiveViewer(
                           transformationController: _controller,
                           constrained: false,
-                          minScale: 1,
+                          minScale: minZoom,
+                          boundaryMargin: const EdgeInsets.all(double.infinity),
                           maxScale: mapMaxZoom,
                           clipBehavior: Clip.hardEdge,
                           child: GestureDetector(
@@ -279,17 +342,22 @@ class _OriginsMapState extends ConsumerState<OriginsMap> {
                           ),
                         ),
                       ),
-                      Align(
-                        alignment: Alignment(handed.alignment.x, 1),
-                        child: Padding(
-                          padding: const EdgeInsets.all(Spacing.s),
-                          child: MapZoomButtons(
-                            controller: _controller,
-                            maxZoom: mapMaxZoom,
-                            onZoom: (zoomIn) => _zoomBy(
-                              zoomIn ? mapZoomStep : 1 / mapZoomStep,
-                              viewport,
-                              child,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: HandedAlign(
+                          child: Padding(
+                            padding: const EdgeInsets.all(Spacing.s),
+                            child: MapZoomButtons(
+                              controller: _controller,
+                              minZoom: minZoom,
+                              maxZoom: mapMaxZoom,
+                              onZoom: (zoomIn) => _zoomBy(
+                                zoomIn: zoomIn,
+                                viewport: viewport,
+                                minZoom: minZoom,
+                              ),
                             ),
                           ),
                         ),

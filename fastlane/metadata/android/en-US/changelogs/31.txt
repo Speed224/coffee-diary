@@ -1,0 +1,1 @@
+The + button now sits at the same height on every screen, Save in forms and the pages opened from Settings included. On Stock, search, the camera button and the + share one row at the bottom. On the Origins map the zoom buttons sit on your hand's side, and you can zoom out to see the whole world.

@@ -75,12 +75,14 @@ abstract final class Sizes {
   /// Height of the compact score bar (diary rows and chips).
   static const double scoreBarCompact = 24;
 
-  /// Bottom list padding so the FAB never covers the last row (56 + 16 + 16).
+  /// Bottom list padding so a FAB above the navigation bar never covers the
+  /// last row (56 + 16 + 16).
   static const double fabClearance = 88;
 
-  /// Same, for a list with a small FAB stacked above the main one
-  /// (88 + 40 + 16).
-  static const double fabStackClearance = 144;
+  /// Height of the bottom navigation bar without the system inset (also the
+  /// theme's `NavigationBarThemeData.height`). Pages without the bar lift
+  /// their FAB by it, so every FAB sits at the same height.
+  static const double navBar = 80;
 
   /// Narrowest title that keeps a tag on the same line (TaggedLabel); a
   /// narrower one puts the tag under the label.

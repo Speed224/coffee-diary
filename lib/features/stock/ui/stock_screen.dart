@@ -22,7 +22,7 @@ import 'widgets/stock_view_sheets.dart';
 /// The Stock tab: searchable list of coffees with the grams left per bag.
 ///
 /// The search sits at the bottom, in the thumb zone: the shell shows
-/// `StockSearchBar` above the navigation, under the FABs.
+/// `StockSearchBar` above the navigation, in one row with the camera and +.
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 
@@ -84,7 +84,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           : ListView.builder(
               // Scrolling the list closes the search keyboard.
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: Sizes.fabStackClearance),
+              padding: const EdgeInsets.only(bottom: Spacing.s),
               itemCount: shown.length,
               itemBuilder: (context, i) => _card(shown[i], defaultThreshold),
             ),

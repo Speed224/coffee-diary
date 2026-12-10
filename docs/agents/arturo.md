@@ -110,3 +110,12 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
   and export step (deterministic ids like `<coffeeId>:origin` so the DB step and `exportSteps` agree).
 - Moving catalog kinds one level down: a `perOrigin` flag on `CatalogKind` (data) + keep `CoffeeView.items` as the union,
   so most readers do not change. A link of a link needs the merge to record link-table keys as winners.
+
+## 2026-12-10 — R21 one FAB height + map zoom (spec r21, no ADR; next free ADR still 0061; prefixes FH, MZ)
+- One FAB height across pages = a `lift` on the one FAB location (`Sizes.navBar`, pinned in the theme), valid because
+  every pushed route is top-level above the shell; buttons that share a row with a field go INSIDE the bar, not FABs.
+- Before specifying a "same x everywhere" rule, compute the widths at 360 dp: the centred 40/60 anchor left a ~90 dp
+  search field, so Stock's centred modes use the side's edge (flagged to the owner).
+- `InteractiveViewer` with a finite `boundaryMargin` refuses any scale under viewport/boundary (`_matrixScale`): to zoom
+  out below cover, use an infinite margin and clamp the translation per axis in a `TransformationController.value` setter.
+- Parallel split rule: give one developer every shared doc (DESIGN.md, map line included) to avoid same-file edits.

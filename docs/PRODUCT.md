@@ -341,7 +341,8 @@ stock of coffee bags that decreases as brews are logged.
   - G4: Tap a country → sheet with its coffees brewed in the period; a coffee country without brews → message.
   - G5: List under the map: Countries, Other origins (custom, not on the map), Unknown origin.
   - G6: Small countries with brews show a tappable dot.
-  - G7: Pinch/drag zoom 1×–8×; double-tap zooms 2.5× and resets; selected country outlined in brown.
+  - G7: Pinch/drag and + / − zoom from the whole world with a margin up to 8× (R21: buttons at the hand side,
+    never centred); selected country outlined in brown.
   - G8: Natural Earth 1:110m, Equal Earth, no Antarctica; attribution caption and licences page entry.
   - G9: Custom origins are not placed on the map and cannot be assigned a country (ADR-0028).
 
