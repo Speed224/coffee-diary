@@ -6,7 +6,8 @@ import 'handed.dart';
 import 'tokens.dart';
 
 /// A page whose one bottom action floats at `handedness.pageFabLocation` (at
-/// the shell FAB's height, lifted by `Sizes.navBar`), with no bar under it (owner, round 7): a form's Save (`FormPage`), the label
+/// the shell FAB's height, lifted by `Sizes.navBar`), with no bar under it
+/// (owner, round 7): a form's Save (`FormPage`), the label
 /// review's Fill / Continue (`LabelFab`), the brew detail's Rate, the add
 /// button of a list or detail page.
 ///

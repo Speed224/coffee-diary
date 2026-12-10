@@ -18,15 +18,19 @@ const double mapMaxZoom = 8;
 const double mapFitMargin = Spacing.m;
 
 /// Zoom tolerance when comparing with the step levels.
-const double _zoomEpsilon = 0.01;
+const double mapZoomEpsilon = 0.01;
 
 /// Smallest zoom: the whole world inside [viewport] with [mapFitMargin] on
 /// its tighter axis; [child] is the covering-fit size. In (0, 1].
-double mapMinZoom(Size viewport, Size child) => math.min(
-  1,
+double mapMinZoom(Size viewport, Size child) => math.max(
+  // A floor: a frame under twice the margin must not ask for a zero scale.
+  0.05,
   math.min(
-    (viewport.width - 2 * mapFitMargin) / child.width,
-    (viewport.height - 2 * mapFitMargin) / child.height,
+    1,
+    math.min(
+      (viewport.width - 2 * mapFitMargin) / child.width,
+      (viewport.height - 2 * mapFitMargin) / child.height,
+    ),
   ),
 );
 
@@ -34,9 +38,9 @@ double mapMinZoom(Size viewport, Size child) => math.min(
 /// press never crosses 1.
 double mapNextZoom(double zoom, {required bool zoomIn, required double min}) {
   if (zoomIn) {
-    return zoom < 1 - _zoomEpsilon ? 1 : math.min(zoom * 2, mapMaxZoom);
+    return zoom < 1 - mapZoomEpsilon ? 1 : math.min(zoom * 2, mapMaxZoom);
   }
-  return zoom > 1 + _zoomEpsilon ? math.max(zoom / 2, 1) : min;
+  return zoom > 1 + mapZoomEpsilon ? math.max(zoom / 2, 1) : min;
 }
 
 /// [t] limited per axis: a scaled map smaller than [viewport] is centred,

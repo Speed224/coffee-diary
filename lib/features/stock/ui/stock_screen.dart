@@ -22,7 +22,7 @@ import 'widgets/stock_view_sheets.dart';
 /// The Stock tab: searchable list of coffees with the grams left per bag.
 ///
 /// The search sits at the bottom, in the thumb zone: the shell shows
-/// `StockSearchBar` above the navigation, under the FABs.
+/// `StockSearchBar` above the navigation, in one row with the camera and +.
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 

@@ -230,9 +230,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       // action), so Scaffold keeps no exiting copy of the previous FAB; an
       // empty FAB reserves no room. A tab with a bar holds its buttons in
       // the bar instead (no FAB slot).
+      // Without a bar only the primary floats: a secondary needs a bar.
       floatingActionButton: bottom != null || buttons.isEmpty
           ? const SizedBox.shrink()
-          : buttons.single,
+          : buttons.last,
       floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       floatingActionButtonLocation: handedness.fabLocation,
       // The tab's bar stays the first child, so its field keeps its focus

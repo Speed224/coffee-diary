@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/tokens.dart';
+import 'origins_map.dart';
 
 /// The + and − buttons over the origins map (48 dp each, stacked); each is
 /// disabled at its zoom limit.
@@ -43,13 +44,17 @@ class MapZoomButtons extends StatelessWidget {
               tonal: true,
               icon: Icons.add,
               label: l10n.mapZoomIn,
-              onPressed: zoom < maxZoom - 0.01 ? () => onZoom(true) : null,
+              onPressed: zoom < maxZoom - mapZoomEpsilon
+                  ? () => onZoom(true)
+                  : null,
             ),
             IconActionButton(
               tonal: true,
               icon: Icons.remove,
               label: l10n.mapZoomOut,
-              onPressed: zoom > minZoom + 0.01 ? () => onZoom(false) : null,
+              onPressed: zoom > minZoom + mapZoomEpsilon
+                  ? () => onZoom(false)
+                  : null,
             ),
           ],
         );

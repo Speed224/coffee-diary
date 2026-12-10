@@ -99,7 +99,10 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
   final double lift;
 
   @override
-  double getOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) {
+  double getOffsetY(
+    ScaffoldPrelayoutGeometry scaffoldGeometry,
+    double adjustment,
+  ) {
     final g = scaffoldGeometry;
     final fab = g.floatingActionButtonSize.height;
     final margin = math.max(
@@ -127,7 +130,8 @@ class HandedFabLocation extends StandardFabLocation with FabFloatOffsetY {
   }
 
   @override
-  bool operator ==(Object other) => other is HandedFabLocation && other.x == x && other.lift == lift;
+  bool operator ==(Object other) =>
+      other is HandedFabLocation && other.x == x && other.lift == lift;
 
   @override
   int get hashCode => Object.hash(x, lift);
