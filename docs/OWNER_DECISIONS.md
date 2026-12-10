@@ -39,6 +39,14 @@ this file is the checklist. When the owner decides something new, add a line her
 - Long-pressing the app icon offers "Nuova estrazione" / "New brew" (Android shortcut, iOS quick action); it opens
   the brew form on cold and warm start, never a second one on top (R9, ADR-0045).
 
+## Add button placement (2026-12-10, queued — not built yet)
+- The + (and every floating primary action, forms' Save included) sits at one height on every page: just above
+  the navigation bar's height, at the hand side. Pages without a navigation bar keep it at that same height, not at
+  the screen bottom. Owner: "il fatto che tra pagina è su altezze diverse" → picked mockup A.
+- Stock: one bottom row with the search field (shorter), the camera as a separate small button ("deve essere un
+  tasto non annegato nella ricerca") and the +, in that order towards the hand side; mirrored for the left hand.
+  Nothing stacked above the +.
+
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
 - Bottom sheets and bottom content keep a safe margin above the system inset on rounded screens (R3).
