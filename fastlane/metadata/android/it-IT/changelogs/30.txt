@@ -1,1 +1,1 @@
-I filtri sono ora nella barra in alto su ogni schermata. In Statistiche e nella mappa delle origini il pulsante non galleggia più in basso sopra i contenuti. L'icona dei filtri è ora un cursore a barre e quella di ordinamento due frecce su e giù, così non si somigliano più.
+I filtri ora sono nella barra in alto in ogni schermata: in Statistiche e in Origini il pulsante non sta più in basso sopra i contenuti. Nuove icone: cursori per i filtri e frecce su/giù per l'ordinamento, così non si confondono più.

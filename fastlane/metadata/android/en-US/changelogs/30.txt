@@ -1,1 +1,1 @@
-Filters are now in the top bar on every screen. On Stats and the origins map the button no longer floats at the bottom over the content. The filter icon is now sliders and the sort icon is up and down arrows, so the two no longer look alike.
+Filters are now in the top bar on every screen: on Stats and Origins the button no longer sits at the bottom over the content. New icons: sliders for filters and up/down arrows for sorting, so the two no longer look alike.
