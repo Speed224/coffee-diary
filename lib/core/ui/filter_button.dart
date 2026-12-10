@@ -28,8 +28,6 @@ class FilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final active = count > 0;
-    final background = scheme.primaryContainer;
-    final foreground = scheme.onPrimaryContainer;
     final icon = Badge(
       isLabelVisible: active,
       label: Text('$count'),
@@ -40,8 +38,8 @@ class FilterButton extends StatelessWidget {
       tooltip: tooltip,
       style: active
           ? IconButton.styleFrom(
-              backgroundColor: background,
-              foregroundColor: foreground,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
             )
           : null,
       onPressed: onPressed,

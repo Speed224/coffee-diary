@@ -84,7 +84,10 @@ class OriginList extends StatelessWidget {
 
     return ListView(
       primary: false,
-      padding: const EdgeInsets.only(bottom: Spacing.m),
+      // A full-screen route: the last row clears the system navigation too.
+      padding: EdgeInsets.only(
+        bottom: Spacing.m + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         if (data.countries.isNotEmpty) ...[
           SectionHeader(l10n.mapCountries),

@@ -235,7 +235,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
 ### 3.3 Screen — `lib/features/stats/ui/stats_screen.dart` (Sergio)
-`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, actions: [StatsFiltersButton()])`; the list ends with `Spacing.m` (changed 2026-12-10, owner).
+`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle, actions: [StatsFiltersButton()]), body: …)`; the list ends with `Spacing.m` (changed 2026-12-10, owner).
 - `firstBrewAtProvider` null → `EmptyState(icon: Icons.insights_outlined, statsEmptyTitle, statsEmptyMessage)`
   and no filters button. Loading → centered progress; error → `commonLoadError`.
 - Otherwise a `ListView` (padding `Spacing.m`, gaps `Spacing.m`): `SummaryTiles` → `ConsumptionCard` →

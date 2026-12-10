@@ -178,7 +178,7 @@ with `Semantics(button: true, label: mapPreviewSemantics(top line))`. No country
 
 ### 4.3 Map page — `lib/features/stats/ui/origins_map_screen.dart` (Sergio; ≤ 300 lines)
 `OriginsMapScreen()` — top-level route (outside the shell, like other full-screen pages):
-`Scaffold(appBar: AppBar(title: Text(mapTitle)), body: …, actions: [StatsFiltersButton(withMetric: true)])`.
+`Scaffold(appBar: AppBar(title: Text(mapTitle), actions: [StatsFiltersButton(withMetric: true)]), body: …)`.
 - Body `CustomScrollView`: map (`interactive: true`, `selected` = state) → `MapLegend` + `mapAttribution`
   (`bodySmall`, `onSurfaceVariant`) → `SectionHeader(mapCountries)` rows (`ListTile`: country label,
   subtitle `statsBrewCount · mapCoffeeCount`, trailing scale swatch) → `SectionHeader(mapOtherOrigins)` +
