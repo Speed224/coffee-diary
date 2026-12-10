@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
+import 'package:coffee_diary/core/ui/handed.dart';
 import 'package:coffee_diary/features/stats/data/origin_stats.dart';
 import 'package:coffee_diary/features/stats/data/world_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/map_legend.dart';
@@ -51,10 +52,11 @@ Future<void> pumpMap(
   Map<String, int> shades, {
   ValueChanged<String>? onTap,
   double height = 200,
+  Handedness handedness = Handedness.right,
 }) => pumpKit(
   tester,
   ProviderScope(
-    overrides: [handednessProvider.overrideWithValue(Handedness.right)],
+    overrides: [handednessProvider.overrideWithValue(handedness)],
     child: SizedBox(
       height: height,
       child: OriginsMap(
@@ -148,6 +150,110 @@ void main() {
       await tester.pump();
     }
     expect(zoom(), closeTo(1, 1e-9));
+
+    // One more − shows the whole world with the margin, then it is disabled.
+    final frame = tester.getRect(find.byType(InteractiveViewer));
+    final min = mapMinZoom(frame.size, paint);
+    expect(min, lessThan(1));
+    await tester.tap(zoomOut);
+    await tester.pump();
+    expect(zoom(), closeTo(min, 1e-9));
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(of: zoomOut, matching: find.byType(IconButton)),
+          )
+          .onPressed,
+      isNull,
+      reason: 'disabled at min',
+    );
+    final world = tester.getRect(
+      find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(frame.contains(world.topLeft), isTrue);
+    expect(frame.contains(world.bottomRight), isTrue);
+    expect(world.center.dx, closeTo(frame.center.dx, 0.5));
+    expect(world.center.dy, closeTo(frame.center.dy, 0.5));
+    await tester.tap(zoomIn);
+    await tester.pump();
+    expect(zoom(), closeTo(1, 1e-9));
+  });
+
+  testWidgets('zoom buttons sit at the side edge, centred modes included', (
+    tester,
+  ) async {
+    for (final h in Handedness.values) {
+      await pumpMap(tester, const {'RW': 1}, height: 320, handedness: h);
+      final frame = tester.getRect(find.byType(InteractiveViewer));
+      final button = tester.getRect(find.byTooltip('Zoom in'));
+      if (h.leftSide) {
+        expect(button.left - frame.left, closeTo(8, 0.5), reason: '$h');
+      } else {
+        expect(frame.right - button.right, closeTo(8, 0.5), reason: '$h');
+      }
+    }
+  });
+
+  group('zoom maths', () {
+    const viewport = Size(328, 200);
+    const child = Size(400, 200);
+    test('mapMinZoom fits the whole child with the margin, never above 1', () {
+      // Width is the tight axis: (328 - 32) / 400.
+      expect(mapMinZoom(viewport, child), closeTo(296 / 400, 1e-9));
+      expect(mapMinZoom(const Size(2000, 2000), child), 1);
+      // rc.10: a child a hair under the viewport still fits to <= 1.
+      expect(
+        mapMinZoom(viewport, const Size(327.9999, 200)),
+        lessThanOrEqualTo(1),
+      );
+    });
+
+    test('mapNextZoom steps min, 1, 2, 4, 8 and never crosses 1', () {
+      const min = 0.7;
+      double next(double z, bool zoomIn) =>
+          mapNextZoom(z, zoomIn: zoomIn, min: min);
+      expect(next(1, false), min);
+      expect(next(min, false), min);
+      expect(next(min, true), 1);
+      expect(next(0.9, true), 1);
+      expect(next(1, true), 2);
+      expect(next(4, true), 8);
+      expect(next(8, true), mapMaxZoom);
+      expect(next(8, false), 4);
+      expect(next(2, false), 1);
+      expect(next(1.5, false), 1);
+      expect(next(1.5, true), 3);
+    });
+
+    test('mapClampTranslation centres a small map, bounds a large one', () {
+      // Smaller than the frame on x: centred; larger on y: edges stay out.
+      final t = mapClampTranslation(
+        const Offset(50, 50),
+        0.5,
+        viewport,
+        const Size(400, 800),
+      );
+      expect(t.dx, closeTo((328 - 200) / 2, 1e-9));
+      expect(t.dy, 0);
+      final far = mapClampTranslation(
+        const Offset(-9999, -9999),
+        2,
+        viewport,
+        child,
+      );
+      expect(far, const Offset(328 - 800, 200 - 400));
+      // A child a hair under the viewport is centred, not clamped to 0..-eps.
+      final hair = mapClampTranslation(
+        const Offset(-3, 0),
+        1,
+        viewport,
+        const Size(327.9999, 200),
+      );
+      expect(hair.dx, closeTo(0.00005, 1e-9));
+    });
   });
 
   testWidgets('legend shows the five ranges in the locale', (tester) async {
