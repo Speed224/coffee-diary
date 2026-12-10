@@ -249,6 +249,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(bottom('Save'), closeTo(diary, 0.5), reason: 'new-coffee Save');
     });
+
+    testWidgets('one FAB height: coffee detail and Settings > Grinders sit '
+        'where the Diary + does', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(bottom: 24)
+        ..viewPadding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.reset);
+      double bottom(String tooltip) =>
+          780 - tester.getRect(find.byTooltip(tooltip)).bottom;
+      final db = createTestDb();
+      final fixtures = Fixtures(db);
+      await fixtures.lot(await fixtures.coffee(name: 'Yirgacheffe'));
+      final onPage = 24 + Sizes.navBar + 16; // pages keep the navigation bar
+      await pumpCoffeeDiary(tester, db: db);
+      await _tapNav(tester, 'Stock');
+      await tester.tap(find.text('Yirgacheffe'));
+      await tester.pumpAndSettle();
+      expect(bottom('Add bag'), closeTo(onPage, 0.5), reason: 'coffee detail');
+      // A fresh app for the list page.
+      await tester.pumpWidget(const SizedBox());
+      await pumpCoffeeDiary(tester);
+      await _tapNav(tester, 'Settings');
+      final grinders = find.text('Grinders');
+      await tester.scrollUntilVisible(grinders, 200);
+      await tester.tap(grinders);
+      await tester.pumpAndSettle();
+      expect(bottom('Add grinder'), closeTo(onPage, 0.5), reason: 'list page');
+    });
   });
 
   group('Stock search', () {
@@ -282,26 +312,43 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      // Typing (the last handedness): the field rides on the keyboard and
-      // takes the row; navigation and buttons go.
-      final before = tester.getRect(search).width;
-      await tester.showKeyboard(search);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(search).bottom, lessThanOrEqualTo(640 - 300));
-      expect(tester.getRect(search).width, greaterThan(before));
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byTooltip('Add coffee'), findsNothing);
-      expect(find.byTooltip('Add coffee from photo'), findsNothing);
-      await tester.enterText(search, 'zzz');
-      await tester.pumpAndSettle();
-      expect(find.text('No results'), findsOneWidget);
-      expect(tester.testTextInput.isVisible, isTrue, reason: 'focus kept');
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byTooltip('Add coffee'), findsOneWidget);
-      expect(find.byTooltip('Add coffee from photo'), findsOneWidget);
+      // Typing, left and right: the field rides on the keyboard and takes the
+      // row; navigation and buttons go, and the field keeps its focus.
+      for (final h in [Handedness.right, Handedness.left]) {
+        await pumpCoffeeDiary(
+          tester,
+          db: db,
+          settings: AppSettings(handedness: h),
+        );
+        await _tapNav(tester, 'Stock');
+        final before = tester.getRect(search).width;
+        await tester.showKeyboard(search);
+        final focus = tester
+            .widget<EditableText>(
+              find.descendant(of: search, matching: find.byType(EditableText)),
+            )
+            .focusNode;
+        expect(focus.hasFocus, isTrue, reason: '$h: focused');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, isTrue, reason: '$h: kept while buttons leave');
+        expect(FocusManager.instance.primaryFocus, focus, reason: '$h');
+        expect(tester.getRect(search).bottom, lessThanOrEqualTo(640 - 300));
+        expect(tester.getRect(search).width, greaterThan(before));
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.byTooltip('Add coffee'), findsNothing);
+        expect(find.byTooltip('Add coffee from photo'), findsNothing);
+        await tester.enterText(search, 'zzz');
+        await tester.pumpAndSettle();
+        expect(find.text('No results'), findsOneWidget);
+        expect(focus.hasFocus, isTrue, reason: '$h: focus kept');
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, isTrue, reason: '$h: kept when they return');
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byTooltip('Add coffee'), findsOneWidget);
+        expect(find.byTooltip('Add coffee from photo'), findsOneWidget);
+      }
     });
   });
 

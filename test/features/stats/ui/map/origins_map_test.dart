@@ -120,7 +120,7 @@ void main() {
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
-    double zoom() => viewer.transformationController!.value.getMaxScaleOnAxis();
+    double zoom() => viewer.transformationController!.value.storage[0];
     // Cover: the 400x200 grid fills the frame's height, not only its width.
     final paint = tester.getSize(
       find.descendant(
@@ -177,6 +177,25 @@ void main() {
     expect(frame.contains(world.bottomRight), isTrue);
     expect(world.center.dx, closeTo(frame.center.dx, 0.5));
     expect(world.center.dy, closeTo(frame.center.dy, 0.5));
+    // B.3: at min zoom the whole world is in view, so a drag moves nothing.
+    await tester.tap(zoomOut);
+    await tester.pump();
+    final before = tester.getRect(
+      find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    await tester.dragFrom(frame.center, const Offset(60, 40));
+    await tester.pumpAndSettle();
+    final after = tester.getRect(
+      find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(after, before, reason: 'no pan at min zoom');
+    expect(zoom(), closeTo(min, 1e-9));
     await tester.tap(zoomIn);
     await tester.pump();
     expect(zoom(), closeTo(1, 1e-9));
