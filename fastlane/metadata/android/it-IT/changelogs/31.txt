@@ -1,0 +1,1 @@
+Il pulsante + di aggiunta ora sta alla stessa altezza in ogni schermata, anche il Salva dei moduli e le pagine aperte da Impostazioni. In Scorte la ricerca, il pulsante fotocamera e il + stanno sulla stessa riga in basso. Nella mappa delle origini i pulsanti di zoom stanno dal lato della mano e puoi allontanarti fino a vedere tutto il mondo.

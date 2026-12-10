@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.30] - 2026-12-10
+
+### Changed
+- The add (+) button sits at the same height on every screen, including the Save button of forms and the pages opened from Settings.
+- On Stock, the search, the camera button and the + share one bottom row.
+- On the origins map the zoom buttons sit at the side of your hand, and you can zoom out to see the whole world.
+
 ## [1.0.0-rc.29] - 2026-12-10
 
 ### Changed

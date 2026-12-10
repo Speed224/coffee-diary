@@ -66,15 +66,7 @@ Open follow-ups (not blocking rc.23):
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).
 
-Next round — owner's queue (recorded 2026-12-10, develop only when the owner says so):
-- Origins map zoom: the + / − buttons never in the centre, at the left or right side (handedness side; the
-  centred modes pick a side too). Allow some zoom out below the covering fit (today `minScale: 1` crops the world
-  exactly to the frame), so the whole map fits with some margin ("non un taglio così preciso").
-- Add (+) buttons, one height everywhere (owner picked mockup A + camera variant 1, 2026-12-10; see
-  OWNER_DECISIONS "Add button placement"): the + always sits just above the navigation bar's height, at the hand
-  side, also on pages without a navigation bar (forms' Save follows the same rule). Stock: one row with a shorter
-  search field, the camera as its own small button, then the +. Develop when the owner says so.
-- Spec for both items (R21): [docs/specs/r21-fab-height-map-zoom.md](specs/r21-fab-height-map-zoom.md).
+Owner feature round R21 (rc.30, 2026-12-10, spec `docs/specs/r21-fab-height-map-zoom.md`) ☑: add (+) button at one height on every page (forms' Save and pages opened from Settings included), Stock search, camera and + in one bottom row, origins map zoom buttons at the hand side and zoom out to the whole world. See CHANGELOG.
 
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
