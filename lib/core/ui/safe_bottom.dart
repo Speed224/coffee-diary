@@ -68,7 +68,8 @@ class _Cleared extends InheritedWidget {
 
 /// [showModalBottomSheet] with the app's defaults: scroll controlled, below
 /// the status bar, and its content in a [SafeBottom] that also avoids the
-/// keyboard. Every sheet of the app opens through this.
+/// keyboard. Every sheet of the app opens through this, on the root navigator
+/// so it covers the shell's buttons, search bar and navigation too.
 Future<T?> showSafeSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -76,6 +77,7 @@ Future<T?> showSafeSheet<T>({
   BoxConstraints? constraints,
 }) => showModalBottomSheet<T>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: showDragHandle,

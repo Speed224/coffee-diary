@@ -1,0 +1,1 @@
+Corretto: i pannelli che salgono dal basso, come i filtri, l'ordinamento e la scelta del sacchetto in Scorte, ora si aprono sopra i pulsanti e la barra di ricerca. "Azzera filtri" non resta più coperto.

@@ -39,6 +39,7 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - Margin asserts under `pumpKit` (16 dp) pass with the old value too: assert the exact offset at full width, or mutate the token and expect red. A kit margin change leaves sibling sheets at 16 dp: check every sheet using `HandedActionArea`.
 - Grep new widgets for unit literals (`suffixText: 'g'`, `'$x g'`, `suffixText: '%'`): use `unitGramsSuffix` / `unitGramsDecimal` / `unitPercent`. Grep every new ARB key for a use site (a dead key slipped once).
 - Unawaited async work that reads `context` (`l10n: () => context.l10n`) runs after dispose: check `mounted` or capture the strings first.
+- 2026-12-10 Moving modals to the root navigator (`showSafeSheet` uses `useRootNavigator`): check pops use the sheet's own context, go_router `popRoute` stops at pageless routes (ok in 18.x), the shell's tab-change `popUntil(PopupRoute)` now closes them, SnackBars shown while a sheet is open land under it, and Scaffold body no longer strips `viewInsets`/bottom padding (keyboard avoidance starts working; sheet gains the system inset).
 
 ## Platform, release and assets
 - Android: `flutter create` can drop secret rules from `.gitignore` (*.jks, key.properties, *.p12, *.p8, *.mobileprovision): diff against main. Manifest checks: `aapt2 dump xmltree` of the fresh APK; `^uses-permission:` misses `uses-permission-sdk-23`.
@@ -54,9 +55,8 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 
 ## Workflow habits
 - Reproduce CI in a clean clone under the scratchpad; diff `ci.yml` against the spec snippet. Probes: an untracked `zz_rita_probe/` under the package root, deleted afterwards; wrap runs in `timeout`; kill only your own PIDs.
-- Mutation-test wiring and each new test: mutate a scratch copy back to the base commit; expect red. A new screen-to-widget argument is often tested only at widget level: delete the screen line in a scratch copy and expect red.
+- Mutation-test wiring and each new test: mutate a scratch copy back to the base commit; expect red (`git clone --local` into the scratchpad, copy ignored `*.g.dart` and l10n output). Test-first tests that pin already-right logic pass on base: report which test really catches the bug. A new screen-to-widget argument is often tested only at widget level: delete the screen line and expect red.
 - "The chosen item is used" flow tests that assert `contains(id)` over all ids always pass: ask for the exact id.
 - Accepted deviations change the ADR consequences and the spec AC/DoD too. Milestone reviews are one round; minor findings are fixed and verified by Tommaso's tests. Check every claim in a hand-off against the actual diff before approving.
 - To probe "phase survives a parent rebuild", change state inside one app (ValueNotifier); a re-pumped `MaterialApp` restarts AnimatedTheme lerps.
 - 2026-12-09 "Show X everywhere" fixes: grep every key with the same meaning, not only the changed one (`stockRemaining`, `lotRowGramsLeft`, `brewLotLeftAfter`, `unitGramsDecimal` in `LotChoiceRow`). A placeholder type change leaves the old workaround branches behind (remove sheet `left == left.roundToDouble()`). `x.round()/10` vs `roundToDouble()/10`: -0.0 becomes 0.0 (NumberFormat prints "-0"), NaN/Inf throw.
-- 2026-12-09 Test-first tests that pin logic which was already right pass on the base commit: run them against the base lib in a scratch clone (copy `app_database.g.dart`, run `flutter gen-l10n`) and report which test really catches the bug.

@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.28] - 2026-12-10
+
+### Fixed
+- Sheets that slide up from the bottom (Stock filters, sorting, removing grams, the bag picker) open above the camera and add buttons, the Stock search bar and the bottom navigation, so their buttons such as "Clear filters" are no longer covered.
+
 ## [1.0.0-rc.27] - 2026-12-09
 
 ### Changed
