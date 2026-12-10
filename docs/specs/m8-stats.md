@@ -21,7 +21,7 @@ Each item is a **Coordinator decision — validate at final test**.
 | # | Decision |
 |---|---|
 | ST1 | **Stats is a 4th tab**: Diary · Stock · **Stats** · Settings. No FAB on it (nothing to add). Not inside Diary: that would need inner top tabs or an app-bar action, both out of thumb reach, and would mix a list with a FAB and read-only charts. |
-| ST2 | **Floating filters button** (rc.7 owner feedback: a small icon-only FAB on the handed side above the nav bar, grey with no filter on, primary container with a count badge when the period differs from 12m or a method/roaster/process filter is on; tooltip "12m · Filters") opening `StatsFiltersSheet`, which also filters by method, roaster and process (supersedes the full-width "period · Filters" bar). Period, one row of chips: **1d · 3d · 7d · 1m** (one bar per day; 1m = 30 days) · **3m · 6m** (per week: 13 / 26 weeks) · **9m · 12m** (per calendar month; 12m default) · **All** (per month; per year when the history is longer than 24 months). The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
+| ST2 | **Filters button in the app bar** (changed 2026-12-10, owner; was a floating FAB in rc.7: an icon-only `Icons.tune` button top right, grey with no filter on, primary container with a count badge when the period differs from 12m or a method/roaster/process filter is on; tooltip "12m · Filters") opening `StatsFiltersSheet`, which also filters by method, roaster and process (supersedes the full-width "period · Filters" bar). Period, one row of chips: **1d · 3d · 7d · 1m** (one bar per day; 1m = 30 days) · **3m · 6m** (per week: 13 / 26 weeks) · **9m · 12m** (per calendar month; 12m default) · **All** (per month; per year when the history is longer than 24 months). The choice is shared with the origins map (M10) and is not remembered after the app is closed. |
 | ST3 | **Calendar:** periods follow the phone's local calendar; weeks start on the language's first day of the week (Monday in Italian, Sunday in US English). The current week/month is included even though it is not over. |
 | ST4 | **Summary tiles** at the top: Brews · Coffee used · Average score ("12 rated") · Cost (only when at least one brew in the period used a bag with a price). |
 | ST5 | **Consumption card:** bar chart, switch **Grams / Brews** (default Grams). Tapping a bar shows its value under the title ("Week of 3 Nov: 120 g · 8 brews"); the latest bar is selected at first. |
@@ -203,7 +203,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
 
 ### 3.2 Feature widgets — `lib/features/stats/ui/widgets/` (Dario layout, Sergio wiring)
 - **D1 (superseded):** the original `PeriodBar<T>` / `StatsPeriodBar` are gone. `stats_filters.dart` holds
-  `StatsFiltersButton({withMetric})` (floating `FilterButton`, rc.7) and `StatsFiltersSheet({withMetric})` (period as a
+  `StatsFiltersButton({withMetric})` (app bar `FilterButton`, changed 2026-12-10, owner) and `StatsFiltersSheet({withMetric})` (period as a
   scrolling `ChipsField` row; method, roaster, process via `ChoicePickerField`; Clear resets the period too; "Colour by" with `withMetric`, map only), bound to `statsPeriodProvider` and
   `statsFilterProvider`. The origins map (M10) reuses both.
 - `stats_card.dart`: `StatsCard({required String title, String? subtitle, Widget? header, required Widget child, String? emptyHint})`
@@ -235,8 +235,7 @@ final bagsBoughtProvider = StreamProvider.autoDispose.family<BagsBought, StatsRa
   `statsTimeRowSemantics`), `spending_card.dart` (ST8).
 
 ### 3.3 Screen — `lib/features/stats/ui/stats_screen.dart` (Sergio)
-`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, floatingActionButton: StatsFiltersButton(),
-floatingActionButtonLocation: handedness.fabLocation)`; the list ends with `Sizes.smallFabClearance`.
+`StatsScreen()`: `Scaffold(appBar: AppBar(title: statsTitle), body: …, actions: [StatsFiltersButton()])`; the list ends with `Spacing.m` (changed 2026-12-10, owner).
 - `firstBrewAtProvider` null → `EmptyState(icon: Icons.insights_outlined, statsEmptyTitle, statsEmptyMessage)`
   and no filters button. Loading → centered progress; error → `commonLoadError`.
 - Otherwise a `ListView` (padding `Spacing.m`, gaps `Spacing.m`): `SummaryTiles` → `ConsumptionCard` →
