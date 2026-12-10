@@ -54,6 +54,23 @@ String? selectedOf(WidgetTester t) =>
     (t.widget<CustomPaint>(_paint).painter! as WorldMapPainter).selected;
 
 void main() {
+  testWidgets('the filters button sits in the app bar, with no FAB, on Stats '
+      'and on the map', (t) async {
+    Finder inBar() => find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.tune),
+    );
+    await openMap(t);
+    expect(find.byType(OriginsMapScreen), findsOneWidget);
+    expect(inBar(), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.byType(OriginsMapScreen), findsNothing);
+    expect(inBar(), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
   testWidgets('caption, legend, map, list in this order; the map takes half '
       'the screen; a tap outlines on the next frame and opens the sheet; a '
       'country without data is outlined and says so', (t) async {

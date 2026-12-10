@@ -199,16 +199,17 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   - **Camera denied (iOS):** a confirm dialog with "Open Settings"; the gallery keeps working. Other photo
     problems are SnackBars.
 - **Stats tab** (M8, spec m8 §3; kit under "Statistics kit"): the only control is `StatsFiltersButton`, a small
-  icon-only floating `FilterButton` at `handedness.fabLocation` above the nav bar (rc.7 owner: no full-width bar
-  stealing a row). Grey (`surfaceContainerHighest` / `onSurfaceVariant`) with nothing on; `primaryContainer` with a
+  icon-only `FilterButton` (`Icons.tune`) in the app bar actions, top right (owner 2026-12-10: never floating; rc.7
+  had no full-width bar either). Grey (`surfaceContainerHighest` / `onSurfaceVariant`) with nothing on; `primaryContainer` with a
   count badge when the period is not 12m or a method/roaster/process filter is on; the tooltip names the period
   ("12m · Filters"). It opens `StatsFiltersSheet` (period as one scrolling chip row 1d 3d 7d 1m 3m 6m 9m 12m All,
-  method, roaster, process; applied as they change). The list ends with `Sizes.smallFabClearance`. The origins map
+  method, roaster, process; applied as they change). The list ends with `Spacing.m`. The origins map
   page uses the same button and sheet, plus "Colour by" (map only).
   Content top to bottom: summary tiles, Consumption, [origins card, M10], Average score, Brew time, Spending.
   Card switches (Grams/Brews, group by) are chips in the card header. With no brew at all the tab shows an
   `EmptyState` and no filters button.
-- Avoid actions in the top app bar for frequent tasks.
+- Avoid actions in the top app bar for frequent tasks. Exception: filter (`Icons.tune`) and sort (`Icons.swap_vert`)
+  icon buttons live in the app bar, top right, on every screen (owner, 2026-12-10).
 
 ## Localization
 - ARB files in `lib/core/l10n/`: `app_en.arb` (template), `app_it.arb`.
@@ -374,11 +375,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (built-in key not translated falls back to the raw key); `catalog_field.dart` wraps the sheets with
   search and "add custom". Catalog values are ICU `select` messages (`catalogOrigin`, `catalogProcess`,
   `catalogRoastLevel`, `catalogVariety`, `catalogFlavor`); the keys are stable and never renamed.
-- `Sizes.fabClearance` is the bottom padding of lists that have a FAB; `Sizes.smallFabClearance` (72) under a
-  small FAB such as the floating filters button.
-- `filter_button.dart` (`FilterButton(count, tooltip, onPressed, floating)`): the one filters button. Icon only
-  (`Icons.filter_list`); grey with no filter, `primaryContainer` + count `Badge` with some. `floating` = small FAB
-  (Stats tab, origins map); otherwise an app bar `IconButton` tinted only while filters are on (Stock).
+- `Sizes.fabClearance` is the bottom padding of lists that have a FAB.
+- `filter_button.dart` (`FilterButton(count, tooltip, onPressed)`): the one filters button, always an app bar `IconButton`. Icon only
+  (`Icons.tune`); grey with no filter, `primaryContainer` + count `Badge` with some. Sort is an app bar
+  `Icons.swap_vert` button placed before it.
 - Checkbox, Switch and Radio use `secondary` (brown) when selected; SegmentedButton selected state is a
   brown tint. Red stays for the main action and active nav.
 - Use `context.l10n` from `core/l10n/l10n.dart`. Never `AppLocalizations.localizationsDelegates`:
@@ -630,7 +630,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
   (`bar`), 2 dp median tick; its own scale (one bar never compares with another); decorative (`ExcludeSemantics`).
 - `widgets/stats_filters.dart` (`StatsFiltersButton({withMetric})`, `StatsFiltersSheet({withMetric})`,
-  `statsActiveFilters`): the button is a floating `FilterButton` (count = non-default period + filters); the sheet
+  `statsActiveFilters`): the button is an app bar `FilterButton` (count = non-default period + filters); the sheet
   (`showSafeSheet`) holds the period as a `ChipsField(scroll: true)` row and `ChoicePickerField`s for method,
   roaster, process and, with `withMetric` (map only), "Colour by"; changes apply live and the sheet closes on
   dismiss, no OK (R8); "Clear filters" sits at the hand side (`HandedAlign`) and resets the period too. Shared by the Stats
@@ -720,7 +720,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   pinch too, 1x-8x). Single tap is instant (no double-tap gesture). Countries with data: shade + solid 1 dp border
   (`mapScale.last`), tappable; without data: flat `mapLand`, no border, not tappable.
 - **Map page order:** map data caption, legend (follows the metric), 16 dp, framed map, 8 dp, scrolling list. The
-  floating `StatsFiltersButton` opens the sheet: period (shared with Stats), colour by (brews, coffee used, coffees,
+  app bar `StatsFiltersButton` opens the sheet: period (shared with Stats), colour by (brews, coffee used, coffees,
   average score), method, roaster, process.
 - **Collapsing map (rc.7):** expanded 55 % of the body; scrolling the list down shrinks it to 30 % (at least
   4 x 48 dp, so the zoom buttons and the hint fit), scrolling back over the first rows grows it; any touch on the

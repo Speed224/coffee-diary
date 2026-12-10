@@ -6,9 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/settings/settings_providers.dart';
 import '../../../core/ui/choice_sheet.dart';
-import '../../../core/ui/handed.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/origin_stats.dart';
@@ -29,7 +27,7 @@ import 'widgets/stats_filters.dart';
 /// Full-screen origins map: map data caption, legend, the framed map and the
 /// countries listed under it (the accessible way to read it); the filters
 /// (period shared with the Stats tab, metric, method, roaster, process) open
-/// from the floating filters button. Scrolling the list down collapses the
+/// from the app bar filters button. Scrolling the list down collapses the
 /// map (more list); touching the map expands it again, keeping its zoom,
 /// pan and selection. Tapping a coloured country or a row lists its coffees
 /// in a sheet; tapping any other country outlines it and says it has no
@@ -167,10 +165,11 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
       }
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.mapTitle)),
+      appBar: AppBar(
+        title: Text(l10n.mapTitle),
+        actions: const [StatsFiltersButton(withMetric: true)],
+      ),
       body: body,
-      floatingActionButton: const StatsFiltersButton(withMetric: true),
-      floatingActionButtonLocation: ref.watch(handednessProvider).fabLocation,
     );
   }
 

@@ -82,10 +82,6 @@ abstract final class Sizes {
   /// (88 + 40 + 16).
   static const double fabStackClearance = 144;
 
-  /// Bottom list padding under a small FAB, e.g. the floating filters
-  /// button (40 + 16 + 16).
-  static const double smallFabClearance = 72;
-
   /// Narrowest title that keeps a tag on the same line (TaggedLabel); a
   /// narrower one puts the tag under the label.
   static const double taggedLabelRow = 160;

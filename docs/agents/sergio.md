@@ -169,3 +169,6 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 ## 2026-12-09 (bag remaining decimals)
 - Display and logic must share one precision: `roundGrams` (0.1 g) now lives only in `core/utils/numbers.dart`; `LotStock.remainingGrams` (and so `LotsRepository.remainingGrams`, depletion, brew defaults) already use it, so only the display needed fixing.
 - `stockRemaining`'s `remaining` is a String formatted with `formatFieldDecimal(locale, grams)` ("0,4", "12", no ",0"); never `.round()` a bag's grams for display.
+
+## 2026-12-10 (filters in the app bar)
+- Filter/sort controls are always app bar actions (sort `swap_vert` first, then filter `tune`); `FilterButton` has no floating variant and `Sizes.smallFabClearance` is gone. Lists without a FAB end with `Spacing.m`.

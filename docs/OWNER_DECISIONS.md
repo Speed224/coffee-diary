@@ -24,8 +24,12 @@ this file is the checklist. When the owner decides something new, add a line her
 - A rated brew edits its rating from an edit icon at the end of the "Rating" header, not a FAB (R4).
 - Pencil = edit, star = rate (the first rating only): "Edit rating" is a pencil everywhere, menus included
   (coordinator, R8 consistency).
-- Filter / sort controls are small: icon-only buttons, a floating filter button that is grey with no filter and
-  coloured with a count when filters are on. Nothing takes a full-width row just for filters (R4).
+- Filter / sort controls are small icon-only buttons in the app bar, top right, on every screen (Stock, Stats,
+  origins map): never floating at the bottom, where they covered content and other buttons. The filter button is
+  grey with no filter and coloured with a count when filters are on. Nothing takes a full-width row just for filters
+  (R4; owner, 2026-12-10: "teniamola sopra per evitare sovrapposizioni noiose").
+- Icons: filter = `tune` (sliders), sort = `swap_vert` (up/down arrows), so the two side by side never look alike
+  (owner picked from the mockup, 2026-12-10).
 - Filter colours are neutral/primary, never reddish (R3).
 - Archive icons mean only Archive: export is `upload_file`, import `file_open` (coordinator, R8 consistency).
 - One name and one icon for the same action: the import flow is "Import a backup" / "Importa un backup" everywhere

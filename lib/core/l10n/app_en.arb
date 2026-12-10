@@ -2371,7 +2371,7 @@
   },
   "mapFiltersButton": "{period} · {count, plural, =0{Filters} =1{1 filter} other{{count} filters}}",
   "@mapFiltersButton": {
-    "description": "Tooltip of the floating filters button of the Stats tab and the origins map: the chosen period and how many choices differ from the defaults (a period other than 12m counts); opens the filters.",
+    "description": "Tooltip of the filters button of the Stats tab and the origins map: the chosen period and how many choices differ from the defaults (a period other than 12m counts); opens the filters.",
     "placeholders": {
       "period": {
         "type": "String",

@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.29] - 2026-12-10
+
+### Changed
+- The filter button sits in the top bar on every screen. On Stats and the origins map it no longer floats at the bottom over the content.
+- The filter icon is now sliders and the sort icon is up and down arrows, so the two no longer look alike.
+
 ## [1.0.0-rc.28] - 2026-12-10
 
 ### Fixed

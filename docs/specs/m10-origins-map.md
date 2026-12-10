@@ -33,7 +33,7 @@ where they differ; the rest stands.
   and the fit-to-data placement runs only once. 16 dp between the legend and the map, 8 dp between the map and
   the list. The map covers the frame (one side fits, the other pans), first centred on the countries with data.
 - **Order:** map data caption, legend, map, list (the list scrolls; the header does not).
-- **Filters** (the floating `StatsFiltersButton`, handed, grey or coloured with a count; a sheet, applied live):
+- **Filters** (the app bar `StatsFiltersButton`, grey or coloured with a count; a sheet, applied live):
   period (`statsPeriodProvider`, shared with the Stats tab), colour metric (`MapMetric`: brews (default), coffee
   used in g, coffees, average score; each with its own five legend steps), method, roaster, process. They
   combine; list order and colours follow the metric. State: `mapViewProvider` (memory only).
@@ -49,7 +49,7 @@ Each item is a **Coordinator decision — validate at final test**.
 |---|---|
 | G1 | **Where:** an "Origins" card in the Stats tab, right after Consumption: a small map (not interactive), the top 3 countries ("Ethiopia 12 · Colombia 8 · Kenya 5") and "Open map". Tapping the card opens the **map page** (full screen). No new tab. |
 | G2 | **Colour = brews in the period** for each origin country, 5 shades of green with fixed steps: 1–2 · 3–9 · 10–29 · 30–99 · 100+ (legend under the map). Countries without brews are plain land. Not by number of coffees: brews say what you actually drank. |
-| G3 | **Same period** as the Stats tab (1d … 12m · All, rc.7); the map page has the same floating `StatsFiltersButton` (`withMetric: true`: the sheet adds "Colour by"). |
+| G3 | **Same period** as the Stats tab (1d … 12m · All, rc.7); the map page has the same app bar `StatsFiltersButton` (changed 2026-12-10, owner) (`withMetric: true`: the sheet adds "Colour by"). |
 | G4 | **Tap a country** → a sheet "Ethiopia · 12 brews" listing its coffees brewed in the period (most brews first; "Name · Roaster — 5 brews · 8.4"); tap a coffee → its detail. A coffee country without brews in the period → message "No brews from Kenya in this period". Countries that are not coffee origins do nothing. |
 | G5 | **List under the map** (also the accessible way to read it): "Countries" (by brews, with coffees count), "Other origins" (origins you added yourself — "not on the map"), "Unknown origin" (coffees without origin and brews without a bag). Tapping a country or other-origin row opens the same sheet. |
 | G6 | **Small countries with brews show a dot** (Rwanda, Burundi, El Salvador, Jamaica, Puerto Rico, Timor-Leste, Taiwan…) so they can be seen and tapped. |
@@ -178,7 +178,7 @@ with `Semantics(button: true, label: mapPreviewSemantics(top line))`. No country
 
 ### 4.3 Map page — `lib/features/stats/ui/origins_map_screen.dart` (Sergio; ≤ 300 lines)
 `OriginsMapScreen()` — top-level route (outside the shell, like other full-screen pages):
-`Scaffold(appBar: AppBar(title: Text(mapTitle)), body: …, floatingActionButton: StatsFiltersButton(withMetric: true))`.
+`Scaffold(appBar: AppBar(title: Text(mapTitle), actions: [StatsFiltersButton(withMetric: true)]), body: …)`.
 - Body `CustomScrollView`: map (`interactive: true`, `selected` = state) → `MapLegend` + `mapAttribution`
   (`bodySmall`, `onSurfaceVariant`) → `SectionHeader(mapCountries)` rows (`ListTile`: country label,
   subtitle `statsBrewCount · mapCoffeeCount`, trailing scale swatch) → `SectionHeader(mapOtherOrigins)` +
