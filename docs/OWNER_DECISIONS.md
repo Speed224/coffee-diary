@@ -14,8 +14,8 @@ this file is the checklist. When the owner decides something new, add a line her
   holds several actions (e.g. the brew timer). Kit: `FormPage` / `IconFab.save`; never per screen.
 - The label review's single **Fill / Continue** (coffee and water) floats too, as a labelled extended FAB at the
   handedness position, no bar (R7). Kit: `FloatingActionScaffold` + `LabelFab`.
-- FABs are icon-only; in centre-left / centre-right the two Stock FABs sit on one row, at the edges they stack in a
-  column (R3, R5).
+- FABs are icon-only (R3). Stock's camera and + are buttons in its bottom search row, never stacked (R21,
+  replaces the R3/R5 stacked column).
 - Primary actions follow handedness: left, centre-left, centre-right, right (R5). No per-screen branches.
 - Inline secondary buttons (Clear times, Read the label, Show all, Open map, the privacy website link) follow handedness too: at the hand side's
   edge, the centred modes keep their side (R7). Kit: `HandedAlign`.
@@ -39,13 +39,17 @@ this file is the checklist. When the owner decides something new, add a line her
 - Long-pressing the app icon offers "Nuova estrazione" / "New brew" (Android shortcut, iOS quick action); it opens
   the brew form on cold and warm start, never a second one on top (R9, ADR-0045).
 
-## Add button placement (2026-12-10, queued — not built yet)
+## Add button placement (R21, 2026-12-10)
 - The + (and every floating primary action, forms' Save included) sits at one height on every page: just above
   the navigation bar's height, at the hand side. Pages without a navigation bar keep it at that same height, not at
   the screen bottom. Owner: "il fatto che tra pagina è su altezze diverse" → picked mockup A.
 - Stock: one bottom row with the search field (shorter), the camera as a separate small button ("deve essere un
   tasto non annegato nella ricerca") and the +, in that order towards the hand side; mirrored for the left hand.
-  Nothing stacked above the +.
+  Nothing stacked above the +. While typing a search the camera and + hide and the field takes the whole row. In the
+  centred handedness modes Stock's + sits at the side's edge (the search field would be too narrow otherwise)
+  (coordinator decisions, to validate on the device). Spec: `docs/specs/r21-fab-height-map-zoom.md`.
+- Origins map: + / − at the hand side's edge, never centred (centre modes use their side); zoom out down to the whole
+  world with a small margin (R21).
 
 ## Menus, sheets, messages
 - Record menus (3-dot and long-press) are the same menu, rounded, open above the FABs and close on tab switch (R2, R3).
@@ -72,7 +76,7 @@ this file is the checklist. When the owner decides something new, add a line her
 - Android Back closes the keyboard first (R2). Save is hidden while the keyboard is open (R2).
 - Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
 - Every search field sits at the bottom, in the thumb zone (R7): the choice sheets' last row, Stock's search above
-  the navigation with the FABs above it; while typing it rides on the keyboard. Kit: `SearchField` /
+  the navigation, in one row with the camera and + (R21); while typing it rides on the keyboard. Kit: `SearchField` /
   `BottomSearchBar`.
 - Missing inputs are explained inline (e.g. "Enter the weight to calculate it") (R3).
 
