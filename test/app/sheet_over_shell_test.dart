@@ -1,4 +1,5 @@
 import 'package:coffee_diary/features/stock/ui/widgets/stock_view_sheets.dart';
+import 'package:coffee_diary/features/stock/ui/widgets/stock_search_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,10 +22,17 @@ void main() {
     expect(find.byType(StockFiltersSheet), findsOneWidget);
 
     // Whatever the shell draws must not receive touches that land on it
-    // while the sheet is open: the sheet covers the whole shell.
+    // while the sheet is open: hit order follows the overlay's paint order,
+    // so a shell part that still gets the hit is drawn over the sheet.
     final shellParts = [
       ...find.byType(FloatingActionButton).evaluate(),
-      ...find.byType(TextField).evaluate(),
+      ...find
+          .descendant(
+            of: find.byType(StockSearchBar),
+            matching: find.byType(TextField),
+          )
+          .evaluate(),
+      ...find.byType(NavigationDestination).evaluate(),
     ];
     expect(shellParts, isNotEmpty);
     for (final element in shellParts) {
