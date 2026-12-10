@@ -66,6 +66,13 @@ Open follow-ups (not blocking rc.23):
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).
 
+Next round — owner's queue (recorded 2026-12-10, develop only when the owner says so):
+- Origins map zoom: the + / − buttons never in the centre, at the left or right side (handedness side; the
+  centred modes pick a side too). Allow some zoom out below the covering fit (today `minScale: 1` crops the world
+  exactly to the frame), so the whole map fits with some margin ("non un taglio così preciso").
+- Add (+) buttons: the owner dislikes their placement, they sit at different heights from page to page. When the
+  owner asks, propose mockups for one consistent position first; no code before he picks.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Later / not now
