@@ -276,7 +276,7 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Also approved: grinders get a selectable burr type and burr size: "aggiungi il tipo di macine e la grandezza
   selezionabile nei macinini".
 - Not yet: bag in the freezer pauses the roast age ("non ancora").
-- To think about: grind suggestion / dial-in assistant ("voglio pensarci meglio").
+- Grind suggestion / dial-in assistant: decided in R22, see "Suggestions" below (was "voglio pensarci meglio").
 - Not now: Bluetooth scale ("voglio costruirla io prima"). AI over the journal: "interessante ma va pensata bene
   perché c'è un tema di dati. Non ora".
 - No: trophies, streaks and similar gamification; online features (shared recipes, accounts).
@@ -331,6 +331,31 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Remaining grams are shown with their decimal everywhere a bag's left grams appear ("0,4 di 250 g rimasti";
   whole numbers stay without ",0"). A bag is finished, auto-archived (or the archive question asked) only when
   the remaining grams are exactly 0 at one-decimal precision (float leftovers such as 0.00000001 count as 0).
+
+## Suggestions — dial-in assistant (R22, 2026-12-19)
+- Origin: the owner asked for a filter suggestion algorithm built on what coffee experts and studies say about
+  grind, time and taste. First prototype was tuned to his own brews; owner: "mi sembra troppo tarato sui miei
+  bisogni. Voglio qualcosa di più generale" → the rules are the same for every user, method (percolation and
+  immersion), grinder and roast; per-method and per-grinder numbers are data, never code branches.
+- No note that blames the bean ("La nota del legnoso non la voglio"): the assistant never says a flavour comes
+  from old or badly stored coffee.
+- One change at a time: the page proposes ONE thing for the next brew (grind, ratio, temperature, steep time,
+  pours or pouring), with why and how sure it is.
+- Words first, numbers second (owner: "non capisco i magic number"): "Macina un po' più fine · 2 scatti più fine
+  sul Comandante", the dial values ("da 26 a 24") only as a small secondary line.
+- Where: a "Suggestions" page per coffee and method (mockup C, owner: "una scheda ci può stare"), opened from a
+  lightbulb icon in the app bar ("metti un pulsante suggerimenti in alto"), same size as the other app-bar icons
+  ("il pulsante è troppo grosso e toglie spazio"). On the brew detail the lightbulb takes the place of the
+  "Brew again" icon, which stays in the ⋮ menu ("metti quello del repeat ... nelle impostazioni"). Rejected: a
+  suggestion card in the brew detail (A), a pre-filled grind field in the brew form (B).
+- Quick taste "Com'era?" (owner: "il suggerimento rapido mi piace"): when the brew has no rating, one tap on the
+  strongest sensation — Sour / Bitter / Weak / Flat / Good (IT Aspra, Amara, Vuota, Piatta, Buona) — each with a
+  one-line plain explanation; it is saved with the brew (so exported) and the suggestion appears at once.
+- Coordinator decisions (to validate on the device; spec r22 §11): method families "A caduta" / "Infusione"
+  (EN Flow-through / Immersion), chosen in the method form for custom methods; built-ins V60, Chemex, Hoop,
+  AeroPress, French press have one, espresso/moka/siphon/cold brew none; a cup read as Good is never changed; the
+  quick taste wins over the rating; every grinder is read as lower number = finer; "Com'era?" opens by itself once
+  per visit when the latest brew has no rating.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
