@@ -87,6 +87,15 @@ const body = RatingAttribute.body;
 const sweetness = RatingAttribute.sweetness;
 const aftertaste = RatingAttribute.aftertaste;
 
+/// Runs one table row now; a failure names the row.
+void row(String label, void Function() body) {
+  try {
+    body();
+  } on TestFailure catch (e) {
+    throw TestFailure('row "$label": ${e.message}');
+  }
+}
+
 void main() {
   test('no trials, no suggestion', () {
     expect(suggestNext(const [], flowCtx()), isNull);
@@ -136,9 +145,11 @@ void main() {
       'overall 6 reads nothing': (trial(overall: 6), null),
       'no data reads nothing': (trial(), null),
     };
-    for (final MapEntry(:key, :value) in table.entries) {
-      test(key, () => expect(readTaste(value.$1), value.$2));
-    }
+    test('every reading rule, quick taste first', () {
+      for (final MapEntry(:key, :value) in table.entries) {
+        row(key, () => expect(readTaste(value.$1), value.$2));
+      }
+    });
   });
 
   group('T2 flow-through matrix', () {
@@ -258,23 +269,25 @@ void main() {
             Confidence.low,
           ),
         };
-    for (final MapEntry(:key, :value) in table.entries) {
-      final (taste, speed, :pours, :water) = key;
-      test('${taste?.name ?? 'none'} / $speed'
-          '${pours == null ? '' : ' / $pours pours'}'
-          '${water == null ? '' : ' / water $water'}', () {
-        // water 250 g -> 1:16.7 (usual); the "weak ratio" rows use 300 g.
-        final s = suggest([
-          trial(
-            water: water ?? 250,
-            timeS: times[speed],
-            pours: pours,
-            taste: taste,
-          ),
-        ], flowCtx());
-        expect((s.change, s.reason, s.confidence), value);
-      });
-    }
+    test('every reading and speed', () {
+      for (final MapEntry(:key, :value) in table.entries) {
+        final (taste, speed, :pours, :water) = key;
+        row('${taste?.name ?? 'none'} / $speed'
+            '${pours == null ? '' : ' / $pours pours'}'
+            '${water == null ? '' : ' / water $water'}', () {
+          // water 250 g -> 1:16.7 (usual); the "weak ratio" rows use 300 g.
+          final s = suggest([
+            trial(
+              water: water ?? 250,
+              timeS: times[speed],
+              pours: pours,
+              taste: taste,
+            ),
+          ], flowCtx());
+          expect((s.change, s.reason, s.confidence), value);
+        });
+      }
+    });
 
     test('the time edges: band ends are on time', () {
       for (final (time, speed) in [
@@ -313,24 +326,28 @@ void main() {
       ('medium', 97): 94,
       ('dark', 98): 89,
     };
-    for (final MapEntry(:key, :value) in temps.entries) {
-      test('${key.$1} roast at ${key.$2} °C', () {
-        final s = suggest([
-          trial(tempC: key.$2, taste: CupTaste.sour, timeS: 180),
-        ], flowCtx(roast: key.$1));
-        if (value == null) {
-          expect(s.reason, isNot(SuggestionReason.temperature));
-        } else {
-          expect(s.reason, SuggestionReason.temperature);
-          expect(
-            s.change,
-            value > key.$2 ? SuggestionChange.hotter : SuggestionChange.cooler,
-          );
-          expect((s.from, s.to), (key.$2, value));
-          expect(s.confidence, Confidence.low);
-        }
-      });
-    }
+    test('temperature per roast, with the slack', () {
+      for (final MapEntry(:key, :value) in temps.entries) {
+        row('${key.$1} roast at ${key.$2} °C', () {
+          final s = suggest([
+            trial(tempC: key.$2, taste: CupTaste.sour, timeS: 180),
+          ], flowCtx(roast: key.$1));
+          if (value == null) {
+            expect(s.reason, isNot(SuggestionReason.temperature));
+          } else {
+            expect(s.reason, SuggestionReason.temperature);
+            expect(
+              s.change,
+              value > key.$2
+                  ? SuggestionChange.hotter
+                  : SuggestionChange.cooler,
+            );
+            expect((s.from, s.to), (key.$2, value));
+            expect(s.confidence, Confidence.low);
+          }
+        });
+      }
+    });
 
     test('a blend of mixed roasts (no roast key) skips the temperature', () {
       final s = suggest([
@@ -447,21 +464,23 @@ void main() {
             null,
           ),
         };
-    for (final MapEntry(:key, :value) in table.entries) {
-      test('${key.$1!.name} at ${key.$2 ?? 'no time'} s', () {
-        final s = suggest([
-          trial(dose: 30, water: 500, taste: key.$1, timeS: key.$2),
-        ], steepCtx(frenchPress));
-        expect(
-          (s.change, s.reason, s.confidence),
-          (value.$1, value.$2, Confidence.medium),
-        );
-        if (value.$3 != null) {
-          expect(s.to, value.$3);
-          expect(s.from, key.$2);
-        }
-      });
-    }
+    test('steep time per reading and band', () {
+      for (final MapEntry(:key, :value) in table.entries) {
+        row('${key.$1!.name} at ${key.$2 ?? 'no time'} s', () {
+          final s = suggest([
+            trial(dose: 30, water: 500, taste: key.$1, timeS: key.$2),
+          ], steepCtx(frenchPress));
+          expect(
+            (s.change, s.reason, s.confidence),
+            (value.$1, value.$2, Confidence.medium),
+          );
+          if (value.$3 != null) {
+            expect(s.to, value.$3);
+            expect(s.from, key.$2);
+          }
+        });
+      }
+    });
 
     test('nothing read: keep, low', () {
       final s = suggest([
@@ -653,11 +672,13 @@ void main() {
       40: (min: 210, max: 270),
       5: (min: 90, max: 150),
     };
-    for (final MapEntry(:key, :value) in doses.entries) {
-      test('general band at $key g', () {
-        expect(timeTarget([trial(dose: key)], flowCtx())!.band, value);
-      });
-    }
+    test('general band per dose', () {
+      for (final MapEntry(:key, :value) in doses.entries) {
+        row('general band at $key g', () {
+          expect(timeTarget([trial(dose: key)], flowCtx())!.band, value);
+        });
+      }
+    });
 
     test('chemex shifts by its own seconds per gram', () {
       final t = timeTarget([
@@ -916,19 +937,21 @@ void main() {
         },
       ),
     };
-    for (final MapEntry(:key, :value) in cases.entries) {
-      test(key, () {
-        final s = suggest(value.trials, value.ctx);
-        expect(s.change, value.change);
-        expect(s.confidence, value.confidence);
-        if (value.reason != null) expect(s.reason, value.reason);
-        expect(s.brewId, value.trials.last.brewId);
-        if (value.from != null) expect(s.from, closeTo(value.from!, 1e-9));
-        if (value.to != null) expect(s.to, closeTo(value.to!, 1e-9));
-        if (value.clicks != null) expect(s.clicks, value.clicks);
-        value.check?.call(s);
-      });
-    }
+    test('every prototype case', () {
+      for (final MapEntry(:key, :value) in cases.entries) {
+        row(key, () {
+          final s = suggest(value.trials, value.ctx);
+          expect(s.change, value.change);
+          expect(s.confidence, value.confidence);
+          if (value.reason != null) expect(s.reason, value.reason);
+          expect(s.brewId, value.trials.last.brewId);
+          if (value.from != null) expect(s.from, closeTo(value.from!, 1e-9));
+          if (value.to != null) expect(s.to, closeTo(value.to!, 1e-9));
+          if (value.clicks != null) expect(s.clicks, value.clicks);
+          value.check?.call(s);
+        });
+      }
+    });
   });
 
   group('T9 applySuggestion', () {
