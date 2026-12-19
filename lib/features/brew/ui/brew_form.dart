@@ -45,12 +45,14 @@ import 'widgets/brew_voice.dart';
 import 'widgets/guided_brew_view.dart';
 
 /// What "Brew again" hands the form: the copied values and recipe, the title
-/// of the source and whether the bag was switched (BT2-BT5).
+/// of the source, whether the bag was switched (BT2-BT5) and the suggested
+/// change applied, in words (R22).
 typedef BrewAgain = ({
   BrewValues values,
   String? recipeId,
   String sourceTitle,
   bool bagSwitched,
+  String? change,
 });
 
 /// The brew form itself; [BrewFormScreen] picks its starting values.
@@ -378,7 +380,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ? [Expanded(child: GuidedBrewView(timer: _timer))]
           : [
               if (widget.again case final again?)
-                BrewCopiedLine(title: again.sourceTitle),
+                BrewCopiedLine(title: again.sourceTitle, change: again.change),
               MethodField(
                 selectedId: _methodId,
                 enabled: _timer.status != TimerStatus.running,

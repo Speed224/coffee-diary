@@ -15,6 +15,7 @@ import '../features/brew/ui/brew_compare_screen.dart';
 import '../features/brew/ui/brew_detail_screen.dart';
 import '../features/brew/ui/brew_form_screen.dart';
 import '../features/brew/ui/diary_screen.dart';
+import '../features/brew/ui/suggestions/suggestions_screen.dart';
 import '../features/equipment/ui/grinder_form_screen.dart';
 import '../features/equipment/ui/grinders_screen.dart';
 import '../features/equipment/ui/maintenance_form_screen.dart';
@@ -100,6 +101,22 @@ abstract final class AppRoutes {
 
   /// New brew form starting from brew [id] ("Brew again").
   static String brewAgain(String id) => '$brewNew?from=$id';
+
+  /// The Suggestions page of the coffees [coffeeIds] (a blend has several),
+  /// on [methodId] when given (R22).
+  static String suggestions({
+    required Set<String> coffeeIds,
+    String? methodId,
+  }) => Uri(
+    path: '/suggestions',
+    queryParameters: {
+      'coffees': (coffeeIds.toList()..sort()).join(','),
+      'method': ?methodId,
+    },
+  ).toString();
+
+  /// New brew form from brew [id] with its suggested change applied.
+  static String brewSuggested(String id) => '$brewNew?from=$id&suggest=1';
 
   /// Compare screen of brews [a] (left) and [b] (right).
   static String brewCompare(String a, String b) => '/brews/$a/compare/$b';
@@ -351,8 +368,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Brew screens. `new` stays before `:brewId`.
       GoRoute(
         path: AppRoutes.brewNew,
-        builder: (context, state) =>
-            BrewFormScreen(fromBrewId: state.uri.queryParameters['from']),
+        builder: (context, state) => BrewFormScreen(
+          fromBrewId: state.uri.queryParameters['from'],
+          suggest: state.uri.queryParameters['suggest'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: '/suggestions',
+        builder: (context, state) => SuggestionsScreen(
+          coffeeIds: {
+            for (final id in (state.uri.queryParameters['coffees'] ?? '').split(
+              ',',
+            ))
+              if (id.isNotEmpty) id,
+          },
+          methodId: state.uri.queryParameters['method'],
+        ),
       ),
       GoRoute(
         path: '/brews/:brewId',
