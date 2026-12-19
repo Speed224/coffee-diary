@@ -27,7 +27,7 @@ void main() {
         "250, '2026-01-05T00:00:00.000Z')",
       );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 20);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final lot = await db.select(db.lots).getSingle();
     expect(lot.weightGrams, 250);

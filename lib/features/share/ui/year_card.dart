@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/equipment/method_icon.dart';
 import '../../../core/equipment/method_icon_view.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/ui/charts/chart_style.dart';
 import '../../../core/ui/theme.dart';
 import '../../../core/ui/tokens.dart';
-import '../../stats/ui/charts/chart_style.dart';
 import 'share_card.dart';
 
 /// What the year card shows: plain, already formatted values. A null value (or

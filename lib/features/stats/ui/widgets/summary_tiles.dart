@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/charts/chart_style.dart';
 import '../../../../core/ui/tokens.dart';
-import '../charts/chart_style.dart';
 
 /// One summary figure: a [value] with a [label] caption and an optional
 /// [detail] line (e.g. "12 rated").

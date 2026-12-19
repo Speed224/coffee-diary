@@ -1,0 +1,114 @@
+{
+  "format": "coffee-diary",
+  "schemaVersion": 22,
+  "exportedAt": "2026-12-15T12:00:00.000Z",
+  "appVersion": "1.0.0-rc.30",
+  "settings": {
+    "themeMode": "light",
+    "locale": "en",
+    "timerSound": false
+  },
+  "coffees": [
+    {
+      "id": "coffee-1",
+      "roaster": null,
+      "name": "Yirgacheffe",
+      "farm": null,
+      "notes": null,
+      "photoPath": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:30:00.000Z",
+      "labelColor": null,
+      "favorite": false
+    }
+  ],
+  "lots": [
+    {
+      "id": "lot-1",
+      "coffeeId": "coffee-1",
+      "weightGrams": 250,
+      "roastDate": "2026-01-20",
+      "purchaseDate": null,
+      "price": null,
+      "lowStockThresholdGrams": null,
+      "archived": false,
+      "notes": null,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "openedDate": null
+    }
+  ],
+  "grinders": [
+    {
+      "id": "grinder-1",
+      "name": "Comandante",
+      "notes": null,
+      "clickMin": 0,
+      "clickMax": 40,
+      "clickStep": 1,
+      "rpmMin": null,
+      "rpmMax": null,
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T09:00:00.000Z",
+      "updatedAt": "2026-02-01T09:00:00.000Z",
+      "burrType": null,
+      "burrSizeMm": null
+    }
+  ],
+  "brewMethods": [
+    {
+      "id": "method-custom",
+      "builtInKey": null,
+      "name": "Kalita",
+      "icon": "pourOver",
+      "fields": ["dose", "water", "grinder", "grindSetting"],
+      "ratioBasis": "water",
+      "sortOrder": 0,
+      "archived": false,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    {
+      "id": "method:v60",
+      "builtInKey": "v60",
+      "name": null,
+      "icon": "pourOver",
+      "fields": ["dose", "water", "temperature", "grinder", "grindSetting", "pours"],
+      "ratioBasis": "water",
+      "sortOrder": 1,
+      "archived": false,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-05-01T00:00:00.000Z"
+    }
+  ],
+  "brews": [
+    {
+      "id": "brew-1",
+      "methodId": "method:v60",
+      "recipeId": null,
+      "doseGrams": 15.0,
+      "waterGrams": 250.0,
+      "beverageGrams": null,
+      "waterTempC": 93,
+      "grinderId": "grinder-1",
+      "grindSetting": "24",
+      "grindClicks": 24,
+      "grindRpm": null,
+      "totalTimeMs": 150000,
+      "bloomEndMs": null,
+      "bloomPourEndMs": null,
+      "pours": [],
+      "waterId": null,
+      "notes": null,
+      "brewedAt": "2026-06-01T09:00:00.000Z",
+      "createdAt": "2026-06-01T09:00:00.000Z",
+      "updatedAt": "2026-06-01T09:00:00.000Z",
+      "bloomPourGrams": null,
+      "tdsPercent": null
+    }
+  ],
+  "brewLots": [
+    {"brewId": "brew-1", "lotId": "lot-1", "grams": 15.0, "position": 0}
+  ]
+}

@@ -3,6 +3,7 @@ import 'dart:io';
 import '../brew/brew_labels.dart';
 import '../brew/brew_timing.dart';
 import '../brew/brews_repository.dart';
+import '../brew/cup_taste.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_labels.dart';
 import '../db/app_database.dart';
@@ -207,6 +208,10 @@ final List<CsvColumn> brewCsvColumns = [
     numeric: true,
   ),
   CsvColumn('brewNotes', (r, l) => r.entry.brew.notes),
+  CsvColumn('quickTaste', (r, l) {
+    final taste = parseCupTaste(r.entry.brew.quickTaste);
+    return taste == null ? null : l.quickTasteLabel(taste.name);
+  }),
   CsvColumn('overall', (r, l) {
     final rating = r.entry.rating;
     return rating == null ? null : csvNumber(rating.overall, decimals: 0);

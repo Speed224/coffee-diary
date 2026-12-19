@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/charts/chart_style.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/world_map.dart';
-import '../charts/chart_style.dart';
 import 'map_zoom_buttons.dart';
 import 'world_map_painter.dart';
 import 'world_map_paths.dart';

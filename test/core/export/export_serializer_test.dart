@@ -99,6 +99,7 @@ void main() {
       waterGrams: 300,
       beverageGrams: 40.5,
       tdsPercent: 1.38,
+      quickTaste: 'sour',
       waterTempC: 93,
       grinderId: 'g1',
       grindSetting: '14',
@@ -119,6 +120,7 @@ void main() {
       'id', 'methodId', 'recipeId', 'doseGrams', 'waterGrams', //
       'beverageGrams',
       'tdsPercent',
+      'quickTaste',
       'waterTempC',
       'grinderId',
       'grindSetting',

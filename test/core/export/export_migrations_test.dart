@@ -450,7 +450,7 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":22'));
+    expect(text, contains('"schemaVersion":23'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(
@@ -582,7 +582,7 @@ void main() {
           ),
         );
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":22'));
+    expect(text, contains('"schemaVersion":23'));
     final other = createTestDb();
     await replaceWith(other, text);
     expect(await exportText(other), text);
@@ -649,7 +649,7 @@ void main() {
       cancelReminders: () async {},
     ).apply(plan, ImportMode.replace);
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":22'));
+    expect(text, contains('"schemaVersion":23'));
     expect(text, isNot(contains('"lotId":"lot-1","methodId"')));
     expect(
       text,

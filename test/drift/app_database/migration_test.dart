@@ -21,7 +21,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
-import 'generated/schema_v13.dart' as v13;
+import 'generated/schema_v23.dart' as v23;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -57,16 +57,16 @@ void main() {
       const v1.SettingsData(key: 'themeMode', value: '"dark"'),
       const v1.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
-    final expectedNewSettingsData = <v13.SettingsData>[
-      const v13.SettingsData(key: 'themeMode', value: '"dark"'),
-      const v13.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
+    final expectedNewSettingsData = <v23.SettingsData>[
+      const v23.SettingsData(key: 'themeMode', value: '"dark"'),
+      const v23.SettingsData(key: 'lowStockDefaultGrams', value: '80'),
     ];
 
     await verifier.testWithDataIntegrity(
       oldVersion: 1,
-      newVersion: 13,
+      newVersion: AppDatabase.latestSchemaVersion,
       createOld: v1.DatabaseAtV1.new,
-      createNew: v13.DatabaseAtV13.new,
+      createNew: v23.DatabaseAtV23.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.settings, oldSettingsData);
@@ -105,9 +105,9 @@ void main() {
     () async {
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 13,
+        newVersion: AppDatabase.latestSchemaVersion,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v13.DatabaseAtV13.new,
+        createNew: v23.DatabaseAtV23.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -117,7 +117,7 @@ void main() {
         },
         validateItems: (newDb) async {
           expect(await newDb.select(newDb.settings).get(), [
-            const v13.SettingsData(key: 'themeMode', value: '"dark"'),
+            const v23.SettingsData(key: 'themeMode', value: '"dark"'),
           ]);
         },
       );
@@ -177,9 +177,9 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 2,
-        newVersion: 13,
+        newVersion: AppDatabase.latestSchemaVersion,
         createOld: v2.DatabaseAtV2.new,
-        createNew: v13.DatabaseAtV13.new,
+        createNew: v23.DatabaseAtV23.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(oldDb.settings, setting);
@@ -206,12 +206,14 @@ void main() {
           final l = await newDb.select(newDb.lots).getSingle();
           expect((l.weightGrams, l.price, l.archived), (250, 12.5, 0));
           final b = await newDb.select(newDb.brews).getSingle();
-          expect((b.lotId, b.doseGrams), ('l1', 18.5));
+          final part = await newDb.select(newDb.brewLots).getSingle();
+          expect((part.lotId, b.doseGrams), ('l1', 18.5));
           expect(
             (b.methodId, b.pours, b.totalTimeMs),
             ('method:v60', '[]', null),
           );
-          final links = await newDb.select(newDb.coffeeCatalogItems).get();
+          // A process link moved to the coffee's origin (ADR-0060).
+          final links = await newDb.select(newDb.coffeeOriginItems).get();
           expect(links.single.itemId, 'custom1');
           final settings = await newDb.select(newDb.settings).get();
           expect(settings.single.value, '"dark"');
@@ -277,9 +279,9 @@ void main() {
       const t = '2026-03-01T12:00:00.000Z';
       await verifier.testWithDataIntegrity(
         oldVersion: 3,
-        newVersion: 13,
+        newVersion: AppDatabase.latestSchemaVersion,
         createOld: v3.DatabaseAtV3.new,
-        createNew: v13.DatabaseAtV13.new,
+        createNew: v23.DatabaseAtV23.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) {
           batch.insert(
@@ -317,8 +319,9 @@ void main() {
         },
         validateItems: (newDb) async {
           final b = await newDb.select(newDb.brews).getSingle();
+          final part = await newDb.select(newDb.brewLots).getSingle();
           expect(
-            (b.id, b.lotId, b.doseGrams, b.brewedAt),
+            (b.id, part.lotId, b.doseGrams, b.brewedAt),
             ('b1', 'l1', 18.5, t),
           );
           expect(b.methodId, 'method:v60');
@@ -335,9 +338,9 @@ void main() {
     const t = '2026-03-01T12:00:00.000Z';
     await verifier.testWithDataIntegrity(
       oldVersion: 3,
-      newVersion: 13,
+      newVersion: AppDatabase.latestSchemaVersion,
       createOld: v3.DatabaseAtV3.new,
-      createNew: v13.DatabaseAtV13.new,
+      createNew: v23.DatabaseAtV23.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(
@@ -406,8 +409,12 @@ void main() {
         expect(brews.map((b) => b.id), unorderedEquals(['b1', 'b2', 'b3']));
         expect(brews.map((b) => b.methodId).toSet(), {'method:v60'});
         expect(brews.map((b) => b.pours).toSet(), {'[]'});
+        final lotOf = {
+          for (final p in await newDb.select(newDb.brewLots).get())
+            p.brewId: p.lotId,
+        };
         expect(
-          {for (final b in brews) b.id: (b.lotId, b.doseGrams)},
+          {for (final b in brews) b.id: (lotOf[b.id], b.doseGrams)},
           {'b1': ('l1', 15.0), 'b2': ('l1', 18.5), 'b3': (null, 20.0)},
         );
         final recipe = await newDb.select(newDb.recipes).getSingle();

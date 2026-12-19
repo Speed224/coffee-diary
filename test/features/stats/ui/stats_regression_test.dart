@@ -2,10 +2,10 @@
 import 'dart:async';
 
 import 'package:coffee_diary/core/equipment/equipment_providers.dart';
+import 'package:coffee_diary/core/ui/charts/range_bar.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
-import 'package:coffee_diary/features/stats/ui/charts/range_bar.dart';
 import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/consumption_card.dart';

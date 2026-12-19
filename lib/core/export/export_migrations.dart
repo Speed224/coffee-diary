@@ -2,6 +2,7 @@ import '../brew/recipe_plan.dart';
 import '../db/app_database.dart';
 import '../db/built_ins.dart';
 import '../db/legacy_preset_waters.dart';
+import '../equipment/built_in_method.dart';
 import '../equipment/equipment_order.dart';
 
 /// A decoded `data.json` object.
@@ -38,6 +39,9 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   20: _v20To21,
   // v22: brews.lotId -> brewLots (one row, grams = dose, position 0); ADR-0059.
   21: _v21To22,
+  // v23: brewMethods.brewStyle (built-ins get their default), brews.quickTaste
+  // (absent = null); ADR-0061.
+  22: _v22To23,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -56,6 +60,31 @@ JsonMap _v20To21(JsonMap json) {
         else
           c,
     ],
+  };
+}
+
+/// v22 → v23 (ADR-0061): a built-in method row without `brewStyle` gets the
+/// built-in's default style, like the DB step `from22To23` (so merging an old
+/// file never clears it); `quickTaste` absent = null.
+JsonMap _v22To23(JsonMap json) {
+  final methods = json['brewMethods'];
+  if (methods is! List) return json;
+  final styles = {
+    for (final b in BuiltInMethod.values)
+      if (b.style != null) b.name: b.style!.name,
+  };
+  JsonMap withStyle(Object? m) {
+    if (m is! Map) return {};
+    final row = m.cast<String, Object?>();
+    final style = styles[row['builtInKey']];
+    return !row.containsKey('brewStyle') && style != null
+        ? {...row, 'brewStyle': style}
+        : row;
+  }
+
+  return {
+    ...json,
+    'brewMethods': [for (final m in methods) m is Map ? withStyle(m) : m],
   };
 }
 

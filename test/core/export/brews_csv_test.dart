@@ -132,6 +132,7 @@ void main() {
         'pours',
         'drawdown',
         'brewNotes',
+        'quickTaste',
         'overall',
         'aroma',
         'acidity',

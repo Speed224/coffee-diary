@@ -21,6 +21,10 @@ class BrewMethods extends Table with EntityColumns {
   /// Whether the ratio is computed from water or from the yield.
   TextColumn get ratioBasis => textEnum<RatioBasis>()();
 
+  /// A `BrewStyle` name (`percolation`, `immersion`); null = no suggestions.
+  /// Unknown text is kept and read as null (v23, ADR-0061).
+  TextColumn get brewStyle => text().nullable()();
+
   /// Position in the user's order (ascending, 0 first; ADR-0038). Ties fall
   /// back to the default order (`equipment_order.dart`).
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();

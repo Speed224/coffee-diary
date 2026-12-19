@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/charts/bar_chart.dart';
 import '../../../../core/ui/chips_field.dart';
 import '../../../../core/utils/mass_format.dart';
 import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
-import '../charts/bar_chart.dart';
 import '../keep_last.dart';
 import '../stats_format.dart';
 import '../stats_providers.dart';

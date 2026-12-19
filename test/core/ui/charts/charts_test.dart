@@ -1,11 +1,11 @@
-import 'package:coffee_diary/features/stats/ui/charts/bar_chart.dart';
-import 'package:coffee_diary/features/stats/ui/charts/chart_style.dart';
-import 'package:coffee_diary/features/stats/ui/charts/range_bar.dart';
+import 'package:coffee_diary/core/ui/charts/bar_chart.dart';
+import 'package:coffee_diary/core/ui/charts/chart_style.dart';
+import 'package:coffee_diary/core/ui/charts/range_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../helpers/pump_kit.dart';
+import '../../../helpers/pump_kit.dart';
 
 List<double> fakeValues(int n) => [
   for (var i = 0; i < n; i++) (i * 37 % 11) * 12.5 + (i == n - 1 ? 1250 : 0),

@@ -1163,7 +1163,7 @@
   "@catalogCustomGroup": {
     "description": "Section header in the flavor picker above the user's own flavor notes."
   },
-  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} tdsPercent{TDS (%)} extractionYield{Extraction yield (%)} coffeeGrams{Coffee grams (g)} species{Species} other{}}",
+  "csvColumn": "{key, select, brewedAt{Brewed at} coffee{Coffee} roaster{Roaster} origin{Origin} process{Process} roastLevel{Roast level} variety{Varieties} roastDate{Roast date} method{Method} recipe{Recipe} grinder{Grinder} grindSetting{Grind setting} dose{Dose (g)} water{Water (g)} yield{Coffee in cup (g)} ratio{Ratio} temperature{Water temperature (°C)} totalTime{Total time (s)} bloomPourEnd{Blooming water end (s)} bloomPourGrams{Blooming water (g)} bloomEnd{Blooming end (s)} pours{Pours} drawdown{Drawdown (s)} brewNotes{Brew notes} overall{Overall} aroma{Aroma} acidity{Acidity} body{Body} sweetness{Sweetness} aftertaste{Aftertaste} flavors{Flavor notes} ratingNotes{Rating notes} brewId{Brew ID} grindClicks{Clicks} grindRpm{RPM} brewWater{Water} altitudeMin{Altitude min (m)} altitudeMax{Altitude max (m)} tdsPercent{TDS (%)} extractionYield{Extraction yield (%)} coffeeGrams{Coffee grams (g)} species{Species} quickTaste{How was it} other{}}",
   "@csvColumn": {
     "description": "Header of a column of the brews CSV export, by column key.",
     "placeholders": {
@@ -4722,5 +4722,568 @@
         "type": "String"
       }
     }
+  },
+  "suggestTitle": "Suggestions",
+  "@suggestTitle": {
+    "description": "Title of the Suggestions page and tooltip of the lightbulb that opens it."
+  },
+  "suggestHelpTooltip": "How suggestions work",
+  "@suggestHelpTooltip": {
+    "description": "Tooltip of the ? button on the Suggestions page."
+  },
+  "suggestNextBrew": "For your next brew",
+  "@suggestNextBrew": {
+    "description": "Overline of the suggestion card."
+  },
+  "suggestBrewThisWay": "Brew it like this",
+  "@suggestBrewThisWay": {
+    "description": "Button of the suggestion card: opens the brew form with the change applied."
+  },
+  "suggestWhy": "Why: {reason}",
+  "@suggestWhy": {
+    "description": "Reason line of the suggestion card.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestConfidence": "{level, select, high{Confidence: high} medium{Confidence: medium} other{Confidence: low}}",
+  "@suggestConfidence": {
+    "description": "Confidence chip of a suggestion.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestGrindFiner": "Grind a little finer",
+  "@suggestGrindFiner": {
+    "description": "Headline: grind one small step finer."
+  },
+  "suggestGrindFinerMore": "Grind finer",
+  "@suggestGrindFinerMore": {
+    "description": "Headline: grind two steps finer."
+  },
+  "suggestGrindCoarser": "Grind a little coarser",
+  "@suggestGrindCoarser": {
+    "description": "Headline: grind one small step coarser."
+  },
+  "suggestGrindCoarserMore": "Grind coarser",
+  "@suggestGrindCoarserMore": {
+    "description": "Headline: grind two steps coarser."
+  },
+  "suggestClicksOn": "{count, plural, one{{count} click} other{{count} clicks}} {direction, select, finer{finer} other{coarser}} on {grinder}",
+  "@suggestClicksOn": {
+    "description": "Second part of a grind headline: how far to turn the grinder dial.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "direction": {
+        "type": "String"
+      },
+      "grinder": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestClicksAbout": "{direction, select, finer{1–2 clicks finer} other{1–2 clicks coarser}}",
+  "@suggestClicksAbout": {
+    "description": "Grind headline part when the grinder has no click scale.",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestStronger": "{basis, select, beverage{Stop with a little less coffee in the cup} other{Use a little less water}}",
+  "@suggestStronger": {
+    "description": "Headline: make the cup stronger by changing the ratio; basis is the method ratio basis.",
+    "placeholders": {
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWeaker": "{basis, select, beverage{Let a little more coffee into the cup} other{Use a little more water}}",
+  "@suggestWeaker": {
+    "description": "Headline: make the cup weaker by changing the ratio.",
+    "placeholders": {
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestHotter": "Water a little hotter",
+  "@suggestHotter": {
+    "description": "Headline: raise the water temperature."
+  },
+  "suggestCooler": "Water a little cooler",
+  "@suggestCooler": {
+    "description": "Headline: lower the water temperature."
+  },
+  "suggestSteepLonger": "Steep {seconds} s longer",
+  "@suggestSteepLonger": {
+    "description": "Headline for immersion methods: steep longer.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "suggestSteepShorter": "Steep {seconds} s less",
+  "@suggestSteepShorter": {
+    "description": "Headline for immersion methods: steep shorter.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "suggestFewerPours": "Use fewer pours",
+  "@suggestFewerPours": {
+    "description": "Headline: reduce the number of pours."
+  },
+  "suggestPourGently": "Pour more evenly and gently",
+  "@suggestPourGently": {
+    "description": "Headline: improve pouring."
+  },
+  "suggestAgitateMore": "Swirl a little more",
+  "@suggestAgitateMore": {
+    "description": "Headline: agitate the bed or slurry a bit more."
+  },
+  "suggestKeep": "Brew it the same way",
+  "@suggestKeep": {
+    "description": "Headline: no change."
+  },
+  "suggestFromTo": "from {from} to {to}",
+  "@suggestFromTo": {
+    "description": "Dial line: a value changes (grind setting, grams, °C, seconds).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestPoursFromTo": "from {from} to {to} pours",
+  "@suggestPoursFromTo": {
+    "description": "Dial line: the number of pours changes.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestAgitateHow": "One swirl after the Blooming and one at the end",
+  "@suggestAgitateHow": {
+    "description": "Dial line of the swirl suggestion."
+  },
+  "suggestScaleEnd": "already at {value}, the end of the scale",
+  "@suggestScaleEnd": {
+    "description": "Dial line when the grinder is already at its finest or coarsest setting.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestSameElse": "Everything else the same",
+  "@suggestSameElse": {
+    "description": "Appended to the dial line: only one thing changes."
+  },
+  "suggestTarget": "target {range}",
+  "@suggestTarget": {
+    "description": "Time target inside a reason text, general range.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestTargetPersonal": "your target {range}",
+  "@suggestTargetPersonal": {
+    "description": "Time target inside a reason text, from the user’s best cups.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestTimeClause": "{time} ({target})",
+  "@suggestTimeClause": {
+    "description": "Brew time with its target, e.g. \"2:10 (target 2:30–3:30)\"; both preformatted.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyGoodCup": "You liked this cup: brew it the same way to confirm it before changing anything.",
+  "@suggestWhyGoodCup": {
+    "description": "Reason: the cup was good."
+  },
+  "suggestWhyTemperature": "{temp} °C is outside the usual range for this roast ({roast}: {range} °C). Then keep it fixed: temperature changes taste only through extraction, so the rest is tuned from there.",
+  "@suggestWhyTemperature": {
+    "description": "Reason: water temperature out of the roast range.",
+    "placeholders": {
+      "temp": {
+        "type": "String"
+      },
+      "roast": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyExtraction": "{low, select, yes{Extraction {ey} %, below the usual {range} %: extract more.} other{Extraction {ey} %, above the usual {range} %: extract less.}}",
+  "@suggestWhyExtraction": {
+    "description": "Reason from a refractometer reading; low is \"yes\" when extraction is below the range.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "ey": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyStrength": "Extraction is right ({ey} %) but strength {tds} % is outside {target} %: change the ratio, not the grind.",
+  "@suggestWhyStrength": {
+    "description": "Reason: strength out of range with good extraction.",
+    "placeholders": {
+      "ey": {
+        "type": "String"
+      },
+      "tds": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyBitterSlowPours": "Bitter and slow, {time}, with {pours} pours: try fewer pours first, same grind.",
+  "@suggestWhyBitterSlowPours": {
+    "description": "Reason: bitter and slow with many pours.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "pours": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyBitterSlow": "Bitter and slow, {time}: too much extraction or a clogged bed.",
+  "@suggestWhyBitterSlow": {
+    "description": "Reason: bitter and slow.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyBitterFast": "Bitter but fast, {time}: the water probably runs through channels and over-extracts only part of the coffee. Same grind.",
+  "@suggestWhyBitterFast": {
+    "description": "Reason: bitter but fast.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyBitterStrength": "Bitter or drying but not slow: studies link it mostly to how strong the cup is.",
+  "@suggestWhyBitterStrength": {
+    "description": "Reason: bitter with a normal time."
+  },
+  "suggestWhySourSlow": "Sour but slow, {time}: probably uneven extraction. Same grind.",
+  "@suggestWhySourSlow": {
+    "description": "Reason: sour but slow.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhySour": "{hasTime, select, yes{Sour, not very sweet, {time}: too little extraction.} other{Sour, not very sweet: too little extraction.}}",
+  "@suggestWhySour": {
+    "description": "Reason: sour. hasTime is \"yes\" when the time is known.",
+    "placeholders": {
+      "hasTime": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyWeakRatio": "Watery with a ratio of {ratio}, above the usual: make it stronger first.",
+  "@suggestWhyWeakRatio": {
+    "description": "Reason: weak with a high ratio.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyWeakNormal": "Watery with a normal ratio: extract more.",
+  "@suggestWhyWeakNormal": {
+    "description": "Reason: weak with a normal ratio."
+  },
+  "suggestWhyFlatFast": "Flat, muted aromas, {time}: a little more extraction.",
+  "@suggestWhyFlatFast": {
+    "description": "Reason: flat and fast.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyFlatNotFast": "{hasTime, select, yes{Flat, muted aromas, {time}: often a little too much extraction, try less.} other{Flat, muted aromas: often a little too much extraction, try less.}}",
+  "@suggestWhyFlatNotFast": {
+    "description": "Reason: flat and not fast.",
+    "placeholders": {
+      "hasTime": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyTime": "No taste noted: only the time is read, {time}.",
+  "@suggestWhyTime": {
+    "description": "Reason: only the time is available.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhyNothing": "{hasTime, select, yes{Normal time and no fault noted: brew it the same way and say how it was.} other{Nothing to read yet: brew it the same way and say how it was.}}",
+  "@suggestWhyNothing": {
+    "description": "Reason: nothing to act on.",
+    "placeholders": {
+      "hasTime": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestWhySteepLonger": "Sour or watery: in immersion the simplest lever is time. {seconds} s more, same grind.",
+  "@suggestWhySteepLonger": {
+    "description": "Reason: immersion, steep longer.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "suggestWhySteepFiner": "Sour or watery with a steep that is already long: grind finer.",
+  "@suggestWhySteepFiner": {
+    "description": "Reason: immersion, steep already long."
+  },
+  "suggestWhySteepShorter": "Bitter or flat: steep {seconds} s less before filtering.",
+  "@suggestWhySteepShorter": {
+    "description": "Reason: immersion, steep shorter.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "suggestWhySteepWeaker": "Bitter with a steep that is already short: it is probably the strength, use more water.",
+  "@suggestWhySteepWeaker": {
+    "description": "Reason: immersion, steep already short."
+  },
+  "suggestNoteSlope": "From your brews: each click changes the time by about {seconds} s.",
+  "@suggestNoteSlope": {
+    "description": "Note under the suggestion: personal grind slope.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestNoteRatioEdge": "The ratio {ratio} is already at the edge of the usual range, so the grind changes instead.",
+  "@suggestNoteRatioEdge": {
+    "description": "Note: the ratio could not move, the grind changes instead.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestNoteHardWater": "Your water has a lot of bicarbonate ({value} mg/L): it dulls acidity and fruit. A softer water can help.",
+  "@suggestNoteHardWater": {
+    "description": "Note: hard water.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestTimesTitle": "{style, select, immersion{Steep times} other{Total times}}",
+  "@suggestTimesTitle": {
+    "description": "Section header of the times chart.",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestBandGeneric": "Target {range}",
+  "@suggestBandGeneric": {
+    "description": "Caption under the times chart: general range.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestBandPersonal": "Your target {range}, from your best cups",
+  "@suggestBandPersonal": {
+    "description": "Caption under the times chart: personal range.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestTrialsTitle": "Trials",
+  "@suggestTrialsTitle": {
+    "description": "Section header of the trial list."
+  },
+  "suggestScoreUp": "better than the previous one",
+  "@suggestScoreUp": {
+    "description": "Semantics of the up arrow next to a trial score."
+  },
+  "suggestEmptyTitle": "No trials yet",
+  "@suggestEmptyTitle": {
+    "description": "Empty state title of the Suggestions page."
+  },
+  "suggestEmptyMessage": "Brew this coffee with a filter method, then come back: you will get one thing to change.",
+  "@suggestEmptyMessage": {
+    "description": "Empty state message of the Suggestions page."
+  },
+  "suggestNoStyleTitle": "No suggestions for {method} yet",
+  "@suggestNoStyleTitle": {
+    "description": "Title when the method has no brew style.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestNoStyleMessage": "Suggestions work for filter methods. Choose how {method} brews in its settings.",
+  "@suggestNoStyleMessage": {
+    "description": "Message when the method has no brew style.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestOpenMethod": "Open the method",
+  "@suggestOpenMethod": {
+    "description": "Button that opens the method settings."
+  },
+  "suggestHelpTitle": "How suggestions work",
+  "@suggestHelpTitle": {
+    "description": "Title of the Suggestions help sheet."
+  },
+  "suggestHelpHow": "The page reads your latest brew of this coffee with this method: how it tasted (your rating, flavour notes or “How was it?”) and how long it took. It proposes one change for the next brew, so you can taste what that change does.",
+  "@suggestHelpHow": {
+    "description": "Help sheet paragraph 1."
+  },
+  "suggestHelpStyles": "Flow-through methods (V60, Chemex…): the total time is a result; it tells how the water ran through the coffee and is read together with the taste. Immersion methods (French press, AeroPress…): the steep time is a choice, so it is one of the levers.",
+  "@suggestHelpStyles": {
+    "description": "Help sheet paragraph 2."
+  },
+  "suggestHelpPersonal": "After a few rated brews, the time and strength of your best cups replace the general ranges. Your brews also tell how much one click changes the time.",
+  "@suggestHelpPersonal": {
+    "description": "Help sheet paragraph 3."
+  },
+  "suggestHelpConfidence": "Confidence is high when studies and your numbers agree, medium when studies or common practice support it, low when it comes from barista experience with no study yet.",
+  "@suggestHelpConfidence": {
+    "description": "Help sheet paragraph 4."
+  },
+  "suggestHelpLimits": "The ranges are starting points: your taste decides.",
+  "@suggestHelpLimits": {
+    "description": "Help sheet paragraph 5."
+  },
+  "suggestHelpStudies": "Studies",
+  "@suggestHelpStudies": {
+    "description": "Section header above the list of studies in the help sheet."
+  },
+  "quickTasteTitle": "How was it?",
+  "@quickTasteTitle": {
+    "description": "Title of the quick taste sheet and its button."
+  },
+  "quickTasteField": "How was it",
+  "@quickTasteField": {
+    "description": "Label of the quick taste tile in the brew detail."
+  },
+  "quickTasteLabel": "{taste, select, sour{Sour} bitter{Bitter} weak{Weak} flat{Flat} good{Good} other{}}",
+  "@quickTasteLabel": {
+    "description": "Name of a quick taste choice.",
+    "placeholders": {
+      "taste": {
+        "type": "String"
+      }
+    }
+  },
+  "quickTasteHint": "{taste, select, sour{Stings like an unripe lemon, little sweetness} bitter{Bitterness that lingers, dries the mouth} weak{Watery, gone at once} flat{No faults but dull} good{Balanced, you would brew it again} other{}}",
+  "@quickTasteHint": {
+    "description": "One-line explanation of a quick taste choice.",
+    "placeholders": {
+      "taste": {
+        "type": "String"
+      }
+    }
+  },
+  "quickTasteNone": "Not set",
+  "@quickTasteNone": {
+    "description": "Option that clears the quick taste."
+  },
+  "brewAgainChange": "This time: {change}",
+  "@brewAgainChange": {
+    "description": "Second line of the brew-again banner when a suggestion was applied.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "methodStyleLabel": "Suggestions: how it brews",
+  "@methodStyleLabel": {
+    "description": "Label of the brew style chips in the method form."
+  },
+  "methodStyleOption": "{style, select, percolation{Flow-through} immersion{Immersion} other{None}}",
+  "@methodStyleOption": {
+    "description": "Option of the brew style chips.",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "methodStyleHelp": "Flow-through: water runs through the coffee (V60, Chemex). Immersion: the coffee steeps in the water (French press, AeroPress).",
+  "@methodStyleHelp": {
+    "description": "Helper line under the brew style chips."
   }
 }
