@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coffee_diary/core/brew/brew_timing.dart';
 import 'package:coffee_diary/core/brew/guide_speech.dart';
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
@@ -49,6 +51,7 @@ void main() {
   var settings = const AppSettings(guideVoice: true);
   var lost = <SpeechStatus>[];
   var italian = false;
+  GuideVoice? current;
 
   GuideVoice voice() => GuideVoice(
     speech: speech,
@@ -63,13 +66,19 @@ void main() {
   Future<void> run(int s) async {
     for (var i = 0; i < s; i++) {
       clock.advance(const Duration(seconds: 1));
-      timer.tick();
       timers.advance(const Duration(seconds: 1));
+      // The scheduled timer of this instant fires, then every event of the timer
+      // updates the voice (not awaited) as the brew form does: both at the
+      // same instant must not speak twice.
+      for (final _ in timer.tick()) {
+        unawaited(current?.update(timer));
+      }
       await pumpEventQueue();
     }
   }
 
   Future<void> start(GuideVoice v) async {
+    current = v;
     timer.next();
     await v.update(timer);
   }
@@ -81,6 +90,7 @@ void main() {
     settings = const AppSettings(guideVoice: true);
     lost = [];
     italian = false;
+    current = null;
     timer = BrewTimer(clock: clock, phases: _phases)..guide = _plan;
     addTearDown(timer.dispose);
   });
@@ -138,12 +148,12 @@ void main() {
       'Ruota. Aspetta la fine della percolazione',
       'Fine percolazione',
     ]);
-    // Each timer was set for the distance to the next cue.
-    final at = [for (final c in guideCues(timer.guide!)) c.atMs];
-    expect(
-      [for (final t in timers.all) t.duration.inMilliseconds],
-      [for (var i = 1; i < at.length; i++) at[i] - at[i - 1]],
-    );
+    // Every timer, also the ones an event update replaced, was due exactly at
+    // a cue time (the distance to the next cue), never between two.
+    final at = {for (final c in guideCues(timer.guide!)) c.atMs};
+    for (final t in timers.all) {
+      expect(at, contains(t.dueAt.inMilliseconds));
+    }
     expect(timers.pending, isEmpty);
   });
 

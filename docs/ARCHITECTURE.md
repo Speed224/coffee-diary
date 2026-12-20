@@ -77,7 +77,8 @@ lib/
     brew/               # brews repository, timing rules, brew labels — shared by brew, rating,
                         # stats, export, share (ADR-0013); R19: extraction.dart (checkTds, extractionYield),
                         # brew_defaults.dart brewAgainStart, grind_hints.dart, guide_text.dart
-                        # (guideStepInstruction: now card and voice), guide_speech.dart (guideAnnouncements);
+                        # (guideStepInstruction: now card and voice), guide_speech.dart (guideCues, guideSpeechAt;
+                        # R23, ADR-0062);
                         # R20: blend.dart (checkBlend, blendPercents, blendByCoffee; ADR-0059);
                         # R22 (ADR-0061): dial_in.dart (pure engine: suggestNext, targets, slope,
                         # applySuggestion) + dial_in_config.dart (per-method/roast numbers as const data),
@@ -442,9 +443,13 @@ v11 = water conductivity, ADR-0040).
   watches: same coffee (R20: the same set of coffees) and grinder, grouped by the stored (setting, clicks, rpm), ≤ 4,
   average score first.
 - **Voice coach** (R19, ADR-0056): `guideStepInstruction` (`core/brew/guide_text.dart`) builds the now card text
-  and the spoken text; `guideAnnouncements` (`core/brew/guide_speech.dart`, pure) decides what is said `stepLead`
-  (3 s, `core/brew/guided_plan.dart`) before each step. `GuideVoice` is driven by the timer events (no own ticker).
-  Offline voices only, in the app language; the `guideVoice` setting is exported.
+  and the spoken text. R23 (ADR-0062, spec r23): `guideCues` (`core/brew/guide_speech.dart`, pure) builds the
+  plan's voice timeline once, unshifted (say cues: instructions and/or a wait or the drawdown phrase; count cues:
+  3-2-1 in the `stepLead` before a step); `guideSpeechAt` says what is due at the shifted time and the next cue's
+  time; `guideSpeechText` / `guideSpokenDuration` (`guide_text.dart`) build the words. `GuideVoice` is updated on
+  every timer event and, while the voice is on and the run is running, keeps one injectable one-shot `Timer` to the
+  next cue (cancelled on pause, reset, stop, release). Offline voices only, in the app language; the `guideVoice`
+  setting is exported.
 - **Maintenance** (R19, ADR-0057): due state, grams ground and notify time are derived, never stored
   (`maintenanceStatus`, `core/maintenance/maintenance_math.dart`, pure): grams = Σ dose of the grinder's brews after
   `lastDoneAt`; days on local calendar dates (never `add(Duration)`); notify at the first 09:00 local

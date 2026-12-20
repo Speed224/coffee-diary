@@ -72,3 +72,9 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - "Apply one change to copied values" helpers: when two stored fields mean the same thing (grindClicks + grindSetting text), changing one leaves a contradiction in the saved row. Probe with both set.
 - Dial-in engine: steps sized by a personal slope ("aim at the band centre") can be big for a low-confidence, no-taste reading; check every rule that reaches the slope against the spec's "agrees with the taste" wording.
 - A page provider that reads a second stream with `.value ?? const []` (coffee views, flavour keys) computes once without it: the first frame (and any screen that reads it once, like a pre-filled form) can show a different result than the settled page.
+
+## R23 voice waits (2026-12-20)
+- One-shot `Timer` coaches: check that cues are consumed before the first `await` (an event update and a timer update at the same instant must not both speak), that every status path cancels before it awaits, and that early returns in the running path (`guide == null`) cannot leave a scheduled timer.
+- A `dart:async` Timer that replaces ticker-driven events changes where the effect runs: Tickers stop in the background and under a covering route (TickerMode), Timers do not. Ask the owner whether it should speak or play there.
+- TTS overlap: read the native `speak` (Android `QUEUE_FLUSH`, iOS `stopSpeaking(.immediate)`) before judging "does the countdown cut or queue"; the ADR must say which tail is lost.
+- Grep PRODUCT.md and ARCHITECTURE.md for wording a superseding ADR replaces ("3 s before each step", old function names). Spec string tables vs the ARB (`plural int` vs `select String`): record the deviation in the spec.

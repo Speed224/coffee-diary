@@ -94,8 +94,8 @@ const Duration minSpokenWait = Duration(seconds: 6);
 /// A cue this late keeps its instructions but loses its wait and count (VW9).
 const Duration staleCue = Duration(seconds: 1);
 
+// No @immutable: lib/core/brew stays pure Dart (no Flutter/meta import); the class is final-fielded and const.
 /// One planned voice cue of a guided plan, at its unshifted time (ADR-0062).
-@immutable
 class GuideCue {
   /// Instructions and/or a wait.
   const GuideCue.say(this.atMs, this.steps, {this.waitUntilMs, this.drawdown = false}) : count = null;
@@ -162,7 +162,7 @@ String guideSpeechText(AppLocalizations l10n, GuideSpeech s, {required String Fu
 |---|---|---|
 | `guideSayWait` (`{time}` String) | Wait {time} | Aspetta {time} |
 | `guideSayWaitDrawdown` | Wait for the drawdown to finish | Aspetta la fine della percolazione |
-| `guideSayCount` (`{count}` int) | `{count, plural, =3{Three} =2{Two} =1{One} other{{count}}}` | `{count, plural, =3{Tre} =2{Due} =1{Uno} other{{count}}}` |
+| `guideSayCount` (`{count}` String: '3', '2', '1') | `{count, select, 3{Three} 2{Two} 1{One} other{{count}}}` | `{count, select, 3{Tre} 2{Due} 1{Uno} other{{count}}}` |
 | `guideSpokenSeconds` (`{count}` int) | `{count, plural, =1{1 second} other{{count} seconds}}` | `{count, plural, =1{1 secondo} other{{count} secondi}}` |
 | `guideSpokenMinutes` (`{count}` int) | `{count, plural, =1{1 minute} other{{count} minutes}}` | `{count, plural, =1{1 minuto} other{{count} minuti}}` |
 | `guideSpokenMinutesSeconds` (`{minutes}`, `{seconds}` String) | {minutes} and {seconds} | {minutes} e {seconds} |
@@ -221,3 +221,7 @@ Order: Dario first (the generated getters are tiny), then Sergio, then Tommaso.
 5. VW2: the step instruction now comes at the step's start, after "Uno" (no longer 3 s early).
 6. VW11: voice "Aspetta" vs card "Attendi".
 7. Plans without a "Fine percolazione" step say nothing after their last step.
+8. **Coordinator decision (R23 review), to validate:** on Android the coach keeps counting and speaking when the app
+   is in the background or another screen covers the guided screen, because it runs on a `dart:async` `Timer`, not
+   on a widget ticker. iOS suspends the app in the background, so on return the late cues follow VW9 (instructions
+   kept, stale waits and counts dropped). Kept because it is useful while brewing with the phone locked.

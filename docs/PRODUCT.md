@@ -507,8 +507,11 @@ stock of coffee bags that decreases as brews are logged.
     0.01–30 %, not a recipe value, CSV columns, no colour for out-of-range values.
   - BT11–BT13 **Compare two brews**: "Compare with…" in the brew menu; side by side, differing rows tinted brown.
   - BT14–BT19 **Voice coach** for guided recipes: speaker toggle in the guided screen's top bar (also a Settings
-    switch, CD); each step is read 3 s before it starts with the phone's offline voice in the app language; no
-    offline voice → a message with the way to install one (CD: the switch stays off).
+    switch, CD); the phone's offline voice in the app language; no offline voice → a message with the way to
+    install one (CD: the switch stays off). BT15 (read 3 s before each step) superseded by R23 (rc.32, owner option
+    B, ADR-0062, `docs/specs/r23-voice-waits.md`): at a pour's end the voice says the wait ("Aspetta 30 secondi"),
+    counts "3, 2, 1" before the next step and says the step at its start; the last wait is "Aspetta la fine della
+    percolazione".
   - BT20–BT27 **Maintenance reminders** (Settings › Equipment, CD): items every N days or every N kg ground on a
     grinder (grams from the brews' dose with that grinder), "Done today" with Undo, a notification when due (CD:
     at 09:00 local, once per cycle; tap opens the list).

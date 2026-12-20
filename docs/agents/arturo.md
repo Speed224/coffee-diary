@@ -152,3 +152,8 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Say the time LEFT at speak time (not the planned gap) and drop wait/count of cues >= 1 s late: skips and
   catch-up stay correct without special cases.
 - Write golden timelines (A–E) into the spec with the exact cue list; they double as the test table.
+- (R23 docs pass) Spec ARB formats must match what intl accepts for the chosen type: a word-per-number countdown is a
+  `select` over a String ('3'), not a plural over an int; check the generated arb before the doc pass.
+- `lib/core/brew` stays pure Dart: no `@immutable`/meta import in specs for core/brew types.
+- A `dart:async` Timer (unlike a ticker) keeps firing in the Android background: write the platform difference
+  (iOS suspends → late-cue rule) into the spec's owner list whenever a feature leaves the widget tick.
