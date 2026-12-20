@@ -141,3 +141,14 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
   `burrType`: put that in the spec of every new text-enum column.
 - After moving shared code (charts → core/ui/charts), grep ARCHITECTURE for the old path: layout, debt list and
   rules all named it.
+
+## 2026-12-20 — R23 voice waits (spec r23, ADR-0062 supersedes ADR-0056 §5; next free ADR 0063; prefix VW)
+- A countdown needs utterances at times the timer fires no event: give the coach its own injectable one-shot
+  `Timer` to the next cue (rescheduled on every update) instead of new `TimerEvent`s or a per-frame ticker.
+- Build the voice timeline once per plan as unshifted typed cues (say / count); Next step shifts all pending cues
+  alike, so an index counter (`said`) stays valid and nothing repeats after pause/resume.
+- Generality = rules on step kinds and times only: points are group starts + water ends + Start; a wait needs "no
+  water open at p" (else Start or a pour start would announce a wait while pouring) and a next point that is a step.
+- Say the time LEFT at speak time (not the planned gap) and drop wait/count of cues >= 1 s late: skips and
+  catch-up stay correct without special cases.
+- Write golden timelines (A–E) into the spec with the exact cue list; they double as the test table.
