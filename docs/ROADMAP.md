@@ -68,13 +68,15 @@ Open follow-ups (not blocking rc.23):
 
 Owner feature round R21 (rc.30, 2026-12-10, spec `docs/specs/r21-fab-height-map-zoom.md`) ☑: add (+) button at one height on every page (forms' Save and pages opened from Settings included), Stock search, camera and + in one bottom row, origins map zoom buttons at the hand side and zoom out to the whole world. See CHANGELOG.
 
+Owner feature round R22 (rc.31, 2026-12-20, spec `docs/specs/r22-suggestions.md`, ADR-0061) ☑: Suggestions page from a lightbulb on brew and coffee detail (dial-in assistant, one change at a time, explained in words), "How was it?" quick taste saved and exported, Flow-through and Immersion method families, Brew again moved to the ⋮ menu on brew detail, database and export v23. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Later / not now
 
 Owner's parked ideas (from `docs/OWNER_DECISIONS.md`, R19 section). Not planned.
 - Freezer: a bag kept in the freezer pauses the roast age ("non ancora", not yet).
-- Dial-in assistant: grind suggestion from past brews ("voglio pensarci meglio", to think about).
+- ~~Dial-in assistant: grind suggestion from past brews~~ done in R22 (rc.31).
 - Bluetooth scale ("voglio costruirla io prima", not now).
 - AI over the journal ("interessante ma va pensata bene", not now).
 

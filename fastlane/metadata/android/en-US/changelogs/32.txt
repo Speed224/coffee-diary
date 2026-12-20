@@ -1,0 +1,1 @@
+Suggestions: a lightbulb on brew and coffee screens opens grind advice from your past brews, one change at a time, explained in words. After a brew, "How was it?" saves a quick taste with it. The method form has Flow-through and Immersion families, and Brew again moved to the ⋮ menu on brew details. Database and export v23; older backups still import.
