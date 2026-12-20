@@ -188,3 +188,9 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - An `EmptyState` (LayoutBuilder + scroll) inside a `ListView` gets unbounded height: inline a small Column there instead.
 - A form that "reads once" (BrewForm) must wait for every provider its start values derive from (suggestion page + flavour keys) before it is built.
 - Moving an app-bar icon into the menu breaks tests that tap its tooltip: open `Icons.more_vert` then `tapText`.
+
+## 2026-12-20 (R23 voice waits)
+- Voice cues are a pure list (`guideCues`) built once per plan; `GuideVoice` keeps `_said` plus one one-shot `Timer` (injectable `schedule`), cancelled on idle/pause/stop/release. Golden A (16 cues) verified by a throwaway test.
+- `guideSayCount` is generated with a String parameter (`l10n.guideSayCount('3')`), not int as in the spec.
+- A named constructor parameter cannot be private: a test-injected callback is a public final field (`prefer_initializing_formals`).
+- Deleting a pure function breaks its old test file; the tester owns the rewrite, so say so in the hand-off.

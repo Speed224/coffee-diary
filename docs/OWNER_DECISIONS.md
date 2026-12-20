@@ -357,6 +357,17 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   quick taste wins over the rating; every grinder is read as lower number = finer; "Com'era?" opens by itself once
   per visit when the latest brew has no rating.
 
+## Voice coach — spoken waits (rc.32, 2026-12-20)
+- Testers reported: in guided recipes with voice, the coach says to pour but never says how long to wait.
+- Owner picked option B from three scripts (A: "Versa 105 grammi, poi aspetta 25 secondi"; B; C: "Prossima
+  versata tra 10 secondi"): when a pour ends the voice says the wait ("Aspetta 30 secondi"), and before the next
+  step it counts down "3, 2, 1" and then says the step ("Versa 105 grammi"). The last wait is "aspetta la fine
+  della percolazione". Same voice switch as today; no new setting.
+- Coordinator decisions (to validate on the device; spec r23 §8): no wait or countdown for gaps under 6 s; the
+  step is said at its start, after "Uno" (no longer 3 s early); waits from 1 minute are rounded to 5 s; no
+  countdown before "Fine percolazione"; steps without an end (Ruota, Mescola, Lascia in infusione) say the wait
+  right after the instruction; on Android the voice keeps counting with the screen off or another app in front.
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import 'guide_speech.dart';
 import 'recipe_plan.dart';
 
 /// What the guided screen's now card and the voice coach say about a step
@@ -42,4 +43,45 @@ String guideStepInstruction(
 String Function(double) guideSpokenGrams(AppLocalizations l10n) {
   final format = NumberFormat('0.#', l10n.localeName);
   return (v) => l10n.guideSpokenGrams(format.format(v));
+}
+
+/// Whole seconds to say for [ms]: rounded to the second; from 60 s rounded to
+/// 5 s, half up (ADR-0062, VW6).
+int guideSpokenSeconds(int ms) {
+  final s = (ms + 500) ~/ 1000;
+  return s < 60 ? s : (ms + 2500) ~/ 5000 * 5;
+}
+
+/// "37 seconds", "1 minute", "1 minute and 10 seconds" in the app language.
+String guideSpokenDuration(AppLocalizations l10n, int ms) {
+  final s = guideSpokenSeconds(ms);
+  if (s < 60) return l10n.guideSpokenSeconds(s);
+  final minutes = l10n.guideSpokenMinutes(s ~/ 60);
+  return s % 60 == 0
+      ? minutes
+      : l10n.guideSpokenMinutesSeconds(
+          minutes,
+          l10n.guideSpokenSeconds(s % 60),
+        );
+}
+
+/// The utterance of [s]: its instructions joined with ". ", then the wait
+/// phrase; or the count word alone (ADR-0062).
+String guideSpeechText(
+  AppLocalizations l10n,
+  GuideSpeech s, {
+  required String Function(double) grams,
+}) {
+  final count = s.count;
+  if (count != null) return l10n.guideSayCount('$count');
+  final wait = s.drawdown
+      ? l10n.guideSayWaitDrawdown
+      : s.waitMs == null
+      ? null
+      : l10n.guideSayWait(guideSpokenDuration(l10n, s.waitMs!));
+  return [
+    for (final step in s.steps)
+      guideStepInstruction(l10n, step, grams: grams, spoken: true),
+    ?wait,
+  ].join('. ');
 }

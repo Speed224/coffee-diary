@@ -4168,7 +4168,7 @@
   "@settingsGuideVoice": {
     "description": "Settings switch: read guided recipe steps aloud."
   },
-  "settingsGuideVoiceHint": "Reads guided recipe steps aloud, 3 s before each one, with the phone’s offline voice.",
+  "settingsGuideVoiceHint": "Reads guided recipe steps aloud with the phone’s offline voice: it says how long to wait and counts 3, 2, 1 before each step.",
   "@settingsGuideVoiceHint": {
     "description": "Subtitle of the voice coach setting."
   },
@@ -4196,6 +4196,46 @@
       "grams": {
         "type": "String"
       }
+    }
+  },
+  "guideSayWait": "Wait {time}",
+  "@guideSayWait": {
+    "description": "Spoken wait after a step; time is a spoken duration such as 35 seconds or 1 minute and 10 seconds.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "guideSayWaitDrawdown": "Wait for the drawdown to finish",
+  "@guideSayWaitDrawdown": {
+    "description": "Spoken when the next step is the end of the drawdown, whatever the wait."
+  },
+  "guideSayCount": "{count, select, 3{Three} 2{Two} 1{One} other{{count}}}",
+  "@guideSayCount": {
+    "description": "Spoken countdown number before a step; words are spelled out so voices never read 1 as an article.",
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "guideSpokenSeconds": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@guideSpokenSeconds": {
+    "description": "Spoken duration in seconds.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "guideSpokenMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@guideSpokenMinutes": {
+    "description": "Spoken duration in whole minutes.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "guideSpokenMinutesSeconds": "{minutes} and {seconds}",
+  "@guideSpokenMinutesSeconds": {
+    "description": "Spoken duration joining minutes and seconds, e.g. 1 minute and 10 seconds.",
+    "placeholders": {
+      "minutes": {"type": "String"},
+      "seconds": {"type": "String"}
     }
   },
   "guideSayPour": "Pour {grams}",

@@ -1,6 +1,6 @@
 # ADR-0056: Voice coach through an own `coffee_diary/speech` channel, offline voices only
 
-- Status: Accepted · 2026-12-05 (to be implemented in R19; spec `docs/specs/r19-brew-tools.md` §3.4, BT14–BT19)
+- Status: Accepted · 2026-12-05 (to be implemented in R19; spec `docs/specs/r19-brew-tools.md` §3.4, BT14–BT19). Decision 5 (when it speaks) superseded by ADR-0062 (2026-12-20).
 - Same trade-off as ADR-0014, ADR-0017 and ADR-0034 (own platform channel over a plugin). Builds on ADR-0049
   (guided plan, `stepLead`) and ADR-0034 (timer cues stay as they are).
 
