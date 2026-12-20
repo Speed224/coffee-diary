@@ -70,6 +70,8 @@ Owner feature round R21 (rc.30, 2026-12-10, spec `docs/specs/r21-fab-height-map-
 
 Owner feature round R22 (rc.31, 2026-12-20, spec `docs/specs/r22-suggestions.md`, ADR-0061) ☑: Suggestions page from a lightbulb on brew and coffee detail (dial-in assistant, one change at a time, explained in words), "How was it?" quick taste saved and exported, Flow-through and Immersion method families, Brew again moved to the ⋮ menu on brew detail, database and export v23. See CHANGELOG.
 
+Owner feature round R23 (rc.32, 2026-12-20, spec `docs/specs/r23-voice-waits.md`, ADR-0062) ☑: guided recipe voice coach says how long to wait after each pour, counts 3, 2, 1 before each step, and says to wait for the drawdown to finish. Database and export unchanged. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Later / not now

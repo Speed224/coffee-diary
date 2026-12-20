@@ -1,0 +1,1 @@
+Guided recipes: the voice coach now says how long to wait after each pour, such as "Wait 30 seconds", and counts "Three, two, one" before the next step. At the end it says to wait for the drawdown to finish.

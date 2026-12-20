@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.32] - 2026-12-20
+
+### Fixed
+- Guided recipes: the voice coach now says how long to wait after each pour, so you know when the next pour comes.
+- At the end of a guided recipe the voice says to wait for the drawdown to finish.
+
+### Changed
+- Before each step the voice counts "3, 2, 1" and then says the step, instead of saying it three seconds early.
+
 ## [1.0.0-rc.31] - 2026-12-20
 
 ### Added
