@@ -119,3 +119,25 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - `InteractiveViewer` with a finite `boundaryMargin` refuses any scale under viewport/boundary (`_matrixScale`): to zoom
   out below cover, use an infinite margin and clamp the translation per axis in a `TransformationController.value` setter.
 - Parallel split rule: give one developer every shared doc (DESIGN.md, map line included) to avoid same-file edits.
+
+## 2026-12-19 — R22 suggestions / dial-in (spec r22, ADR-0061; schema v23; next free ADR 0062; prefix DI)
+- A rules engine that must be "general" = pure Dart rules + one const data file keyed by `BuiltInMethod` with a
+  per-family default; a nullable text-enum column (`brewStyle`) lets custom/synced methods opt in. Rejected: rules as
+  a sync dataset (offline first), user-editable numbers (owner: no magic numbers).
+- Port a research prototype as a golden table in the spec (inputs + expected outputs), with every deviation marked:
+  tests must never read the untracked `research/` files.
+- Before reusing a word, check OWNER_DECISIONS for its fixed meaning: "Percolazione" = drawdown, so the flow-through
+  family is "A caduta" in Italian.
+- Derive per-entity tuning from existing columns before adding one (grind taste step from `clickStep` + range).
+- Moving a feature's `ui/charts` into `core/ui/charts` when a second feature needs it pays the cross-feature import
+  debt at once; give the move (and its import fixes) to Dario so no file has two owners.
+
+## 2026-12-20 — R22 review follow-up (spec r22 §13; no ADR)
+- A data-driven "bigger move" (personal slope) needs a taste reading to justify it; time-only signals move the
+  smallest worthwhile step. Write such guards into the spec with a golden case (r22 case 17), not just prose.
+- When a value lives in two fields (grind text + clicks), the pure "apply" function must write both, or the form
+  shows two truths.
+- Text enums with fallback need a "keep unknown on edit" field in the draft (`MethodDraft.keepBrewStyle`), like
+  `burrType`: put that in the spec of every new text-enum column.
+- After moving shared code (charts → core/ui/charts), grep ARCHITECTURE for the old path: layout, debt list and
+  rules all named it.

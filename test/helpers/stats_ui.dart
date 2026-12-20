@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
+import 'package:coffee_diary/core/ui/charts/bar_chart.dart';
 import 'package:coffee_diary/core/utils/clock.dart';
-import 'package:coffee_diary/features/stats/ui/charts/bar_chart.dart';
 import 'package:coffee_diary/features/stats/ui/stats_screen.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
 import 'package:flutter/semantics.dart';

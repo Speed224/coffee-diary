@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/charts/chart_style.dart';
 import '../../data/world_map.dart';
-import '../charts/chart_style.dart';
 import 'world_map_paths.dart';
 
 /// Size in dp under which a country with brews is drawn as a dot too.

@@ -32,7 +32,7 @@ void main() {
         "('b1', $stamp, $stamp, 'method:v60', 15.0, $stamp, 'g1')",
       );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 21);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final coffee = await db.select(db.coffees).getSingle();
     expect(coffee.name, 'Guji');

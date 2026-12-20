@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.31] - 2026-12-20
+
+### Added
+- Suggestions: a lightbulb on the brew and coffee screens opens a Suggestions page with the next grind change, based on your past brews. It proposes one change at a time and explains it in words first.
+- "How was it?" quick taste: after a brew, tell how it tasted in one tap. It is saved with the brew and included in the export.
+- The method form has two families, Flow-through and Immersion, so suggestions know how each method behaves.
+
+### Changed
+- "Brew again" moved to the ⋮ menu on the brew detail.
+- Database v22→v23 and export v23 (older backups still import).
+
 ## [1.0.0-rc.30] - 2026-12-10
 
 ### Changed

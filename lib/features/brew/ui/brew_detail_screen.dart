@@ -9,6 +9,7 @@ import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brew_timing.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/brew/cup_taste.dart';
 import '../../../core/brew/retention.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_values_format.dart';
@@ -26,6 +27,7 @@ import '../../../core/ui/tokens.dart';
 import '../../../core/utils/durations.dart';
 import '../../../core/utils/numbers.dart';
 import 'brew_actions.dart';
+import 'widgets/quick_taste_sheet.dart';
 import 'widgets/rating_section.dart';
 
 /// Everything stored about one brew; rate from the FAB (unrated) or edit the
@@ -51,11 +53,17 @@ class BrewDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(methodLabel(l10n, entry.method)),
         actions: [
-          IconButton(
-            icon: const Icon(brewAgainIcon),
-            tooltip: l10n.brewAgain,
-            onPressed: () => context.push(AppRoutes.brewAgain(brewId)),
-          ),
+          if (entry.parts.isNotEmpty)
+            IconButton(
+              icon: const Icon(suggestIcon),
+              tooltip: l10n.suggestTitle,
+              onPressed: () => context.push(
+                AppRoutes.suggestions(
+                  coffeeIds: entry.coffeeIds,
+                  methodId: entry.method.id,
+                ),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.share_outlined),
             tooltip: l10n.shareCardAction,
@@ -78,6 +86,17 @@ class BrewDetailScreen extends ConsumerWidget {
         ),
         children: [
           ..._rows(context, entry),
+          if (parseCupTaste(entry.brew.quickTaste) case final taste?)
+            _tile(
+              l10n.quickTasteField,
+              l10n.quickTasteLabel(taste.name),
+              onTap: () => showQuickTasteSheet(
+                context,
+                ref,
+                brewId: brewId,
+                current: taste,
+              ),
+            ),
           RatingSection(
             rating: rating,
             onEdit: () => context.push(AppRoutes.brewRate(brewId)),

@@ -220,6 +220,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - ARB files in `lib/core/l10n/`: `app_en.arb` (template), `app_it.arb`.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
+- Number and unit are joined by U+00A0 in new strings, so a unit never wraps alone (shared `unit*` keys still use plain spaces: separate chore).
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor wheel terms (111 keys, grouped by wheel category in pickers; own tags under "Added by you") are localized through their stable keys: methods via the
   `brewMethodName` select, brew fields via `brewField` ("Coffee in cup" / "Caffè in tazza" is the UI name of `beverage`, R10), method
@@ -626,20 +627,22 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `backupFolder`, `backupSwitch*`, `backupTargetFolderHint`, `backupLocationHintIos`; the F1 sheet is gone). "Coffee Diary" (folder name) and "Google Drive" are never translated.
   Italian: "scatti", "giri/min", "passo", "Versata", "Fine +m:ss".
 
-## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026)
+## Statistics kit (M8, `lib/features/stats/ui/`, ADR-0026; charts live in `lib/core/ui/charts/` since R22)
 - **Navigation:** bottom bar is Diary · Stock · Stats · Settings (`navStats`, `Icons.insights_outlined`); the Stats tab has no FAB
   (nothing to add). The filters bar sits in the thumb zone and follows handedness.
-- `charts/chart_style.dart` (`ChartStyle.of(context)`) is the only place charts read colors and text: `bar` =
+- `core/ui/charts/chart_style.dart` (`ChartStyle.of(context)`) is the only place charts read colors and text: `bar` =
   `secondary`, `barSelected` = `tertiary`, `track` = `surfaceContainerHighest`, `grid` = `outlineVariant`, `tick` =
-  `onSurface`, `label` = `labelSmall` in `onSurfaceVariant` with tabular figures, plus the user's `textScaler`
+  `onSurface`, `band` = `tertiary` at 18 % (target band, R22), `label` = `labelSmall` in `onSurfaceVariant` with tabular figures, plus the user's `textScaler`
   (`measure(text)` gives a `TextPainter`). No hex values; light and dark follow the theme.
-- `charts/bar_chart.dart` (`BarChart(values, axisLabels, semanticLabels, selected, onSelect, formatValue, height = 160)`):
+- `core/ui/charts/bar_chart.dart` (`BarChart(values, axisLabels, semanticLabels, selected, onSelect, formatValue, integer, band, height = 160)`):
   three gridlines (0, half, `niceCeil(max)`) with value labels on the left, bars 60 % of a slot with a rounded top,
   axis labels thinned by `labelStride` (the latest bar is always labelled), tap anywhere selects the nearest bar.
   Never mirrored (oldest on the left, like `ScoreBar`). **Semantics: one button node per bar** (label =
   `semanticLabels[i]`, `selected`, `onTap`). Pure helpers `niceCeil`, `labelStride`, `barRects` are unit tested.
+  Optional `band: ({double min, double max})?` draws a soft green rectangle behind the bars (a target range, same unit as
+  the values); the axis maximum always covers `band.max`; no semantics of its own (the page prints the range as a caption).
   No table fallback (the selected bar's value is also shown as text by the card).
-- `charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
+- `core/ui/charts/range_bar.dart` (`RangeBar(min, p25, median, p75, max, height = 12)`): track min-max, box p25-p75
   (`bar`), 2 dp median tick; its own scale (one bar never compares with another); decorative (`ExcludeSemantics`).
 - `widgets/stats_filters.dart` (`StatsFiltersButton({withMetric})`, `StatsFiltersSheet({withMetric})`,
   `statsActiveFilters`): the button is an app bar `FilterButton` (count = non-default period + filters); the sheet
@@ -812,3 +815,26 @@ and `HandedAlign` inline text buttons (inside the page's own padding, label star
 ## Year card (R19)
 
 `features/share/ui/year_card.dart`: share-card box (360x450, Carta light/dark, transparent corners, no text scaling), heading, up to 3x2 stat tiles (brews, coffees, origins, roasters, kg, average), best coffee, top method (icon + %), countries ("A, B, C +N"), spend and cost per cup, 12-bar month strip (busiest highlighted), shared `ShareCardFooter`. Missing values are left out. Input: `YearCardData` (formatted strings).
+
+## Suggestions (R22, spec r22 section 5)
+
+- `suggestIcon` (`Icons.lightbulb_outline`, `icon_action_button.dart`): a plain app-bar `IconButton` (tooltip "Suggestions"),
+  the same size as every other app-bar icon; on the brew detail it replaces the Brew again icon (which stays in the menu),
+  on the coffee detail it follows the favourite star. Also the empty-state icon of the page.
+- Page (`features/brew/ui/suggestions/`): app bar Back, title, `HelpButton`; no FAB. Body is a `ListView` (16 dp): header
+  (coffee names, method icon + name, or `ChoiceChip`s with 2+ methods), the suggestion `Card`, the times chart, the trials.
+- Suggestion card, top to bottom: overline (`labelMedium`, muted), headline in words (`titleMedium`), dial line (`bodySmall`,
+  `onSurfaceVariant`, "da 26 a 24 · Il resto uguale"), "Perche: ..." (`bodyMedium`), notes (`bodySmall`), confidence
+  `StatusChip` (high positive, medium secondary, low neutral), then `HandedButtonBar`: "Rifai cosi" (filled, with
+  `brewAgainIcon`) at the hand side, "Com'era?" (text button) only while the newest trial has no rating. Words first, numbers second.
+- Times chart: `SectionHeader` + `BarChart(band: target)` of the last 8 timed trials (m:ss, fixed height), caption
+  `suggestBandGeneric` / `suggestBandPersonal`; hidden with fewer than 2 timed trials.
+- Trials: `CappedList(cap: 5)` of `ListTile`s, newest first; trailing = score with a small positive up arrow when it beat
+  the previous scored trial (semantics `suggestScoreUp`), else the quick-taste `StatusChip`.
+- Quick taste sheet = `showChoiceSheet` (title "Com'era?", five options with a one-line hint each, "Non indicato" first
+  only when one is set). Full-width tiles, no new widget. Choices: Aspra / Amara / Vuota / Piatta / Buona (EN Sour / Bitter /
+  Weak / Flat / Good). Never a note that blames the coffee (owner).
+- Method form: `ChipsField` "Suggerimenti: come estrae" with None / A caduta / Infusione (EN None / Flow-through / Immersion).
+- Strings: `suggest*`, `quickTaste*`, `methodStyle*`, `brewAgainChange`; ICU `select` for direction, basis, level, taste, style;
+  `hasTime` is "yes"/"no" and `low` is "yes"/"no" (String placeholders). Italian uses "estrazione", "Blooming", "A caduta"
+  (never "Percolazione" for the family).

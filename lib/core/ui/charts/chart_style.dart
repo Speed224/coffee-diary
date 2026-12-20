@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/ui/theme.dart';
+import '../theme.dart';
 
 /// Colors and text styles of every chart: the only place charts read them.
 ///
@@ -12,6 +12,7 @@ class ChartStyle {
   const ChartStyle({
     required this.bar,
     required this.barSelected,
+    required this.band,
     required this.track,
     required this.grid,
     required this.tick,
@@ -32,6 +33,7 @@ class ChartStyle {
     return ChartStyle(
       bar: scheme.secondary,
       barSelected: scheme.tertiary,
+      band: scheme.tertiary.withValues(alpha: 0.18),
       track: scheme.surfaceContainerHighest,
       grid: scheme.outlineVariant,
       tick: scheme.onSurface,
@@ -56,6 +58,9 @@ class ChartStyle {
 
   /// The selected bar.
   final Color barSelected;
+
+  /// The target band drawn behind the bars (translucent, hairline-like).
+  final Color band;
 
   /// Background of a bar-out-of-total and of a range bar.
   final Color track;

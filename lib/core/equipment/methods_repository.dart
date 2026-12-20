@@ -7,6 +7,7 @@ import '../utils/ids.dart';
 import '../utils/text.dart';
 import 'brew_field.dart';
 import 'brew_method_config.dart';
+import 'brew_style.dart';
 import 'built_in_method.dart';
 import 'equipment_order.dart';
 import 'method_icon.dart';
@@ -19,6 +20,8 @@ class MethodDraft {
     required this.icon,
     required this.fields,
     required this.ratioBasis,
+    this.style,
+    this.keepBrewStyle,
   });
 
   /// Starts from a stored method.
@@ -27,6 +30,7 @@ class MethodDraft {
     icon: m.methodIcon,
     fields: m.fields,
     ratioBasis: m.ratioBasis,
+    style: m.style,
   );
 
   /// Defaults of a new custom method (P7).
@@ -53,6 +57,13 @@ class MethodDraft {
 
   /// Preferred ratio basis; normalized on save.
   final RatioBasis ratioBasis;
+
+  /// The suggestion family; null = no suggestions.
+  final BrewStyle? style;
+
+  /// The stored style text kept when [style] is null (an unknown value of a
+  /// newer app stays until the user touches the chips).
+  final String? keepBrewStyle;
 }
 
 /// Reads and writes brew methods, built-in and custom (ADR-0011).
@@ -90,6 +101,7 @@ class MethodsRepository {
             icon: m.icon.name,
             fields: m.fields,
             ratioBasis: m.ratioBasis,
+            brewStyle: Value(m.style?.name),
             sortOrder: Value(next + i),
             createdAt: ids.builtInTimestamp,
             updatedAt: ids.builtInTimestamp,
@@ -130,6 +142,7 @@ class MethodsRepository {
               icon: draft.icon.stored,
               fields: fields,
               ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
+              brewStyle: Value(draft.style?.name ?? draft.keepBrewStyle),
               sortOrder: Value(next),
               createdAt: now,
               updatedAt: now,
@@ -177,6 +190,7 @@ class MethodsRepository {
           icon: Value(draft.icon.stored),
           fields: Value(fields),
           ratioBasis: Value(effectiveRatioBasis(fields, draft.ratioBasis)),
+          brewStyle: Value(draft.style?.name ?? draft.keepBrewStyle),
           updatedAt: Value(_now().toUtc()),
         ),
       );
@@ -202,6 +216,7 @@ class MethodsRepository {
         icon: Value(builtIn.icon.name),
         fields: Value(builtIn.fields),
         ratioBasis: Value(builtIn.ratioBasis),
+        brewStyle: Value(builtIn.style?.name),
         updatedAt: Value(_now().toUtc()),
       ),
     );

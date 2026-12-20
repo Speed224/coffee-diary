@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/ui/tokens.dart';
+import '../tokens.dart';
 import 'chart_style.dart';
 
 /// Rounds [v] up to a "nice" axis maximum: 1, 2, 2.5 or 5 times a power of
@@ -78,6 +78,7 @@ class BarChart extends StatelessWidget {
     required this.onSelect,
     required this.formatValue,
     this.integer = false,
+    this.band,
     this.height = 160,
     super.key,
   }) : assert(values.length == axisLabels.length),
@@ -104,6 +105,10 @@ class BarChart extends StatelessWidget {
   /// Whole-number values (counts): gridlines are whole numbers.
   final bool integer;
 
+  /// Target range drawn as a soft band behind the bars (same unit as
+  /// [values]); the axis maximum always covers its top.
+  final ({double min, double max})? band;
+
   /// Total height in dp, axis labels included.
   final double height;
 
@@ -122,6 +127,7 @@ class BarChart extends StatelessWidget {
             axisLabels: axisLabels,
             formatValue: formatValue,
             integer: integer,
+            band: band,
           );
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -138,6 +144,7 @@ class BarChart extends StatelessWidget {
                 semanticLabels: semanticLabels,
                 selected: selected,
                 onSelect: onSelect,
+                band: band,
               ),
             ),
           );
@@ -173,8 +180,9 @@ class _Geometry {
     required List<String> axisLabels,
     required String Function(double) formatValue,
     required bool integer,
+    ({double min, double max})? band,
   }) {
-    final peak = values.fold<double>(0, math.max);
+    final peak = math.max(values.fold<double>(0, math.max), band?.max ?? 0);
     final max = niceCeil(peak, integer: integer);
     final valueLabels = [0.0, max / 2, max].map(formatValue).toList();
     final valueWidth = valueLabels
@@ -232,8 +240,10 @@ class _BarPainter extends CustomPainter {
     required this.semanticLabels,
     required this.selected,
     required this.onSelect,
+    this.band,
   });
 
+  final ({double min, double max})? band;
   final ChartStyle style;
   final _Geometry geometry;
   final List<double> values;
@@ -246,6 +256,15 @@ class _BarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final g = geometry;
     final plot = g.plot;
+    final band = this.band;
+    if (band != null && g.max > 0 && band.max > band.min) {
+      double y(double v) =>
+          plot.bottom - (v / g.max).clamp(0.0, 1.0) * plot.height;
+      canvas.drawRect(
+        Rect.fromLTRB(plot.left, y(band.max), plot.right, y(band.min)),
+        Paint()..color = style.band,
+      );
+    }
     final line = Paint()
       ..color = style.grid
       ..strokeWidth = 1;

@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import 'brew_field.dart';
+import 'brew_style.dart';
 import 'method_icon.dart';
 
 /// Read helpers on a stored method (ADR-0011).
@@ -21,6 +22,9 @@ extension BrewMethodConfig on BrewMethod {
     for (final f in BrewField.values)
       if (!f.isTimer && (fields.contains(f) || extra.contains(f))) f,
   ];
+
+  /// The suggestion family; null = none (or an unknown stored value).
+  BrewStyle? get style => parseBrewStyle(brewStyle);
 
   /// The method icon (library or emoji), with a fallback for unknown values.
   MethodIconValue get methodIcon => MethodIconValue.parse(icon);

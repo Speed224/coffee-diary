@@ -6,24 +6,36 @@ import '../../../core/brew/brew_defaults.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brews_repository.dart';
+import '../../../core/brew/dial_in.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/stock/stock_providers.dart';
+import '../data/suggestions_providers.dart';
 import 'brew_form.dart';
+import 'suggestions/suggestion_text.dart';
 
 /// Logs a new brew, edits brew [brewId] (spec m4 §3.3), or starts a new one
-/// from brew [fromBrewId] ("Brew again", R19).
+/// from brew [fromBrewId] ("Brew again", R19); with [suggest] the one change
+/// the Suggestions page proposed is applied to the copied values (R22).
 ///
 /// This wrapper waits for everything the form starts from and picks the
 /// defaults (B2); the form itself reads them once.
 class BrewFormScreen extends ConsumerWidget {
-  const BrewFormScreen({this.brewId, this.fromBrewId, super.key});
+  const BrewFormScreen({
+    this.brewId,
+    this.fromBrewId,
+    this.suggest = false,
+    super.key,
+  });
 
   final String? brewId;
 
   /// The brew a new one copies its values from.
   final String? fromBrewId;
+
+  /// Apply the suggested change to the copied values.
+  final bool suggest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +61,17 @@ class BrewFormScreen extends ConsumerWidget {
     final diary = id == null
         ? ref.watch(diaryProvider).value
         : const <BrewEntry>[];
-    if (methods == null ||
+    final suggestKey = suggest && source != null
+        ? suggestionKey(source.coffeeIds, source.method.id)
+        : null;
+    final suggested = suggestKey == null
+        ? null
+        : ref.watch(suggestionPageProvider(suggestKey));
+    final flavorsLoaded =
+        suggestKey == null || ref.watch(flavorKeysByBrewProvider).hasValue;
+    if (!flavorsLoaded ||
+        (suggestKey != null && (suggested == null || !suggested.hasValue)) ||
+        methods == null ||
         methods.isEmpty ||
         lastUsed == null ||
         choices == null ||
@@ -69,12 +91,29 @@ class BrewFormScreen extends ConsumerWidget {
     );
     if (source != null) {
       final start = brewAgainStart(source, choices, recipes ?? const []);
+      var values = start.values;
+      String? change;
+      final page = suggested?.value;
+      final s = page?.suggestion;
+      if (page != null && s != null && s.brewId == source.brew.id) {
+        final basis = source.method.ratioBasis;
+        values = applySuggestion(values, s, basis);
+        change = lowerFirst(
+          suggestionHeadline(
+            l10n,
+            s,
+            grinderName: page.context?.grinder?.name,
+            basis: basis,
+          ),
+        );
+      }
       return BrewForm(
         initialMethodId: start.methodId,
         initialParts: start.parts,
         initialWaterId: start.waterId,
         again: (
-          values: start.values,
+          values: values,
+          change: change,
           recipeId: start.recipeId,
           sourceTitle: brewTitle(l10n, source),
           bagSwitched: start.bagSwitched,

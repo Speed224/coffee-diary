@@ -37,6 +37,10 @@ class Brews extends Table with EntityColumns {
   /// ADR-0058). A measurement, never a recipe value; null = not measured.
   RealColumn get tdsPercent => real().nullable()();
 
+  /// A `CupTaste` name (`sour`, `bitter`, `weak`, `flat`, `good`); null = not
+  /// given. Written only by `BrewsRepository.setQuickTaste` (v23, ADR-0061).
+  TextColumn get quickTaste => text().nullable()();
+
   /// Water temperature in whole degrees Celsius.
   IntColumn get waterTempC => integer().nullable()();
 

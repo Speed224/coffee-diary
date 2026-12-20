@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/ui/charts/chart_style.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
-import '../charts/chart_style.dart';
 
 /// One square of the map colour scale; [shade] is 1..5 (lightest to darkest).
 /// Used by the legend and by the country rows, so colours never diverge.

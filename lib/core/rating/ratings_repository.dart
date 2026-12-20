@@ -85,6 +85,25 @@ class RatingsRepository {
     });
   }
 
+  /// Streams, for every rated brew with built-in flavour tags, the
+  /// `builtInKey`s of those tags (custom flavours have none and are ignored).
+  Stream<Map<String, Set<String>>> watchFlavorKeysByBrew() {
+    final tags = _db.ratingFlavorTags;
+    final items = _db.catalogItems;
+    final query = _db.select(tags).join([
+      innerJoin(items, items.id.equalsExp(tags.itemId)),
+    ])..where(items.builtInKey.isNotNull());
+    return query.watch().map((rows) {
+      final out = <String, Set<String>>{};
+      for (final r in rows) {
+        out
+            .putIfAbsent(r.readTable(tags).brewId, () => {})
+            .add(r.readTable(items).builtInKey!);
+      }
+      return out;
+    });
+  }
+
   /// Creates or replaces the rating of brew [brewId] and its flavor tags.
   ///
   /// Keeps `createdAt` of an existing rating and bumps `updatedAt`. Throws

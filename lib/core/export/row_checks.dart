@@ -108,6 +108,15 @@ void checkBrewMethod(BrewMethod row) {
   } else if (row.id != builtInId('method', key) || row.name != null) {
     throw ArgumentError.value(row.id, 'id', 'not a valid built-in method');
   }
+  _checkEnumText(row.brewStyle, 'brewStyle');
+}
+
+/// A stored enum text (`brewStyle`, `quickTaste`) is null or 1-32 characters;
+/// an unknown name is kept (a newer app's value, ADR-0061).
+void _checkEnumText(String? value, String name) {
+  if (value != null && (value.isEmpty || value.length > 32)) {
+    throw ArgumentError.value(value, name, 'must be 1-32 characters');
+  }
 }
 
 /// A recipe needs a name, valid values and a valid plan (ADR-0049).
@@ -122,6 +131,7 @@ void checkBrew(Brew row) {
   checkBrewValues(row.values);
   checkBrewTiming(row.timing);
   checkTds(row.tdsPercent);
+  _checkEnumText(row.quickTaste, 'quickTaste');
 }
 
 /// A brew part's grams are 1-1000 with at most 1 decimal and its position is

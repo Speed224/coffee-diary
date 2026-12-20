@@ -10,6 +10,7 @@ import 'blend.dart';
 import 'brew_entry.dart';
 import 'brew_rules.dart';
 import 'brew_timing.dart';
+import 'cup_taste.dart';
 import 'extraction.dart';
 
 export 'brew_entry.dart';
@@ -333,6 +334,21 @@ class BrewsRepository {
         );
         await _writeParts(id, d.parts, c.dose);
       },
+    );
+  }
+
+  /// Sets (or clears, with null) the quick taste of brew [id] and bumps
+  /// `updatedAt`. The only writer of the column: `create` and `update` leave
+  /// it alone (ADR-0061).
+  ///
+  /// Throws [NotFoundException] when the brew does not exist.
+  Future<void> setQuickTaste(String id, CupTaste? taste) async {
+    await _brew(id);
+    await (_db.update(_db.brews)..where((t) => t.id.equals(id))).write(
+      BrewsCompanion(
+        quickTaste: Value(taste?.name),
+        updatedAt: Value(_now().toUtc()),
+      ),
     );
   }
 

@@ -176,3 +176,15 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 ## 2026-12-10 (R21 B map zoom)
 - Pan bounds live in `MapViewController.set value` via `mapClampTranslation` (per axis, centres when smaller), so gestures and buttons share them; `InteractiveViewer` needs `boundaryMargin: EdgeInsets.all(double.infinity)` to allow scale below the covering one.
 - Zoom buttons: `Positioned(left/right 0, bottom 0)` + `HandedAlign` puts them at the side's edge in centred modes too; `mapNextZoom` steps min/1/2/4/8.
+
+## 2026-12-19 (R22 steps 1-3: data, export, engine)
+- A new `brew_methods` column breaks every migration test pinned to an old target (`newVersion: 13`, `migrateAndValidate(db, 20..22)`): `beforeOpen` seeds built-ins with the latest columns. Pin to `AppDatabase.latestSchemaVersion` and the latest generated schema (`v23.DatabaseAtV23`); reads of dropped columns (`brews.lotId`, process links) then go through `brewLots` / `coffeeOriginItems`.
+- `export_migrations` step on rows: a `if (... && x case final T y)` mixes precedence (the `case` binds the whole condition); use a small helper function instead.
+- `package:characters` is not a direct dependency: enum-text length checks use plain `.length` like `checkGrinderBurrs`.
+- Engine API as the spec; `tuningOf(BrewMethod, BrewStyle)` lives in `dial_in.dart` (config stays free of drift types, pure `tuningForKey` there); `dial_in.dart` re-exports the config. `List<int>.reduce((a, b) => a + b)` through `Iterable<num>` throws at runtime: use `fold<double>`.
+- Generic nullable-text normalizer already blanks `brewStyle` / `quickTaste`; no `columnNormalizers` entry needed.
+
+## 2026-12-19 (R22 step 4: UI)
+- An `EmptyState` (LayoutBuilder + scroll) inside a `ListView` gets unbounded height: inline a small Column there instead.
+- A form that "reads once" (BrewForm) must wait for every provider its start values derive from (suggestion page + flavour keys) before it is built.
+- Moving an app-bar icon into the menu breaks tests that tap its tooltip: open `Icons.more_vert` then `tapText`.

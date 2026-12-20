@@ -71,6 +71,12 @@ class CoffeeDetailScreen extends ConsumerWidget {
               ref.read(coffeesRepositoryProvider).setFavorite(coffeeId, on),
             ),
           ),
+          IconButton(
+            icon: const Icon(suggestIcon),
+            tooltip: l10n.suggestTitle,
+            onPressed: () =>
+                context.push(AppRoutes.suggestions(coffeeIds: {coffeeId})),
+          ),
           if (bagCount > 1)
             IconButton(
               icon: const Icon(Icons.swap_vert),

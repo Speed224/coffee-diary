@@ -108,6 +108,11 @@ void _checkMethodRecord(Map<String, Object?> record) {
       fields.any((f) => f is! String || !names.containsKey(f))) {
     throw ArgumentError.value(fields, 'fields', 'not brew fields');
   }
+  // An unknown style is kept and reads as none (ADR-0061).
+  final style = record['brewStyle'];
+  if (style != null && (style is! String || style.isEmpty)) {
+    throw ArgumentError.value(style, 'brewStyle', 'not a brew style');
+  }
 }
 
 void _checkRecipeRecord(Map<String, Object?> record) {
@@ -183,8 +188,9 @@ final List<SyncTarget> syncTargets = [
   const SyncTarget(
     key: 'methods',
     tableKey: 'brewMethods',
-    schemaVersion: 1,
-    fields: ['name', 'icon', 'fields', 'ratioBasis'],
+    // 2 (ADR-0061): optional `brewStyle`; schema 1 records have none (null).
+    schemaVersion: 2,
+    fields: ['name', 'icon', 'fields', 'ratioBasis', 'brewStyle'],
     required: {'name', 'icon', 'fields', 'ratioBasis'},
     nameFields: ['name'],
     uses: [

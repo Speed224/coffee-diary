@@ -36,7 +36,7 @@ void main() {
           "('b2', $stamp, $stamp, 'method:v60', 18.0, $stamp, NULL)",
         );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 22);
+      await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
       final parts = await db.select(db.brewLots).get();
       expect(parts.map((p) => (p.brewId, p.lotId, p.grams, p.position)), [
@@ -107,7 +107,7 @@ void main() {
         "('full', 'roastLevel:light'), ('onlyRoast', 'roastLevel:light')",
       );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 22);
+    await verifier.migrateAndValidate(db, AppDatabase.latestSchemaVersion);
 
     final origins = await db.select(db.coffeeOrigins).get();
     expect(

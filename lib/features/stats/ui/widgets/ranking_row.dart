@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/charts/chart_style.dart';
 import '../../../../core/ui/tokens.dart';
-import '../charts/chart_style.dart';
 
 /// One row of a ranking (average score by coffee, method, origin, roaster):
 /// name with an optional detail line, a bar filled to [fraction] over a

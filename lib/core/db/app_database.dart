@@ -10,6 +10,8 @@ import '../brew/recipe_plan.dart';
 import '../catalog/catalog_kind.dart';
 import '../catalog/catalog_repository.dart';
 import '../equipment/brew_field.dart';
+import '../equipment/brew_style.dart';
+import '../equipment/built_in_method.dart';
 import '../equipment/equipment_order.dart';
 import '../equipment/methods_repository.dart';
 import '../equipment/ordered_item.dart';
@@ -83,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 22;
+  static const int latestSchemaVersion = 23;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -288,6 +290,24 @@ class AppDatabase extends _$AppDatabase {
         );
         // coffees has no index on the dropped columns.
         await m.alterTable(TableMigration(schema.coffees));
+      },
+      from22To23: (m, schema) async {
+        // R22 (ADR-0061): the method's suggestion family and a brew's quick
+        // taste. Built-in styles come from BuiltInMethod.style; updatedAt
+        // stays (the user could not have set a new column).
+        await m.addColumn(schema.brewMethods, schema.brewMethods.brewStyle);
+        await m.addColumn(schema.brews, schema.brews.quickTaste);
+        for (final style in BrewStyle.values) {
+          final keys = [
+            for (final b in BuiltInMethod.values)
+              if (b.style == style) "'${b.name}'",
+          ];
+          if (keys.isEmpty) continue;
+          await m.database.customStatement(
+            "UPDATE brew_methods SET brew_style = '${style.name}' "
+            'WHERE built_in_key IN (${keys.join(', ')})',
+          );
+        }
       },
     ),
     beforeOpen: (details) async {

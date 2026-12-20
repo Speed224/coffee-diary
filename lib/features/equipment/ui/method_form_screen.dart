@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/brew_field.dart';
 import '../../../core/equipment/brew_method_config.dart';
+import '../../../core/equipment/brew_style.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_icon.dart';
 import '../../../core/equipment/method_labels.dart';
@@ -50,6 +51,8 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
   late MethodIconValue _icon = _start.icon;
   late Set<BrewField> _fields = {..._start.fields, ...BrewField.alwaysOnFields};
   late RatioBasis _basis = _start.ratioBasis;
+  late BrewStyle? _style = _start.style;
+  bool _styleTouched = false;
 
   @override
   void dispose() {
@@ -68,6 +71,8 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
       icon: _icon,
       fields: _fields,
       ratioBasis: _basis,
+      style: _style,
+      keepBrewStyle: _styleTouched ? null : widget.method?.brewStyle,
     );
     final repo = ref.read(methodsRepositoryProvider);
     final method = widget.method;
@@ -136,6 +141,17 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
             labelOf: (b) => field(b.field),
             onChanged: (s) => _edit(() => _basis = s.first),
           ),
+        ChipsField<BrewStyle?>(
+          label: l10n.methodStyleLabel,
+          options: const [null, ...BrewStyle.values],
+          selected: {_style},
+          helperText: l10n.methodStyleHelp,
+          labelOf: (s) => l10n.methodStyleOption(s?.name ?? ''),
+          onChanged: (s) => _edit(() {
+            _style = s.firstOrNull;
+            _styleTouched = true;
+          }),
+        ),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/brew_ui.dart';
 import '../../helpers/equipment_ui.dart';
@@ -23,7 +24,9 @@ void main() {
       },
     );
     await tapText(tester, 'Kenya');
-    await tapAndSettle(tester, find.byTooltip('Brew again'));
+    // Brew again lives in the menu; the app-bar icon is Suggestions (R22).
+    await tapAndSettle(tester, find.byIcon(Icons.more_vert));
+    await tapText(tester, 'Brew again');
     expect(find.text('Values copied from the brew of Kenya'), findsOneWidget);
     expect(find.text('Brew again'), findsNothing);
     expect(fieldOf('Dose').evaluate(), isNotEmpty);
@@ -36,7 +39,9 @@ void main() {
     expect(find.text('Discard changes?'), findsNothing);
     expect(await rig.brews(), hasLength(1));
 
-    await tapAndSettle(tester, find.byTooltip('Brew again'));
+    // Brew again lives in the menu; the app-bar icon is Suggestions (R22).
+    await tapAndSettle(tester, find.byIcon(Icons.more_vert));
+    await tapText(tester, 'Brew again');
     await rig.save();
     final brews = await rig.brews();
     expect(brews, hasLength(2));
