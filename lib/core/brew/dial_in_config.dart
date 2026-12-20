@@ -58,7 +58,8 @@ const Map<BrewStyle, MethodTuning> styleTuning = {
   ),
 };
 
-/// The numbers of built-in methods that differ from their family's.
+/// The numbers of built-in methods. V60 repeats its family's default on
+/// purpose: tuning the family later must not move it.
 const Map<BuiltInMethod, MethodTuning> builtInTuning = {
   BuiltInMethod.v60: MethodTuning(
     refDoseG: 15,

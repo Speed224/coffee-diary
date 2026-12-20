@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/equipment_ui.dart';
+import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_db.dart';
 
@@ -59,5 +60,26 @@ void main() {
       ),
     );
     expect(await styleOf(db, key: 'v60'), 'percolation');
+  });
+
+  testWidgets('an unknown stored style survives a rename until a chip is '
+      'tapped', (tester) async {
+    useTallView(tester);
+    final db = createTestDb();
+    final id = await Fixtures(db).method(name: 'Kalita');
+    await db.customStatement(
+      "UPDATE brew_methods SET brew_style = 'x' WHERE id = '$id'",
+    );
+    await pumpCoffeeDiary(tester, db: db);
+
+    await goTo(tester, AppRoutes.methodEdit(id));
+    await typeInto(tester, 'Name', 'Kalita wave');
+    await tapSave(tester);
+    expect(await styleOf(db, name: 'Kalita wave'), 'x');
+
+    await goTo(tester, AppRoutes.methodEdit(id));
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Immersion'));
+    await tapSave(tester);
+    expect(await styleOf(db, name: 'Kalita wave'), 'immersion');
   });
 }

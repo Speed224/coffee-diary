@@ -526,6 +526,18 @@ stock of coffee bags that decreases as brews are logged.
   - Not in R19 (owner): freezer pause of the roast age ("non ancora"), dial-in assistant ("voglio pensarci meglio"),
     Bluetooth scale, AI over the journal, trophies/streaks, shared recipes or accounts.
 
+### Feature round R22 — Suggestions (dial-in assistant)
+- Owner round 2026-12-19 (mockups approved: page C, a small lightbulb in the app bar, quick taste "Com'era?").
+  Details: [specs/r22-suggestions.md](specs/r22-suggestions.md) (DI1–DI28); ADR-0061. Database and export v23. No new
+  dependency. A lightbulb in the brew and coffee detail app bars opens **Suggestions** for one coffee (or blend) on one
+  method: one change for the next brew (grind, ratio, temperature, steep time, pours, pouring or keep) in words first
+  and dial values second, with the reason, a confidence chip, a small chart of recent brew times with the target band
+  and the trial list; "Rifai così" starts Brew again with the change applied. Same offline rules for every method and
+  grinder; methods have a style (flow-through / immersion; none = no suggestions). The cup is read from the quick taste
+  "Com'era?" (Sour / Bitter / Weak / Flat / Good, stored on the brew and exported), else from the rating; without a
+  taste only the brew time guides it, one grinder step at a time. A good cup is never changed; no note blames the
+  beans. Espresso and cold brew are out of scope.
+
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial
   units.

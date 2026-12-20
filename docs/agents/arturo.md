@@ -131,3 +131,13 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Derive per-entity tuning from existing columns before adding one (grind taste step from `clickStep` + range).
 - Moving a feature's `ui/charts` into `core/ui/charts` when a second feature needs it pays the cross-feature import
   debt at once; give the move (and its import fixes) to Dario so no file has two owners.
+
+## 2026-12-20 — R22 review follow-up (spec r22 §13; no ADR)
+- A data-driven "bigger move" (personal slope) needs a taste reading to justify it; time-only signals move the
+  smallest worthwhile step. Write such guards into the spec with a golden case (r22 case 17), not just prose.
+- When a value lives in two fields (grind text + clicks), the pure "apply" function must write both, or the form
+  shows two truths.
+- Text enums with fallback need a "keep unknown on edit" field in the draft (`MethodDraft.keepBrewStyle`), like
+  `burrType`: put that in the spec of every new text-enum column.
+- After moving shared code (charts → core/ui/charts), grep ARCHITECTURE for the old path: layout, debt list and
+  rules all named it.

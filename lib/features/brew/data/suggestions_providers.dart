@@ -57,8 +57,13 @@ final flavorKeysByBrewProvider = StreamProvider<Map<String, Set<String>>>(
 final suggestionPageProvider =
     Provider.family<AsyncValue<SuggestionPage>, SuggestionKey>((ref, key) {
       final diary = ref.watch(diaryProvider);
-      final flavors = ref.watch(flavorKeysByBrewProvider).value ?? const {};
-      final views = ref.watch(coffeeViewsProvider).value ?? const [];
+      final flavorsState = ref.watch(flavorKeysByBrewProvider);
+      final viewsState = ref.watch(coffeeViewsProvider);
+      if (!flavorsState.hasValue || !viewsState.hasValue) {
+        return const AsyncLoading<SuggestionPage>();
+      }
+      final flavors = flavorsState.value!;
+      final views = viewsState.value!;
       return diary.whenData((all) {
         final ids = key.coffees.split(',').toSet();
         // Newest first, as the diary is.

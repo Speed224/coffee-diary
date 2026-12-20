@@ -5,6 +5,7 @@ import '../../../../core/brew/brew_labels.dart';
 import '../../../../core/brew/brew_timing.dart';
 import '../../../../core/brew/brews_repository.dart';
 import '../../../../core/brew/cup_taste.dart';
+import '../../../../core/equipment/brew_values.dart';
 import '../../../../core/equipment/brew_values_format.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/capped_list.dart';
@@ -12,6 +13,11 @@ import '../../../../core/ui/section_header.dart';
 import '../../../../core/ui/status_chip.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
+
+/// Only the grind value the engine reads: the clicks, else the text.
+BrewValues _engineGrind(BrewValues v) => v.grindClicks != null
+    ? BrewValues(grindClicks: v.grindClicks)
+    : BrewValues(grindSetting: v.grindSetting);
 
 /// The brews of the set on this method, newest first: when, grind, time, ratio
 /// and temperature; the score with an up arrow when it beat the previous
@@ -54,7 +60,7 @@ class TrialList extends StatelessWidget {
             final total = e.brew.totalTimeMs;
             final ratio = brewEntryRatio(e);
             final subtitle = [
-              ?grindValueText(l10n, e.brew.values),
+              ?grindValueText(l10n, _engineGrind(e.brew.values)),
               if (total != null)
                 formatBrewDuration(Duration(milliseconds: total)),
               if (ratio != null) brewRatioText(l10n, ratio),

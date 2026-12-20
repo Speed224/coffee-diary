@@ -98,11 +98,13 @@ class BrewFormScreen extends ConsumerWidget {
       if (page != null && s != null && s.brewId == source.brew.id) {
         final basis = source.method.ratioBasis;
         values = applySuggestion(values, s, basis);
-        change = suggestionHeadline(
-          l10n,
-          s,
-          grinderName: page.context?.grinder?.name,
-          basis: basis,
+        change = lowerFirst(
+          suggestionHeadline(
+            l10n,
+            s,
+            grinderName: page.context?.grinder?.name,
+            basis: basis,
+          ),
         );
       }
       return BrewForm(

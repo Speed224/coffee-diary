@@ -21,6 +21,7 @@ class MethodDraft {
     required this.fields,
     required this.ratioBasis,
     this.style,
+    this.keepBrewStyle,
   });
 
   /// Starts from a stored method.
@@ -59,6 +60,10 @@ class MethodDraft {
 
   /// The suggestion family; null = no suggestions.
   final BrewStyle? style;
+
+  /// The stored style text kept when [style] is null (an unknown value of a
+  /// newer app stays until the user touches the chips).
+  final String? keepBrewStyle;
 }
 
 /// Reads and writes brew methods, built-in and custom (ADR-0011).
@@ -137,7 +142,7 @@ class MethodsRepository {
               icon: draft.icon.stored,
               fields: fields,
               ratioBasis: effectiveRatioBasis(fields, draft.ratioBasis),
-              brewStyle: Value(draft.style?.name),
+              brewStyle: Value(draft.style?.name ?? draft.keepBrewStyle),
               sortOrder: Value(next),
               createdAt: now,
               updatedAt: now,
@@ -185,7 +190,7 @@ class MethodsRepository {
           icon: Value(draft.icon.stored),
           fields: Value(fields),
           ratioBasis: Value(effectiveRatioBasis(fields, draft.ratioBasis)),
-          brewStyle: Value(draft.style?.name),
+          brewStyle: Value(draft.style?.name ?? draft.keepBrewStyle),
           updatedAt: Value(_now().toUtc()),
         ),
       );

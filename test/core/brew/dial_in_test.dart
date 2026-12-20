@@ -550,6 +550,23 @@ void main() {
       expect(s.secondsPerClick, isNull);
     });
 
+    test('no taste: one step, even when a personal slope is available', () {
+      // Longer times at finer settings (-5 s per unit) and a 2:20 cup against
+      // 2:30-3:30: the slope alone would ask for 2 steps; without a taste
+      // only the time is read, so it is the plain step.
+      final history = [
+        trial(id: 'a', grind: 36, timeS: 100),
+        trial(id: 'b', grind: 32, timeS: 115),
+        trial(id: 'c', grind: 30, timeS: 125),
+        trial(id: 'd', grind: 28, timeS: 140),
+      ];
+      final s = suggest(history, flowCtx(scale: comandante));
+      expect(s.reason, SuggestionReason.timeFast);
+      expect((s.from, s.to, s.clicks), (28, 26, 2));
+      expect(s.bigStep, isFalse);
+      expect(s.secondsPerClick, isNull);
+    });
+
     test('trialOf reads the grind, time and pours of a brew', () async {
       final db = createTestDb();
       final fx = Fixtures(db);
@@ -936,6 +953,26 @@ void main() {
           expect(s.target!.band, (min: 220, max: 250));
         },
       ),
+      '17 four rated trials, newest unrated and untasted: time only': _Case(
+        flowCtx(roast: 'light', scale: comandante),
+        [
+          trial(id: 'z', tempC: 95, grind: 25, timeS: 200, overall: 5),
+          trial(id: 'a', tempC: 95, grind: 24, timeS: 230, overall: 8),
+          trial(id: 'b', tempC: 95, grind: 24, timeS: 240, overall: 8),
+          trial(id: 'c', tempC: 95, grind: 27, timeS: 190, overall: 6),
+          trial(id: 'd', tempC: 95, grind: 28, timeS: 170),
+        ],
+        SuggestionChange.grindFiner,
+        Confidence.low,
+        reason: SuggestionReason.timeFast,
+        from: 28,
+        to: 26,
+        clicks: 2,
+        check: (s) {
+          expect(s.bigStep, isFalse);
+          expect(s.secondsPerClick, isNull);
+        },
+      ),
     };
     test('every prototype case', () {
       for (final MapEntry(:key, :value) in cases.entries) {
@@ -988,6 +1025,13 @@ void main() {
       ], flowCtx(scale: comandante));
       final out = applySuggestion(values(clicks: 26), s, RatioBasis.water);
       expect(out.grindClicks, 24);
+      // Clicks and the text next to them move together.
+      final both = applySuggestion(
+        values(clicks: 26, setting: '26'),
+        s,
+        RatioBasis.water,
+      );
+      expect((both.grindClicks, both.grindSetting), (24, '24'));
       expect(out.waterGrams, 250);
       expect(out.waterTempC, 93);
     });

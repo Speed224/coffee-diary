@@ -52,6 +52,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
   late Set<BrewField> _fields = {..._start.fields, ...BrewField.alwaysOnFields};
   late RatioBasis _basis = _start.ratioBasis;
   late BrewStyle? _style = _start.style;
+  bool _styleTouched = false;
 
   @override
   void dispose() {
@@ -71,6 +72,7 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
       fields: _fields,
       ratioBasis: _basis,
       style: _style,
+      keepBrewStyle: _styleTouched ? null : widget.method?.brewStyle,
     );
     final repo = ref.read(methodsRepositoryProvider);
     final method = widget.method;
@@ -145,7 +147,10 @@ class _MethodFormState extends ConsumerState<_MethodForm> {
           selected: {_style},
           helperText: l10n.methodStyleHelp,
           labelOf: (s) => l10n.methodStyleOption(s?.name ?? ''),
-          onChanged: (s) => _edit(() => _style = s.firstOrNull),
+          onChanged: (s) => _edit(() {
+            _style = s.firstOrNull;
+            _styleTouched = true;
+          }),
         ),
       ],
     );

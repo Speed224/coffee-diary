@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/brew_providers.dart';
 import '../../../../core/brew/cup_taste.dart';
+import '../../../../core/db/repository_exceptions.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/choice_sheet.dart';
 
@@ -26,5 +27,9 @@ Future<void> showQuickTasteSheet(
     subtitleOf: (t) => t == null ? null : l10n.quickTasteHint(t.name),
   );
   if (picked == null) return;
-  await ref.read(brewsRepositoryProvider).setQuickTaste(brewId, picked.value);
+  try {
+    await ref.read(brewsRepositoryProvider).setQuickTaste(brewId, picked.value);
+  } on NotFoundException {
+    // The brew was deleted meanwhile: nothing to save.
+  }
 }

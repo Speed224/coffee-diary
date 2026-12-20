@@ -4773,7 +4773,7 @@
   "@suggestGrindCoarserMore": {
     "description": "Headline: grind two steps coarser."
   },
-  "suggestClicksOn": "{count, plural, one{{count} click} other{{count} clicks}} {direction, select, finer{finer} other{coarser}} on {grinder}",
+  "suggestClicksOn": "{count, plural, one{{count} click} other{{count} clicks}} {direction, select, finer{finer} other{coarser}} on {grinder}",
   "@suggestClicksOn": {
     "description": "Second part of a grind headline: how far to turn the grinder dial.",
     "placeholders": {
@@ -4788,7 +4788,7 @@
       }
     }
   },
-  "suggestClicksAbout": "{direction, select, finer{1–2 clicks finer} other{1–2 clicks coarser}}",
+  "suggestClicksAbout": "{direction, select, finer{1–2 clicks finer} other{1–2 clicks coarser}}",
   "@suggestClicksAbout": {
     "description": "Grind headline part when the grinder has no click scale.",
     "placeholders": {
@@ -4823,7 +4823,7 @@
   "@suggestCooler": {
     "description": "Headline: lower the water temperature."
   },
-  "suggestSteepLonger": "Steep {seconds} s longer",
+  "suggestSteepLonger": "Steep {seconds} s longer",
   "@suggestSteepLonger": {
     "description": "Headline for immersion methods: steep longer.",
     "placeholders": {
@@ -4832,7 +4832,7 @@
       }
     }
   },
-  "suggestSteepShorter": "Steep {seconds} s less",
+  "suggestSteepShorter": "Steep {seconds} s less",
   "@suggestSteepShorter": {
     "description": "Headline for immersion methods: steep shorter.",
     "placeholders": {
@@ -4947,7 +4947,7 @@
       }
     }
   },
-  "suggestWhyExtraction": "{low, select, yes{Extraction {ey} %, below the usual {range} %: extract more.} other{Extraction {ey} %, above the usual {range} %: extract less.}}",
+  "suggestWhyExtraction": "{low, select, yes{Extraction {ey} %, below the usual {range} %: extract more.} other{Extraction {ey} %, above the usual {range} %: extract less.}}",
   "@suggestWhyExtraction": {
     "description": "Reason from a refractometer reading; low is \"yes\" when extraction is below the range.",
     "placeholders": {
@@ -4962,7 +4962,7 @@
       }
     }
   },
-  "suggestWhyStrength": "Extraction is right ({ey} %) but strength {tds} % is outside {target} %: change the ratio, not the grind.",
+  "suggestWhyStrength": "Extraction is right ({ey} %) but strength {tds} % is outside {target} %: change the ratio, not the grind.",
   "@suggestWhyStrength": {
     "description": "Reason: strength out of range with good extraction.",
     "placeholders": {
@@ -5084,7 +5084,7 @@
       }
     }
   },
-  "suggestWhySteepLonger": "Sour or watery: in immersion the simplest lever is time. {seconds} s more, same grind.",
+  "suggestWhySteepLonger": "Sour or watery: in immersion the simplest lever is time. {seconds} s more, same grind.",
   "@suggestWhySteepLonger": {
     "description": "Reason: immersion, steep longer.",
     "placeholders": {
@@ -5097,7 +5097,7 @@
   "@suggestWhySteepFiner": {
     "description": "Reason: immersion, steep already long."
   },
-  "suggestWhySteepShorter": "Bitter or flat: steep {seconds} s less before filtering.",
+  "suggestWhySteepShorter": "Bitter or flat: steep {seconds} s less before filtering.",
   "@suggestWhySteepShorter": {
     "description": "Reason: immersion, steep shorter.",
     "placeholders": {
@@ -5110,7 +5110,7 @@
   "@suggestWhySteepWeaker": {
     "description": "Reason: immersion, steep already short."
   },
-  "suggestNoteSlope": "From your brews: each click changes the time by about {seconds} s.",
+  "suggestNoteSlope": "From your brews: each click changes the time by about {seconds} s.",
   "@suggestNoteSlope": {
     "description": "Note under the suggestion: personal grind slope.",
     "placeholders": {
@@ -5128,7 +5128,7 @@
       }
     }
   },
-  "suggestNoteHardWater": "Your water has a lot of bicarbonate ({value} mg/L): it dulls acidity and fruit. A softer water can help.",
+  "suggestNoteHardWater": "Your water has a lot of bicarbonate ({value} mg/L): it dulls acidity and fruit. A softer water can help.",
   "@suggestNoteHardWater": {
     "description": "Note: hard water.",
     "placeholders": {

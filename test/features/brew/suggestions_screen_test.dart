@@ -117,6 +117,29 @@ void main() {
     expect(find.text('Trials'), findsOneWidget);
   });
 
+  testWidgets('"Brew it like this" opens the form with the change applied '
+      'and says what is different this time', (tester) async {
+    useTallView(tester);
+    final id = await sourFast();
+    await db.customStatement(
+      "UPDATE brews SET quick_taste = 'sour' WHERE id = '$id'",
+    );
+    await open(tester, AppRoutes.suggestions(coffeeIds: {coffee}));
+    await tapAndSettle(tester, find.text('Brew it like this'));
+
+    expect(
+      find.textContaining('This time: grind a little finer'),
+      findsOneWidget,
+    );
+    await tapSave(tester);
+    final brews = await db.select(db.brews).get();
+    expect(brews, hasLength(2));
+    final again = brews.singleWhere((b) => b.id != id);
+    expect(again.grindClicks, 24);
+    expect(again.waterGrams, 250);
+    expect(again.quickTaste, isNull);
+  });
+
   testWidgets('a method without a style shows the inline block and opens the '
       'method', (tester) async {
     useTallView(tester);

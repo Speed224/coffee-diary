@@ -220,6 +220,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - ARB files in `lib/core/l10n/`: `app_en.arb` (template), `app_it.arb`.
 - Keys: `featureThing` camelCase, e.g. `brewTimerStart`, `stockLowWarning`.
 - Plurals/units via ICU messages. Numbers/dates via `intl` with the current locale.
+- Number and unit are joined by U+00A0 in new strings, so a unit never wraps alone (shared `unit*` keys still use plain spaces: separate chore).
 - Italian uses "sacchetto" for a bag and "scorta" for stock; ICU apostrophes are written as ’.
 - Built-in methods and SCA flavor wheel terms (111 keys, grouped by wheel category in pickers; own tags under "Added by you") are localized through their stable keys: methods via the
   `brewMethodName` select, brew fields via `brewField` ("Coffee in cup" / "Caffè in tazza" is the UI name of `beverage`, R10), method

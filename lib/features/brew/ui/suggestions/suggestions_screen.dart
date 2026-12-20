@@ -104,60 +104,20 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
 
   Widget _body(BuildContext context, SuggestionPage p) {
     final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toString();
     final method = p.method!;
     final newest = p.trials.last;
     final suggestion = p.suggestion;
     final ctx = p.context;
     final roast = ctx?.roastKey;
-    final timed = [
-      for (final e in p.trials)
-        if (e.brew.totalTimeMs != null) e,
-    ];
-    final shown = timed.length > 8 ? timed.sublist(timed.length - 8) : timed;
-    final selected = (_selected ?? shown.length - 1).clamp(
-      0,
-      shown.isEmpty ? 0 : shown.length - 1,
-    );
-    String clock(double seconds) =>
-        formatBrewDuration(Duration(seconds: seconds.round()));
-    final target = p.target;
-    String range() => target == null
-        ? ''
-        : '${clock(target.band.min.toDouble())}–'
-              '${clock(target.band.max.toDouble())}';
     return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: EdgeInsets.fromLTRB(
+        Spacing.m,
+        Spacing.m,
+        Spacing.m,
+        Spacing.m + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        Text(
-          brewTitle(l10n, newest),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: Spacing.s),
-        if (p.methods.length > 1)
-          Wrap(
-            spacing: Spacing.s,
-            children: [
-              for (final m in p.methods)
-                ChoiceChip(
-                  avatar: MethodIconView(m.methodIcon),
-                  label: Text(methodLabel(l10n, m)),
-                  selected: m.id == method.id,
-                  onSelected: (_) => setState(() {
-                    _methodId = m.id;
-                    _selected = null;
-                  }),
-                ),
-            ],
-          )
-        else
-          Row(
-            spacing: Spacing.s,
-            children: [
-              MethodIconView(method.methodIcon),
-              Text(methodLabel(l10n, method)),
-            ],
-          ),
+        ..._header(context, p),
         const SizedBox(height: Spacing.m),
         if (suggestion != null && ctx != null)
           SuggestionCard(
@@ -179,20 +139,13 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
                 : null,
           )
         else ...[
-          Column(
-            spacing: Spacing.s,
-            children: [
-              const Icon(suggestIcon, size: Sizes.emptyStateIcon),
-              Text(
-                l10n.suggestNoStyleTitle(methodLabel(l10n, method)),
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                l10n.suggestNoStyleMessage(methodLabel(l10n, method)),
-                textAlign: TextAlign.center,
-              ),
-            ],
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.4,
+            child: EmptyState(
+              icon: suggestIcon,
+              title: l10n.suggestNoStyleTitle(methodLabel(l10n, method)),
+              message: l10n.suggestNoStyleMessage(methodLabel(l10n, method)),
+            ),
           ),
           HandedAlign(
             child: TextButton(
@@ -201,42 +154,98 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
             ),
           ),
         ],
-        if (shown.length >= 2 && target != null) ...[
-          SectionHeader(l10n.suggestTimesTitle(ctx?.style.name ?? '')),
-          BarChart(
-            values: [for (final e in shown) e.brew.totalTimeMs! / 1000],
-            axisLabels: [
-              for (final e in shown)
-                DateFormat.Md(locale).format(e.brew.brewedAt.toLocal()),
-            ],
-            semanticLabels: [
-              for (final e in shown)
-                '${DateFormat.Md(locale).format(e.brew.brewedAt.toLocal())}, '
-                    '${clock(e.brew.totalTimeMs! / 1000)}',
-            ],
-            selected: selected,
-            onSelect: (i) => setState(() => _selected = i),
-            formatValue: clock,
-            band: (
-              min: target.band.min.toDouble(),
-              max: target.band.max.toDouble(),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Spacing.s),
-            child: Text(
-              target.personal
-                  ? l10n.suggestBandPersonal(range())
-                  : l10n.suggestBandGeneric(range()),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
+        ..._chart(context, p),
         TrialList(
           trials: p.trials,
           onOpen: (id) => context.push(AppRoutes.brew(id)),
         ),
       ],
     );
+  }
+
+  /// The set's title and the method (chips with two or more methods).
+  List<Widget> _header(BuildContext context, SuggestionPage p) {
+    final l10n = context.l10n;
+    final method = p.method!;
+    return [
+      Text(
+        brewTitle(l10n, p.trials.last),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      const SizedBox(height: Spacing.s),
+      if (p.methods.length > 1)
+        Wrap(
+          spacing: Spacing.s,
+          children: [
+            for (final m in p.methods)
+              ChoiceChip(
+                avatar: MethodIconView(m.methodIcon),
+                label: Text(methodLabel(l10n, m)),
+                selected: m.id == method.id,
+                onSelected: (_) => setState(() {
+                  _methodId = m.id;
+                  _selected = null;
+                }),
+              ),
+          ],
+        )
+      else
+        Row(
+          spacing: Spacing.s,
+          children: [
+            MethodIconView(method.methodIcon),
+            Text(methodLabel(l10n, method)),
+          ],
+        ),
+    ];
+  }
+
+  /// The last 8 timed trials against the target band; hidden with fewer than
+  /// two.
+  List<Widget> _chart(BuildContext context, SuggestionPage p) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final target = p.target;
+    final timed = [
+      for (final e in p.trials)
+        if (e.brew.totalTimeMs != null) e,
+    ];
+    final shown = timed.length > 8 ? timed.sublist(timed.length - 8) : timed;
+    if (shown.length < 2 || target == null) return const [];
+    final selected = (_selected ?? shown.length - 1).clamp(0, shown.length - 1);
+    String clock(double seconds) =>
+        formatBrewDuration(Duration(seconds: seconds.round()));
+    String day(BrewEntry e) =>
+        DateFormat.Md(locale).format(e.brew.brewedAt.toLocal());
+    final range =
+        '${clock(target.band.min.toDouble())}–'
+        '${clock(target.band.max.toDouble())}';
+    return [
+      SectionHeader(l10n.suggestTimesTitle(p.context?.style.name ?? '')),
+      BarChart(
+        values: [for (final e in shown) e.brew.totalTimeMs! / 1000],
+        axisLabels: [for (final e in shown) day(e)],
+        semanticLabels: [
+          for (final e in shown)
+            '${day(e)}, ${clock(e.brew.totalTimeMs! / 1000)}',
+        ],
+        selected: selected,
+        onSelect: (i) => setState(() => _selected = i),
+        formatValue: clock,
+        band: (
+          min: target.band.min.toDouble(),
+          max: target.band.max.toDouble(),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.s),
+        child: Text(
+          target.personal
+              ? l10n.suggestBandPersonal(range)
+              : l10n.suggestBandGeneric(range),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+    ];
   }
 }

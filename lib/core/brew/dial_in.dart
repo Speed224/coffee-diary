@@ -899,8 +899,18 @@ Suggestion? suggestNext(List<DialInTrial> trials, DialInContext ctx) {
           : grind(false, SuggestionReason.flatNotFast, Confidence.low);
     case CupTaste.good || null:
       return switch (speed) {
-        Speed.fast => grind(true, SuggestionReason.timeFast, Confidence.low),
-        Speed.slow => grind(false, SuggestionReason.timeSlow, Confidence.low),
+        Speed.fast => grind(
+          true,
+          SuggestionReason.timeFast,
+          Confidence.low,
+          useSlope: false,
+        ),
+        Speed.slow => grind(
+          false,
+          SuggestionReason.timeSlow,
+          Confidence.low,
+          useSlope: false,
+        ),
         _ => make(
           SuggestionChange.keep,
           SuggestionReason.nothingToRead,
@@ -936,19 +946,27 @@ BrewValues applySuggestion(BrewValues v, Suggestion s, RatioBasis basis) {
   if (to == null) return v;
   switch (s.change) {
     case SuggestionChange.grindFiner || SuggestionChange.grindCoarser:
-      if (v.grindClicks != null) {
-        return _valuesWith(v, grindClicks: to.toDouble());
-      }
       final text = v.grindSetting;
-      if (text != null && parseDecimal(text) != null) {
+      final parsed = text == null ? null : parseDecimal(text);
+      final clicks = v.grindClicks;
+      // The text follows when it is the value the engine read (it is the dial
+      // value, or equals the clicks it was read next to), so both agree.
+      final textFollows =
+          parsed != null && (clicks == null || parsed == s.from);
+      String? out;
+      if (textFollows) {
         final plain = _round2(to.toDouble());
-        var out = plain == plain.roundToDouble()
+        out = plain == plain.roundToDouble()
             ? plain.round().toString()
             : plain.toString();
-        if (text.contains(',')) out = out.replaceFirst('.', ',');
-        return _valuesWith(v, grindSetting: out);
+        if (text!.contains(',')) out = out.replaceFirst('.', ',');
       }
-      return v;
+      if (clicks == null && out == null) return v;
+      return _valuesWith(
+        v,
+        grindClicks: clicks == null ? null : to.toDouble(),
+        grindSetting: out,
+      );
     case SuggestionChange.stronger || SuggestionChange.weaker:
       final grams = to.toDouble();
       return basis.field == BrewField.water

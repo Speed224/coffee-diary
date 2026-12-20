@@ -53,7 +53,7 @@ decision, to validate (listed again in §11).
 | DI10 | Taste reading: quick taste wins when set; else the rating (scores + built-in flavour tags); else none. | CD |
 | DI11 | Grind step = the smallest change worth tasting, from the grinder's scale: `clickStep × 2` when the scale has ≥ 30 positions, else `clickStep`. No scale or no dial value → words only ("1–2 scatti"). Lower number = finer for every grinder. | CD (Proto had a per-grinder table) |
 | DI12 | Personal targets (Proto): with ≥ 4 rated trials, the best ones (top quarter, at least 2, overall ≥ 7) set the time target (±15 s, same dose ±2 g, ≥ 2 timed) and the strength target (±0.08 TDS, ≥ 2 measured). | Proto |
-| DI13 | Personal grind slope (Proto): seconds per click from ≥ 4 trials on the same grinder and dose (±1 g); used only if it agrees with the taste direction; moves 1 or 2 grind steps, never more. | Proto |
+| DI13 | Personal grind slope (Proto): seconds per click from ≥ 4 trials on the same grinder and dose (±1 g); used only if it agrees with the taste direction; moves 1 or 2 grind steps, never more. Never used without a taste reading: a time-only change (`timeFast`/`timeSlow`) is one grind step (§13). | Proto + CD |
 | DI14 | Immersion steep time = the brew's total time. | CD |
 | DI15 | Ratio guards (fixing a prototype edge): "more water" only while the ratio is below the method's ratio max + 1, "less water" only while above the ratio min; otherwise the grind moves in the same extraction direction, with a note. Missing water/yield → grind, confidence low. | CD |
 | DI16 | At the end of the grinder scale the change stays "grind" with a "già al limite della scala" dial line and confidence low. | CD |
@@ -327,14 +327,18 @@ BrewValues applySuggestion(BrewValues v, Suggestion s, RatioBasis basis);
   `grinderId`, `|dose − newest| ≤ 1 g`, both grind and time; ≥ 4 points, spread ≥ 2 steps; least-squares slope
   `s` (seconds per dial unit) with `|s| × step ≥ 5`; `need = (mid(band) − t) / s` dial units; used only when it
   points the same way as the change; `k = clamp(round(|need| / step), 1, 2)` → `bigStep = k == 2`,
-  `secondsPerClick = |s| × scale.step`. Flow-through only.
+  `secondsPerClick = |s| × scale.step`. Flow-through only, and only for a change backed by a taste reading
+  (sour, weak, bitter, flat, refractometer EY): the time-only rows (`timeFast`, `timeSlow`, reading none) always
+  use `k = 1` ("un po' più fine", e.g. 2 clicks on a Comandante), no slope note (§13).
 - `to = clamp(from ∓ k × step, scale.min, scale.max)` (finer = lower), rounded to the scale's decimals;
   `clicks = |to − from| / scale.step`. `to == from` → `scaleEnd`, confidence low (DI16).
 - No scale or no dial value: `clicks = null`, `from`/`to` null (words "1–2 scatti").
 
 ### 3.10 `applySuggestion`
-- grind with `to`: `grindClicks` set → `grindClicks = to`; else `grindSetting` parsed → `grindSetting` = `to`
-  written with the original's decimal separator.
+- grind with `to`: `grindClicks` set → `grindClicks = to`. `grindSetting` parsed as a number follows (= `to`, written
+  with the original's decimal separator) when there are no clicks or when it equals `from` (the value the engine
+  read), so the text and the clicks always agree (§13); any other `grindSetting` (non-numeric, or a different note
+  next to the clicks) stays as typed.
 - stronger/weaker with `to`: the basis field's grams = `to`.
 - hotter/cooler: `waterTempC = to`.
 - Every other change (and grind without `to`): values unchanged.
@@ -358,6 +362,7 @@ BrewValues applySuggestion(BrewValues v, Suggestion s, RatioBasis basis);
 | 14 | v60 · light · Comandante | 16/240, 96, 24, 180 s, overall 6, TDS 1.55, yield 205 g (EY 19.9) | weaker 240→256 g, high |
 | 15 | v60 · medium · Comandante · water HCO₃ 250 | 15/250, 93, 24, 190 s, overall 5, tag bitter | weaker 250→265 g, medium, `hardWaterMgL` 250 |
 | 16 | v60 · light · Comandante; history (15/250, 95 °C): (24, 230 s, 8), (24, 240 s, 8), (27, 190 s, 6) | newest (28, 170 s, overall 5, acidity 8, sweetness 3, tag sour) | target 220–250 personal; grindFiner 28→24, 4 clicks, bigStep, high, secondsPerClick ≈ 16 |
+| 17 | same history as 16 plus one earlier rated trial (25, 200 s, overall 5), so 4 rated trials remain (DI12) | newest (28, 170 s, **no rating, no quick taste**) | grindFiner 28→26, 2 clicks, `timeFast`, low, no bigStep, `secondsPerClick` null (slope not used without a taste reading, §13) |
 
 ---
 
@@ -596,7 +601,8 @@ Pure, written first against §3 (they compile once Sergio's types exist):
     slack; mixed-roast blend skips; EY low/high → grind high; strength (generic and personal) → ratio high.
   - T4 immersion table (§3.7) incl. the band clamps.
   - T5 grind: tasteStep (0–40/1 → 2; 0–9/0.1 → 0.2; 1–11/1 → 1); no scale → words; parsed `grindSetting`; scale
-    end → `scaleEnd` + low; slope → 2 steps; slope against the taste → ignored.
+    end → `scaleEnd` + low; slope → 2 steps; slope against the taste → ignored; no taste reading (`timeFast`) →
+    slope ignored, 1 step; `applySuggestion` writes both `grindClicks` and a `grindSetting` equal to `from`.
   - T6 ratio guards (1:20 "weaker" → coarser + `ratioEdge`; missing water → grind low), pours rule only when the
     tuning has pours, hard-water note only for bitter/flat.
   - T7 targets: < 4 rated → generic; favourites at dose ±2 g → personal band; dose shift clamp ±10 g.
@@ -675,4 +681,14 @@ suggestions; per-grinder "taste step" or direction fields; method numbers as a s
 rating reminder logic.
 
 ## 13. Deviations agreed during implementation
-(none yet)
+Coordinator decisions after Rita's review (2026-12-20):
+1. **Time-only grind change = one step.** With no taste reading, `timeFast`/`timeSlow` move the grind by one
+   grinder step (`tasteStep`: 2 clicks on a Comandante, "un po' più fine"), never by the personal slope. DI13 uses
+   the slope only when it agrees with a taste direction, and the assistant makes "one small change at a time"; a
+   bigger move needs a taste to justify it. Golden case 17 (§3.11); case 16 (sour) keeps 4 clicks.
+2. **`applySuggestion` keeps the grind fields in agreement:** when a brew has both `grindClicks` and a numeric
+   `grindSetting` equal to the value read (`from`), both get `to` (§3.10), so the form never shows a text and a dial
+   that disagree; a text that says something else is left alone.
+3. **`MethodDraft.keepBrewStyle`:** editing a method whose stored `brewStyle` is unknown to this app version (a
+   later value, read as null) keeps the stored text unless the user touches the style chips; touching them writes
+   the chosen style (or null). Same "unknown kept" rule as `burrType` (§1.1).

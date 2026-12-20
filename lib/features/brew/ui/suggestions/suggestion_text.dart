@@ -18,6 +18,11 @@ String _time(int seconds) => formatBrewDuration(Duration(seconds: seconds));
 
 String _range(IntBand band) => '${_time(band.min)}–${_time(band.max)}';
 
+/// [s] with its first character lowercased, to embed a headline in a
+/// sentence ("This time: grind a little finer").
+String lowerFirst(String s) =>
+    s.isEmpty ? s : s.substring(0, 1).toLowerCase() + s.substring(1);
+
 /// The headline: what to change, in words. For a grind change on a grinder
 /// with a scale, also how many clicks.
 String suggestionHeadline(
