@@ -174,7 +174,7 @@ except `settings`, `ratings` (keyed by `brewId`; declares its own `createdAt`/`u
 (`coffee_catalog_items`, `rating_flavor_tags`, `brew_lots`, `coffee_origins`, `coffee_origin_items`), which belong to
 their parent row.
 DateTimes are stored as ISO-8601 UTC text (ADR-0007). Schema version: **24** (R24:
-`grinders.clickMicrons`/`clicksPerNumber`/`clicksPerTurn`, ADR-0063; one step `from23To24`; v23 = R22:
+`grinders.clickMicrons`/`clicksPerNumber`/`clicksPerTurn`/`dialReversed`, ADR-0063; one step `from23To24`; v23 = R22:
 `brew_methods.brewStyle` and `brews.quickTaste`, ADR-0061; one step `from22To23`; v22 = R20: the `brew_lots` table, a brew's
 bags with their grams, replaces `brews.lotId`, ADR-0059; `coffee_origins` + `coffee_origin_items` and the catalog kind
 `species`, ADR-0060; one step `from21To22`; v21 = R19: `brews.tdsPercent`,
@@ -195,7 +195,7 @@ v11 = water conductivity, ADR-0040).
 | `coffee_catalog_items` | coffeeId → coffees (cascade), itemId → catalog_items (restrict). Roast level and flavor notes (since v22; origin, process and varieties are per origin) |
 | `lots` | coffeeId → coffees (cascade), weightGrams, roastDate, purchaseDate, openedDate (v20, nullable; date-only; null = the day of the first brew counts, ADR-0055), price, lowStockThresholdGrams (nullable = use default), archived, notes |
 | `lot_withdrawals` | (v19, R17) grams removed from a bag without a brew: lotId → lots (cascade; index `lot_withdrawals_lot`), grams (real, 0.1–100,000, ≤ 1 decimal), removedAt (UTC, set on create), reason (nullable, ≤ 100 chars). Rule `checkWithdrawal` (`core/stock/lot_rules.dart`); written only by `LotsRepository`. Not consumption: Stats ignore it. ADR-0054 |
-| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), burrType (v21, nullable text: a `BurrType` name `conical` \| `flat` \| `blade`, ≤ 32 chars; unknown kept, shown as unset, kept by an edit that leaves the chips alone), burrSizeMm (v21, int 10–150, nullable; null for `blade`; `checkGrinderBurrs` in `core/equipment/grinder_burrs.dart`, the list 38–98 mm is UI data), clickMicrons (v24, real 1–200, nullable), clicksPerNumber (v24, int 2–10, nullable), clicksPerTurn (v24, int, nullable; a multiple of clicksPerNumber): facts of ready-made grinders, written only by sync and import, never shown as such (`checkGrinderCalibration`, ADR-0063), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039, ADR-0058, ADR-0063 |
+| `grinders` | name, notes, archived, clickMin/clickMax/clickStep (real, nullable; all or none), rpmMin/rpmMax (int, nullable; both or none), burrType (v21, nullable text: a `BurrType` name `conical` \| `flat` \| `blade`, ≤ 32 chars; unknown kept, shown as unset, kept by an edit that leaves the chips alone), burrSizeMm (v21, int 10–150, nullable; null for `blade`; `checkGrinderBurrs` in `core/equipment/grinder_burrs.dart`, the list 38–98 mm is UI data), clickMicrons (v24, real 1–200, nullable), clicksPerNumber (v24, int 2–10, nullable), clicksPerTurn (v24, int, nullable; a multiple of clicksPerNumber): facts of ready-made grinders, written only by sync and import, never shown as such (`checkGrinderCalibration`, ADR-0063), dialReversed (v24, bool, default false: higher numbers are finer; set in the grinder form or by sync), sortOrder (user order). Data class extends `OrderedItem`. ADR-0035, ADR-0038, ADR-0039, ADR-0058, ADR-0063 |
 | `maintenance_items` | (v21, R19) name (trimmed, 1–60), grinderId (nullable → grinders cascade; index `maintenance_items_grinder`; required with grams), intervalDays (int 1–3650) **or** intervalGrams (int 100–1,000,000, multiple of 100), exactly one; lastDoneAt (UTC instant). Rule `checkMaintenance` (`core/maintenance/maintenance_rules.dart`); written only by `MaintenanceRepository`. No history of past "done" events. ADR-0057 |
 | `waters` | name (may repeat), brand, kind (`bottled` \| `tap` \| `filtered` \| `recipe`, default `bottled`), tdsMgL (dry residue at 180 °C), calciumMgL, magnesiumMgL, bicarbonateMgL, ph, conductivityUsCm (µS/cm as printed, v11), sodiumMgL, potassiumMgL, chlorideMgL, sulfateMgL, nitrateMgL (real, all nullable; mg/L and µS/cm 0–20,000, pH 0–14, ≤ 2 decimals), notes, sortOrder (user order), archived. Data class extends `OrderedItem`. No preset waters since v14 (ADR-0043): the v13 → v14 step deleted the untouched, unused `water:<key>` presets seeded by v11 (ADR-0040); kept ones are user rows. ADR-0039, ADR-0040 |
 | `brew_methods` | builtInKey (unique, nullable; built-in id `method:<key>`), name (custom only), icon (plain text: a `MethodIcon` name or `emoji:<one emoji>`; unknown values kept, shown as the cup; ADR-0048), fields (set of `BrewField`, text via converter), ratioBasis (`water` \| `beverage`), brewStyle (v23, nullable text: a `BrewStyle` name `percolation` \| `immersion`, ≤ 32 chars; null = no suggestions; built-ins seeded from `BuiltInMethod.style`; unknown kept, read as null, kept on edit via `MethodDraft.keepBrewStyle` unless the user picks a style; ADR-0061), archived (UI: hidden), sortOrder (user order). ADR-0011, ADR-0038 |
@@ -251,6 +251,8 @@ v11 = water conductivity, ADR-0040).
   and shown; microns are internal. `dialText` (`grind_scale.dart`, pure) turns whole clicks into the dial's reading
   (`0.6.0`, `6.5`), shown only in parentheses after the clicks through `withDialText`; never parsed, never localized,
   not in the CSV. `GrindersRepository.update` keeps the three columns unless the click step changes or the range goes.
+  `dialReversed` belongs to the draft (an edit never clears it); it only turns "finer" into a higher dial value in the
+  suggestions (`GrinderScale.reversed`).
 - **Waters** (ADR-0039): `checkWaterValues` (`core/equipment/water_params.dart`, pure Dart) is the one rule for
   the analysis values (repository, import, form, label parser plausibility); limits live on the `WaterParam`
   enum; too many decimals are rejected, never rounded. **Hardness and alkalinity are derived, never stored**:
@@ -496,7 +498,7 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
 `data.json`:
 
 ```json
-{"format":"coffee-diary","schemaVersion":23,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
+{"format":"coffee-diary","schemaVersion":24,"exportedAt":"2026-11-29T20:00:00.000Z","appVersion":"0.1.0",
 "settings":{...},
 "catalogItems":[
 {...one row...},
@@ -612,9 +614,10 @@ photos/<uuid>.jpg      # one per referenced photo whose file exists; stored, not
   schema 2 (`brewStyle`; schema 1 reads as null). CSV: `quickTaste` ("How was it" / "Com'era", localized choice)
   right before `overall`. Not exported (derived): suggestions, time/strength targets, taste readings, grind slopes.
 - v24 (R24, ADR-0063) adds `grinders.clickMicrons` (number or null), `clicksPerNumber` and `clicksPerTurn` (int or
-  null) after `burrSizeMm`. `exportSteps[23]` is identity (absent = null; fixture `v23.json`). Import check
+  null) and `dialReversed` (bool) after `burrSizeMm`. `exportSteps[23]` sets `dialReversed: false` on every grinder
+  (the calibration is absent = null; fixture `v23.json`). Import check
   (`invalidData`): `checkGrinderCalibration` in `checkGrinder`. Merge: generic upsert; CSV unchanged. The `grinders`
-  sync target is record schema 3 (schema 1 and 2 records read as null).
+  sync target is record schema 3 (schema 1 and 2 records read the calibration as null and `dialReversed` as false).
 - v17 (R12, ADR-0049) replaces `recipes.bloomPourGrams` + `recipes.pourGrams` with `recipes.steps` (array of
   `{kind, startMs?, endMs?, grams?, text?}`, null keys left out, or null). `exportSteps[16]` converts each recipe
   row and each `syncRecords` baseline of target `recipes` with `upgradeLegacyRecipeJson` (the DB step does the same;

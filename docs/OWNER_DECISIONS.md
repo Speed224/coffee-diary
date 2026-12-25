@@ -354,7 +354,7 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Coordinator decisions (to validate on the device; spec r22 §11): method families "A caduta" / "Infusione"
   (EN Flow-through / Immersion), chosen in the method form for custom methods; built-ins V60, Chemex, Hoop,
   AeroPress, French press have one, espresso/moka/siphon/cold brew none; a cup read as Good is never changed; the
-  quick taste wins over the rating; every grinder is read as lower number = finer; "Com'era?" opens by itself once
+  quick taste wins over the rating; a grinder is read as lower number = finer unless its reversed dial switch is on (R24); "Com'era?" opens by itself once
   per visit when the latest brew has no rating.
 
 ## Voice coach — spoken waits (rc.32, 2026-12-20)
@@ -378,8 +378,9 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Coordinator decisions (to validate on the device; spec r24 §8): a suggestion moves the clicks nearest to 45 µm (6 on
   a J-Ultra, 3 on a C5 ESP Pro, 1 on a C5 Pro); editing a ready-made grinder keeps this data unless the click step
   changes or the click range is removed.
-- Reversed-dial option: not in R24. The proposal rested on a wrong premise (AeroPress officially counts lower = finer);
-  the owner is being asked to drop it.
+- Reversed dial: in R24 (spec r24 §9). "ok per le ghiere al contrario", confirmed after learning that the AeroPress
+  grinder is not one ("No, aggiungila lo stesso"). A switch on the grinder, "Numero più alto = più fine", off by
+  default; no ready-made grinder sets it. CD: it sits in the form's Clicks section, after the step.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed

@@ -542,13 +542,15 @@ stock of coffee bags that decreases as brews are logged.
   beans. Espresso and cold brew are out of scope.
 
 ### Feature round R24 — Ready-made grinders
-- Owner decisions 2026-12-25; details: [specs/r24-ready-grinders.md](specs/r24-ready-grinders.md) (GR1–GR5); ADR-0063.
+- Owner decisions 2026-12-25; details: [specs/r24-ready-grinders.md](specs/r24-ready-grinders.md) (GR1–GR7); ADR-0063.
   Database and export v24. "Sync online" in Grinders brings nine hand grinders with click range, burr type and size.
   Users see and type clicks only; microns stay internal and are never shown or asked.
   - Suggestions on a ready-made grinder move as many clicks as it takes to taste a difference (CD: about 45 µm, so 6
     clicks on a J-Ultra, 1 on a C5 Pro). Other grinders keep the R22 rule.
   - CD: where the maker's or a guide's dial notation is documented, the clicks also show the reading on the dial,
     "30 scatti (0.6.0)": J-Ultra, K-Ultra, C5 ESP Pro, C3 ESP Pro. Not in the CSV.
+  - A grinder whose higher numbers are finer has a switch in its form (off by default); suggestions then move the
+    dial value the other way.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial

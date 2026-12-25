@@ -21,10 +21,10 @@ Owner, 2026-12-25: users do not know microns, so the app works in clicks; micron
   is derived from them.
 
 ## Decision
-1. **Columns** (all null for a grinder the user adds): `clickMicrons` REAL, burr travel of one click;
+1. **Calibration columns** (all null for a grinder the user adds): `clickMicrons` REAL, burr travel of one click;
    `clicksPerNumber` INT, clicks between two printed numbers; `clicksPerTurn` INT, set only when the dial is read with
    turns. Rule: `checkGrinderCalibration`, called by the shared row check (import and sync).
-2. **Written only by sync and import.** No form field; no text ever shows or asks for microns.
+2. **Calibration is written only by sync and import.** No form field; no text ever shows or asks for microns.
 3. **An edit in the form keeps them, unless the click step changes or the click range is removed; then all three are
    cleared.** They describe one click, not the range. Clearing on a min/max change was considered and rejected:
    narrowing a 0–450 slider is the likeliest edit, it would silently bring back the 2-click step, and a released
@@ -36,8 +36,12 @@ Owner, 2026-12-25: users do not know microns, so the app works in clicks; micron
 6. **Dataset `grinders` becomes record schema 3 before its first publication**, because a used row never gets a
    later update. An rc.32 app skips it with "needs a newer app".
 
+7. **Reversed dial** (owner, 2026-12-25; spec §9): a fourth column, `dialReversed` BOOL, default false, for grinders
+   whose higher numbers are finer. Unlike the three above it is a user setting: a switch in the grinder form, part of
+   the draft, never cleared by an edit; also an optional field of the dataset (no ready-made grinder sets it).
+
 ## Consequences
-- One migration of three `addColumn`; export step 23 is the identity. A v24 file is refused by older apps.
+- One migration of four `addColumn`; export step 23 sets `dialReversed: false` on every grinder. A v24 file is refused by older apps.
 - A missing key in an old baseline equals null (`SyncContentEquality`), so nothing synced is released by the bump.
 - A user who already has a grinder with the same name does not get the ready-made one (ADR-0043 skip rule), so no
   calibration and no dial text.
