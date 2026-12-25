@@ -10,6 +10,7 @@ import '../ui/tokens.dart';
 import '../utils/numbers.dart';
 import 'brew_values.dart';
 import 'brew_values_fields.dart';
+import 'brew_values_format.dart';
 import 'equipment_providers.dart';
 import 'grind_scale.dart';
 
@@ -75,7 +76,11 @@ class GrindSettingFields extends ConsumerWidget {
                   label: l10n.grinderClicksTitle,
                   value: controller.grindClicks,
                   scale: clicks.including(controller.grindClicks),
-                  format: (v) => l10n.unitClicks(v),
+                  format: (v) => withDialText(
+                    l10n.unitClicks(v),
+                    v,
+                    grinder?.dialNotation,
+                  ),
                   onChanged: (v) => controller.grindClicks = v,
                 ),
         if (show.rpm)

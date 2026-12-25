@@ -177,12 +177,7 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         onTap: () => context.push(AppRoutes.coffee(coffee.id)),
       ),
     for (final f in BrewField.values)
-      if (brewFieldValueText(
-            l10n,
-            brew.values,
-            f,
-            grinderLabel: e.grinder?.name,
-          )
+      if (brewFieldValueText(l10n, brew.values, f, grinder: e.grinder)
           case final text?)
         _tile(brewFieldLabel(l10n, f), text),
     if (brew.tdsPercent case final tds?)

@@ -60,7 +60,11 @@ class TrialList extends StatelessWidget {
             final total = e.brew.totalTimeMs;
             final ratio = brewEntryRatio(e);
             final subtitle = [
-              ?grindValueText(l10n, _engineGrind(e.brew.values)),
+              ?grindValueText(
+                l10n,
+                _engineGrind(e.brew.values),
+                grinder: e.grinder,
+              ),
               if (total != null)
                 formatBrewDuration(Duration(milliseconds: total)),
               if (ratio != null) brewRatioText(l10n, ratio),

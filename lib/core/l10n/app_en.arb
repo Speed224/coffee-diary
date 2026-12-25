@@ -1905,6 +1905,14 @@
   "@grinderClickStep": {
     "description": "Grinder form: size of one adjustment, chips like 1, 0.5."
   },
+  "grinderDialReversed": "Higher number = finer",
+  "@grinderDialReversed": {
+    "description": "Grinder form switch: the dial counts the other way."
+  },
+  "grinderDialReversedHint": "On most grinders a higher number is coarser. Turn this on only if yours works the other way.",
+  "@grinderDialReversedHint": {
+    "description": "Helper under the reversed dial switch."
+  },
   "grinderRpmTitle": "Speed (RPM)",
   "@grinderRpmTitle": {
     "description": "Form section: motor speed of an electric grinder."
@@ -5150,10 +5158,13 @@
   "@suggestWhySteepWeaker": {
     "description": "Reason: immersion, steep already short."
   },
-  "suggestNoteSlope": "From your brews: each click changes the time by about {seconds} s.",
+  "suggestNoteSlope": "{clicks, plural, one{From your brews: 1 click changes the time by about {seconds} s.} other{From your brews: {clicks} clicks change the time by about {seconds} s.}}",
   "@suggestNoteSlope": {
     "description": "Note under the suggestion: personal grind slope.",
     "placeholders": {
+      "clicks": {
+        "type": "int"
+      },
       "seconds": {
         "type": "String"
       }

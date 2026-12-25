@@ -55,7 +55,7 @@ ShareCardData brewCardData(
       l10n,
       brew.brew.values,
       basis: effectiveRatioBasis(brew.method.fields, brew.method.ratioBasis),
-      grinderLabel: brew.grinder?.name,
+      grinder: brew.grinder,
     ),
     if (total != null) formatBrewDuration(Duration(milliseconds: total)),
   ];
