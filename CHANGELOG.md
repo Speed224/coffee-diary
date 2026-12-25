@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Nine ready-made hand grinders in "Sync online" (1Zpresso, AeroPress, KINGrinder, Millab, Timemore), with click range, burr type and burr size.
+
 ## [1.0.0-rc.32] - 2026-12-20
 
 ### Fixed
