@@ -125,8 +125,82 @@ void checkGrinderScales({
   }
 }
 
+/// Smallest and largest burr travel of one click, in microns.
+const double _minClickMicrons = 1, _maxClickMicrons = 200;
+
+/// The one rule for the click calibration of a grinder (import and sync,
+/// ADR-0063); null values always pass.
+///
+/// Throws [ArgumentError] or [RangeError] (out of limits, no click step, a
+/// notation that does not fit the step).
+void checkGrinderCalibration({
+  double? clickStep,
+  double? clickMicrons,
+  int? clicksPerNumber,
+  int? clicksPerTurn,
+}) {
+  if (clickMicrons == null &&
+      clicksPerNumber == null &&
+      clicksPerTurn == null) {
+    return;
+  }
+  if (clickStep == null) {
+    throw ArgumentError('click calibration needs a click step');
+  }
+  if (clickMicrons != null &&
+      !(clickMicrons >= _minClickMicrons && clickMicrons <= _maxClickMicrons)) {
+    throw RangeError.value(clickMicrons, 'clickMicrons', 'out of 1-200');
+  }
+  if (clicksPerNumber != null) {
+    if (clicksPerNumber < 2 || clicksPerNumber > 10) {
+      throw RangeError.range(clicksPerNumber, 2, 10, 'clicksPerNumber');
+    }
+    if (clickStep != 1) {
+      throw ArgumentError.value(clickStep, 'clickStep', 'dial needs step 1');
+    }
+  }
+  if (clicksPerTurn != null) {
+    if (clicksPerNumber == null) {
+      throw ArgumentError('clicks per turn needs clicks per number');
+    }
+    if (clicksPerTurn % clicksPerNumber != 0 ||
+        clicksPerTurn < 2 * clicksPerNumber ||
+        clicksPerTurn > maxClicks) {
+      throw ArgumentError.value(
+        clicksPerTurn,
+        'clicksPerTurn',
+        'not whole numbers per turn',
+      );
+    }
+  }
+}
+
+/// How the numbers printed on a dial count clicks.
+typedef DialNotation = ({int clicksPerNumber, int? clicksPerTurn});
+
+/// What the dial shows at [clicks] (`0.6.0` with turns, `6.5` without);
+/// null without clicks or notation, or between two clicks. Built from whole
+/// numbers with dots in every language, never through a number format.
+String? dialText(num? clicks, DialNotation? notation) {
+  if (clicks == null || notation == null || clicks != clicks.roundToDouble()) {
+    return null;
+  }
+  final n = clicks.round();
+  final perNumber = notation.clicksPerNumber;
+  final perTurn = notation.clicksPerTurn;
+  if (perTurn == null) return '${n ~/ perNumber}.${n % perNumber}';
+  return '${n ~/ perTurn}.${(n % perTurn) ~/ perNumber}.${n % perNumber}';
+}
+
 /// The scales of a stored grinder.
 extension GrinderScales on Grinder {
+  /// The dial notation, or null when the grinder has none.
+  DialNotation? get dialNotation {
+    final perNumber = clicksPerNumber;
+    if (perNumber == null) return null;
+    return (clicksPerNumber: perNumber, clicksPerTurn: clicksPerTurn);
+  }
+
   /// The click scale, or null when the grinder has none.
   GrindScale? get clickScale {
     final min = clickMin, max = clickMax, step = clickStep;

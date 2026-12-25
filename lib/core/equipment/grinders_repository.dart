@@ -23,6 +23,7 @@ class GrinderDraft {
     this.burrType,
     this.burrSizeMm,
     this.keepBurrType,
+    this.dialReversed = false,
   });
 
   /// Display name (required, may repeat across grinders).
@@ -55,6 +56,9 @@ class GrinderDraft {
   /// A burr type text stored by a newer app that the form could not show
   /// (`burrTypeOf` null): it is kept when [burrType] is null. Null = clear.
   final String? keepBurrType;
+
+  /// Whether higher numbers are finer on this dial.
+  final bool dialReversed;
 
   /// The text stored for the burr type.
   String? get _burrTypeText => burrType?.name ?? keepBurrType;
@@ -114,6 +118,7 @@ class GrindersRepository implements OrderedItemsRepository<Grinder> {
               rpmMax: Value(draft.rpmMax),
               burrType: Value(draft._burrTypeText),
               burrSizeMm: Value(draft.burrSizeMm),
+              dialReversed: Value(draft.dialReversed),
               sortOrder: Value(await _order.next()),
               createdAt: now,
               updatedAt: now,
@@ -127,25 +132,35 @@ class GrindersRepository implements OrderedItemsRepository<Grinder> {
   @override
   Future<void> reorder(List<String> ids) => _order.reorder(ids);
 
-  /// Updates a grinder's name, notes, scales and burrs (a draft without them
-  /// clears them).
+  /// Updates a grinder's name, notes, scales, dial direction and burrs (a
+  /// draft without them clears them). The click calibration stays while the
+  /// click step is the same, else it is cleared (ADR-0063).
   Future<void> update(String id, GrinderDraft draft) async {
     final name = requireName(draft.name);
     draft._checkScales();
-    await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
-      GrindersCompanion(
-        name: Value(name),
-        notes: Value(blankToNull(draft.notes)),
-        clickMin: Value(draft.clickMin),
-        clickMax: Value(draft.clickMax),
-        clickStep: Value(draft.clickStep),
-        rpmMin: Value(draft.rpmMin),
-        rpmMax: Value(draft.rpmMax),
-        burrType: Value(draft._burrTypeText),
-        burrSizeMm: Value(draft.burrSizeMm),
-        updatedAt: Value(_now().toUtc()),
-      ),
-    );
+    await _db.transaction(() async {
+      final row = _db.select(_db.grinders)..where((t) => t.id.equals(id));
+      final stored = await row.getSingleOrNull();
+      final keep = stored?.clickStep == draft.clickStep;
+      await (_db.update(_db.grinders)..where((t) => t.id.equals(id))).write(
+        GrindersCompanion(
+          name: Value(name),
+          notes: Value(blankToNull(draft.notes)),
+          clickMin: Value(draft.clickMin),
+          clickMax: Value(draft.clickMax),
+          clickStep: Value(draft.clickStep),
+          rpmMin: Value(draft.rpmMin),
+          rpmMax: Value(draft.rpmMax),
+          burrType: Value(draft._burrTypeText),
+          burrSizeMm: Value(draft.burrSizeMm),
+          dialReversed: Value(draft.dialReversed),
+          clickMicrons: keep ? const Value.absent() : const Value(null),
+          clicksPerNumber: keep ? const Value.absent() : const Value(null),
+          clicksPerTurn: keep ? const Value.absent() : const Value(null),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+    });
   }
 
   /// Archives or restores a grinder.

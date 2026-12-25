@@ -81,6 +81,12 @@ void checkGrinder(Grinder row) {
     rpmMin: row.rpmMin,
     rpmMax: row.rpmMax,
   );
+  checkGrinderCalibration(
+    clickStep: row.clickStep,
+    clickMicrons: row.clickMicrons,
+    clicksPerNumber: row.clicksPerNumber,
+    clicksPerTurn: row.clicksPerTurn,
+  );
   checkGrinderBurrs(row.burrType, row.burrSizeMm);
 }
 
