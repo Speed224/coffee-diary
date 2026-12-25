@@ -72,6 +72,8 @@ Owner feature round R22 (rc.31, 2026-12-20, spec `docs/specs/r22-suggestions.md`
 
 Owner feature round R23 (rc.32, 2026-12-20, spec `docs/specs/r23-voice-waits.md`, ADR-0062) ☑: guided recipe voice coach says how long to wait after each pour, counts 3, 2, 1 before each step, and says to wait for the drawdown to finish. Database and export unchanged. See CHANGELOG.
 
+Owner feature round R24 (rc.33, 2026-12-25, spec `docs/specs/r24-ready-grinders.md`, ADR-0063) ☑: nine ready-made grinders in Sync online, suggestions propose a click count that suits the grinder, dial number shown for some grinders ("30 clicks (0.6.0)"), a switch for grinders where a higher number is finer, database and export v24. Open: check the dial numbers on a real grinder. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Later / not now

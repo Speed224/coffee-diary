@@ -1,0 +1,1 @@
+Nove macinini manuali già pronti sono disponibili in Sincronizza online. I suggerimenti propongono un numero di scatti adatto al macinino pronto, abbastanza da sentire la differenza in tazza. Su alcuni macinini il quadrante mostra anche gli scatti, per esempio «30 scatti (0.6.0)». Un nuovo interruttore sul macinino indica quelli su cui un numero più alto è più fine.

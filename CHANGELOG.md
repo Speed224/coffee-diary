@@ -3,10 +3,16 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0-rc.33] - 2026-12-25
 
 ### Added
 - Nine ready-made hand grinders in "Sync online" (1Zpresso, AeroPress, KINGrinder, Millab, Timemore), with click range, burr type and burr size.
+- On some ready-made grinders the dial number is shown with the clicks, for example "30 clicks (0.6.0)".
+- A switch on the grinder form marks grinders where a higher number is finer. It is off by default.
+
+### Changed
+- Suggestions on a ready-made grinder propose a number of clicks that suits that grinder, so the change is big enough to taste.
+- Database v23→v24 and export v24 (older backups still import).
 
 ## [1.0.0-rc.32] - 2026-12-20
 
