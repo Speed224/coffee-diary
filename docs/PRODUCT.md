@@ -548,7 +548,7 @@ stock of coffee bags that decreases as brews are logged.
   - Suggestions on a ready-made grinder move as many clicks as it takes to taste a difference (CD: about 45 µm, so 6
     clicks on a J-Ultra, 1 on a C5 Pro). Other grinders keep the R22 rule.
   - CD: where the maker's or a guide's dial notation is documented, the clicks also show the reading on the dial,
-    "30 scatti (0.6.0)": J-Ultra, K-Ultra, C5 ESP Pro, C3 ESP Pro. Not in the CSV.
+    "30 scatti (0.6.0)": J-Ultra, K-Ultra, C5 ESP Pro. Not in the CSV.
   - A grinder whose higher numbers are finer has a switch in its form (off by default); suggestions then move the
     dial value the other way.
 

@@ -612,7 +612,7 @@ void main() {
         'aeropress-manual-grinder': (2, null, null),
         'kingrinder-k6': (3, null, null),
         'millab-m01': (4, null, null),
-        'timemore-c3-esp-pro': (2, 3, 30),
+        'timemore-c3-esp-pro': (2, null, null),
         'timemore-c5-esp-pro': (3, 5, 50),
         'timemore-c5-pro': (1, null, null),
         'timemore-s5-pro': (3, null, null),

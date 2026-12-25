@@ -59,12 +59,12 @@ repository cannot produce an invalid set and does not call the check. `create` l
 | `aeropress-manual-grinder` | – | – | – | 2 → **2** (old rule, 61 positions) |
 | `kingrinder-k6` | 16 | – | – | 2 → **3** (48 µm) |
 | `millab-m01` | 12.5 | – | – | 2 → **4** (50 µm) |
-| `timemore-c3-esp-pro` | 23.3 | 3 | 30 | 2 → **2** (46.6 µm) |
+| `timemore-c3-esp-pro` | 23.3 | – | – | 2 → **2** (46.6 µm) |
 | `timemore-c5-esp-pro` | 15 | 5 | 50 | 2 → **3** (45 µm) |
 | `timemore-c5-pro` | 31 | – | – | 2 → **1** (31 µm) |
 | `timemore-s5-pro` | 15 | – | – | 2 → **3** (45 µm) |
 
-Leave out null keys. The C3 ESP Pro notation comes from a guide and a test site, not from the manufacturer.
+Leave out null keys. The C3 ESP Pro has no notation: only third parties document one (GR3).
 
 ## 3. Suggestions (`lib/core/brew/dial_in.dart`, `dial_in_config.dart`)
 
@@ -97,7 +97,7 @@ Checked against the rest of the engine:
 |---|---|
 | C5 ESP Pro (5, 50) | 30 → `0.6.0` · 27 → `0.5.2` · 49 → `0.9.4` · 50 → `1.0.0` |
 | J-Ultra (10, 100) | 88 → `0.8.8` · 430 → `4.3.0` |
-| C3 ESP Pro (3, 30) | 41 → `1.3.2` |
+| Generic (3, 30) | 41 → `1.3.2` |
 | K-Ultra (10, –) | 65 → `6.5` · 123 → `12.3` · 0 → `0.0` |
 | any | 24.5 → null · null → null · no notation → null |
 
@@ -170,7 +170,7 @@ Not touched: `grinder_form_screen.dart`, `grinder_labels.dart`, `brews_csv.dart`
 
 1. If he already has a grinder with the same name as a ready-made one, Sync skips it, so that grinder keeps plain
    clicks and today's step.
-2. On the device: does "(0.6.0)" match what he reads on a real dial? Only four grinders show it.
+2. On the device: does "(0.6.0)" match what he reads on a real dial? Only three grinders show it.
 
 ## 9. Reversed dial (owner, 2026-12-25: "ok per le ghiere al contrario"; confirmed after learning the AeroPress is not one)
 
