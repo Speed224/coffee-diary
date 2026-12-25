@@ -157,3 +157,13 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - `lib/core/brew` stays pure Dart: no `@immutable`/meta import in specs for core/brew types.
 - A `dart:async` Timer (unlike a ticker) keeps firing in the Android background: write the platform difference
   (iOS suspends → late-cue rule) into the spec's owner list whenever a feature leaves the widget tick.
+
+## 2026-12-25 — R24 ready-made grinders (spec r24, ADR-0063; schema v24; next free ADR 0064; prefix GR)
+- Synced rows are released once used and never updated: put facts (µm per click) in the dataset, not our tuning
+  (a taste step), and settle the record schema before the first publication of a dataset.
+- Ask what a column describes before writing a "clear on edit" rule: calibration belongs to one click, so a new range
+  keeps it and a new step clears it. Invisible data also needs some way for the user to clear it.
+- When a "step" grows from 1–2 to 6 clicks, re-read every text that counts clicks: the "1–2 clicks" fallback and a
+  per-click slope rounded to whole seconds were both wrong. Say the effect of the suggested move instead.
+- Replace a `label` string parameter by the entity when a second fact of the same entity is needed.
+- Every sync schema bump also moves the "newer schema is skipped" test in `sync_engine_test.dart` by one.

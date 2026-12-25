@@ -368,6 +368,19 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   countdown before "Fine percolazione"; steps without an end (Ruota, Mescola, Lascia in infusione) say the wait
   right after the instruction; on Android the voice keeps counting with the screen off or another app in front.
 
+## Ready-made grinders (R24, 2026-12-25)
+- Ready-made grinders in "Sync online": "ok".
+- Microns: "non so bene per i micron l'utente normale non credo sappia i micron"; "se li vuoi usare tu i micron, ma
+  non tutti li conoscno specialmente se inseriscono loro il macinino, io mi baserei sugli scatti" → microns are
+  internal only: never shown, never asked. Users see and type clicks.
+- Dial notation: "potrebbe essere utile, ma non so testarlo vedi tu" → coordinator decision: shown after the clicks,
+  "30 scatti (0.6.0)", only for ready-made grinders with a documented notation; plain clicks elsewhere.
+- Coordinator decisions (to validate on the device; spec r24 §8): a suggestion moves the clicks nearest to 45 µm (6 on
+  a J-Ultra, 3 on a C5 ESP Pro, 1 on a C5 Pro); editing a ready-made grinder keeps this data unless the click step
+  changes or the click range is removed.
+- Reversed-dial option: not in R24. The proposal rested on a wrong premise (AeroPress officially counts lower = finer);
+  the owner is being asked to drop it.
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.
