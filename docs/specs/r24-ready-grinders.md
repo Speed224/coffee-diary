@@ -4,7 +4,7 @@ Owner: **Arturo** · Owner decisions 2026-12-25 (`docs/OWNER_DECISIONS.md` → "
 **ADR-0063** · Database and export **v24** · `grinders` sync target schema **3** · No new dependency, no native change.
 
 Goal: a suggestion on a ready-made grinder moves enough clicks to taste, and "88 clicks" also says "0.8.8" when the
-grinder's dial is documented. Not in scope: a reversed-dial option, micron fields or texts, notation for grinders the
+grinder's dial is documented. Also: a switch for grinders whose higher numbers are finer (§9). Not in scope: micron fields or texts, notation for grinders the
 user adds, converting settings between grinders.
 
 ## 1. Decisions (prefix GR)
@@ -171,3 +171,24 @@ Not touched: `grinder_form_screen.dart`, `grinder_labels.dart`, `brews_csv.dart`
 1. If he already has a grinder with the same name as a ready-made one, Sync skips it, so that grinder keeps plain
    clicks and today's step.
 2. On the device: does "(0.6.0)" match what he reads on a real dial? Only four grinders show it.
+
+## 9. Reversed dial (owner, 2026-12-25: "ok per le ghiere al contrario"; confirmed after learning the AeroPress is not one)
+
+| # | Decision | Source |
+|---|---|---|
+| GR6 | A switch on the grinder says that higher numbers are finer; off by default | Owner |
+| GR7 | It is in the grinder form's Clicks section, after the step; it is part of the draft and an edit never clears it | CD |
+
+- Column `grinders.dialReversed` (`BoolColumn`, default false) after `clicksPerTurn`. `from23To24` adds it;
+  `exportSteps[23]` sets `dialReversed: false` on every grinder row (so it is not `_same`). In the `grinders` sync
+  target (schema 3, optional, absent = false). A row synced from schema 1 or 2 must not look edited or be released.
+- `GrinderDraft.dialReversed` (default false); create and update write it.
+- `GrinderScale.reversed`, filled by `scaleOf`. "Finer" lowers the dial value, or raises it when reversed; the clamp
+  at the scale end follows the direction. Slope: the personal slope is used only when its direction agrees with finer /
+  coarser on that dial. Headline words ("finer", "coarser") never change; only from/to do.
+- Strings: `grinderDialReversed` EN "Higher number = finer", IT "Numero più alto = più fine"; `grinderDialReversedHint`
+  EN "On most grinders a higher number is coarser. Turn this on only if yours works the other way.", IT "Su quasi
+  tutti i macinini un numero più alto è più grosso. Attivalo solo se il tuo funziona al contrario."
+- No ready-made grinder sets it.
+- Tests: reversed 0–40 step 1, sour and fast at 24 → to 26, still `grindFiner`; the scale end at max; a personal slope with
+  the opposite sign is used; repository and export round trip; v23 file → false; one form widget test (switch saved).
