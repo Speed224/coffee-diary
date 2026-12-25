@@ -32,8 +32,8 @@ class RecipesScreen extends ConsumerWidget {
     final tag = watchSourceTags(context, ref, 'recipes');
     List<EntitySection>? sections;
     if (allMethods != null && stored != null) {
-      final grinderNames = {
-        for (final g in grinders.value ?? const <Grinder>[]) g.id: g.name,
+      final grinderById = {
+        for (final g in grinders.value ?? const <Grinder>[]) g.id: g,
       };
       EntityRow row(Recipe r, BrewMethod m) => EntityRow(
         id: r.id,
@@ -43,7 +43,7 @@ class RecipesScreen extends ConsumerWidget {
           l10n,
           r.values,
           basis: m.ratioBasis,
-          grinderLabel: grinderNames[r.grinderId],
+          grinder: grinderById[r.grinderId],
         ),
         onTap: () => context.push(AppRoutes.recipeEdit(r.id)),
         actions: [

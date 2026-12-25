@@ -51,7 +51,7 @@ decision, to validate (listed again in §11).
 | DI8 | **A cup read as good is never changed** ("keep"): this check runs before the temperature and refractometer rules (prototype ran temperature first). | CD |
 | DI9 | Confidence follows the science check, lower than the prototype where no study supports the rule: pours and temperature → low; bitter + slow → medium. | CD |
 | DI10 | Taste reading: quick taste wins when set; else the rating (scores + built-in flavour tags); else none. | CD |
-| DI11 | Grind step = the smallest change worth tasting, from the grinder's scale: `clickStep × 2` when the scale has ≥ 30 positions, else `clickStep`. No scale or no dial value → words only ("1–2 scatti"). Lower number = finer for every grinder. | CD (Proto had a per-grinder table) |
+| DI11 | Grind step = the smallest change worth tasting, from the grinder's scale: `clickStep × 2` when the scale has ≥ 30 positions, else `clickStep`. No scale or no dial value → words only ("1–2 scatti"). Lower number = finer for every grinder (since R24: unless its reversed dial switch is on, and a known click size sets the step; ADR-0063). | CD (Proto had a per-grinder table) |
 | DI12 | Personal targets (Proto): with ≥ 4 rated trials, the best ones (top quarter, at least 2, overall ≥ 7) set the time target (±15 s, same dose ±2 g, ≥ 2 timed) and the strength target (±0.08 TDS, ≥ 2 measured). | Proto |
 | DI13 | Personal grind slope (Proto): seconds per click from ≥ 4 trials on the same grinder and dose (±1 g); used only if it agrees with the taste direction; moves 1 or 2 grind steps, never more. Never used without a taste reading: a time-only change (`timeFast`/`timeSlow`) is one grind step (§13). | Proto + CD |
 | DI14 | Immersion steep time = the brew's total time. | CD |
@@ -666,7 +666,7 @@ PRODUCT. Carlo: CHANGELOG, ROADMAP.
 3. A cup read as good is never changed, even with the temperature out of range (DI8).
 4. Confidence lowered where no study supports the rule: pours and temperature low, bitter + slow medium (DI9).
 5. Quick taste wins over the rating when both exist (DI10).
-6. Grind step from the grinder's scale, lower number = finer for every grinder (DI11).
+6. Grind step from the grinder's scale, lower number = finer for every grinder (DI11; R24 adds the reversed dial switch, ADR-0063).
 7. Custom methods like Kalita, Origami, Clever, batch brew use the family's general numbers until the user's own
    best cups set the target (DI7; case 9 of §3.11 changes from "finer" to "keep").
 8. Steep time of immersion methods = the brew's total time (DI14).

@@ -194,3 +194,8 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - `guideSayCount` is generated with a String parameter (`l10n.guideSayCount('3')`), not int as in the spec.
 - A named constructor parameter cannot be private: a test-injected callback is a public final field (`prefer_initializing_formals`).
 - Deleting a pure function breaks its old test file; the tester owns the rewrite, so say so in the hand-off.
+
+## 2026-12-25 (R24)
+- A migration step for a new version exists only after `make-migrations`: cut `fromNToM`, run build_runner and make-migrations, restore it.
+- A new NOT NULL column with a constant default needs no sync code (`buildSyncRow` and `SyncContentEquality` fill the default), but export step N must set it: `fromJson` needs the key.
+- "Finer" is a direction, not a sign: dial arithmetic goes through `GrinderScale.reversed`; anything printed on a dial goes through `withDialText`.

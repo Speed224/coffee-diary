@@ -354,7 +354,7 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Coordinator decisions (to validate on the device; spec r22 §11): method families "A caduta" / "Infusione"
   (EN Flow-through / Immersion), chosen in the method form for custom methods; built-ins V60, Chemex, Hoop,
   AeroPress, French press have one, espresso/moka/siphon/cold brew none; a cup read as Good is never changed; the
-  quick taste wins over the rating; every grinder is read as lower number = finer; "Com'era?" opens by itself once
+  quick taste wins over the rating; a grinder is read as lower number = finer unless its reversed dial switch is on (R24); "Com'era?" opens by itself once
   per visit when the latest brew has no rating.
 
 ## Voice coach — spoken waits (rc.32, 2026-12-20)
@@ -367,6 +367,20 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   step is said at its start, after "Uno" (no longer 3 s early); waits from 1 minute are rounded to 5 s; no
   countdown before "Fine percolazione"; steps without an end (Ruota, Mescola, Lascia in infusione) say the wait
   right after the instruction; on Android the voice keeps counting with the screen off or another app in front.
+
+## Ready-made grinders (R24, 2026-12-25)
+- Ready-made grinders in "Sync online": "ok".
+- Microns: "non so bene per i micron l'utente normale non credo sappia i micron"; "se li vuoi usare tu i micron, ma
+  non tutti li conoscno specialmente se inseriscono loro il macinino, io mi baserei sugli scatti" → microns are
+  internal only: never shown, never asked. Users see and type clicks.
+- Dial notation: "potrebbe essere utile, ma non so testarlo vedi tu" → coordinator decision: shown after the clicks,
+  "30 scatti (0.6.0)", only for ready-made grinders with a documented notation; plain clicks elsewhere.
+- Coordinator decisions (to validate on the device; spec r24 §8): a suggestion moves the clicks nearest to 45 µm (6 on
+  a J-Ultra, 3 on a C5 ESP Pro, 1 on a C5 Pro); editing a ready-made grinder keeps this data unless the click step
+  changes or the click range is removed.
+- Reversed dial: in R24 (spec r24 §9). "ok per le ghiere al contrario", confirmed after learning that the AeroPress
+  grinder is not one ("No, aggiungila lo stesso"). A switch on the grinder, "Numero più alto = più fine", off by
+  default; no ready-made grinder sets it. CD: it sits in the form's Clicks section, after the step.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed

@@ -221,6 +221,10 @@ class Fixtures {
     int? rpmMax,
     String? burrType,
     int? burrSizeMm,
+    double? clickMicrons,
+    int? clicksPerNumber,
+    int? clicksPerTurn,
+    bool dialReversed = false,
   }) async {
     final id = newId();
     await db
@@ -238,6 +242,10 @@ class Fixtures {
             rpmMax: Value(rpmMax),
             burrType: Value(burrType),
             burrSizeMm: Value(burrSizeMm),
+            clickMicrons: Value(clickMicrons),
+            clicksPerNumber: Value(clicksPerNumber),
+            clicksPerTurn: Value(clicksPerTurn),
+            dialReversed: Value(dialReversed),
             createdAt: fixtureTime,
             updatedAt: fixtureTime,
           ),

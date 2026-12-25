@@ -85,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The schema version of this build; also the export `schemaVersion`.
-  static const int latestSchemaVersion = 23;
+  static const int latestSchemaVersion = 24;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -308,6 +308,14 @@ class AppDatabase extends _$AppDatabase {
             'WHERE built_in_key IN (${keys.join(', ')})',
           );
         }
+      },
+      from23To24: (m, schema) async {
+        // R24 (ADR-0063): click calibration (null: only ready-made grinders
+        // have it) and the reversed dial (off).
+        await m.addColumn(schema.grinders, schema.grinders.clickMicrons);
+        await m.addColumn(schema.grinders, schema.grinders.clicksPerNumber);
+        await m.addColumn(schema.grinders, schema.grinders.clicksPerTurn);
+        await m.addColumn(schema.grinders, schema.grinders.dialReversed);
       },
     ),
     beforeOpen: (details) async {

@@ -516,6 +516,113 @@ void main() {
       expect(ode2.tasteStep, 1); // 11 positions
     });
 
+    // R24 (ADR-0063): the step is the clicks nearest to 45 microns.
+    test('with microns the taste step is about 45 of them', () {
+      for (final (microns, clicks) in [
+        (8.0, 6),
+        (20.0, 2),
+        (16.0, 3),
+        (12.5, 4),
+        (23.3, 2),
+        (15.0, 3),
+        (31.0, 1),
+        (120.0, 1), // never less than one click
+      ]) {
+        final scale = GrinderScale(
+          name: 'g',
+          min: 0,
+          max: 150,
+          step: 1,
+          clickMicrons: microns,
+        );
+        expect(scale.tasteStep, clicks, reason: '$microns um');
+      }
+    });
+
+    const jUltra = GrinderScale(
+      name: '1Zpresso J-Ultra',
+      min: 0,
+      max: 450,
+      step: 1,
+      clickMicrons: 8,
+      notation: (clicksPerNumber: 10, clicksPerTurn: 100),
+    );
+
+    test('a fine-clicked grinder moves 6 clicks, 12 with a personal slope', () {
+      final one = suggest([
+        trial(grind: 88, timeS: 120, taste: CupTaste.sour),
+      ], flowCtx(scale: jUltra));
+      expect((one.from, one.to, one.clicks), (88, 82, 6));
+      expect(one.bigStep, isFalse);
+
+      // 5 s per click from the user's brews: 60 s short asks for two steps.
+      final two = suggest([
+        trial(id: 'a', grind: 100, timeS: 60),
+        trial(id: 'b', grind: 94, timeS: 90),
+        trial(id: 'c', grind: 82, timeS: 150),
+        trial(id: 'd', grind: 88, timeS: 120, taste: CupTaste.sour),
+      ], flowCtx(scale: jUltra));
+      expect((two.from, two.to, two.clicks), (88, 76, 12));
+      expect(two.bigStep, isTrue);
+      expect(two.secondsPerClick, closeTo(5, 1e-9));
+    });
+
+    test('a scale but no dial value: the clicks to turn, no values', () {
+      for (final (scale, clicks) in [(jUltra, 6), (comandante, 2)]) {
+        final s = suggest([
+          trial(timeS: 120, taste: CupTaste.sour),
+        ], flowCtx(scale: scale));
+        expect((s.clicks, s.from, s.to), (clicks, null, null));
+      }
+    });
+
+    // Spec section 9: higher number = finer.
+    const reversed = GrinderScale(
+      name: 'Reversed',
+      min: 0,
+      max: 40,
+      step: 1,
+      reversed: true,
+    );
+
+    test('a reversed dial: finer raises the value and stops at max', () {
+      final s = suggest([
+        trial(grind: 24, timeS: 120, taste: CupTaste.sour),
+      ], flowCtx(scale: reversed));
+      expect(s.change, SuggestionChange.grindFiner);
+      expect((s.from, s.to, s.clicks), (24, 26, 2));
+
+      final end = suggest([
+        trial(grind: 40, timeS: 120, taste: CupTaste.sour),
+      ], flowCtx(scale: reversed));
+      expect(end.change, SuggestionChange.grindFiner);
+      expect(
+        (end.scaleEnd, end.to, end.confidence),
+        (true, 40, Confidence.low),
+      );
+    });
+
+    test('a reversed dial uses the slope only when its direction fits', () {
+      List<DialInTrial> history(List<(double, int)> others) => [
+        for (final (i, (grind, time)) in others.indexed)
+          trial(id: '$i', grind: grind, timeS: time),
+        trial(id: 'last', grind: 24, timeS: 120, taste: CupTaste.sour),
+      ];
+      // Higher = finer = longer: 10 s per click.
+      final fits = suggest(
+        history([(20, 80), (22, 100), (26, 140)]),
+        flowCtx(scale: reversed),
+      );
+      expect((fits.to, fits.clicks, fits.bigStep), (28, 4, true));
+      expect(fits.secondsPerClick, closeTo(10, 1e-9));
+      // The other sign contradicts this dial: the plain step.
+      final wrong = suggest(
+        history([(20, 160), (22, 140), (26, 100)]),
+        flowCtx(scale: reversed),
+      );
+      expect((wrong.to, wrong.clicks, wrong.secondsPerClick), (26, 2, null));
+    });
+
     test('no scale: words only, no numbers', () {
       final s = suggest([
         trial(grind: 26, taste: CupTaste.sour, timeS: 120),
@@ -597,6 +704,26 @@ void main() {
       final b = await read(comma);
       expect((b.grind, b.timeS, b.pours), (4.5, null, null));
       expect((await read(words)).grind, isNull);
+
+      // A typed "6" on a dial with a notation is not 6 clicks.
+      final kUltra = await fx.grinder(
+        clickMin: 0,
+        clickMax: 150,
+        clickStep: 1,
+        clicksPerNumber: 10,
+        dialReversed: true,
+      );
+      final typed = await fx.brew(
+        null,
+        15,
+        grinderId: kUltra,
+        grindSetting: '6',
+      );
+      expect((await read(typed)).grind, isNull);
+
+      final scale = scaleOf((await repo.watch(typed).first)!.grinder)!;
+      expect(scale.reversed, isTrue);
+      expect(scale.notation, (clicksPerNumber: 10, clicksPerTurn: null));
     });
   });
 

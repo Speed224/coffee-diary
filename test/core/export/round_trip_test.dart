@@ -48,7 +48,16 @@ void main() {
     expect(first, contains('"beverageGrams":240.5,"tdsPercent":1.38,'));
     expect(
       first,
-      contains('"rpmMax":1200,"burrType":"flat","burrSizeMm":63,"sortOrder"'),
+      contains(
+        '"rpmMax":1200,"burrType":"flat","burrSizeMm":63,"clickMicrons"',
+      ),
+    );
+    expect(
+      first,
+      contains(
+        '"clickMicrons":22.5,"clicksPerNumber":5,"clicksPerTurn":20,'
+        '"dialReversed":true,"sortOrder"',
+      ),
     );
     expect(
       first,

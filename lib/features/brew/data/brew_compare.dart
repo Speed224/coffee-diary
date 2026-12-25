@@ -47,7 +47,7 @@ List<CompareRow> compareBrews(
     (brewFieldLabel(l10n, BrewField.grinder), (e, _) => e.grinder?.name),
     (
       brewFieldLabel(l10n, BrewField.grindSetting),
-      (e, _) => grindValueText(l10n, e.brew.values),
+      (e, _) => grindValueText(l10n, e.brew.values, grinder: e.grinder),
     ),
     (
       l10n.fieldBrewWater,

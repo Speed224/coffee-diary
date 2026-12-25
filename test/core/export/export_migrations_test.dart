@@ -13,6 +13,7 @@ import 'package:coffee_diary/core/equipment/methods_repository.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/export/export_migrations.dart';
 import 'package:coffee_diary/core/export/export_tables.dart';
+import 'package:coffee_diary/core/export/import_exception.dart';
 import 'package:coffee_diary/core/export/import_normalizer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -450,7 +451,10 @@ void main() {
     ).apply(plan, ImportMode.replace);
     await LotsRepository(db).removeGrams('lot-1', 18.5, reason: 'Spilled');
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":23'));
+    expect(
+      text,
+      contains('"schemaVersion":${AppDatabase.latestSchemaVersion}'),
+    );
     final other = createTestDb();
     await replaceWith(other, text);
     expect(
@@ -582,7 +586,10 @@ void main() {
           ),
         );
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":23'));
+    expect(
+      text,
+      contains('"schemaVersion":${AppDatabase.latestSchemaVersion}'),
+    );
     final other = createTestDb();
     await replaceWith(other, text);
     expect(await exportText(other), text);
@@ -649,7 +656,10 @@ void main() {
       cancelReminders: () async {},
     ).apply(plan, ImportMode.replace);
     final text = await exportText(db);
-    expect(text, contains('"schemaVersion":23'));
+    expect(
+      text,
+      contains('"schemaVersion":${AppDatabase.latestSchemaVersion}'),
+    );
     expect(text, isNot(contains('"lotId":"lot-1","methodId"')));
     expect(
       text,
@@ -714,5 +724,60 @@ void main() {
         .readImport(File('test/fixtures/export/cli.zip'));
     expect(plan.count('ratings'), 1);
     expect(plan.sourceSchemaVersion, 5);
+  });
+
+  test('v23: grinders get no calibration and a normal dial; set values '
+      'round-trip, invalid ones are refused (ADR-0063)', () async {
+    final (db, plan) = await readFixture('v23.json');
+    expect(plan.sourceSchemaVersion, 23);
+    final grinder = plan.rows['grinders']!.single as Grinder;
+    expect(
+      (
+        grinder.clickMicrons,
+        grinder.clicksPerNumber,
+        grinder.clicksPerTurn,
+        grinder.dialReversed,
+      ),
+      (null, null, null, false),
+    );
+    expect((plan.rows['brews']!.single as Brew).quickTaste, 'sour');
+    expect(
+      exportSteps[23]!({
+        'grinders': [
+          {'id': 'a'},
+        ],
+      })['grinders'],
+      [
+        {'id': 'a', 'dialReversed': false},
+      ],
+    );
+
+    await Importer(
+      db,
+      cancelReminders: () async {},
+    ).apply(plan, ImportMode.replace);
+    await (db.update(db.grinders)).write(
+      const GrindersCompanion(
+        clickMicrons: Value(12.5),
+        clicksPerNumber: Value(5),
+        clicksPerTurn: Value(50),
+        dialReversed: Value(true),
+      ),
+    );
+    final text = await exportText(db);
+    final other = createTestDb();
+    await replaceWith(other, text);
+    expect(await exportText(other), text);
+    expect((await other.select(other.grinders).getSingle()).clickMicrons, 12.5);
+
+    await expectLater(
+      planOf(
+        createTestDb(),
+        text.replaceFirst('"clicksPerNumber":5', '"clicksPerNumber":11'),
+      ),
+      throwsA(
+        isA<ImportException>().having((e) => e.table, 'table', 'grinders'),
+      ),
+    );
   });
 }

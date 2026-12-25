@@ -1,0 +1,1 @@
+Nine ready-made hand grinders are available in Sync online. Suggestions now propose a number of clicks that suits the ready-made grinder, enough to taste the change. On some grinders the dial also shows the clicks, for example "30 clicks (0.6.0)". A new switch on the grinder marks grinders where a higher number is finer.

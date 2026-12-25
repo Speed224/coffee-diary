@@ -61,6 +61,27 @@ void main() {
     expect(find.text('20.5 clicks'), findsOneWidget);
   });
 
+  testWidgets('a grinder with a dial notation shows it on the slider', (
+    tester,
+  ) async {
+    late String id;
+    final c = await _pump(
+      tester,
+      initial: const BrewValues(grindClicks: 30),
+      seed: (fx) async => id = await fx.grinder(
+        clickMin: 0,
+        clickMax: 150,
+        clickStep: 1,
+        clicksPerNumber: 5,
+        clicksPerTurn: 50,
+      ),
+    );
+    c.grinderId = id;
+    c.grindClicks = 30;
+    await tester.pumpAndSettle();
+    expect(find.text('30 clicks (0.6.0)'), findsOneWidget);
+  });
+
   testWidgets('stored values are never hidden; another grinder clears them', (
     tester,
   ) async {

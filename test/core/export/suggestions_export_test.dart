@@ -74,9 +74,9 @@ void main() {
       text = await exportText(db);
     });
 
-    test('v23 carries both fields; an unknown value is kept', () {
+    test('the export carries both fields; an unknown value is kept', () {
       final json = parse(text);
-      expect(json['schemaVersion'], 23);
+      expect(json['schemaVersion'], AppDatabase.latestSchemaVersion);
       expect(text, contains('"ratioBasis":"water","brewStyle":"percolation"'));
       expect(text, contains('"tdsPercent":null,"quickTaste":"bitter"'));
       expect(

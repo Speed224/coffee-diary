@@ -94,6 +94,9 @@ DialInTrial trialOf(BrewEntry e, {Set<String> flavorKeys = const {}}) {
   final rating = e.rating;
   final ms = b.totalTimeMs;
   final pours = b.pours.length;
+  // On a dial with its own notation a typed "6" may mean number 6, not 6
+  // clicks, so only stored clicks count there (ADR-0063).
+  final setting = e.grinder?.dialNotation == null ? b.grindSetting : null;
   return DialInTrial(
     brewId: b.id,
     doseG: b.doseGrams,
@@ -101,9 +104,7 @@ DialInTrial trialOf(BrewEntry e, {Set<String> flavorKeys = const {}}) {
     beverageG: b.beverageGrams,
     tempC: b.waterTempC,
     grinderId: b.grinderId,
-    grind:
-        b.grindClicks ??
-        (b.grindSetting == null ? null : parseDecimal(b.grindSetting!)),
+    grind: b.grindClicks ?? (setting == null ? null : parseDecimal(setting)),
     timeS: ms == null ? null : (ms / 1000).round(),
     pours: pours == 0 ? null : pours,
     overall: rating?.overall,
@@ -125,6 +126,9 @@ class GrinderScale {
     required this.min,
     required this.max,
     required this.step,
+    this.clickMicrons,
+    this.notation,
+    this.reversed = false,
   });
 
   /// The grinder's name.
@@ -139,9 +143,23 @@ class GrinderScale {
   /// Distance between positions.
   final double step;
 
-  /// The smallest change worth tasting (DI11): two clicks on a scale with
-  /// [coarseScalePositions] or more positions, else one.
+  /// Burr travel of one click in microns, when known.
+  final double? clickMicrons;
+
+  /// How the dial prints its numbers, when documented.
+  final DialNotation? notation;
+
+  /// Whether higher numbers are finer.
+  final bool reversed;
+
+  /// The smallest change worth tasting (DI11): with [clickMicrons], the
+  /// clicks nearest to [tasteTravelMicrons], at least one (ADR-0063); else two
+  /// clicks on a scale with [coarseScalePositions] or more positions, else one.
   double get tasteStep {
+    if (clickMicrons case final microns?) {
+      final clicks = (tasteTravelMicrons / microns).round();
+      return _round2(step * math.max(1, clicks));
+    }
     final positions = ((max - min) / step).round() + 1;
     return _round2(positions >= coarseScalePositions ? step * 2 : step);
   }
@@ -158,6 +176,9 @@ GrinderScale? scaleOf(Grinder? g) {
     min: scale.min,
     max: scale.max,
     step: scale.step,
+    clickMicrons: g.clickMicrons,
+    notation: g.dialNotation,
+    reversed: g.dialReversed,
   );
 }
 
@@ -230,10 +251,10 @@ enum Confidence {
 
 /// What to change.
 enum SuggestionChange {
-  /// Lower dial number.
+  /// Finer: a lower dial number, higher on a reversed dial.
   grindFiner,
 
-  /// Higher dial number.
+  /// Coarser: the other way.
   grindCoarser,
 
   /// Less water (or yield).
@@ -656,12 +677,16 @@ Suggestion? suggestNext(List<DialInTrial> trials, DialInContext ctx) {
         change,
         reason,
         confidence,
+        // The size of the move is known without the current dial value.
+        clicks: scale == null ? null : (scale.tasteStep / scale.step).round(),
         ratioEdge: ratioEdge,
         strengthTarget: strengthTarget,
         personalStrength: personalStrength,
       );
     }
     final step = scale.tasteStep;
+    // The dial number goes down to grind finer, up on a reversed dial.
+    final down = finer != scale.reversed;
     var k = 1;
     double? perStep;
     final s = useSlope && ctx.style == BrewStyle.percolation && time != null
@@ -670,14 +695,14 @@ Suggestion? suggestNext(List<DialInTrial> trials, DialInContext ctx) {
     if (s != null) {
       final mid = (target.band.min + target.band.max) / 2;
       final need = (mid - time!) / s;
-      if (need != 0 && (need < 0) == finer) {
+      if (need != 0 && (need < 0) == down) {
         k = (need.abs() / step).round().clamp(1, maxGrindSteps);
         perStep = s.abs() * scale.step;
       }
     }
-    final raw = finer ? from - k * step : from + k * step;
+    final raw = down ? from - k * step : from + k * step;
     final double to;
-    if (finer) {
+    if (down) {
       to = raw < scale.min ? math.min(from, scale.min) : raw;
     } else {
       to = raw > scale.max ? math.max(from, scale.max) : raw;

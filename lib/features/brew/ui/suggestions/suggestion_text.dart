@@ -83,16 +83,15 @@ String? suggestionDialLine(
   RatioBasis basis = RatioBasis.water,
 }) {
   final from = s.from, to = s.to;
+  String dial(num v) =>
+      withDialText(formatFieldDecimal(locale, v), v, scale?.notation);
   String? values;
   switch (s.change) {
     case SuggestionChange.grindFiner || SuggestionChange.grindCoarser:
       if (s.scaleEnd && to != null) {
-        values = l10n.suggestScaleEnd(formatFieldDecimal(locale, to));
+        values = l10n.suggestScaleEnd(dial(to));
       } else if (from != null && to != null) {
-        values = l10n.suggestFromTo(
-          formatFieldDecimal(locale, from),
-          formatFieldDecimal(locale, to),
-        );
+        values = l10n.suggestFromTo(dial(from), dial(to));
       }
     case SuggestionChange.stronger || SuggestionChange.weaker:
       if (from != null && to != null) {
@@ -219,8 +218,9 @@ List<String> suggestionNotes(
   String locale,
   Suggestion s,
 ) => [
-  if (s.secondsPerClick case final v?)
-    l10n.suggestNoteSlope(NumberFormat('0', locale).format(v)),
+  // Seconds of the suggested move: one click alone is often below a second.
+  if ((s.secondsPerClick, s.clicks) case (final v?, final n?) when n > 0)
+    l10n.suggestNoteSlope(n, NumberFormat('0', locale).format(v * n)),
   if (s.ratioEdge && s.ratio != null)
     l10n.suggestNoteRatioEdge(brewRatioText(l10n, s.ratio!)),
   if (s.hardWaterMgL case final v?)

@@ -199,6 +199,7 @@ void main() {
         name: 'Niche',
         archived: false,
         sortOrder: 0,
+        dialReversed: false,
       ),
     );
     final d = brewCardData(en, 'en', full, null, const []);

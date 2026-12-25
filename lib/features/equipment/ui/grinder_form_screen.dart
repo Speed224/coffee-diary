@@ -52,6 +52,7 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
   late final _rpmMin = _field(widget.grinder?.rpmMin);
   late final _rpmMax = _field(widget.grinder?.rpmMax);
   late double _step = widget.grinder?.clickStep ?? clickSteps.first;
+  late bool _reversed = widget.grinder?.dialReversed ?? false;
   late BurrType? _burrType = burrTypeOf(widget.grinder?.burrType);
   late int? _burrSize = widget.grinder?.burrSizeMm;
   // A burr type of a newer app (not shown) is kept until the user touches
@@ -132,6 +133,7 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
       burrType: _burrType,
       burrSizeMm: _burrType == BurrType.blade ? null : _burrSize,
       keepBurrType: _burrTouched ? null : widget.grinder?.burrType,
+      dialReversed: _reversed,
     );
     final repo = ref.read(grindersRepositoryProvider);
     final id = widget.id;
@@ -240,6 +242,16 @@ class _GrinderFormState extends ConsumerState<_GrinderForm> {
           labelOf: stepLabel,
           onChanged: (s) {
             setState(() => _step = s.first);
+            _controller.markDirty();
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.grinderDialReversed),
+          subtitle: Text(l10n.grinderDialReversedHint),
+          value: _reversed,
+          onChanged: (v) {
+            setState(() => _reversed = v);
             _controller.markDirty();
           },
         ),

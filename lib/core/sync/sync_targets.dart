@@ -164,7 +164,9 @@ final List<SyncTarget> syncTargets = [
   const SyncTarget(
     key: 'grinders',
     tableKey: 'grinders',
-    schemaVersion: 2,
+    // 3 (ADR-0063): optional click calibration and `dialReversed`; older
+    // records have none (null, false).
+    schemaVersion: 3,
     fields: [
       'name',
       'notes',
@@ -175,6 +177,10 @@ final List<SyncTarget> syncTargets = [
       'rpmMax',
       'burrType',
       'burrSizeMm',
+      'clickMicrons',
+      'clicksPerNumber',
+      'clicksPerTurn',
+      'dialReversed',
     ],
     required: {'name'},
     nameFields: ['name'],

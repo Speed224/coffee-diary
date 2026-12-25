@@ -30,6 +30,10 @@ Widget? brewGrindHintsField({
   if (hints.isEmpty) return null;
   return GrindHintChips(
     hints: hints,
+    grinder: diary
+        .map((e) => e.grinder)
+        .where((g) => g?.id == grinderId)
+        .firstOrNull,
     values: values,
     onPicked: (h) {
       controller.textOf(BrewField.grindSetting).text = h.setting ?? '';

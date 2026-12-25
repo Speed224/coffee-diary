@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/grind_hints.dart';
+import '../../../../core/db/app_database.dart';
 import '../../../../core/equipment/brew_values.dart';
 import '../../../../core/equipment/brew_values_format.dart';
 import '../../../../core/l10n/l10n.dart';
@@ -15,6 +16,7 @@ class GrindHintChips extends StatelessWidget {
     required this.hints,
     required this.values,
     required this.onPicked,
+    this.grinder,
     super.key,
   });
 
@@ -24,6 +26,9 @@ class GrindHintChips extends StatelessWidget {
   final BrewValues values;
 
   final ValueChanged<GrindHint> onPicked;
+
+  /// The grinder of the hints, for its dial text.
+  final Grinder? grinder;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +48,7 @@ class GrindHintChips extends StatelessWidget {
           grindClicks: h.clicks,
           grindRpm: h.rpm,
         ),
+        grinder: grinder,
       );
       final score = h.averageScore;
       if (score == null) return grind ?? '';

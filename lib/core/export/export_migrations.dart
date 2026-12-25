@@ -42,6 +42,9 @@ final Map<int, JsonMap Function(JsonMap)> exportSteps = {
   // v23: brewMethods.brewStyle (built-ins get their default), brews.quickTaste
   // (absent = null); ADR-0061.
   22: _v22To23,
+  // v24: grinders.clickMicrons/clicksPerNumber/clicksPerTurn (absent = null)
+  // and dialReversed (false in v23); ADR-0063.
+  23: _v23To24,
 };
 
 JsonMap _same(JsonMap json) => json;
@@ -59,6 +62,23 @@ JsonMap _v20To21(JsonMap json) {
           {...c.cast<String, Object?>(), 'favorite': false}
         else
           c,
+    ],
+  };
+}
+
+/// v23 → v24 (ADR-0063): every grinder gets `dialReversed: false`; the click
+/// calibration columns are absent = null.
+JsonMap _v23To24(JsonMap json) {
+  final grinders = json['grinders'];
+  if (grinders is! List) return json;
+  return {
+    ...json,
+    'grinders': [
+      for (final g in grinders)
+        if (g is Map && !g.containsKey('dialReversed'))
+          {...g.cast<String, Object?>(), 'dialReversed': false}
+        else
+          g,
     ],
   };
 }

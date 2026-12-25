@@ -74,4 +74,27 @@ void main() {
     await tapSave(tester);
     expect((await db.select(db.grinders).get()).single.clickMax, 40);
   });
+
+  testWidgets('the reversed dial switch is saved and survives an edit', (
+    tester,
+  ) async {
+    final db = await _open(tester, AppRoutes.grinders);
+    await tapAndSettle(tester, find.byTooltip('Add grinder'));
+    await typeInto(tester, 'Name', 'Odd');
+    await typeInto(tester, 'Min clicks', '0');
+    await typeInto(tester, 'Max clicks', '40');
+    final toggle = find.widgetWithText(SwitchListTile, 'Higher number = finer');
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, toggle);
+    await tapSave(tester);
+    final g = await db.select(db.grinders).getSingle();
+    expect(g.dialReversed, isTrue);
+
+    await goTo(tester, AppRoutes.grinderEdit(g.id));
+    await typeInto(tester, 'Name', 'Odd one');
+    await tapSave(tester);
+    final edited = await db.select(db.grinders).getSingle();
+    expect((edited.name, edited.dialReversed), ('Odd one', true));
+  });
 }

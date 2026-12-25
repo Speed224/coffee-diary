@@ -160,6 +160,10 @@ const int maxGrindSteps = 2;
 /// A scale with at least this many positions moves two clicks per step.
 const int coarseScalePositions = 30;
 
+/// Burr travel worth tasting, in microns, for grinders whose click size is
+/// known (ADR-0063); a tuning start, not a measured threshold.
+const double tasteTravelMicrons = 45;
+
 /// One ratio change, in water (or yield) grams per gram of coffee.
 const double ratioStep = 1;
 
