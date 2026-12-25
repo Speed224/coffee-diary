@@ -78,3 +78,8 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - A `dart:async` Timer that replaces ticker-driven events changes where the effect runs: Tickers stop in the background and under a covering route (TickerMode), Timers do not. Ask the owner whether it should speak or play there.
 - TTS overlap: read the native `speak` (Android `QUEUE_FLUSH`, iOS `stopSpeaking(.immediate)`) before judging "does the countdown cut or queue"; the ADR must say which tail is lost.
 - Grep PRODUCT.md and ARCHITECTURE.md for wording a superseding ADR replaces ("3 s before each step", old function names). Spec string tables vs the ARB (`plural int` vs `select String`): record the deviation in the spec.
+
+## R24 ready-made grinders (2026-12-25)
+- An entity-to-engine mapper (`scaleOf`) hides unwired fields: engine tests build `GrinderScale` by hand, so dropping `reversed` or `notation` from the mapper stayed green. Mutate every mapper line; ask for one test through the stored row.
+- `trialOf` falls back to the free-text setting as a dial value: on a grinder with a dial notation, text "6" is a printed number, not 6 clicks. Check every new per-click fact against text-only brews.
+- A new optional widget argument for display (`GrindHintChips.grinder`) with a null default fails silently: ask for one screen-level assertion.

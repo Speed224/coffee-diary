@@ -94,6 +94,9 @@ DialInTrial trialOf(BrewEntry e, {Set<String> flavorKeys = const {}}) {
   final rating = e.rating;
   final ms = b.totalTimeMs;
   final pours = b.pours.length;
+  // On a dial with its own notation a typed "6" may mean number 6, not 6
+  // clicks, so only stored clicks count there (ADR-0063).
+  final setting = e.grinder?.dialNotation == null ? b.grindSetting : null;
   return DialInTrial(
     brewId: b.id,
     doseG: b.doseGrams,
@@ -101,9 +104,7 @@ DialInTrial trialOf(BrewEntry e, {Set<String> flavorKeys = const {}}) {
     beverageG: b.beverageGrams,
     tempC: b.waterTempC,
     grinderId: b.grinderId,
-    grind:
-        b.grindClicks ??
-        (b.grindSetting == null ? null : parseDecimal(b.grindSetting!)),
+    grind: b.grindClicks ?? (setting == null ? null : parseDecimal(setting)),
     timeS: ms == null ? null : (ms / 1000).round(),
     pours: pours == 0 ? null : pours,
     overall: rating?.overall,

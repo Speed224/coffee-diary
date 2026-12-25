@@ -704,6 +704,26 @@ void main() {
       final b = await read(comma);
       expect((b.grind, b.timeS, b.pours), (4.5, null, null));
       expect((await read(words)).grind, isNull);
+
+      // A typed "6" on a dial with a notation is not 6 clicks.
+      final kUltra = await fx.grinder(
+        clickMin: 0,
+        clickMax: 150,
+        clickStep: 1,
+        clicksPerNumber: 10,
+        dialReversed: true,
+      );
+      final typed = await fx.brew(
+        null,
+        15,
+        grinderId: kUltra,
+        grindSetting: '6',
+      );
+      expect((await read(typed)).grind, isNull);
+
+      final scale = scaleOf((await repo.watch(typed).first)!.grinder)!;
+      expect(scale.reversed, isTrue);
+      expect(scale.notation, (clicksPerNumber: 10, clicksPerTurn: null));
     });
   });
 
