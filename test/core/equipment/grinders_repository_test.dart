@@ -1,6 +1,7 @@
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/db/repository_exceptions.dart';
 import 'package:coffee_diary/core/equipment/grinders_repository.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';
@@ -77,6 +78,75 @@ void main() {
       await repo.update(g.id, const GrinderDraft(name: 'Comandante'));
       final c = await get(g.id);
       expect((c.clickMin, c.clickMax, c.clickStep), (null, null, null));
+    });
+  });
+
+  // R24 (ADR-0063, spec r24 GR5 and section 9).
+  group('calibration', () {
+    const draft = GrinderDraft(
+      name: 'C5',
+      clickMin: 0,
+      clickMax: 150,
+      clickStep: 1,
+    );
+
+    Future<String> calibrated() async {
+      final g = await repo.create(draft);
+      expect(
+        (g.clickMicrons, g.clicksPerNumber, g.clicksPerTurn, g.dialReversed),
+        (null, null, null, false),
+      );
+      await (db.update(db.grinders)..where((t) => t.id.equals(g.id))).write(
+        const GrindersCompanion(
+          clickMicrons: Value(15),
+          clicksPerNumber: Value(5),
+          clicksPerTurn: Value(50),
+        ),
+      );
+      return g.id;
+    }
+
+    Future<(double?, int?, int?)> values(String id) async {
+      final g = await get(id);
+      return (g.clickMicrons, g.clicksPerNumber, g.clicksPerTurn);
+    }
+
+    test('an edit of name and range keeps the three values', () async {
+      final id = await calibrated();
+      await repo.update(
+        id,
+        const GrinderDraft(
+          name: 'Mine',
+          notes: 'n',
+          clickMin: 0,
+          clickMax: 120,
+          clickStep: 1,
+          rpmMin: 400,
+          rpmMax: 1200,
+        ),
+      );
+      expect(await values(id), (15.0, 5, 50));
+    });
+
+    test('a changed step or a removed range clears them', () async {
+      for (final changed in const [
+        GrinderDraft(name: 'C5', clickMin: 0, clickMax: 150, clickStep: 0.5),
+        GrinderDraft(name: 'C5'),
+      ]) {
+        final id = await calibrated();
+        await repo.update(id, changed);
+        expect(await values(id), (null, null, null));
+      }
+    });
+
+    test('the reversed dial is stored by create and update', () async {
+      const on = GrinderDraft(name: 'R', dialReversed: true);
+      final g = await repo.create(on);
+      expect(g.dialReversed, isTrue);
+      await repo.update(g.id, const GrinderDraft(name: 'R'));
+      expect((await get(g.id)).dialReversed, isFalse);
+      await repo.update(g.id, on);
+      expect((await get(g.id)).dialReversed, isTrue);
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coffee_diary/core/brew/dial_in.dart';
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';
@@ -139,7 +140,7 @@ void main() {
 
   test('an invalid dataset is skipped while another source applies', () async {
     final db = createTestDb();
-    await SyncRepository(db)
+    final other = await SyncRepository(db)
         .addSource(name: 'Friends', url: 'https://example.com/d/');
     final fetcher = _withWaters([
       {'id': 'bad', 'name': 'Bad', 'tdsMgL': -1},
@@ -195,7 +196,13 @@ void main() {
     expect(friends.problems.single.needsNewerApp, isTrue);
     expect(friends.counts, {SyncOutcome.added: 1});
     expect(await db.select(db.waters).get(), isEmpty);
-    expect((await db.select(db.grinders).getSingle()).name, 'Comandante C40');
+    // data/ has grinders too: look at the other source's row only.
+    final c40 =
+        await (db.select(db.grinders)..where(
+              (g) => g.id.equals(syncLocalId(other.id, 'grinders', 'c40')),
+            ))
+            .getSingle();
+    expect(c40.name, 'Comandante C40');
     expect(report.worthShowing, isTrue);
   });
 
@@ -512,12 +519,121 @@ void main() {
       expect((await grinder(db, 'ek43')).burrSizeMm, 95);
     });
 
-    test('a dataset of schema 3 needs a newer app', () async {
+    // R24 (ADR-0063): record schema 3.
+    Map<String, Object?> c5(Map<String, Object?> extra) => {
+      'id': 'c5',
+      'name': 'C5',
+      'clickMin': 0,
+      'clickMax': 150,
+      'clickStep': 1,
+      ...extra,
+    };
+    const calibration = {
+      'clickMicrons': 15,
+      'clicksPerNumber': 5,
+      'clicksPerTurn': 50,
+    };
+
+    test('schema 3 stores the calibration and the dial direction', () async {
+      final db = createTestDb();
+      await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(3, [
+          c5({...calibration, 'dialReversed': true}),
+        ]),
+      );
+      final g = await grinder(db, 'c5');
+      expect(
+        (g.clickMicrons, g.clicksPerNumber, g.clicksPerTurn, g.dialReversed),
+        (15.0, 5, 50, true),
+      );
+    });
+
+    test(
+      'a row synced before v24 is not released: it gets the new values',
+      () async {
+        final db = createTestDb();
+        await syncInto(
+          db,
+          targets: {'grinders'},
+          fetcher: grinders(2, [c5({})]),
+        );
+        // The baseline as an older app stored it: without the new keys.
+        final record = await db.select(db.syncRecords).getSingle();
+        final baseline = jsonDecode(record.baseline!) as Map<String, Object?>
+          ..removeWhere(
+            (k, _) => calibration.containsKey(k) || k == 'dialReversed',
+          );
+        await db
+            .update(db.syncRecords)
+            .write(SyncRecordsCompanion(baseline: Value(jsonEncode(baseline))));
+
+        // The same old dataset again changes nothing.
+        final same = await syncInto(
+          db,
+          targets: {'grinders'},
+          fetcher: grinders(2, [c5({})]),
+        );
+        expect(same.changed, isFalse);
+
+        final report = await syncInto(
+          db,
+          targets: {'grinders'},
+          fetcher: grinders(3, [c5(calibration)]),
+        );
+        expect(report.sources.single.counts, {SyncOutcome.updated: 1});
+        expect((await grinder(db, 'c5')).clickMicrons, 15);
+        final tags = await SyncRepository(db).watchTags('grinders').first;
+        expect(tags.keys, contains(gid('c5')));
+      },
+    );
+
+    test('an invalid calibration makes the dataset invalid', () async {
       final db = createTestDb();
       final report = await syncInto(
         db,
         targets: {'grinders'},
         fetcher: grinders(3, [
+          c5({'clickStep': 0.5, 'clicksPerNumber': 5}),
+        ]),
+      );
+      expect(report.sources.single.problems.single.detail, 'grinders#c5');
+      expect(await db.select(db.grinders).get(), isEmpty);
+    });
+
+    // Spec section 2, the dataset table: what each ready-made grinder does.
+    test('data/grinders.json: taste step and notation per grinder', () async {
+      final db = createTestDb();
+      await syncInto(db, targets: {'grinders'});
+      final expected = <String, (double, int?, int?)>{
+        '1zpresso-j-ultra': (6, 10, 100),
+        '1zpresso-k-ultra': (2, 10, null),
+        'aeropress-manual-grinder': (2, null, null),
+        'kingrinder-k6': (3, null, null),
+        'millab-m01': (4, null, null),
+        'timemore-c3-esp-pro': (2, 3, 30),
+        'timemore-c5-esp-pro': (3, 5, 50),
+        'timemore-c5-pro': (1, null, null),
+        'timemore-s5-pro': (3, null, null),
+      };
+      for (final MapEntry(:key, :value) in expected.entries) {
+        final g = await grinder(db, key);
+        expect(
+          (scaleOf(g)!.tasteStep, g.clicksPerNumber, g.clicksPerTurn),
+          value,
+          reason: key,
+        );
+        expect(g.dialReversed, isFalse, reason: key);
+      }
+    });
+
+    test('a dataset of schema 4 needs a newer app', () async {
+      final db = createTestDb();
+      final report = await syncInto(
+        db,
+        targets: {'grinders'},
+        fetcher: grinders(4, [
           {'id': 'x', 'name': 'X'},
         ]),
       );
