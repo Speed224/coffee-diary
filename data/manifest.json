@@ -4,7 +4,7 @@
   "name": "Coffee Diary",
   "datasets": [
     {"id": "waters", "target": "waters", "schemaVersion": 1, "version": 1, "path": "waters.json"},
-    {"id": "grinders", "target": "grinders", "schemaVersion": 2, "version": 1, "path": "grinders.json"},
+    {"id": "grinders", "target": "grinders", "schemaVersion": 3, "version": 1, "path": "grinders.json"},
     {"id": "recipes", "target": "recipes", "schemaVersion": 3, "version": 1, "path": "recipes.json"}
   ]
 }

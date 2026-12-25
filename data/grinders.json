@@ -1,16 +1,16 @@
 {
   "format": "coffee-diary-dataset",
   "target": "grinders",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "records": [
-    {"id": "1zpresso-j-ultra", "name": "1Zpresso J-Ultra", "clickMin": 0, "clickMax": 450, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48},
-    {"id": "1zpresso-k-ultra", "name": "1Zpresso K-Ultra", "clickMin": 0, "clickMax": 150, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48},
+    {"id": "1zpresso-j-ultra", "name": "1Zpresso J-Ultra", "clickMin": 0, "clickMax": 450, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48, "clickMicrons": 8, "clicksPerNumber": 10, "clicksPerTurn": 100},
+    {"id": "1zpresso-k-ultra", "name": "1Zpresso K-Ultra", "clickMin": 0, "clickMax": 150, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48, "clickMicrons": 20, "clicksPerNumber": 10},
     {"id": "aeropress-manual-grinder", "name": "AeroPress Manual Grinder", "clickMin": 0, "clickMax": 60, "clickStep": 1, "burrType": "conical", "burrSizeMm": 38},
-    {"id": "kingrinder-k6", "name": "KINGrinder K6", "clickMin": 0, "clickMax": 240, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48},
-    {"id": "millab-m01", "name": "Millab M01", "clickMin": 0, "clickMax": 100, "clickStep": 1, "burrType": "conical", "burrSizeMm": 44},
-    {"id": "timemore-c3-esp-pro", "name": "Timemore C3 ESP Pro", "clickMin": 0, "clickMax": 90, "clickStep": 1, "burrType": "conical", "burrSizeMm": 38},
-    {"id": "timemore-c5-esp-pro", "name": "Timemore C5 ESP Pro", "clickMin": 0, "clickMax": 150, "clickStep": 1, "burrType": "conical", "burrSizeMm": 42},
-    {"id": "timemore-c5-pro", "name": "Timemore C5 Pro", "clickMin": 0, "clickMax": 48, "clickStep": 1, "burrType": "conical", "burrSizeMm": 42},
-    {"id": "timemore-s5-pro", "name": "Timemore S5 Pro", "clickMin": 0, "clickMax": 90, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48}
+    {"id": "kingrinder-k6", "name": "KINGrinder K6", "clickMin": 0, "clickMax": 240, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48, "clickMicrons": 16},
+    {"id": "millab-m01", "name": "Millab M01", "clickMin": 0, "clickMax": 100, "clickStep": 1, "burrType": "conical", "burrSizeMm": 44, "clickMicrons": 12.5},
+    {"id": "timemore-c3-esp-pro", "name": "Timemore C3 ESP Pro", "clickMin": 0, "clickMax": 90, "clickStep": 1, "burrType": "conical", "burrSizeMm": 38, "clickMicrons": 23.3, "clicksPerNumber": 3, "clicksPerTurn": 30},
+    {"id": "timemore-c5-esp-pro", "name": "Timemore C5 ESP Pro", "clickMin": 0, "clickMax": 150, "clickStep": 1, "burrType": "conical", "burrSizeMm": 42, "clickMicrons": 15, "clicksPerNumber": 5, "clicksPerTurn": 50},
+    {"id": "timemore-c5-pro", "name": "Timemore C5 Pro", "clickMin": 0, "clickMax": 48, "clickStep": 1, "burrType": "conical", "burrSizeMm": 42, "clickMicrons": 31},
+    {"id": "timemore-s5-pro", "name": "Timemore S5 Pro", "clickMin": 0, "clickMax": 90, "clickStep": 1, "burrType": "conical", "burrSizeMm": 48, "clickMicrons": 15}
   ]
 }
