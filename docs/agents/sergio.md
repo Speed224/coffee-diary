@@ -1,7 +1,7 @@
 # Sergio — Developer memory
 
 Agent definition: [.claude/agents/sergio.md](../../.claude/agents/sergio.md).
-Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme, R-diaries folded into rules).
+Fold dated notes into rules at each release. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme, R-diaries folded into rules).
 
 ## Model
 - Running on Sonnet. Escalate to Opus after 2 quality rejections by Rita in a milestone (none recorded yet).

@@ -4,7 +4,7 @@ Agent definition: [.claude/agents/tommaso.md](../../.claude/agents/tommaso.md).
 Fold dated notes into rules at each release. Keep it under ~60 lines; Carlo prunes it.
 
 ## Suite size (owner rule 2026-12-03)
-- Tests may grow with features if each checks real behaviour and the suite stays fast. Slow tests are the problem, not the count. Earlier "~500 tests" target is retired; TESTING.md "Lean suite" still says it (owner of TESTING.md to update).
+- Tests may grow with features if each checks real behaviour and the suite stays fast. Slow tests are the problem, not the count.
 - Full suite 2026-12-04 (after R15): 1045 passed, 1 skipped, 62 s. Count `testDone` events, not `test(` calls, when matrices loop.
 - Prune only dead setUp/helpers after removals: `dart fix --apply test`, then delete unused declarations until analyze is clean. Remove tests by unique name, never by a whole-file regex.
 

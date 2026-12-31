@@ -92,13 +92,13 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
+    // Creation and the whole upgrade each run in one transaction: drift does
+    // not make them atomic, so an interrupted one would leave its indexes or
+    // columns behind and fail on every later launch.
+    onCreate: (m) => transaction(() async {
       await m.createAll();
       await seedDefaultSource();
-    },
-    // One transaction for the whole upgrade: drift stores the version after
-    // each step but does not make a step atomic, so an interrupted one would
-    // leave its columns behind and fail on every later launch.
+    }),
     onUpgrade: (m, from, to) => transaction(() => _upgradeSteps(m, from, to)),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

@@ -1,7 +1,7 @@
 # Dario — Designer memory
 
 Agent definition: [.claude/agents/dario.md](../../.claude/agents/dario.md).
-Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme, R18 notes folded in).
+Fold dated notes into rules at each release. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme, R18 notes folded in).
 
 ## Kit and theming
 - Build from a base `ThemeData`; derive text styles from it, never bare `TextStyle`. `ColorScheme.fromSeed(...).copyWith(...)` per scheme as module-level finals.
@@ -72,7 +72,7 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Never `Chip.avatar`: put the icon inside the label Row (size = text scaler x font size, 3 dp gap), symmetric padding; test gaps in LTR/RTL at scale 1.0/1.5.
 
 ## Rules from R19 to R23 (folded 2026-12-31)
-- ARB by python script round-trips both files byte-identically. ICU `select` takes a String placeholder ("true"/"false", "yes"/"no"); plural knows only =0/=1/=2, so a 3-2-1 word is a `select` over '3'. Spoken counts are spelled out. Number and unit are joined with U+00A0.
+- ARB by python script round-trips both files byte-identically. ICU `select` takes a String placeholder ("true"/"false", "yes"/"no"); plural knows only =0/=1/=2, so a 3-2-1 word is a `select` over '3'. Spoken counts are spelled out. New sentences join number and unit with U+00A0 (`suggest*` keys); the `unit*` keys still use a plain space.
 - `?afterOf?.call(f, v)` inside a spread list needs no wrapper for null.
 - A painter that overhangs its box needs padding inside the box; labels measured with `TextPainter` use the same `textScaler` and are disposed. Overlap rules live in one pure function (`timelineLabelSlots`).
 - `DefaultTextStyle` in a `Scaffold` body is 14 sp: size stars from an explicit style.

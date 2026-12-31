@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/temp_dir.dart';
 import 'generated/schema.dart';
 
 // An upgrade that fails half way (app killed, storage full) must leave the
@@ -30,7 +33,7 @@ void main() {
       }
     }
 
-    // The last column of the last step is taken: v22 → v23 succeeds, v23 →
+    // The last column of v23 → v24 is taken: v22 → v23 succeeds, v23 →
     // v24 fails after three of its four columns.
     raw
       ..execute(
@@ -48,5 +51,29 @@ void main() {
     raw.execute('ALTER TABLE grinders DROP COLUMN dial_reversed');
     expect((await launch()).single.name, 'Comandante');
     expect(raw.userVersion, AppDatabase.latestSchemaVersion);
+  });
+
+  test('a failed first launch leaves nothing and the next one works', () async {
+    final file = File('${createTestDir().path}/new.sqlite');
+    Future<List<SyncSource>> launch({bool block = false}) async {
+      final db = AppDatabase(
+        NativeDatabase(
+          file,
+          // A view with the name of a later table: creation fails after
+          // earlier tables and indexes are in.
+          setup: (raw) => block
+              ? raw.execute('CREATE VIEW sync_records AS SELECT 1 AS id')
+              : raw.execute('DROP VIEW IF EXISTS sync_records'),
+        ),
+      );
+      try {
+        return await db.select(db.syncSources).get();
+      } finally {
+        await db.close();
+      }
+    }
+
+    await expectLater(launch(block: true), throwsA(isA<SqliteException>()));
+    expect(await launch(), hasLength(1));
   });
 }

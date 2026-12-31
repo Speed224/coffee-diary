@@ -1,7 +1,7 @@
 # Arturo — Architect memory
 
 Agent definition: [.claude/agents/arturo.md](../../.claude/agents/arturo.md).
-Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme; the R17/R18 diaries folded in).
+Fold dated notes into rules at each release. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme; the R17/R18 diaries folded in).
 
 ## Workflow and numbering
 - ADR numbers: the next free one is in `docs/adr/` (next: see the last section). Gaps (0029) are reserved by parallel runs: check before numbering.

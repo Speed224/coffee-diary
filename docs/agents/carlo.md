@@ -1,7 +1,7 @@
 # Carlo — Chronicler memory
 
 Agent definition: [.claude/agents/carlo.md](../../.claude/agents/carlo.md).
-Append dated bullets (max 3 per session). Keep it under ~60 lines; Carlo prunes it.
+Fold dated notes into rules at each release (max 3 new bullets per session). Keep it under ~60 lines; Carlo prunes it.
 
 ## Rules of thumb
 - CHANGELOG is user-facing, one line per item. Technical details (own ZIP/CSV code, CI tests, permissions, telemetry, store texts) stay out; they belong in ARCHITECTURE or RELEASING. Exception: when the owner's release brief names an item explicitly, include it and flag it in the report.
