@@ -55,7 +55,7 @@ class Settings extends Table with TableInfo<Settings, SettingsData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY("key")'];
+  List<String> get customConstraints => const ['PRIMARY KEY ("key")'];
   @override
   bool get dontWriteConstraints => true;
 }

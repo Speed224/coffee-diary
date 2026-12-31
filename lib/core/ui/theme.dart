@@ -226,6 +226,9 @@ final ColorScheme _darkScheme =
       secondary: const Color(0xFFD5C3B8),
     );
 
+/// What covers the page behind a dialog or a sheet.
+const _barrier = Colors.black54;
+
 ThemeData _build(ColorScheme scheme, AppColors colors) {
   const stadium = StadiumBorder();
   const cardShape = RoundedRectangleBorder(
@@ -282,8 +285,11 @@ ThemeData _build(ColorScheme scheme, AppColors colors) {
       elevation: 0,
       margin: EdgeInsets.zero,
     ),
+    // The library's own default is lighter since material_ui 1.12.
+    dialogTheme: const DialogThemeData(barrierColor: _barrier),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surfaceContainer,
+      modalBarrierColor: _barrier,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
