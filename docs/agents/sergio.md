@@ -60,7 +60,7 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Own MethodChannel over `flutter_local_notifications` (ADR-0014 precedent). Sync and import: `catch` at the top of a user action with a generic "failed, nothing changed" message.
 
 ## Widgets and forms
-- FormPage: no lazy ListView (off-screen validators skip); `helperText` for hints that must stay visible; hides Save while `viewInsets.bottom > 0`.
+- FormPage: no lazy ListView (off-screen validators skip); `helperText` for hints that must stay visible; keeps Save and Close keyboard above the open keyboard (R25).
 - First tap only ends editing (`FirstTapEndsEditing`). Material Slider acts at tap-down (100 ms). Test with `startGesture` + `pump(150 ms)` + `up`.
 - Controllers that need `Localizations.localeOf`: create in `didChangeDependencies` (`??=`). `late final` controllers: init in `initState`. Controller listeners fire on focus: never mark dirty from them. Two-way derived fields: one `_writing` guard.
 - Numeric controllers prefill with `NumberFormat('0.00', locale)`; `NumberFormat('0')` rounds halves away from zero.
@@ -101,101 +101,33 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - ADR numbers: next free in `docs/adr/`; accepted spec ids stay as written. Owner decisions live in `docs/OWNER_DECISIONS.md`.
 - Android/iOS build gates run only when native code or config changed (AGENTS speed rules).
 
-## 2026-12-05 (R19 step 1)
-- Old migration tests that read rows through the latest data classes must call `migrateAndValidate(db, AppDatabase.latestSchemaVersion)`; a fixed old target breaks on the next added column (`Null check` in `$XTable.map`).
-- A new table with an FK into a synced target forces `SyncUse(...)` on that target (guard `sync_targets_test`); a new NOT NULL column forces `favorite:`-style args in every `Coffee(...)` constructor in tests.
-- `sed -i` failing in an `&&` chain silently skips the rest (including heredocs that create files): check the file exists before analyzing.
-- Parallel agent in the same checkout: format only own paths (`dart format lib/core` touched Dario's files); another agent's in-progress `brew_timeline.dart` broke `brew_guided_flow_test` during my run.
-- A typed `typedef` for record rows avoids `dynamic` from `map[k] ?? const []` (avoid_dynamic_calls).
+## Rules from R19 to R25 (folded 2026-12-31)
+Data:
+- Migration tests that read rows through the latest data classes target `AppDatabase.latestSchemaVersion` and the latest generated schema, never a fixed old version (`beforeOpen` seeds with the latest columns).
+- A step for a new version exists only after `make-migrations`: cut `fromNToM`, run build_runner and make-migrations, restore it. The whole upgrade runs in one transaction (`_upgradeSteps`): never open a step that must survive a later failure.
+- A new NOT NULL column with a constant default needs no sync code, but export step N must set it (`fromJson` needs the key). A new FK into a synced target needs `SyncUse(...)` on it (guard `sync_targets_test`).
+- Export links with non-catalog items: `_checkLinks` skips them; per-brew rules live in `_checkBlends`. A link of a link needs importer winners for link tables; the export step mirrors the DB step with the same deterministic ids (`<coffeeId>:origin`).
+- Per-origin vs per-coffee catalog kinds is data (`CatalogKind.perOrigin`). Origin shares in SQL live in `originShareSql`, mirroring `originShares`.
+- `+b.method_id` is also needed on the GROUP BY key once the query has `COUNT(DISTINCT ...)`, or SQLite leaves the `brews_brewed_at` range.
+- Raw-SQL date binds go through `.toUtc()` (`_at`). "Now" providers: autoDispose + `nowProvider` + `dayTickProvider`, never `DateTime.now` in a StreamProvider. Years with data come from the DB (`watchYearsWithBrews`).
+- `roundGrams` (0.1 g, `core/utils/numbers.dart`) is the one precision for logic and display; show bag grams with `formatFieldDecimal`, never `.round()`. Masses: one `formatMass` string.
+- `if (a && x case final T y)`: the `case` binds the whole condition; use a helper. Reducing an `Iterable<num>` view of ints throws at runtime: `fold<double>`. A typed `typedef` for rows avoids `dynamic`.
+- "Finer" is a direction, not a sign: dial arithmetic goes through `GrinderScale.reversed`, anything printed on a dial through `withDialText`.
 
-## 2026-12-05 (R19 step 3)
-- A shared sheet that needs a custom inline error gets a parameter (`showChoiceSheet.createErrorText`), not a fork; `onCreate` throwing an `Exception` is the validation channel.
-- Filters built by constructing a new value object (`StatsFilter(...)` in the sheet's `set`) silently drop new fields: pass every field through or use `withX`. Boolean `with` setters use a named `{required bool on}` (avoid_positional_boolean_parameters).
-- An unknown stored enum text (newer app) is kept via a "touched" flag in the form: untouched save passes `keepBurrType`, any chip tap clears it.
-- Stats tests for bags bought need `purchaseDate` inside the range (fixture lots default to `createdAt` outside it).
-- Running several test dirs in one `flutter test` call can exceed the 120 s tool limit; run by area with `timeout 115`.
+Forms and UI:
+- Unknown stored enum text (newer app) survives an untouched save through a "touched" flag (`keepBurrType`, `keepBrewStyle`).
+- Rebuilding a value object (`StatsFilter(...)`) drops new fields silently: use `withX`.
+- A shared sheet or row that needs one more thing gets a parameter or data field (`createErrorText`, `EntityRow.progress`), never a fork. `showPickSheet` searches only `labelOf`: put searchable text there.
+- Setting `controller.text` never marks dirty: chip taps call `markDirty`. A form that reads its start once waits for every provider it derives from.
+- `EmptyState` inside a `ListView` gets unbounded height: use a small Column. Two keyed siblings of one enum need distinct key prefixes. A `FormField` clears its error after `didChange` only with `autovalidateMode`.
+- A card that ignores the Stats filters sits outside the "no brews after filters" early return.
+- Map pan bounds live in `MapViewController.set value` via `mapClampTranslation`; `InteractiveViewer` needs an infinite `boundaryMargin` to zoom below cover.
+- Read `context.l10n` before any await in code that may outlive the widget.
 
-## 2026-12-05 (R19 step 4)
-- `showPickSheet` shows `labelOf` as the tile title and searches only it: put the date in the label (search by day), the rest in `subtitleOf`.
-- Brew rows differ in more than the edited value (changing a dose also changes the ratio row): widget tests count tinted rows accordingly.
-- A form started from another record is "not dirty" simply by not calling `markDirty` and seeding controllers/`_grinderId` from the copied values; programmatic `controller.text =` never marks dirty, so chip taps must call `markDirty`.
-- macOS `sed -i` needs `-i ''`; use python for multi-line edits. `dart format lib` can touch other agents' files: format own folders only.
-- New ARB keys added without asking (no way to ask mid-run): `brewAgainCopied`, `brewCompareOnlyDifferences`, `brewCompareNoDifferences`; mention in the hand-off.
-
-## 2026-12-05 (R19 step 5)
-- A new element above a fixed-height layout (the pour labels on the guided screen) can push the "as many cards as fit" counts down in the small phone test view: relax the count, state why, never the layout.
-- Platform channel recipe: Dart `Speech` interface + `ChannelSpeech` (swallow Platform/MissingPlugin) + provider + `FakeSpeech` in `test/helpers`; new Swift files must be added by hand to `project.pbxproj` (4 places); Kotlin compiles with `flutter build apk --release` too.
-- Android `TextToSpeech` init is async: queue the `prepare` results and answer them in `onInit`; `release` must answer the waiting ones or Dart hangs.
-- APK delta: build the base commit in a `git worktree` (copy `android/local.properties`, run `pub get` + build_runner) so both builds are unaffected by edits; compare `unzip -l` entries, zip alignment hides small deltas.
-- Timer tap guard (`acceptsTap`) swallows a `reset()` right after a tap: advance the fake clock in tests.
-
-## 2026-12-05 (R19 step 6)
-- A notification service that must clear a delivered notification when an item is done needs the "seen" notify time per id (and a cancel before scheduling when nothing is pending); a plain "scheduled" map cannot tell delivered from never-scheduled.
-- Two keyed siblings of one enum need distinct key prefixes (`ValueKey('amount-${k.name}')`), or the Column asserts on duplicate keys; a `FormField` needs `autovalidateMode` to clear its error after `didChange`.
-- Test overrides cannot be duplicated in one container: give the shared helper (`openStats(now:)`) a parameter instead of overriding again.
-- Rounding kg to 0.1 shows 18 g as "0": test fixtures for kg lines use grams in the kilos.
-- Moved `formatMass` to `core/utils/mass_format.dart` (also used by the maintenance list); `lib/core/l10n/generated` is untracked, `flutter pub get` regenerates it after ARB edits.
-
-## 2026-12-05 (R19 mockup alignment)
-- A row that needs a widget between title and subtitle gets a data field on `EntityRow` (`progress`, `progressColor`) rendered by the shared `SlimProgressBar`, never a forked list; the bar is `ExcludeSemantics` because the subtitle says it in words.
-- Year lists "from first to last" create gap years: ask the DB which years have brews (`watchYearsWithBrews`), not a computed range.
-- Values with a unit that changes (kg vs g) must be one pre-formatted string (`formatMass`) with a unit-free caption, not a "kg" baked into the l10n string.
-- A card that ignores Stats filters must also sit outside the "no brews after filters" early return in `_StatsBody`.
-- Fixed-size share card: adding one line overflowed by 2 px; shrink a tile, never let it scroll or scale text.
-
-## 2026-12-05 (R19 review findings)
-- "Now"-derived providers: autoDispose + `nowProvider` + `dayTickProvider` (resume and next local midnight); never `DateTime.now` inside a StreamProvider.
-- Date range binds in raw SQL always go through `.toUtc()` (`_at`); never `Variable.withDateTime(DateTime(...))`.
-- Native init callbacks (Kotlin TTS): try/catch, capture the instance, never leave a queued `Result`; Swift delegates compare `=== self.synthesizer`.
-- Read `context.l10n` before any await in code that may outlive the widget; split big files with pure moves (`brew_form` is still 452 lines: next cut is the build children and timer setup).
-- Review follow-up: `export` does not import; a moved-out constant needs both `import` and `export` in the original file.
-
-## 2026-12-08 (R20 ratio pill)
-- Live ratio is a `RatioPill` (core/ui) right under the Dose + ratio-basis `FieldPair` in `BrewValuesFields`; with no pair it falls back to the pill at the end. `afterOf` hooks for paired fields render after the pill.
-
-## 2026-12-08 (R20 steps 1 and 3)
-- Link table of a brew (`brew_lots`): fixtures insert the part next to the brew (`Fixtures.brew(..., parts:)`); raw-SQL helpers (`stats_bulk`) need their own `INSERT INTO brew_lots`. Old-version migration tests that read through latest data classes now check `brewLots` instead of `brews.lotId` (covers `from21To22` end to end).
-- `+b.method_id` is also needed on the GROUP BY key of the method group once the query has `COUNT(DISTINCT ...)`: otherwise SQLite scans `brews_method` instead of the `brews_brewed_at` range (query-plan test catches it).
-- Export of a link table with non-catalog items: `_checkLinks` skips links whose item table is not `catalogItems`; per-brew rules (positions, sum = dose) live in `_checkBlends`. A v9 fixture with a bad `brews.lotId` now fails as `brewLots` / `brewId|lotId`.
-- Interim brew form (before step 4): keeps the stored parts when untouched (a blend is not collapsed by an edit), picking a bag makes it a single part.
-
-## 2026-12-08 (R20 part 2: origins, species)
-- Per-origin vs per-coffee catalog kinds is data (`CatalogKind.perOrigin`, `originKinds`); the repository, export registry (`ExportLink.onlyKinds`) and stats SQL all read it, no kind branches.
-- A link of a link (origin items -> origin -> coffee) needs importer winners recorded for link tables, and `exportSteps[21]` must mirror the DB step with the deterministic origin id `<coffeeId>:origin`.
-- Test fixtures: `Fixtures.link` routes per-origin kinds to the coffee's first origin (made on demand); `linksOf` returns the union. Reuse them instead of writing coffeeCatalogItems rows by hand.
-- Stats SQL for origin shares lives in one const (`originShareSql`) mirroring `originShares`; brew-blend shares multiply with it (RB14).
-- On macOS use python for multi-line edits; `sed -i` needs an empty-string suffix. Run the full suite in the background (it exceeds the 10-minute tool timeout).
-
-## 2026-12-09 (bag remaining decimals)
-- Display and logic must share one precision: `roundGrams` (0.1 g) now lives only in `core/utils/numbers.dart`; `LotStock.remainingGrams` (and so `LotsRepository.remainingGrams`, depletion, brew defaults) already use it, so only the display needed fixing.
-- `stockRemaining`'s `remaining` is a String formatted with `formatFieldDecimal(locale, grams)` ("0,4", "12", no ",0"); never `.round()` a bag's grams for display.
-
-## 2026-12-10 (filters in the app bar)
-- Filter/sort controls are always app bar actions (sort `swap_vert` first, then filter `tune`); `FilterButton` has no floating variant and `Sizes.smallFabClearance` is gone. Lists without a FAB end with `Spacing.m`.
-
-## 2026-12-10 (R21 B map zoom)
-- Pan bounds live in `MapViewController.set value` via `mapClampTranslation` (per axis, centres when smaller), so gestures and buttons share them; `InteractiveViewer` needs `boundaryMargin: EdgeInsets.all(double.infinity)` to allow scale below the covering one.
-- Zoom buttons: `Positioned(left/right 0, bottom 0)` + `HandedAlign` puts them at the side's edge in centred modes too; `mapNextZoom` steps min/1/2/4/8.
-
-## 2026-12-19 (R22 steps 1-3: data, export, engine)
-- A new `brew_methods` column breaks every migration test pinned to an old target (`newVersion: 13`, `migrateAndValidate(db, 20..22)`): `beforeOpen` seeds built-ins with the latest columns. Pin to `AppDatabase.latestSchemaVersion` and the latest generated schema (`v23.DatabaseAtV23`); reads of dropped columns (`brews.lotId`, process links) then go through `brewLots` / `coffeeOriginItems`.
-- `export_migrations` step on rows: a `if (... && x case final T y)` mixes precedence (the `case` binds the whole condition); use a small helper function instead.
-- `package:characters` is not a direct dependency: enum-text length checks use plain `.length` like `checkGrinderBurrs`.
-- Engine API as the spec; `tuningOf(BrewMethod, BrewStyle)` lives in `dial_in.dart` (config stays free of drift types, pure `tuningForKey` there); `dial_in.dart` re-exports the config. `List<int>.reduce((a, b) => a + b)` through `Iterable<num>` throws at runtime: use `fold<double>`.
-- Generic nullable-text normalizer already blanks `brewStyle` / `quickTaste`; no `columnNormalizers` entry needed.
-
-## 2026-12-19 (R22 step 4: UI)
-- An `EmptyState` (LayoutBuilder + scroll) inside a `ListView` gets unbounded height: inline a small Column there instead.
-- A form that "reads once" (BrewForm) must wait for every provider its start values derive from (suggestion page + flavour keys) before it is built.
-- Moving an app-bar icon into the menu breaks tests that tap its tooltip: open `Icons.more_vert` then `tapText`.
-
-## 2026-12-20 (R23 voice waits)
-- Voice cues are a pure list (`guideCues`) built once per plan; `GuideVoice` keeps `_said` plus one one-shot `Timer` (injectable `schedule`), cancelled on idle/pause/stop/release. Golden A (16 cues) verified by a throwaway test.
-- `guideSayCount` is generated with a String parameter (`l10n.guideSayCount('3')`), not int as in the spec.
-- A named constructor parameter cannot be private: a test-injected callback is a public final field (`prefer_initializing_formals`).
-- Deleting a pure function breaks its old test file; the tester owns the rewrite, so say so in the hand-off.
-
-## 2026-12-25 (R24)
-- A migration step for a new version exists only after `make-migrations`: cut `fromNToM`, run build_runner and make-migrations, restore it.
-- A new NOT NULL column with a constant default needs no sync code (`buildSyncRow` and `SyncContentEquality` fill the default), but export step N must set it: `fromJson` needs the key.
-- "Finer" is a direction, not a sign: dial arithmetic goes through `GrinderScale.reversed`; anything printed on a dial goes through `withDialText`.
+Native, timers and tests:
+- Channel recipe: Dart interface + channel class (swallow Platform/MissingPlugin) + provider + fake in `test/helpers`; Swift files enter `project.pbxproj` by hand (4 places). Android TTS init is async: queue results, answer them in `onInit` and `release`, try/catch every callback; Swift delegates compare `=== self.synthesizer`.
+- A notification service must keep the "seen" notify time per id: a "scheduled" map cannot tell delivered from never scheduled.
+- Voice cues are a pure list built once per plan (`guideCues`); `GuideVoice` keeps `_said` plus one one-shot `Timer`, cancelled on idle, pause, stop and release.
+- The timer tap guard swallows a `reset()` right after a tap: advance the fake clock. Give a shared test helper a parameter instead of overriding a provider twice.
+- APK size delta: build the base commit in a `git worktree` and compare `unzip -l` entries.
+- `export` does not import: a moved-out constant needs both in the original file. Deleting a pure function breaks its test file: say so in the hand-off.

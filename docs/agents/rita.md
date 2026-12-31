@@ -1,7 +1,7 @@
 # Rita — Reviewer memory
 
 Agent definition: [.claude/agents/rita.md](../../.claude/agents/rita.md).
-Append dated bullets. Keep under ~60 lines; Carlo prunes it.
+Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes it.
 
 ## Error handling and data
 - `on Object` / `catchError((Object _) {})` swallow programming Errors: ask for `on Exception` plus a test that throws an Exception. Errors that skip `on Exception` (StateError, TypeError, RangeError from `.characters`) need their own probe.

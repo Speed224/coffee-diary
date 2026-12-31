@@ -4,7 +4,7 @@ Agent definition: [.claude/agents/arturo.md](../../.claude/agents/arturo.md).
 Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: merged by theme; the R17/R18 diaries folded in).
 
 ## Workflow and numbering
-- ADR numbers: the next free one is in `docs/adr/` (0055 used by R18; next 0056). Gaps (0029) are reserved by parallel runs: check before numbering.
+- ADR numbers: the next free one is in `docs/adr/` (next: see the last section). Gaps (0029) are reserved by parallel runs: check before numbering.
 - Decision-ID prefixes (P, B, R, E, O, ST, SC, G, RL, Q, OF, GD, WA, WP, SY, GR, IM, DR, RG, BP) must not collide with task IDs (S, D, T, C) or each other: grep before adding one.
 - Cross-spec: fold a later spec's change into the milestone where the shared piece first appears; mark the later bullet "already applied".
 - Spec exception types follow the repository convention (`NotFoundException` for missing rows, `ArgumentError` only for wrong-kind input).
@@ -78,92 +78,39 @@ Append dated bullets. Target ~60–80 lines; Carlo prunes it (pass 2026-12-05: m
 - Stock cards' compact bag rows have no menu; bag actions reach Stock through the coffee menu.
 - Custom rows in the generic choice sheet: a `titleOf(option, selected)` builder, with `labelOf` as the search text. Chip kinds = new `StatusTone`s, not a new chip widget.
 
-## 2026-12-05 — R19 brew tools (spec r19, ADR-0056–0058; next free ADR 0059; decision prefix BT)
-- Worktree HEAD can lag the commit the coordinator names: check `git branch --contains <sha>` and branch from that sha.
-- Per-brew measurements that are never recipe values (TDS) are brew-level columns, not `BrewField`s; show them via
-  one `BrewValuesFields.afterOf` hook keyed on an existing field, so visibility stays method data.
-- Several features in one milestone share ONE migration and ONE export step; a new NOT NULL column needs the
-  export step to fill its default (drift `fromJson` requires the key), as v15 `removed`.
-- Reminder-like features reuse `coffee_diary/reminders` with an id prefix + optional channel id + one Dart tap
-  dispatcher; due state is derived (no stored counter), notify at a fixed local hour, schedule only future instants.
-- Text-to-speech: own channel, offline voices only (Android `isNetworkConnectionRequired` / `KEY_FEATURE_NOT_INSTALLED`),
-  manifest `<queries>` TTS_SERVICE for API 30+; voice text comes from the same function as the on-screen text.
+## Rules from R19 to R24 (folded 2026-12-31)
+Next free ADR: 0064. Prefixes used since: BT, BL, RB, FH, MZ, DI, VW, GR.
 
-## 2026-12-05 — R19 docs pass
-- Review rounds can silently replace a spec'd function (`availableReviewYears` → `watchYearsWithBrews`): grep the
-  spec's names in `lib/` before the doc pass and strike outdated implementation notes, pointing to the deviation.
-- Record round deviations as a numbered table (`R19-Dn`) at the end of the spec, with file paths; unimplemented
-  mockup parts go there as "pending owner decision", never silently dropped.
-- The "no cross-feature `ui/` import" rule had drifted (5 imports into `stats/ui` and `brew/ui`): ARCHITECTURE now
-  lists them as debt; check with `grep -rn "import '../../[a-z]*/ui/" lib/features` in every doc pass.
-- One display rule per unit format (`formatMass`) beats per-screen kg/g choices; name it in ARCHITECTURE rules.
+Before writing a spec:
+- Check `git branch --contains <sha>` and the branch log: HEAD can lag, and a parallel agent may have shipped part of it.
+- Check OWNER_DECISIONS for a word's fixed meaning ("Percolazione" = drawdown, so the flow-through family is "A caduta").
+- "Same x everywhere" rules: compute the widths at 360 dp first.
+- Parallel split: one owner per shared doc and per moved folder.
 
-## 2026-12-08 — R20 blends + live ratio (spec r20, ADR-0059; next free ADR 0060; decision prefix BL)
-- A 1→N relation (brew → bags) is a link table for EVERY row (single = degenerate case, grams = dose), never a second
-  shape or a denormalised "first" column; the existing "link rows follow their parent" merge path covers it.
-- Drift `alterTable` re-creates the table's old indexes from `sqlite_master`: drop an index on a removed column first.
-- `_checkLinks` assumed every link item is a catalog item: generalise registry checks before adding a non-catalog link.
-- "Each coffee counts its share" = exact grams/cost and share-weighted averages; counts stay whole (plural strings
-  take ints, a 10 % part would round to 0). Priced only when every part is priced: never half-count a cost.
-- Check `git log` on the branch before specifying: a parallel agent had already shipped the ratio pill (226a9a1).
-- (R20 part 2, ADR-0060; next free ADR 0061; prefix RB) Unreleased schema: fold a second change into the same vN step
-  and export step (deterministic ids like `<coffeeId>:origin` so the DB step and `exportSteps` agree).
-- Moving catalog kinds one level down: a `perOrigin` flag on `CatalogKind` (data) + keep `CoffeeView.items` as the union,
-  so most readers do not change. A link of a link needs the merge to record link-table keys as winners.
+Data model:
+- Per-brew measurements that are never recipe values (TDS) are brew-level columns, not `BrewField`s.
+- A 1→N relation is a link table for EVERY row (single = degenerate case), never a second shape or a "first" column. Generalise `_checkLinks` before adding a non-catalog link; a link of a link records link-table keys as merge winners.
+- Drop an index on a removed column before `alterTable` (it re-creates old indexes from `sqlite_master`).
+- One milestone = ONE migration and ONE export step; an unreleased schema takes further changes into the same step, with deterministic ids so DB and export agree. A new NOT NULL column is filled by the export step.
+- Moving catalog kinds one level down: a flag on the kind (data), and keep the old getter as the union.
+- "Each coffee counts its share" = exact grams and cost, share-weighted averages, whole counts. Priced only when every part is priced.
+- A new text enum needs a "keep unknown on edit" field in the draft. A value stored in two fields (grind text + clicks) is written in both by the pure "apply".
+- Derive per-entity tuning from existing columns before adding one. Ask what a column describes before a "clear on edit" rule; hidden data needs a way to be cleared.
+- Synced rows are never updated once used: put facts in the dataset, not our tuning, and settle the record schema before first publication. Each sync schema bump moves the "newer schema is skipped" test in `sync_engine_test.dart`.
 
-## 2026-12-10 — R21 one FAB height + map zoom (spec r21, no ADR; next free ADR still 0061; prefixes FH, MZ)
-- One FAB height across pages = a `lift` on the one FAB location (`Sizes.navBar`, pinned in the theme), valid because
-  every pushed route is top-level above the shell; buttons that share a row with a field go INSIDE the bar, not FABs.
-- Before specifying a "same x everywhere" rule, compute the widths at 360 dp: the centred 40/60 anchor left a ~90 dp
-  search field, so Stock's centred modes use the side's edge (flagged to the owner).
-- `InteractiveViewer` with a finite `boundaryMargin` refuses any scale under viewport/boundary (`_matrixScale`): to zoom
-  out below cover, use an infinite margin and clamp the translation per axis in a `TransformationController.value` setter.
-- Parallel split rule: give one developer every shared doc (DESIGN.md, map line included) to avoid same-file edits.
+Rules engines, voice, timers:
+- "General" rules = pure Dart + one const data file with a per-family default (ADR-0061). A bigger move needs a taste reading; time-only signals take the smallest step.
+- Port prototypes as golden tables in the spec, deviations marked; tests never read the untracked `research/`. Golden timelines double as the test table.
+- Voice: own channel, offline voices only, manifest `<queries>` TTS_SERVICE; spoken text comes from the same function as the screen. The coach has its own injectable one-shot `Timer`, a timeline of typed cues built once per plan, and says the time LEFT when it speaks; cues ≥ 1 s late are dropped.
+- A `dart:async` Timer keeps firing in the Android background, a ticker does not: write the platform difference into the spec's owner list.
+- Reminders reuse `coffee_diary/reminders` with an id prefix and one Dart tap dispatcher; due state is derived, never stored.
+- When a step grows (1–2 → 6 clicks), re-read every text that counts clicks.
+- A 3-2-1 countdown word is an ICU `select` over a String. `lib/core/brew` stays pure Dart (no meta import).
 
-## 2026-12-19 — R22 suggestions / dial-in (spec r22, ADR-0061; schema v23; next free ADR 0062; prefix DI)
-- A rules engine that must be "general" = pure Dart rules + one const data file keyed by `BuiltInMethod` with a
-  per-family default; a nullable text-enum column (`brewStyle`) lets custom/synced methods opt in. Rejected: rules as
-  a sync dataset (offline first), user-editable numbers (owner: no magic numbers).
-- Port a research prototype as a golden table in the spec (inputs + expected outputs), with every deviation marked:
-  tests must never read the untracked `research/` files.
-- Before reusing a word, check OWNER_DECISIONS for its fixed meaning: "Percolazione" = drawdown, so the flow-through
-  family is "A caduta" in Italian.
-- Derive per-entity tuning from existing columns before adding one (grind taste step from `clickStep` + range).
-- Moving a feature's `ui/charts` into `core/ui/charts` when a second feature needs it pays the cross-feature import
-  debt at once; give the move (and its import fixes) to Dario so no file has two owners.
+Layout:
+- One FAB height = a `lift` on the one FAB location; buttons sharing a row with a field go INSIDE the bar.
+- `InteractiveViewer`: infinite margin, translation clamped in the controller's `value` setter.
 
-## 2026-12-20 — R22 review follow-up (spec r22 §13; no ADR)
-- A data-driven "bigger move" (personal slope) needs a taste reading to justify it; time-only signals move the
-  smallest worthwhile step. Write such guards into the spec with a golden case (r22 case 17), not just prose.
-- When a value lives in two fields (grind text + clicks), the pure "apply" function must write both, or the form
-  shows two truths.
-- Text enums with fallback need a "keep unknown on edit" field in the draft (`MethodDraft.keepBrewStyle`), like
-  `burrType`: put that in the spec of every new text-enum column.
-- After moving shared code (charts → core/ui/charts), grep ARCHITECTURE for the old path: layout, debt list and
-  rules all named it.
-
-## 2026-12-20 — R23 voice waits (spec r23, ADR-0062 supersedes ADR-0056 §5; next free ADR 0063; prefix VW)
-- A countdown needs utterances at times the timer fires no event: give the coach its own injectable one-shot
-  `Timer` to the next cue (rescheduled on every update) instead of new `TimerEvent`s or a per-frame ticker.
-- Build the voice timeline once per plan as unshifted typed cues (say / count); Next step shifts all pending cues
-  alike, so an index counter (`said`) stays valid and nothing repeats after pause/resume.
-- Generality = rules on step kinds and times only: points are group starts + water ends + Start; a wait needs "no
-  water open at p" (else Start or a pour start would announce a wait while pouring) and a next point that is a step.
-- Say the time LEFT at speak time (not the planned gap) and drop wait/count of cues >= 1 s late: skips and
-  catch-up stay correct without special cases.
-- Write golden timelines (A–E) into the spec with the exact cue list; they double as the test table.
-- (R23 docs pass) Spec ARB formats must match what intl accepts for the chosen type: a word-per-number countdown is a
-  `select` over a String ('3'), not a plural over an int; check the generated arb before the doc pass.
-- `lib/core/brew` stays pure Dart: no `@immutable`/meta import in specs for core/brew types.
-- A `dart:async` Timer (unlike a ticker) keeps firing in the Android background: write the platform difference
-  (iOS suspends → late-cue rule) into the spec's owner list whenever a feature leaves the widget tick.
-
-## 2026-12-25 — R24 ready-made grinders (spec r24, ADR-0063; schema v24; next free ADR 0064; prefix GR)
-- Synced rows are released once used and never updated: put facts (µm per click) in the dataset, not our tuning
-  (a taste step), and settle the record schema before the first publication of a dataset.
-- Ask what a column describes before writing a "clear on edit" rule: calibration belongs to one click, so a new range
-  keeps it and a new step clears it. Invisible data also needs some way for the user to clear it.
-- When a "step" grows from 1–2 to 6 clicks, re-read every text that counts clicks: the "1–2 clicks" fallback and a
-  per-click slope rounded to whole seconds were both wrong. Say the effect of the suggested move instead.
-- Replace a `label` string parameter by the entity when a second fact of the same entity is needed.
-- Every sync schema bump also moves the "newer schema is skipped" test in `sync_engine_test.dart` by one.
+Doc passes:
+- Grep the spec's names in `lib/`: reviews can replace a spec'd function. Record deviations as a numbered table (`Rnn-Dn`) at the end of the spec; unbuilt mockup parts are "pending owner decision", never dropped.
+- Check cross-feature `ui/` imports with `grep -rn "import '../../[a-z]*/ui/" lib/features`; ARCHITECTURE lists the known debt. After moving shared code, grep ARCHITECTURE for the old path.

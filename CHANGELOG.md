@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- If an update of the app's database is interrupted (app closed, phone off, storage full), the next launch starts it again instead of failing every time.
+
 ## [1.0.0-rc.34] - 2026-12-31
 
 ### Changed
