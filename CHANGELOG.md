@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 - If an update of the app's database is interrupted (app closed, phone off, storage full), the next launch starts it again instead of failing every time.
 - When a page cannot read its data, it says so instead of staying blank (Stock, details and forms).
+- Android: choosing a cloud folder that is slow to list no longer risks overwriting a backup already in it.
+- Android: if the new backup file is missing, the old backup stays as it was.
 
 ### Changed
 - Libraries updated, with SQLite 3.55.0.

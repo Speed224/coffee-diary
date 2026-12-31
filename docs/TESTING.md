@@ -42,6 +42,16 @@ device; its own job in CI). On a device/emulator: `flutter test integration_test
   `untilIdle` ends after a few quiet turns and never calls `pumpAndSettle`, which would starve real I/O behind a
   second spinner; its grace period counts turns too, so a loaded machine does not cut it short.
 
+Native code (`native.yml`, when `android/`, `ios/` or a library changes):
+- Kotlin: `android/app/src/test`, JUnit with Robolectric (real framework code, no device). `FakeStorage` is a documents
+  provider over a real folder with the faults of real ones. Locally, after any `flutter build apk --config-only`:
+  `cd android && ./gradlew :app:testDebugUnitTest -x compileFlutterBuildDebug`.
+- Swift: `ios/RunnerTests`, Swift Testing inside the app on a simulator:
+  `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=…'`.
+- A test calls the channel through a fake messenger, as Dart does. First covered: the backup folder of
+  `FilesChannel` (choose, write, read).
+  Send the arguments Dart really sends: extra ones hide the native defaults.
+
 Regression rules (M3):
 - Every form gets at least one phone-size (360x640) test; the tall view alone hides overflow and range bugs.
 - Repository validation (decimals, ranges, unknown ids, missing rows) is tested at the repository
@@ -194,7 +204,7 @@ Restore from Google Drive (R16, ADR-0053):
   (guard → Restore, Replace with the folder texts, Cancel, unreadable file → message and held, row Undo after a
   guarded restore → held, row Undo after a plain import → not held); `data_transfer_test.dart` (restore marker
   survives a restart, cleared by a plain import); `file_transfer_test.dart` (`existing` map,
-  `readBackup` arguments). The native SAF / iOS detection is checked on devices, not by unit tests.
+  `readBackup` arguments). The native side has its own tests (above).
 - Review fixes (Undo re-holds, `exists` after "Back up now" shows paused, re-pick while held shows the guard,
   `storageFull` message, stalled download) each get one regression test in these files.
 - The Android backup exclusions (`backup_rules.xml`, `data_extraction_rules.xml`) are XML: checked in review and on

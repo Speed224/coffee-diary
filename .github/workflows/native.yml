@@ -1,0 +1,77 @@
+name: Native tests
+
+# The Kotlin and Swift side of the platform channels (docs/TESTING.md), when
+# native code or the libraries built with it change.
+on:
+  pull_request:
+    paths:
+      - android/**
+      - ios/**
+      - pubspec.yaml
+      - pubspec.lock
+      - third_party/**
+      - .github/workflows/native.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      # subosito/flutter-action v2, pinned by commit SHA.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      # Writes the Gradle wrapper, which is not in git.
+      - run: flutter build apk --config-only
+      - name: Kotlin tests
+        working-directory: android
+        shell: bash # with pipefail
+        # No Dart code is needed: skip its build.
+        run: |
+          # Maven Central answers 429 to shared runners at times: only then, wait and go on.
+          for attempt in 1 2 3 4 5; do
+            ./gradlew --console=plain :app:testDebugUnitTest -x compileFlutterBuildDebug 2>&1 | tee gradle.log && exit 0
+            grep -qE '(status|response) code:? 429' gradle.log || exit 1
+            echo "Attempt $attempt: Maven Central is limiting us" && sleep 45
+          done
+          exit 1
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: kotlin-test-report
+          path: build/app/reports/tests/
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: flutter build ios --simulator --debug
+      - name: Swift tests
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          devices="$(xcrun simctl list devices available)"
+          device="$(awk 'match($0, /iPhone.*\([0-9A-F-]+\)/) && match($0, /[0-9A-F]{8}-[0-9A-F-]+/) { print substr($0, RSTART, RLENGTH); exit }' <<< "$devices")"
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination "id=$device" -only-testing:RunnerTests CODE_SIGNING_ALLOWED=NO

@@ -101,3 +101,7 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
 - `sqlite3` bump: diff its `hook/build.dart` too (3.9.5 changed the Android and iOS linker flags, changelog silent).
 - Regenerated drift files: compare old and new with whitespace and trailing commas removed.
 - material_ui 1.13+ closes a dragged sheet with `maybePop`: a `PopScope` inside a sheet now blocks the swipe.
+- Native channel tests: compare the arguments with what Dart sends (`file_transfer_test.dart`); extras hide defaults.
+- SAF guards: "still loading" and "renamed on create" matter for the folder as well as the file; open the source before
+  a `"wt"` target.
+- Pure-move refactors: check ordered blocks, not only a line multiset, and grep who still imports the old file.
