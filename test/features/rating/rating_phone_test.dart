@@ -125,7 +125,7 @@ void main() {
       });
 
       testWidgets(
-        'Save hides while typing notes, back when the keyboard closes',
+        'Save rides on the keyboard while typing notes, floats after',
         (tester) async {
           final rig = await BrewRig.pump(
             tester,
@@ -148,12 +148,16 @@ void main() {
           await tester.enterText(notes, _longNotes);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          // Typing hides Save; Back / Done closes the keyboard and shows it.
-          expect(saveButton(label: l.save), findsNothing);
-          // The field being typed in is above the keyboard too.
+          // Save sits above the keyboard, the field being typed in above it.
+          final save = saveButton(label: l.save);
+          expect(save.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(save).bottom,
+            lessThanOrEqualTo(_screen.height - _keyboard),
+          );
           expect(
             tester.getRect(notes).bottom,
-            lessThanOrEqualTo(_screen.height - _keyboard),
+            lessThanOrEqualTo(tester.getRect(save).top),
           );
 
           tester.view.resetViewInsets();

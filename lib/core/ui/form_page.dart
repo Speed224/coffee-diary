@@ -77,8 +77,9 @@ class FormPage extends StatefulWidget {
   ///
   /// Null keeps the floating Save ([KeyboardSaveBar] while the keyboard is
   /// open). A custom area stays above the keyboard and shows its own Save and
-  /// `CloseKeyboardButton` there (`viewInsets.bottom > 0`). `save` is null while saving and runs
-  /// the same validate, saving and error path as that button.
+  /// `CloseKeyboardButton` there (`viewInsets.bottom > 0`). `save` is null
+  /// while saving and runs the same validate, saving and error path as that
+  /// button.
   final Widget Function(BuildContext context, VoidCallback? save)? actions;
 
   /// Extra buttons at the end of the app bar (the guided brew's voice

@@ -438,8 +438,8 @@ v11 = water conductivity, ADR-0040).
   valid emoji value. Parsed by `MethodIconValue.parse`, drawn by `MethodIconView`.
 - **TDS and extraction yield** (R19, ADR-0058): `checkTds` and `extractionYield` (`core/brew/extraction.dart`) are
   the only rule and the only formula (EY = TDS % × Coffee in cup g ÷ dose g, never stored; ideal 18–22 % as data,
-  `idealExtraction`). The form shows TDS right after Coffee in cup through the `BrewValuesFields.afterOf` hook (so
-  visibility follows the method's fields), or after the fields when the brew already has one. Text through
+  `idealExtraction`). The form shows it last, behind "Add TDS" (R25), when the method has Coffee in cup or the brew
+  already has a TDS. Text through
   `brewTdsText` / `brewExtractionText` (`core/brew/brew_labels.dart`). Brew again never copies TDS.
 - **Brew again** (R19): `brewAgainStart` (`core/brew/brew_defaults.dart`, pure) is the one start; route
   `/brews/new?from=<id>` on the same `BrewForm`. Copies method, bag (same if active with grams, else the newest

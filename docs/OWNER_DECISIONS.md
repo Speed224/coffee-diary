@@ -78,7 +78,8 @@ this file is the checklist. When the owner decides something new, add a line her
   one tap saves (R25, 2026-12-31, replaces "Save is hidden while the keyboard is open", R2). Owner: "mi rimane lì e
   devo cliccare fuori e poi salvare" → picked mockup A over a ✓ key alone and over closing by itself after a pause.
   While the brew timer runs its bar keeps the timer controls. The keyboard's own key on number and time fields is ✓
-  and closes it; only between two fields side by side (Dose → Grammi acqua) it moves to the next one.
+  and closes it; only between two fields side by side (Dose → Grammi acqua) it moves to the next one
+  (not Price → Price per kg: one computes the other).
 - Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
 - Every search field sits at the bottom, in the thumb zone (R7): the choice sheets' last row, Stock's search above
   the navigation, in one row with the camera and + (R21); while typing it rides on the keyboard. Kit: `SearchField` /
