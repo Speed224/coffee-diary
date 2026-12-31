@@ -1,6 +1,5 @@
 import 'package:coffee_diary/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/coffee_photo_ui.dart';
 import '../../helpers/equipment_ui.dart';
@@ -8,10 +7,8 @@ import '../../helpers/equipment_ui.dart';
 /// Phone-size (360x640) checks for the photo entry points of Stock and the
 /// coffee form.
 
-const _screen = Size(360, 640);
-
 void main() {
-  testWidgets('keyboard open: Save hides, the focused field stays visible', (
+  testWidgets('keyboard open: Save above it, the focused field stays visible', (
     tester,
   ) async {
     final rig = CoffeePhotoRig(tester);
@@ -25,11 +22,11 @@ void main() {
     await tester.tap(fieldOf('Name'));
     await tester.pumpAndSettle();
 
-    // Typing hides Save (it read as "confirm this field").
+    // Save rides on the keyboard, below the field (R25).
     final save = saveButton();
-    expect(save, findsNothing);
+    expect(save.hitTestable(), findsOneWidget);
     final name = tester.getRect(fieldOf('Name'));
-    expect(name.bottom, lessThanOrEqualTo(_screen.height - keyboard));
+    expect(name.bottom, lessThanOrEqualTo(tester.getRect(save).top));
     expect(name.top, greaterThanOrEqualTo(0));
     expect(tester.takeException(), isNull);
   });

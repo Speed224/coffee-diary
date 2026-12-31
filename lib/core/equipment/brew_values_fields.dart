@@ -155,8 +155,8 @@ class BrewValuesFields extends StatelessWidget {
   /// "Pours add up to" hint, the yield estimate); null for none.
   final String? Function(BrewField field, BrewValues values)? helperOf;
 
-  /// A widget placed right after [field]'s control (the TDS field after
-  /// Coffee in cup, the grind hints after the grind setting); null for none.
+  /// A widget placed right after [field]'s control (the grind hints after the
+  /// grind setting); null for none.
   final Widget? Function(BrewField field, BrewValues values)? afterOf;
 
   /// Numeric fields whose value is computed elsewhere (the blend's Dose, the

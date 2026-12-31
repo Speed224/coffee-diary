@@ -16,7 +16,7 @@ exported and imported in the same change. One drift migration is wanted (v20 →
   would gain a TDS they can never have (a measurement of a made cup); every method form would grow a toggle; and
   `BrewField` is a strict persisted enum (a value needs a bump and touches sync records of methods).
 - **`brews.tdsPercent` REAL nullable (chosen)**, like the brew's water (ADR-0039: per-brew facts that are not recipe
-  values live on the brew row). The form shows it next to "Coffee in cup" whenever the method shows that field,
+  values live on the brew row). The form shows it whenever the method shows "Coffee in cup" (R25: last, behind "Add TDS"),
   so its visibility is still data (method fields), with no method branch.
 - Rule `checkTds` (`core/brew/extraction.dart`): 0.01–30 %, at most 2 decimals (rejected, never rounded).
 - **Extraction yield is derived**, never stored: `tds × beverageGrams ÷ doseGrams` (`extractionYield`, the only

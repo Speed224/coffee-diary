@@ -28,7 +28,7 @@ Widget timerActionButton(
   final scheme = Theme.of(context).colorScheme;
   final green = big && bloom;
   final pill = compact
-      ? const Size(Sizes.timerPillWidth * 0.75, Sizes.timerHeight * 0.75)
+      ? Sizes.compactPill
       : const Size(Sizes.timerPillWidth, Sizes.timerHeight);
   final style = IconButton.styleFrom(
     minimumSize: big ? pill : const Size.square(Sizes.minTouch),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../utils/numbers.dart';
+import 'field_pair.dart';
 
 /// A numeric form field: accepts `,` or `.`, validates required, number and range.
 class NumberField extends StatelessWidget {
@@ -97,7 +98,7 @@ class NumberField extends StatelessWidget {
       canRequestFocus: !readOnly,
       enableInteractiveSelection: !readOnly,
       keyboardType: TextInputType.numberWithOptions(decimal: decimals > 0),
-      textInputAction: TextInputAction.next,
+      textInputAction: FieldPair.inputAction(context),
       inputFormatters: [
         FilteringTextInputFormatter.allow(
           RegExp(decimals > 0 ? r'[0-9.,]' : '[0-9]'),

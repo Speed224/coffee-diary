@@ -89,29 +89,33 @@ void main() {
     expect(find.byType(BrewTimesPage), findsOneWidget);
   });
 
-  testWidgets(
-    '30 pours, keyboard open: no overflow, Save hidden until it closes',
-    (tester) async {
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      addTearDown(tester.view.resetViewInsets);
-      await _pump(
-        tester,
-        initial: BrewTiming(
-          totalMs: 4000000,
-          bloomEndMs: 30000,
-          pours: [
-            for (var i = 1; i <= 30; i++)
-              PourInterval(30000 + i * 60000, 60000 + i * 60000),
-          ],
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      // Typing hides Save (FormPage rule); it is back once the keyboard closes.
-      expect(saveButton(), findsNothing);
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(saveButton().hitTestable(), findsOneWidget);
-    },
-  );
+  testWidgets('30 pours, keyboard open: no overflow, Save above it', (
+    tester,
+  ) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await _pump(
+      tester,
+      initial: BrewTiming(
+        totalMs: 4000000,
+        bloomEndMs: 30000,
+        pours: [
+          for (var i = 1; i <= 30; i++)
+            PourInterval(30000 + i * 60000, 60000 + i * 60000),
+        ],
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(saveButton().hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(saveButton()).bottom,
+      lessThanOrEqualTo(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 300,
+      ),
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(saveButton().hitTestable(), findsOneWidget);
+  });
 }

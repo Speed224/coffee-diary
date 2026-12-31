@@ -74,6 +74,8 @@ Owner feature round R23 (rc.32, 2026-12-20, spec `docs/specs/r23-voice-waits.md`
 
 Owner feature round R24 (rc.33, 2026-12-25, spec `docs/specs/r24-ready-grinders.md`, ADR-0063) ☑: nine ready-made grinders in Sync online, suggestions propose a click count that suits the grinder, dial number shown for some grinders ("30 clicks (0.6.0)"), a switch for grinders where a higher number is finer, database and export v24. Open: check the dial numbers on a real grinder. See CHANGELOG.
 
+Owner feature round R25 (rc.34, 2026-12-31) ☑: Save and Close keyboard above the open keyboard in every form, ✓ key on number and time fields, TDS behind "Add TDS" at the end of the brew form. Open: try it on the phone. See CHANGELOG.
+
 Specs for M4–M11 are ready as drafts in `docs/specs/`.
 
 ## Later / not now

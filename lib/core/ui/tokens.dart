@@ -1,3 +1,5 @@
+import 'dart:ui' show Size;
+
 /// Spacing scale in dp.
 abstract final class Spacing {
   /// 4 dp.
@@ -61,6 +63,12 @@ abstract final class Sizes {
   /// Width of the big icon-only timer button (R8): beside it fit Pause,
   /// Undo and Reset at 360 dp.
   static const double timerPillWidth = 112;
+
+  /// The primary button of a compact bar above the keyboard.
+  static const Size compactPill = Size(
+    timerPillWidth * 0.75,
+    timerHeight * 0.75,
+  );
 
   /// Icon of the pill-sized buttons ([timerHeight] tall, labelled or not);
   /// 48 dp buttons keep the standard 24.

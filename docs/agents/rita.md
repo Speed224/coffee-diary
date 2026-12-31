@@ -83,3 +83,8 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - An entity-to-engine mapper (`scaleOf`) hides unwired fields: engine tests build `GrinderScale` by hand, so dropping `reversed` or `notation` from the mapper stayed green. Mutate every mapper line; ask for one test through the stored row.
 - `trialOf` falls back to the free-text setting as a dial value: on a grinder with a dial notation, text "6" is a printed number, not 6 clicks. Check every new per-click fact against text-only brews.
 - A new optional widget argument for display (`GrindHintChips.grinder`) with a null default fails silently: ask for one screen-level assertion.
+
+## R25 Save above the keyboard (2026-12-31)
+- Save reachable while typing: grep `hasFocus|onFocusChange|onEditingComplete|onSubmitted` for fields that commit on blur. The tap-outside unfocus lands after the button's `onTap`, so such a field would lose its last edit (none today; every field reports through its controller).
+- Compact timer bar: beside two 48 dp buttons the time cell gets a third of the flex space (56 dp at 360 dp). Probe idle, loaded, h:mm:ss and running for all four hands with Roboto, and read the `FittedBox` factor.
+- A field moved in a form leaves its old place in ARCHITECTURE.md and the ADR even when DESIGN, PRODUCT and OWNER_DECISIONS are updated: grep the hook name (`afterOf`).

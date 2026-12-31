@@ -422,10 +422,6 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                     extraFields: _stored?.values.present ?? const {},
                     helperOf: _helperOf,
                     afterOf: (field, values) => switch (field) {
-                      BrewField.beverage => BrewTdsField(
-                        controller: _tds,
-                        values: values,
-                      ),
                       BrewField.grindSetting => brewGrindHintsField(
                         diary: _diary,
                         coffeeIds: _coffeeIds,
@@ -436,19 +432,6 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                       ),
                       _ => null,
                     },
-                  ),
-                ),
-              // A method without Coffee in cup keeps a stored TDS (B11).
-              if (method != null &&
-                  _stored?.tdsPercent != null &&
-                  !method
-                      .valueFieldsWith(_stored?.values.present ?? const {})
-                      .contains(BrewField.beverage))
-                ListenableBuilder(
-                  listenable: _values,
-                  builder: (context, _) => BrewTdsField(
-                    controller: _tds,
-                    values: _values.toValues(),
                   ),
                 ),
               WaterField(
@@ -465,6 +448,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 maxLines: 4,
                 decoration: InputDecoration(labelText: l10n.fieldNotes),
               ),
+              // Coffee in cup, or a stored TDS without it (B11).
+              if (method != null &&
+                  (_stored?.tdsPercent != null ||
+                      method
+                          .valueFieldsWith(_stored?.values.present ?? const {})
+                          .contains(BrewField.beverage)))
+                ListenableBuilder(
+                  listenable: _values,
+                  builder: (context, _) => BrewTdsField(
+                    controller: _tds,
+                    values: _values.toValues(),
+                  ),
+                ),
             ],
     );
   }

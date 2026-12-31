@@ -1,5 +1,8 @@
 import 'package:coffee_diary/core/equipment/grind_scale.dart';
+import 'package:coffee_diary/core/ui/field_pair.dart';
 import 'package:coffee_diary/core/ui/form_page.dart';
+import 'package:coffee_diary/core/ui/keyboard_save_bar.dart';
+import 'package:coffee_diary/core/ui/number_field.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:coffee_diary/core/ui/step_slider_field.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,23 +32,84 @@ bool _focused(WidgetTester tester, Key key) => tester
     .hasFocus;
 
 void main() {
-  testWidgets('keyboard open hides Save; closing it shows Save again', (
-    tester,
-  ) async {
+  testWidgets('keyboard open: one tap saves, Close keyboard only ends the '
+      'editing; closed, Save floats again', (tester) async {
+    var saves = 0;
     await _pumpWithKeyboard(
       tester,
-      FormPage(title: 'Form', onSave: () async {}, children: [TextFormField()]),
+      FormPage(
+        title: 'Form',
+        onSave: () async => saves++,
+        children: [TextFormField(key: const Key('a'))],
+      ),
     );
     final save = find.byTooltip('Save');
-    expect(save, findsNothing);
-    // The field is laid out above the keyboard (body resized by the inset).
+    final close = find.byTooltip('Close keyboard');
+    // Field, then bar, then keyboard: nothing covers anything.
+    final bar = tester.getRect(find.byType(KeyboardSaveBar));
     expect(
       tester.getRect(find.byType(TextFormField)).bottom,
-      lessThanOrEqualTo(_screen.height - _keyboard),
+      lessThanOrEqualTo(bar.top),
     );
+    expect(bar.bottom, _screen.height - _keyboard);
+    expect(bar.height, lessThanOrEqualTo(80));
+
+    await tester.tap(find.byKey(const Key('a')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(close);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_focused(tester, const Key('a')), isFalse);
+    expect(saves, 0);
+
+    await tester.tap(find.byKey(const Key('a')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(save);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(saves, 1);
+    expect(_focused(tester, const Key('a')), isFalse);
+
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(save.hitTestable(), findsOneWidget);
+    expect(close, findsNothing);
+  });
+
+  testWidgets('number fields: Done closes the keyboard, Next only moves to '
+      'the field beside', (tester) async {
+    await pumpApp(
+      tester,
+      FormPage(
+        title: 'Form',
+        onSave: () async {},
+        children: const [
+          FieldPair(
+            NumberField(key: Key('a'), label: 'A'),
+            NumberField(key: Key('b'), label: 'B'),
+          ),
+          NumberField(key: Key('c'), label: 'C'),
+        ],
+      ),
+    );
+    TextInputAction? action(String key) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .textInputAction;
+    expect(action('a'), TextInputAction.next);
+    expect(action('c'), TextInputAction.done);
+    await tester.tap(find.byKey(const Key('a')));
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(_focused(tester, const Key('b')), isTrue);
+    await tester.testTextInput.receiveAction(action('b')!);
+    await tester.pump();
+    for (final key in ['a', 'b', 'c']) {
+      expect(_focused(tester, Key(key)), isFalse);
+    }
   });
 
   testWidgets('Next moves to the next field, Done on the last unfocuses', (

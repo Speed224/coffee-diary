@@ -271,6 +271,8 @@ class LotFields extends ConsumerWidget {
               hintText: openedHint,
               helperText: l10n.lotOpenedHelper,
             ),
+            // Not a FieldPair: one price computes the other, so the keyboard
+            // closes instead of moving on (R25).
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Spacing.m,

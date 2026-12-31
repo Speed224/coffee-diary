@@ -31,6 +31,14 @@ void main() {
     );
     await tapText(tester, 'Kenya');
     await appBarAction(tester, 'Edit');
+    // Closed until asked for, then ready to type (R25).
+    expect(find.text('TDS'), findsNothing);
+    await tapText(tester, 'Add TDS');
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    expect(
+      tester.getTopLeft(find.text('TDS')).dy,
+      greaterThan(tester.getTopLeft(find.text('Notes')).dy),
+    );
     await typeInto(tester, 'TDS', '1.4');
     expect(
       find.text('Enter Coffee in cup to calculate the extraction'),
@@ -41,5 +49,9 @@ void main() {
     await rig.save();
     final brew = (await rig.brews()).single;
     expect((brew.tdsPercent, brew.beverageGrams), (1.4, 270));
+    // A brew with a TDS opens with the field shown.
+    await appBarAction(tester, 'Edit');
+    expect(find.text('Add TDS'), findsNothing);
+    expect(find.text('TDS'), findsOneWidget);
   });
 }

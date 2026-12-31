@@ -1,0 +1,1 @@
+Salva ora resta sopra la tastiera aperta in tutti i moduli: basta un tocco. Un pulsante accanto chiude solo la tastiera, e lo fa anche il tasto di conferma nei campi numerici. Il TDS non è più in mezzo ai campi del caffè: tocca «Aggiungi TDS» in fondo all’estrazione per inserirlo.
