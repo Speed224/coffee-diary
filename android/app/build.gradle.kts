@@ -64,6 +64,9 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Drive backup authorization (ADR-0037)
     implementation("com.google.android.gms:play-services-auth:22.0.0")
+    // The native channels against real framework code, without a device (docs/TESTING.md). Never shipped.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
 kotlin {
