@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.35] - 2026-12-31
+
 ### Added
 - If the diary does not open, a page explains it and offers to try again, save a copy of the data, restore a backup or start from scratch. Your data is set aside, never deleted: you find it in Backup & export.
 

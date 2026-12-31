@@ -75,6 +75,8 @@ Owner feature round R24 (rc.33, 2026-12-25, spec `docs/specs/r24-ready-grinders.
 
 Owner feature round R25 (rc.34, 2026-12-31) ☑: Save and Close keyboard above the open keyboard in every form, ✓ key on number and time fields, TDS behind "Add TDS" at the end of the brew form. Open: try it on the phone. See CHANGELOG.
 
+Technical debt round (rc.35, 2026-12-31, ADR-0064) ☑: atomic database upgrade, recovery screen when the diary does not open, messages instead of blank pages, backup folder protected on slow providers, native tests, libraries and SQLite 3.55.0, CI in parallel jobs. Open: try the recovery screen on a phone. See CHANGELOG.
+
 ## Later / not now
 
 Owner's parked ideas (from `docs/OWNER_DECISIONS.md`, R19 section). Not planned.

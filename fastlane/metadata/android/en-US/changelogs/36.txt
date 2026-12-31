@@ -1,0 +1,1 @@
+If the diary does not open, a new page lets you try again, save a copy of your data, restore a backup or start from scratch. Your data is set aside, not deleted. An interrupted app update no longer blocks the diary, and a backup already in the folder you choose is better protected. When a page cannot read its data, it now says so instead of staying blank.

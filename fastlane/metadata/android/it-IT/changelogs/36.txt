@@ -1,0 +1,1 @@
+Se il diario non si apre, una nuova pagina ti fa riprovare, salvare una copia dei dati, ripristinare un backup o ricominciare da zero. I tuoi dati vengono messi da parte, non cancellati. Un aggiornamento interrotto non blocca più il diario e un backup già presente nella cartella scelta è più protetto. Se una pagina non riesce a leggere i dati, ora lo dice invece di restare vuota.
