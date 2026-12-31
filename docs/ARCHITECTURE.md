@@ -339,10 +339,13 @@ v11 = water conductivity, ADR-0040).
   `data_extraction_rules.xml` for Android 12+ cloud backup and device transfer; ADR-0053): an OS restore brings
   back the DB and photos but no backup location. iOS still includes it in the iCloud device backup (ADR-0053
   Open items).
+- **Recovery** (ADR-0064): `launch()` opens the diary through `DiaryRecovery`; when it does not open, `RecoveryApp`
+  runs instead. Its files are set aside in `<app-support>/set_aside/<epoch ms>/`, with `moving.json` until the new
+  diary works.
 - **Local reset** (ADR-0041): `LocalReset.run()` pauses the automatic backup first (strict save of the
   device-local `paused` flag, waits for a write in flight), cancels reminders, deletes every row and reseeds
   the fresh-install rows in one transaction (`deleteAllRows` + `AppDatabase.seedFreshInstall`), deletes the
-  photo directory, backup build copy and import safety copy, and publishes default settings. While paused only
+  photo directory, backup build copy, import safety copy and diaries set aside, and publishes default settings. While paused only
   explicit "Back up now" writes; a confirmed Resume or "Back up now" lifts it, and on Drive so does an applied
   import from the connected Drive backup (ADR-0053); any other import or undo keeps it (amended 2026-12-03).
 - **Drive connect guard and restore** (ADR-0053, R16; Android with Play services only): the hold is ADR-0041's

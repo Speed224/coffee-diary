@@ -9,6 +9,10 @@ String exportStamp(DateTime local) {
 String backupFileName(DateTime now) =>
     'coffee-diary-${exportStamp(now.toLocal())}.zip';
 
+/// Name of a raw copy of the diary files: `coffee-diary-copy-…` (local time).
+String diaryCopyFileName(DateTime now) =>
+    'coffee-diary-copy-${exportStamp(now.toLocal())}.zip';
+
 /// Name of a brews CSV: `coffee-diary-brews-YYYYMMDD-HHmm.csv` (local time).
 String brewsCsvFileName(DateTime now) =>
     'coffee-diary-brews-${exportStamp(now.toLocal())}.csv';

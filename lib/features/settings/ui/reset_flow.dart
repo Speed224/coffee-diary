@@ -71,7 +71,11 @@ Future<void> resetLocalData(BuildContext context, WidgetRef ref) async {
   final ok = await showConfirmDialog(
     context: context,
     title: l10n.resetConfirmTitle,
-    message: l10n.resetConfirmMessage,
+    message: [
+      l10n.resetConfirmMessage,
+      if (ref.read(setAsideProvider).value?.isNotEmpty ?? false)
+        l10n.resetConfirmSetAside,
+    ].join('\n\n'),
     acknowledge: l10n.resetConfirmAcknowledge,
     confirmLabel: l10n.resetConfirmAction,
     destructive: true,
@@ -91,6 +95,7 @@ Future<void> resetLocalData(BuildContext context, WidgetRef ref) async {
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
+    container.invalidate(setAsideProvider);
   }
   statsSessionProviders.forEach(container.invalidate);
   router.go(AppRoutes.diary);

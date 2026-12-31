@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ cloud backup and device transfer (ADR-0053); same excludes as backup_rules.xml. -->
+<!-- Android 12+ cloud backup and device transfer (ADR-0053); same excludes as backup_rules.xml,
+     but a device transfer takes set_aside/ along. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="backup_state.json" />
         <exclude domain="file" path="backup_state.json.tmp" />
+        <exclude domain="file" path="set_aside/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="backup_state.json" />

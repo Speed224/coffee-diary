@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/data_transfer.dart';
+import 'package:coffee_diary/core/export/export_files.dart';
 import 'package:coffee_diary/core/export/export_writer.dart';
 import 'package:coffee_diary/core/export/import_reader.dart';
 import 'package:coffee_diary/core/export/importer.dart';
@@ -93,7 +94,7 @@ class TestTransfer {
     transfer = DataTransfer(
       db: db,
       janitor: janitor,
-      files: files,
+      files: ExportFiles(files, () async => temp),
       tempDir: () async => temp,
       supportDir: () async => support,
       settings: () => settings,

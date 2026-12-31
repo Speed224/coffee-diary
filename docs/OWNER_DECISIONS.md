@@ -393,6 +393,13 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
   A: a small "Aggiungi TDS" button after Note, the last thing in the brew form, opens the field; a brew that already
   has a TDS shows the field open. No setting, detail and Diary unchanged.
 
+## Recovery screen (2026-12-31)
+- When the diary does not open, everything is in view (first mockup, variant A), not behind "Altre opzioni".
+- Owner: "e se non ha nulla da ripristinare o non funziona come esce da questo loop?" → "Ricomincia da zero" opens an
+  empty diary without a backup; current data is set aside, never deleted, and found in Backup ed esportazione.
+- Owner approved the second mockup ("Sì, falla così"): a cancelled or failed restore changes nothing; when a new diary
+  cannot be created either, the page says so and why (ADR-0064).
+
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed
   or removed.

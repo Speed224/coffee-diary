@@ -18,7 +18,12 @@ String importErrorMessage(AppLocalizations l10n, ImportException e) =>
 
 /// Shows why a file could not be imported. A dialog, never a SnackBar: it
 /// must not hide behind a sheet.
-Future<void> showImportError(BuildContext context, ImportException error) {
+/// [note] adds what to do next.
+Future<void> showImportError(
+  BuildContext context,
+  ImportException error, {
+  String? note,
+}) {
   final l10n = context.l10n;
   final table = error.table;
   return showDialog<void>(
@@ -30,6 +35,7 @@ Future<void> showImportError(BuildContext context, ImportException error) {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(importErrorMessage(l10n, error)),
+          if (note != null) ...[const SizedBox(height: Spacing.s), Text(note)],
           if (table != null) ...[
             const SizedBox(height: Spacing.s),
             Text(

@@ -7,6 +7,7 @@ import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/export/data_transfer.dart';
 import 'package:coffee_diary/core/export/importer.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
+import 'package:coffee_diary/core/recovery/set_aside.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';
 import 'package:coffee_diary/core/sync/sync_ids.dart';
@@ -78,6 +79,9 @@ void main() {
       ImportMode.merge,
     );
     expect(await tt.transfer.snapshotDate(), isNotNull);
+    File('${tt.support.path}/$setAsideFolder/1/coffee_diary.sqlite')
+        .createSync(recursive: true);
+    expect(await listSetAside(tt.support), hasLength(1));
     await pumpEventQueue();
   }
 
@@ -86,6 +90,7 @@ void main() {
     () async {
       await fill();
       await reset().run();
+      expect(await listSetAside(tt.support), isEmpty);
 
       final fresh = createTestDb();
       expect(await exportText(db), await exportText(fresh));
