@@ -13,6 +13,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/fold.dart';
 
 /// Lists the recipes, one section per method that has some.
@@ -79,7 +80,7 @@ class RecipesScreen extends ConsumerWidget {
         SyncButton(targets: {'methods', 'recipes'}),
       ],
       sections: sections,
-      failed: methods.hasError || recipes.hasError,
+      failed: methods.hasError || recipes.loadFailed,
       emptyIcon: Icons.menu_book_outlined,
       emptyTitle: l10n.recipesEmptyTitle,
       emptyMessage: l10n.recipesEmptyMessage,

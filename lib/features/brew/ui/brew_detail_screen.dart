@@ -24,6 +24,7 @@ import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/split_bar.dart';
 import '../../../core/ui/times_block.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/durations.dart';
 import '../../../core/utils/numbers.dart';
 import 'brew_actions.dart';
@@ -43,10 +44,11 @@ class BrewDetailScreen extends ConsumerWidget {
     ref.listen(brewEntryProvider(brewId), (_, next) {
       if (next.hasValue && next.value == null) leaveMissing(context);
     });
-    final entry = ref.watch(brewEntryProvider(brewId)).value;
+    final entryState = ref.watch(brewEntryProvider(brewId));
     final ratingState = ref.watch(ratingEntryProvider(brewId));
+    final entry = entryState.value;
     if (entry == null || !ratingState.hasValue) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(of: [entryState, ratingState]);
     }
     final rating = ratingState.value;
     return FloatingActionScaffold(

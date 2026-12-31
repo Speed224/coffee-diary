@@ -14,6 +14,7 @@ import '../../../core/sync/sync_targets.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// The custom values of one catalog [kind]: add, rename, delete.
 class CatalogValuesScreen extends ConsumerWidget {
@@ -102,7 +103,7 @@ class CatalogValuesScreen extends ConsumerWidget {
         SyncButton(targets: {target}),
       ],
       sections: sections,
-      failed: items.hasError || usage.hasError,
+      failed: items.hasError || usage.loadFailed,
       emptyIcon: Icons.list_alt_outlined,
       emptyTitle: l10n.catalogCustomEmptyTitle,
       emptyMessage: l10n.catalogCustomEmptyMessage,

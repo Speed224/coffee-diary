@@ -93,3 +93,5 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
 - Migration wrapper: run old and new `app_database.dart` from every `schemaAt(N)` on a file database (`createBackgroundConnection`) with child rows, and diff full dumps.
 - drift's `createAll` is not re-runnable (indexes lack `IF NOT EXISTS`): check `onCreate` for atomicity as well as `onUpgrade`.
 - Folding dated notes can widen their scope ("on `suggest*` only" became "always"): grep each folded "always/never/only".
+- 2026-12-31: Riverpod 3 retries an `Exception` but not an `Error`: failure tests with `StateError` miss the
+  `AsyncLoading`-with-error state real database errors go through.

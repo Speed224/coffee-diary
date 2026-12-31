@@ -12,6 +12,7 @@ import '../../../core/stock/depletion_prompt.dart';
 import '../../../core/stock/stock_math.dart';
 import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
 import 'widgets/bag_history_section.dart';
@@ -33,10 +34,10 @@ class LotFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = lotId;
     if (id == null) return _LotForm(coffeeId: coffeeId!, fromScan: fromScan);
-    final all = ref.watch(lotStocksProvider).value;
-    final stock = all?.where((s) => s.lot.id == id).firstOrNull;
+    final state = ref.watch(lotStocksProvider);
+    final stock = state.value?.where((s) => s.lot.id == id).firstOrNull;
     return stock == null
-        ? Scaffold(appBar: AppBar())
+        ? WaitingPage(of: [state])
         : _LotForm(coffeeId: stock.lot.coffeeId, stock: stock);
   }
 }

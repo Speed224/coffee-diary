@@ -16,6 +16,7 @@ import '../../../core/ui/floating_action_scaffold.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/record_actions.dart';
 import '../../../core/ui/section_header.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../data/coffees_providers.dart';
 import '../data/stock_overview.dart';
 import '../data/stock_view_providers.dart';
@@ -33,12 +34,16 @@ class CoffeeDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final view = ref.watch(coffeeViewProvider(coffeeId)).value;
-    final lots = ref.watch(lotStocksProvider).value;
+    final viewState = ref.watch(coffeeViewProvider(coffeeId));
+    final lotsState = ref.watch(lotStocksProvider);
     final threshold = ref.watch(
       settingsProvider.select((s) => s.lowStockDefaultGrams),
     );
-    if (view == null || lots == null) return Scaffold(appBar: AppBar());
+    final view = viewState.value;
+    final lots = lotsState.value;
+    if (view == null || lots == null) {
+      return WaitingPage(of: [viewState, lotsState]);
+    }
     final stock = groupStock(coffees: [view], lots: lots).single;
     final order = ref.watch(stockViewProvider);
     final active = sortBags(stock.active, order);

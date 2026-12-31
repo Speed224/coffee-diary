@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 - If an update of the app's database is interrupted (app closed, phone off, storage full), the next launch starts it again instead of failing every time.
+- When a page cannot read its data, it says so instead of staying blank (Stock, details and forms).
 
 ## [1.0.0-rc.34] - 2026-12-31
 

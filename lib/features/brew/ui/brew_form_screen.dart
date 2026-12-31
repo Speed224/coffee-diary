@@ -11,6 +11,7 @@ import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/method_labels.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/stock/stock_providers.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../data/suggestions_providers.dart';
 import 'brew_form.dart';
 import 'suggestions/suggestion_text.dart';
@@ -48,29 +49,35 @@ class BrewFormScreen extends ConsumerWidget {
         if (next.hasValue && next.value == null) leaveMissing(context);
       });
     }
-    final methods = ref.watch(brewMethodsProvider).value;
-    final lastUsed = ref.watch(methodLastUsedProvider).value;
-    final choices = ref.watch(lotChoicesProvider).value;
-    final loaded = watched == null
+    final methodsState = ref.watch(brewMethodsProvider);
+    final methods = methodsState.value;
+    final lastUsedState = ref.watch(methodLastUsedProvider);
+    final lastUsed = lastUsedState.value;
+    final choicesState = ref.watch(lotChoicesProvider);
+    final choices = choicesState.value;
+    final loadedState = watched == null
         ? null
-        : ref.watch(brewEntryProvider(watched)).value;
+        : ref.watch(brewEntryProvider(watched));
+    final loaded = loadedState?.value;
     final entry = id == null ? null : loaded;
     final source = from == null ? null : loaded;
-    final recipes = ref.watch(recipesProvider).value;
-    final waters = ref.watch(watersProvider).value;
-    final diary = id == null
-        ? ref.watch(diaryProvider).value
-        : const <BrewEntry>[];
+    final recipesState = ref.watch(recipesProvider);
+    final recipes = recipesState.value;
+    final watersState = ref.watch(watersProvider);
+    final waters = watersState.value;
+    final diaryState = id == null ? ref.watch(diaryProvider) : null;
+    final diary = id == null ? diaryState?.value : const <BrewEntry>[];
     final suggestKey = suggest && source != null
         ? suggestionKey(source.coffeeIds, source.method.id)
         : null;
     final suggested = suggestKey == null
         ? null
         : ref.watch(suggestionPageProvider(suggestKey));
-    final flavorsLoaded =
-        suggestKey == null || ref.watch(flavorKeysByBrewProvider).hasValue;
-    if (!flavorsLoaded ||
-        (suggestKey != null && (suggested == null || !suggested.hasValue)) ||
+    final flavorsState = suggestKey == null
+        ? null
+        : ref.watch(flavorKeysByBrewProvider);
+    if ((flavorsState != null && !flavorsState.hasValue) ||
+        (suggested != null && !suggested.hasValue) ||
         methods == null ||
         methods.isEmpty ||
         lastUsed == null ||
@@ -79,7 +86,19 @@ class BrewFormScreen extends ConsumerWidget {
         waters == null ||
         (watched != null && loaded == null) ||
         (from != null && recipes == null)) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(
+        of: [
+          methodsState,
+          lastUsedState,
+          choicesState,
+          ?loadedState,
+          if (from != null) recipesState,
+          watersState,
+          ?diaryState,
+          ?suggested,
+          ?flavorsState,
+        ],
+      );
     }
     final sorted = sortMethods(methods, l10n, lastUsed: lastUsed);
     final defaults = chooseBrewDefaults(

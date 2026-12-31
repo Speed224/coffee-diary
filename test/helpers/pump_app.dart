@@ -56,9 +56,10 @@ Widget testApp(
   required AppSettings settings,
   required AppDatabase db,
   TextDirection? textDirection,
+  List<Override> overrides = const [],
 }) {
   return ProviderScope(
-    overrides: testOverrides(db, settings),
+    overrides: [...testOverrides(db, settings), ...overrides],
     child: Consumer(
       builder: (context, ref, _) {
         final s = ref.watch(settingsProvider);
@@ -89,6 +90,7 @@ Future<AppDatabase> pumpApp(
   Handedness? handedness,
   AppDatabase? db,
   TextDirection? textDirection,
+  List<Override> overrides = const [],
 }) async {
   final database = db ?? createTestDb();
   final effective = settings.copyWith(
@@ -101,6 +103,7 @@ Future<AppDatabase> pumpApp(
       settings: effective,
       db: database,
       textDirection: textDirection,
+      overrides: overrides,
     ),
   );
   await tester.pumpAndSettle();

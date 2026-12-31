@@ -408,6 +408,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   sheet fills the screen, so a tap at the corner hits the sheet, not the barrier.
 - Popup, `MenuAnchor` and dropdown menus are themed once in `theme.dart` (`popupMenuTheme`, `menuTheme`,
   `dropdownMenuTheme`): `Radii.card` shape, `surfaceContainer`, no tint. Never override them locally.
+- `waiting_page.dart`: a screen that waits for data returns `WaitingPage(of: [values])`, empty while loading and
+  `LoadError` when one failed. Never a bare `Scaffold(appBar: AppBar())`; lists show `LoadError` in their body.
 - `entity_list_page.dart` (ADR-0012): `EntityListPage(title, sections, failed, emptyIcon, emptyTitle,
   emptyMessage, addLabel, onAdd, inUseMessage)` with `EntitySection`, `EntityRow`, `EntityAction`,
   `EntityConfirm`. It knows no entity: screens map data to sections. Null `sections` = spinner, `failed` =

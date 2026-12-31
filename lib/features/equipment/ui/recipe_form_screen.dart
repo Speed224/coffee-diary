@@ -16,6 +16,7 @@ import '../../../core/ui/form_page.dart';
 import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import 'recipe_plan_controller.dart';
 import 'recipe_pour_plan.dart';
 import 'recipe_steps_editor.dart';
@@ -31,10 +32,12 @@ class RecipeFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final id = recipeId;
-    final methods = ref.watch(brewMethodsProvider).value;
-    final recipe = id == null ? null : ref.watch(recipeProvider(id)).value;
+    final methodsState = ref.watch(brewMethodsProvider);
+    final methods = methodsState.value;
+    final recipeState = id == null ? null : ref.watch(recipeProvider(id));
+    final recipe = recipeState?.value;
     if (methods == null || methods.isEmpty || (id != null && recipe == null)) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(of: [methodsState, ?recipeState]);
     }
     final sorted = sortMethods(methods, l10n);
     final firstActive = sorted.where((m) => !m.archived).firstOrNull;

@@ -20,6 +20,7 @@ import '../../../core/ui/form_page.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/numbers.dart';
 
@@ -41,10 +42,8 @@ class MaintenanceFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = itemId;
-    final statuses = id == null
-        ? null
-        : ref.watch(maintenanceStatusesProvider).value;
-    final item = statuses?.where((s) => s.item.id == id).firstOrNull?.item;
+    final state = id == null ? null : ref.watch(maintenanceStatusesProvider);
+    final item = state?.value?.where((s) => s.item.id == id).firstOrNull?.item;
     if (id != null) {
       // Deleted while the form is open: leave like the brew screens.
       ref.listen(maintenanceStatusesProvider, (_, next) {
@@ -54,7 +53,7 @@ class MaintenanceFormScreen extends ConsumerWidget {
         }
       });
     }
-    if (id != null && item == null) return Scaffold(appBar: AppBar());
+    if (id != null && item == null) return WaitingPage(of: [?state]);
     return _MaintenanceForm(item: item);
   }
 }

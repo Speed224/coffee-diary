@@ -17,6 +17,7 @@ import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/number_field.dart';
 import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/section_header.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/numbers.dart';
 
 /// Creates a grinder, or edits grinder [grinderId].
@@ -28,8 +29,9 @@ class GrinderFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = grinderId;
-    final grinder = id == null ? null : ref.watch(grinderProvider(id)).value;
-    if (id != null && grinder == null) return Scaffold(appBar: AppBar());
+    final state = id == null ? null : ref.watch(grinderProvider(id));
+    final grinder = state?.value;
+    if (id != null && grinder == null) return WaitingPage(of: [?state]);
     return _GrinderForm(id: id, grinder: grinder);
   }
 }

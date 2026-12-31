@@ -14,6 +14,7 @@ import '../../../core/rating/rating_providers.dart';
 import '../../../core/ui/field_pair.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../data/brew_compare.dart';
 
 /// Two brews side by side: the one you started from on the left, the picked
@@ -40,12 +41,14 @@ class _BrewCompareScreenState extends ConsumerState<BrewCompareScreen> {
         if (next.hasValue && next.value == null) leaveMissing(context);
       });
     }
-    final a = ref.watch(brewEntryProvider(widget.idA)).value;
-    final b = ref.watch(brewEntryProvider(widget.idB)).value;
+    final entryA = ref.watch(brewEntryProvider(widget.idA));
+    final entryB = ref.watch(brewEntryProvider(widget.idB));
     final ratingA = ref.watch(ratingEntryProvider(widget.idA));
     final ratingB = ref.watch(ratingEntryProvider(widget.idB));
+    final a = entryA.value;
+    final b = entryB.value;
     if (a == null || b == null || !ratingA.hasValue || !ratingB.hasValue) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(of: [entryA, entryB, ratingA, ratingB]);
     }
     final all = compareBrews(
       l10n,
