@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
 import '../../../core/brew/brews_repository.dart';

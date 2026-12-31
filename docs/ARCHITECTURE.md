@@ -166,7 +166,7 @@ Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets,
 No feature imports another feature's `ui/`; cross-feature reuse goes through `core/`.
 What several features show lives in `core/ui/`: `share_or_save.dart`, `import_error_dialog.dart`,
 `guide_voice_toggle.dart`; what several features read lives in a feature's `data/` (`stats/data/stats_providers.dart`).
-A screen imports `app/routes.dart` (paths only), not `app/router.dart`, which imports every screen.
+A screen imports `app/routes.dart` (paths and `leaveMissing`), not `app/router.dart`, which imports every screen.
 Full-screen pages (detail, forms) are top-level go_router routes outside the tab shell.
 
 ## Data model

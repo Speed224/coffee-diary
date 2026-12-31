@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
 import '../ui/status_chip.dart';
+import '../utils/numbers.dart';
 import 'water_judgement.dart';
 import 'water_params.dart';
 import 'water_values.dart';
@@ -50,9 +51,6 @@ String? waterUnitLabel(AppLocalizations l10n, WaterUnit u) => switch (u) {
 
 String _whole(String locale, double v) => NumberFormat('0', locale).format(v);
 
-String _oneDecimal(String locale, double v) =>
-    NumberFormat('0.0', locale).format(v);
-
 /// The short facts of a water that exist: `TDS 150 mg/L`, `Hardness 11.8 °f`,
 /// `Alkalinity 105 mg/L CaCO₃`.
 List<String> waterFacts(AppLocalizations l10n, String locale, Water w) {
@@ -63,7 +61,9 @@ List<String> waterFacts(AppLocalizations l10n, String locale, Water w) {
   return [
     if (tds != null) l10n.waterTds(waterDigits(locale, tds)),
     if (hardness != null)
-      l10n.waterHardnessShort(_oneDecimal(locale, frenchDegrees(hardness))),
+      l10n.waterHardnessShort(
+        formatOneDecimal(locale, frenchDegrees(hardness)),
+      ),
     if (alkalinity != null) l10n.waterAlkalinity(_whole(locale, alkalinity)),
   ];
 }
@@ -79,7 +79,7 @@ List<String> waterDerived(AppLocalizations l10n, String locale, WaterValues v) {
     if (hardness != null)
       l10n.waterHardness(
         _whole(locale, hardness),
-        _oneDecimal(locale, frenchDegrees(hardness)),
+        formatOneDecimal(locale, frenchDegrees(hardness)),
       ),
     if (alkalinity != null) l10n.waterAlkalinity(_whole(locale, alkalinity)),
     if (meter != null) l10n.waterTdsMeter(_whole(locale, meter)),

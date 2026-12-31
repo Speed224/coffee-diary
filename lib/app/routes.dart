@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:go_router/go_router.dart';
+
 import '../core/catalog/catalog_kind.dart';
 import '../core/maintenance/maintenance_reminders.dart'
     show maintenanceNotificationPrefix;
@@ -26,7 +29,6 @@ abstract final class AppRoutes {
   /// Backup and export page.
   static const String data = '/settings/data';
 
-  /// The privacy statement (About section).
   /// The online sync sources (ADR-0043).
   static const String sources = syncSourcesPath;
 
@@ -36,6 +38,7 @@ abstract final class AppRoutes {
   /// Edits sync source [id].
   static String sourceEdit(String id) => '$syncSourcesPath/$id/edit';
 
+  /// The privacy statement (About section).
   static const String privacy = '/settings/privacy';
   static const String coffeeNew = '/coffees/new';
 
@@ -166,3 +169,7 @@ abstract final class AppRoutes {
   static String catalogValueEdit(CatalogKind kind, String id) =>
       '/catalog/${kind.name}/$id/edit';
 }
+
+/// Leaves a screen whose row is gone: back when possible, else the diary.
+void leaveMissing(BuildContext context) =>
+    context.canPop() ? context.pop() : context.go(AppRoutes.diary);

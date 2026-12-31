@@ -49,10 +49,6 @@ import '../features/stock/ui/stock_screen.dart';
 import 'app_shell.dart';
 import 'routes.dart';
 
-/// Leaves a screen whose row is gone: back when possible, else the diary.
-void leaveMissing(BuildContext context) =>
-    context.canPop() ? context.pop() : context.go(AppRoutes.diary);
-
 CatalogKind? _kindOf(GoRouterState state) =>
     CatalogKind.values.asNameMap()[state.pathParameters['kind']];
 
