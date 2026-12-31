@@ -12,6 +12,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// Lists the brew methods in the user's order (drag or Move up/down):
 /// active first, archived ones in their own section (built-in ones too).
@@ -97,7 +98,7 @@ class MethodsScreen extends ConsumerWidget {
         SyncButton(targets: {'methods', 'recipes'}),
       ],
       sections: sections,
-      failed: methods.hasError || recipes.hasError,
+      failed: methods.hasError || recipes.loadFailed,
       emptyIcon: Icons.local_cafe_outlined,
       emptyTitle: l10n.equipmentMethods,
       addLabel: l10n.methodAdd,

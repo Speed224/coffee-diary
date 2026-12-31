@@ -16,8 +16,9 @@ void main() {
   final lotsFail = lotStocksProvider.overrideWith(
     (ref) => Stream.error(StateError('broken')),
   );
+  // An Exception, as from the database: Riverpod keeps retrying it.
   final watersFail = watersProvider.overrideWith(
-    (ref) => Stream.error(StateError('broken')),
+    (ref) => Stream.error(Exception('broken')),
   );
   final cases = <(String, Widget, Override)>[
     ('Stock', const StockScreen(), lotsFail),

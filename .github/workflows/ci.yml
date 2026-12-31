@@ -26,7 +26,9 @@ jobs:
       - name: Shell scripts of the CI
         run: shellcheck tool/ci/*.sh
       - uses: ./.github/actions/setup
-      - run: dart format --output=none --set-exit-if-changed .
+      # Tracked files only: generated code is not ours to format.
+      - name: Format
+        run: git ls-files -z '*.dart' | xargs -0 dart format --output=none --set-exit-if-changed
       - run: dart run drift_dev make-migrations
       - name: Drift schema snapshots match the code
         run: |

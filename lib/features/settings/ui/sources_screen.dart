@@ -12,6 +12,7 @@ import '../../../core/sync/sync_providers.dart';
 import '../../../core/sync/sync_report_sheet.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/help_hint.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// The host and path of a source address, without the scheme.
 String sourceDisplayUrl(String baseUrl) {
@@ -120,7 +121,7 @@ class SourcesScreen extends ConsumerWidget {
                 ],
               ),
             ],
-      failed: sources.hasError,
+      failed: sources.loadFailed,
       emptyIcon: Icons.cloud_off_outlined,
       emptyTitle: l10n.sourcesTitle,
       addLabel: l10n.sourcesAdd,

@@ -14,6 +14,7 @@ import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/status_chip.dart';
+import '../../../core/ui/waiting_page.dart';
 import 'water_judgement_sheet.dart';
 
 /// Lists the waters in the user's order (drag or Move up/down), archived
@@ -65,7 +66,7 @@ class WatersScreen extends ConsumerWidget {
               deleteTitle: l10n.waterDeleteTitle,
               l10n: l10n,
             ),
-      failed: waters.hasError,
+      failed: waters.loadFailed,
       emptyIcon: waterIcon,
       emptyTitle: l10n.watersEmptyTitle,
       emptyMessage: '${l10n.watersEmptyMessage}\n${l10n.emptySyncHint}',

@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/sync/source_tag.dart';
 import '../../../core/sync/sync_button.dart';
 import '../../../core/ui/entity_list_page.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// Lists the grinders in the user's order (drag or Move up/down), archived
 /// ones in their own section.
@@ -45,7 +46,7 @@ class GrindersScreen extends ConsumerWidget {
               deleteTitle: l10n.grinderDeleteTitle,
               l10n: l10n,
             ),
-      failed: grinders.hasError,
+      failed: grinders.loadFailed,
       emptyIcon: grinderIcon,
       emptyTitle: l10n.grindersEmptyTitle,
       emptyMessage: '${l10n.grindersEmptyMessage}\n${l10n.emptySyncHint}',

@@ -17,6 +17,7 @@ import '../../../core/maintenance/maintenance_repository.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/theme.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/mass_format.dart';
 
 /// Lists the maintenance items, due ones first, with "Done today" (ADR-0057).
@@ -126,7 +127,7 @@ class MaintenanceScreen extends ConsumerWidget {
           : [
               EntitySection(rows: [for (final s in statuses.value!) rowOf(s)]),
             ],
-      failed: statuses.hasError,
+      failed: statuses.loadFailed,
       emptyIcon: Icons.build_outlined,
       emptyTitle: l10n.maintenanceEmptyTitle,
       emptyMessage: l10n.maintenanceEmptyMessage,
