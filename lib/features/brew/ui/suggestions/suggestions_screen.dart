@@ -21,6 +21,7 @@ import '../../../../core/ui/icon_action_button.dart';
 import '../../../../core/ui/safe_bottom.dart';
 import '../../../../core/ui/section_header.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/ui/waiting_page.dart';
 import '../../../../core/utils/durations.dart';
 import '../../data/suggestions_providers.dart';
 import '../widgets/quick_taste_sheet.dart';
@@ -85,8 +86,7 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
       ),
       body: page.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            EmptyState(icon: Icons.error_outline, title: l10n.commonLoadError),
+        error: (_, _) => const LoadError(),
         data: (p) {
           if (p.method == null) {
             return EmptyState(

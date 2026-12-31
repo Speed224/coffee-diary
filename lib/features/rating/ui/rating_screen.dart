@@ -17,6 +17,7 @@ import '../../../core/ui/help_hint.dart';
 import '../../../core/ui/score_bar.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/snack.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// Rates brew [brewId], or edits its rating (spec m5 §4.2).
 ///
@@ -36,9 +37,12 @@ class RatingScreen extends ConsumerWidget {
         leaveMissing(context);
       }
     });
-    final brew = ref.watch(brewEntryProvider(brewId)).value;
+    final entry = ref.watch(brewEntryProvider(brewId));
     final rating = ref.watch(ratingEntryProvider(brewId));
-    if (brew == null || !rating.hasValue) return Scaffold(appBar: AppBar());
+    final brew = entry.value;
+    if (brew == null || !rating.hasValue) {
+      return WaitingPage(of: [entry, rating]);
+    }
     return _RatingForm(brew: brew, rating: rating.value);
   }
 }

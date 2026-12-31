@@ -7,6 +7,7 @@ import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/name_form_page.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/fold.dart';
 
 /// Adds a custom value of [kind], or renames the custom value [itemId].
@@ -19,11 +20,12 @@ class CatalogValueFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final items = ref.watch(catalogItemsProvider(kind)).value;
+    final state = ref.watch(catalogItemsProvider(kind));
+    final items = state.value;
     final id = itemId;
     final current = items?.where((i) => i.id == id).firstOrNull;
     if (items == null || (id != null && current == null)) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(of: [state]);
     }
     // Built-in labels count too (in the current locale), and so do the other
     // custom values; the repository only checks the customs.

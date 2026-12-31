@@ -12,6 +12,7 @@ import 'slim_progress_bar.dart';
 import 'snack.dart';
 import 'status_chip.dart';
 import 'tokens.dart';
+import 'waiting_page.dart';
 
 export 'record_actions.dart';
 
@@ -200,11 +201,8 @@ class EntityListPage extends StatelessWidget {
   }
 
   Widget _body(BuildContext context) {
-    final l10n = context.l10n;
     final shown = sections;
-    if (failed) {
-      return EmptyState(icon: Icons.error_outline, title: l10n.commonLoadError);
-    }
+    if (failed) return const LoadError();
     if (shown == null) return const Center(child: CircularProgressIndicator());
     final filled = [
       for (final s in shown)

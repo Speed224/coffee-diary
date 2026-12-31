@@ -9,6 +9,7 @@ import '../../../core/sync/sync_providers.dart';
 import '../../../core/ui/form_page.dart';
 import '../../../core/ui/name_form_page.dart';
 import '../../../core/ui/setting_tile.dart';
+import '../../../core/ui/waiting_page.dart';
 
 /// Adds a source, or edits source [sourceId] (ADR-0043). Saving never
 /// connects.
@@ -19,11 +20,12 @@ class SourceFormScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(syncSourcesProvider).value;
+    final state = ref.watch(syncSourcesProvider);
+    final list = state.value;
     final id = sourceId;
     final current = list?.where((s) => s.id == id).firstOrNull;
     if (list == null || (id != null && current == null)) {
-      return Scaffold(appBar: AppBar());
+      return WaitingPage(of: [state]);
     }
     return _SourceForm(
       source: current,

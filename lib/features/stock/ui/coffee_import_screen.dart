@@ -15,6 +15,7 @@ import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../data/coffee_link_import.dart';
 import '../data/coffees_providers.dart';
 import 'widgets/coffee_header.dart';
@@ -101,8 +102,7 @@ class _CoffeeImportScreenState extends ConsumerState<CoffeeImportScreen> {
       ),
       body: plan.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            EmptyState(icon: Icons.error_outline, title: l10n.commonLoadError),
+        error: (_, _) => const LoadError(),
         data: (plan) {
           final existing = plan.existingCoffeeId;
           return ListView(

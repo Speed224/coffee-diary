@@ -21,6 +21,7 @@ import '../../../core/ui/label_swatch_dot.dart';
 import '../../../core/ui/photo_field.dart';
 import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/section_header.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../scan/data/scan_models.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
@@ -46,8 +47,9 @@ class CoffeeFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = coffeeId;
     if (id == null) return _CoffeeForm(startWith: startWith);
-    final view = ref.watch(coffeeViewProvider(id)).value;
-    return view == null ? Scaffold(appBar: AppBar()) : _CoffeeForm(view: view);
+    final state = ref.watch(coffeeViewProvider(id));
+    final view = state.value;
+    return view == null ? WaitingPage(of: [state]) : _CoffeeForm(view: view);
   }
 }
 

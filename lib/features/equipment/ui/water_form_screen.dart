@@ -25,6 +25,7 @@ import '../../../core/ui/number_field.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/numbers.dart';
 import '../../scan/data/scan_models.dart';
 import '../../scan/data/water_scan_models.dart';
@@ -43,8 +44,9 @@ class WaterFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = waterId;
-    final water = id == null ? null : ref.watch(waterProvider(id)).value;
-    if (id != null && water == null) return Scaffold(appBar: AppBar());
+    final state = id == null ? null : ref.watch(waterProvider(id));
+    final water = state?.value;
+    if (id != null && water == null) return WaitingPage(of: [?state]);
     return _WaterForm(id: id, water: water, prefill: prefill);
   }
 }

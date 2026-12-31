@@ -13,6 +13,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/entity_list_page.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/status_chip.dart';
+import '../../../core/ui/waiting_page.dart';
 import 'brew_actions.dart';
 
 /// Brew diary tab: every brew, newest first, grouped by local day.
@@ -75,7 +76,7 @@ class DiaryScreen extends ConsumerWidget {
       sections: diary.value == null
           ? null
           : _sections(context, ref, diary.value!),
-      failed: diary.hasError && !diary.hasValue,
+      failed: diary.loadFailed,
       emptyIcon: Icons.menu_book_outlined,
       emptyTitle: l10n.diaryEmptyTitle,
       emptyMessage: l10n.diaryEmptyMessage,

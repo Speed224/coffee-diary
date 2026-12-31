@@ -11,6 +11,7 @@ import '../../../core/stock/stock_providers.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/filter_button.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/waiting_page.dart';
 import '../data/coffees_providers.dart';
 import '../data/coffees_repository.dart';
 import '../data/stock_overview.dart';
@@ -72,7 +73,9 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         ],
       ),
       body: !loaded
-          ? const SizedBox.shrink()
+          ? (coffees.loadFailed || lots.loadFailed
+                ? const LoadError()
+                : const SizedBox.shrink())
           : all.isEmpty
           ? EmptyState(
               icon: Icons.inventory_2_outlined,

@@ -1,0 +1,21 @@
+name: Flutter with generated code
+description: Flutter of pubspec.yaml, locked packages, localizations and drift code. Check out first.
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      with:
+        flutter-version-file: pubspec.yaml
+        cache: true
+    - shell: bash
+      run: flutter pub get --enforce-lockfile
+    # The sqlite3 build hook compiles third_party/sqlite/sqlite3.c for the host
+    # (build_runner, drift_dev, flutter test) with the runner's clang.
+    - name: Host C compiler for the sqlite3 build hook
+      shell: bash
+      run: clang --version
+    - shell: bash
+      run: flutter gen-l10n
+    - shell: bash
+      run: dart run build_runner build

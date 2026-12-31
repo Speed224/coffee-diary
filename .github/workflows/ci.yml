@@ -14,34 +14,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze-and-test:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          flutter-version-file: pubspec.yaml
-          cache: true
       - name: Version and store texts
         run: tool/release/check_version.sh
-      - run: flutter pub get --enforce-lockfile
-      # The sqlite3 build hook compiles third_party/sqlite/sqlite3.c for the host
-      # (build_runner, drift_dev, flutter test) with the runner's clang.
-      - name: Host C compiler for the sqlite3 build hook
-        run: clang --version
+      - name: Shell scripts of the CI
+        run: shellcheck tool/ci/*.sh
+      - uses: ./.github/actions/setup
       - run: dart format --output=none --set-exit-if-changed .
-      - run: flutter gen-l10n
-      - run: dart run build_runner build
       - run: dart run drift_dev make-migrations
       - name: Drift schema snapshots match the code
         run: |
           git diff --exit-code -- drift_schemas lib/core/db test/drift
           test -z "$(git status --porcelain -- drift_schemas lib/core/db test/drift)"
       - run: flutter analyze
-      - run: flutter test
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Unit and widget tests, one share of the files
+        run: tool/ci/test_shard.sh ${{ matrix.share }} ${{ strategy.job-total }}
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       # In UTC the local-day test of openedDateOf proves nothing.
       - name: Opened date in a non-UTC zone
         env:
@@ -53,3 +68,18 @@ jobs:
           TZ=Europe/Rome flutter test test/features/stats/data/year_review_test.dart
           TZ=America/Los_Angeles flutter test test/features/stats/data/year_review_test.dart
       - run: flutter test integration_test -d flutter-tester
+
+  # The check the ruleset of `main` requires: keep this name. It always runs,
+  # because GitHub counts a skipped required check as passed.
+  analyze-and-test:
+    needs: [static, test, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

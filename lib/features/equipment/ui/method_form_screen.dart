@@ -13,6 +13,7 @@ import '../../../core/equipment/methods_repository.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/form_page.dart';
+import '../../../core/ui/waiting_page.dart';
 import 'method_icon_field.dart';
 
 /// Creates a custom method, or edits method [methodId] (built-in or custom).
@@ -25,9 +26,10 @@ class MethodFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = methodId;
     if (id == null) return const _MethodForm();
-    final method = ref.watch(brewMethodProvider(id)).value;
+    final state = ref.watch(brewMethodProvider(id));
+    final method = state.value;
     return method == null
-        ? Scaffold(appBar: AppBar())
+        ? WaitingPage(of: [state])
         : _MethodForm(method: method);
   }
 }
