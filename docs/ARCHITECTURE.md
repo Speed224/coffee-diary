@@ -80,8 +80,10 @@ lib/
                         # (guideStepInstruction: now card and voice), guide_speech.dart (guideCues, guideSpeechAt;
                         # R23, ADR-0062);
                         # R20: blend.dart (checkBlend, blendPercents, blendByCoffee; ADR-0059);
-                        # R22 (ADR-0061): dial_in.dart (pure engine: suggestNext, targets, slope,
-                        # applySuggestion) + dial_in_config.dart (per-method/roast numbers as const data),
+                        # R22 (ADR-0061), pure engine: dial_in.dart (suggestNext: the rules in order, one
+                        # function each), dial_in_reading.dart (the newest cup and the moves: grind, ratio),
+                        # dial_in_trial.dart (input), dial_in_targets.dart (bands), suggestion.dart (result,
+                        # applySuggestion), dial_in_config.dart (per-method/roast numbers as const data),
                         # cup_taste.dart (CupTaste: quick taste and the engine's taste reading)
     maintenance/        # maintenance_rules (checkMaintenance), maintenance_math (MaintenanceStatus, pure),
                         # maintenance_repository (the only writer), maintenance_reminders (notifications),
@@ -413,7 +415,7 @@ v11 = water conductivity, ADR-0040).
   label styles come only from `ChartStyle` (`lib/core/ui/charts/`, moved there in R22), also used by the origins
   map, the year card and the Suggestions trial-time chart (`BarChart` with a target band).
 - **Suggestions** (R22, ADR-0061, [spec](specs/r22-suggestions.md)): one pure engine (`core/brew/dial_in.dart`)
-  reads the brews of one coffee set on one method and returns exactly one change with a reason and a confidence.
+  tries its rules in order, the first answer wins; it reads the brews of one coffee set on one method and returns exactly one change with a reason and a confidence.
   Method family = `brewStyle` (flow-through / immersion); per-method and per-roast numbers are const data in
   `dial_in_config.dart` keyed by `BuiltInMethod` (others use the family default), never code branches. Taste reading:
   quick taste, else the rating, else none. The personal grind slope is used only when it agrees with a taste

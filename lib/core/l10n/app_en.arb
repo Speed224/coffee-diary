@@ -4498,15 +4498,6 @@
   "@yearCardBestCoffee": {
     "description": "Year card caption: best rated coffee."
   },
-  "yearCardAverage": "Average score {score}",
-  "@yearCardAverage": {
-    "description": "Year card: average score; score is formatted.",
-    "placeholders": {
-      "score": {
-        "type": "String"
-      }
-    }
-  },
   "yearCardSpend": "Spent {amount} · {perCup} a cup",
   "@yearCardSpend": {
     "description": "Year card spend line: total spent on bags and the cost per cup; both are plain numbers without currency.",
@@ -4657,10 +4648,6 @@
   "brewDoseSum": "Dose · sum",
   "@brewDoseSum": {
     "description": "Label of the read-only Dose field of a blend: the sum of the bags’ grams."
-  },
-  "brewBlendLabel": "Blend",
-  "@brewBlendLabel": {
-    "description": "Title of the blend part of the brew detail."
   },
   "brewBlendShare": "{name} {percent} %",
   "@brewBlendShare": {
