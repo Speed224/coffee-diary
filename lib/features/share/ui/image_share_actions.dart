@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_service.dart';
-import '../../../core/export/data_transfer.dart';
+import '../../../core/export/export_files.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
@@ -54,8 +54,8 @@ mixin ImageShareActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
     final bytes = finishImage(png);
     final file = await ref
-        .read(dataTransferProvider)
-        .newExportFile(imageFileName(DateTime.now()));
+        .read(exportFilesProvider)
+        .newFile(imageFileName(DateTime.now()));
     await file.writeAsBytes(bytes, flush: true);
     return (bytes, file);
   }
@@ -87,7 +87,7 @@ mixin ImageShareActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final text = imageShareText;
     return _run(
       (_, file, _) => ref
-          .read(dataTransferProvider)
+          .read(exportFilesProvider)
           .deliver(file, ExportDestination.share, 'image/png', text: text),
     );
   }
@@ -95,7 +95,7 @@ mixin ImageShareActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> _saveAs(File file, ScaffoldMessengerState messenger) async {
     final done = context.l10n.exportSaved;
     final saved = await ref
-        .read(dataTransferProvider)
+        .read(exportFilesProvider)
         .deliver(file, ExportDestination.saveAs, 'image/png');
     if (saved) snackOn(messenger, done);
   }

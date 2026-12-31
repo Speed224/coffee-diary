@@ -14,6 +14,7 @@ import 'backup_location_section.dart';
 import 'data_actions.dart';
 import 'drive_restore.dart';
 import 'reset_flow.dart';
+import 'set_aside_section.dart';
 
 /// Backup and export: export files, restore a backup, automatic backup,
 /// reset the local data.
@@ -31,6 +32,7 @@ class DataScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.dataTitle)),
       body: ListView(
         children: [
+          ...setAsideSection(context, ref, locale),
           SectionHeader(l10n.dataSectionExport),
           ActionTile(
             icon: exportIcon,

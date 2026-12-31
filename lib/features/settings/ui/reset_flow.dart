@@ -91,6 +91,7 @@ Future<void> resetLocalData(BuildContext context, WidgetRef ref) async {
     return;
   } finally {
     container.invalidate(importSnapshotDateProvider);
+    container.invalidate(setAsideProvider);
   }
   statsSessionProviders.forEach(container.invalidate);
   router.go(AppRoutes.diary);

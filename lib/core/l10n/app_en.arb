@@ -2973,7 +2973,7 @@
   "@resetConfirmTitle": {
     "description": "Reset confirmation dialog title."
   },
-  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings.\n\nKept: backup files and the backup location or Google Drive link.",
+  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings and any diary set aside.\n\nKept: backup files and the backup location or Google Drive link.",
   "@resetConfirmMessage": {
     "description": "Reset confirmation dialog: what is deleted and what is kept."
   },
@@ -5344,5 +5344,98 @@
   "methodStyleHelp": "Flow-through: water runs through the coffee (V60, Chemex). Immersion: the coffee steeps in the water (French press, AeroPress).",
   "@methodStyleHelp": {
     "description": "Helper line under the brew style chips."
+  },
+  "recoveryTitle": "Can’t open your diary",
+  "@recoveryTitle": {
+    "description": "Title of the page shown at launch when the database does not open."
+  },
+  "recoveryMessage": "Your data is still on this phone: the app has not deleted anything. Try opening it again.",
+  "@recoveryMessage": {
+    "description": "Text under recoveryTitle."
+  },
+  "recoveryNewTitle": "Can’t create a new diary",
+  "@recoveryNewTitle": {
+    "description": "Title of the same page when starting over or restoring failed too."
+  },
+  "recoveryNewMessage": "Usually the phone is out of space: free some up and try again. Your data is still here, nothing has changed.",
+  "@recoveryNewMessage": {
+    "description": "Text under recoveryNewTitle."
+  },
+  "recoveryRetry": "Try again",
+  "@recoveryRetry": {
+    "description": "Floating button: opens the diary again."
+  },
+  "recoveryRetryFailed": "It still doesn’t open.",
+  "@recoveryRetryFailed": {
+    "description": "SnackBar after a failed retry."
+  },
+  "recoveryWorking": "Opening the diary…",
+  "@recoveryWorking": {
+    "description": "Progress dialog of the recovery page."
+  },
+  "recoverySaveCopy": "Save a copy of the data",
+  "@recoverySaveCopy": {
+    "description": "Row: share or save the diary files as they are."
+  },
+  "recoverySaveCopyHint": "A file to keep safe",
+  "@recoverySaveCopyHint": {
+    "description": "Subtitle of recoverySaveCopy."
+  },
+  "recoveryRestore": "Restore a backup",
+  "@recoveryRestore": {
+    "description": "Row: pick a backup file and open it instead of the diary."
+  },
+  "recoveryImportNote": "Your data is where it was: you can pick another file or start from scratch.",
+  "@recoveryImportNote": {
+    "description": "Added to the import error dialog on the recovery page."
+  },
+  "recoveryStartOver": "Start from scratch",
+  "@recoveryStartOver": {
+    "description": "Row: open an empty diary."
+  },
+  "recoveryStartOverHint": "An empty diary, without deleting your data",
+  "@recoveryStartOverHint": {
+    "description": "Subtitle of recoveryStartOver."
+  },
+  "recoveryStartOverTitle": "Start from scratch?",
+  "@recoveryStartOverTitle": {
+    "description": "Confirmation dialog title."
+  },
+  "recoveryStartOverMessage": "The app opens an empty diary. Your current data, photos included, is set aside: you’ll find it in Settings, Backup & export, to save or delete.",
+  "@recoveryStartOverMessage": {
+    "description": "Confirmation dialog text; names the page dataTitle."
+  },
+  "recoveryStartOverAction": "Start",
+  "@recoveryStartOverAction": {
+    "description": "Confirm button of the start-over dialog."
+  },
+  "recoveryDetails": "Error details",
+  "@recoveryDetails": {
+    "description": "Row and title of the page with the technical error."
+  },
+  "setAsideTitle": "Diary set aside",
+  "@setAsideTitle": {
+    "description": "Section of Backup & export: a diary that would not open."
+  },
+  "setAsideSaveHint": "The diary that wouldn’t open on {date}, photos included",
+  "@setAsideSaveHint": {
+    "description": "Subtitle of Save a copy in the set-aside section.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "setAsideDeleteHint": "Frees up space on the phone",
+  "@setAsideDeleteHint": {
+    "description": "Subtitle of Delete in the set-aside section."
+  },
+  "setAsideDeleteTitle": "Delete the diary set aside?",
+  "@setAsideDeleteTitle": {
+    "description": "Confirmation dialog title."
+  },
+  "setAsideDeleteMessage": "This can’t be undone. Your current diary doesn’t change.",
+  "@setAsideDeleteMessage": {
+    "description": "Confirmation dialog text."
   }
 }

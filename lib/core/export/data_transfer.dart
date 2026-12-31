@@ -9,11 +9,12 @@ import '../catalog/catalog_repository.dart';
 import '../db/app_database.dart';
 import '../l10n/l10n.dart';
 import '../photos/photo_janitor.dart';
-import '../platform/file_transfer.dart';
+import '../recovery/set_aside.dart';
 import '../settings/app_settings.dart';
 import '../stock/depletion.dart';
 import '../stock/lots_repository.dart';
 import 'brews_csv.dart';
+import 'export_files.dart';
 import 'export_names.dart';
 import 'export_tables.dart';
 import 'export_writer.dart';
@@ -21,15 +22,6 @@ import 'import_exception.dart';
 import 'import_reader.dart';
 import 'importer.dart';
 import 'zip.dart';
-
-/// Where an export goes.
-enum ExportDestination {
-  /// The system share sheet.
-  share,
-
-  /// The system "save as" picker.
-  saveAs,
-}
 
 /// Builds exports and applies imports; the one orchestrator the screens and
 /// the automatic backup use (ADR-0018, ADR-0020, ADR-0021).
@@ -39,7 +31,7 @@ class DataTransfer {
   DataTransfer({
     required this._db,
     required this._janitor,
-    required this._files,
+    required this.files,
     required this._tempDir,
     required this._supportDir,
     required this._settings,
@@ -50,7 +42,9 @@ class DataTransfer {
 
   final AppDatabase _db;
   final PhotoJanitor _janitor;
-  final FileTransfer _files;
+
+  /// Prepares and hands over the files built here.
+  final ExportFiles files;
   final Future<Directory> Function() _tempDir;
   final Future<Directory> Function() _supportDir;
   final AppSettings Function() _settings;
@@ -98,9 +92,9 @@ class DataTransfer {
   }
 
   /// Builds the user-facing backup ZIP in `<temp>/exports/` under the E3 name
-  /// (the exports directory is emptied first, see [newExportFile]).
+  /// (the exports directory is emptied first, see [ExportFiles.newFile]).
   Future<File> buildBackupExport() async {
-    final target = await newExportFile(backupFileName(_now()));
+    final target = await files.newFile(backupFileName(_now()));
     return buildBackup(
       dir: target.parent,
       fileName: target.uri.pathSegments.last,
@@ -115,7 +109,7 @@ class DataTransfer {
 
   /// Writes every brew, oldest first, to a new CSV export file.
   Future<File> buildBrewsCsv(AppLocalizations l10n) async {
-    final file = await newExportFile(brewsCsvFileName(_now()));
+    final file = await files.newFile(brewsCsvFileName(_now()));
     final brews = BrewsRepository(
       _db,
       DepletionService(LotsRepository(_db), _db, autoArchive: () => false),
@@ -145,38 +139,6 @@ class DataTransfer {
       await sink.close();
     }
     return file;
-  }
-
-  /// Empties `<temp>/exports/` and returns `<temp>/exports/<fileName>` (not
-  /// created). The only code that prepares that directory: the share target
-  /// may still read the previous file until the next export starts.
-  Future<File> newExportFile(String fileName) async {
-    final dir = Directory('${(await _tempDir()).path}/exports');
-    if (dir.existsSync()) await dir.delete(recursive: true);
-    await dir.create(recursive: true);
-    return File('${dir.path}/$fileName');
-  }
-
-  /// Shares or saves [file]; true when shared, or when saved (false = the
-  /// user cancelled). [text] travels with a share only (a coffee import
-  /// link); a save ignores it.
-  Future<bool> deliver(
-    File file,
-    ExportDestination to,
-    String mimeType, {
-    String? text,
-  }) async {
-    switch (to) {
-      case ExportDestination.share:
-        await _files.share(file, mimeType: mimeType, text: text);
-        return true;
-      case ExportDestination.saveAs:
-        return _files.saveAs(
-          file,
-          fileName: file.uri.pathSegments.last,
-          mimeType: mimeType,
-        );
-    }
   }
 
   /// Reads, migrates, normalizes and checks [file]; never writes.
@@ -230,8 +192,8 @@ class DataTransfer {
 
   /// Deletes the local data (ADR-0041): cancels the reminders; deletes every
   /// row and seeds what a new install has, in one transaction (a failure
-  /// leaves the data untouched); deletes the photos, the backup build copy
-  /// and the import safety copy; publishes the default settings. The backup
+  /// leaves the data untouched); deletes the photos, the backup build copy,
+  /// the import safety copy and the diaries set aside; publishes the default settings. The backup
   /// state outside the database is kept. Call it through `LocalReset`, which
   /// pauses the automatic backup first.
   Future<void> wipeLocalData() async {
@@ -246,7 +208,8 @@ class DataTransfer {
     await _janitor.sweep();
     final build = Directory('${(await _tempDir()).path}/$backupBuildDir');
     final safety = (await _snapshotFile()).parent;
-    for (final dir in [build, safety]) {
+    final aside = Directory('${(await _supportDir()).path}/$setAsideFolder');
+    for (final dir in [build, safety, aside]) {
       await _quietly(() async {
         if (await dir.exists()) await dir.delete(recursive: true);
       });

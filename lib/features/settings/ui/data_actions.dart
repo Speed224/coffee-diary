@@ -5,13 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_providers.dart';
-import '../../../core/export/data_transfer.dart';
+import '../../../core/export/export_files.dart';
+import '../../../core/export/export_names.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/export/import_exception.dart';
 import '../../../core/export/import_reader.dart';
 import '../../../core/export/importer.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
+import '../../../core/recovery/set_aside.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
@@ -41,12 +43,36 @@ Future<bool> exportData(
   BuildContext context,
   WidgetRef ref, {
   required bool csv,
-}) async {
+}) {
   final l10n = context.l10n;
   final transfer = ref.read(dataTransferProvider);
+  return shareOrSave(
+    context,
+    ref,
+    title: csv ? l10n.dataExportCsv : l10n.dataExportBackup,
+    mimeType: csv ? 'text/csv' : zipMimeType,
+    build: () =>
+        csv ? transfer.buildBrewsCsv(l10n) : transfer.buildBackupExport(),
+  );
+}
+
+/// The type of the ZIP files handed over.
+const String zipMimeType = 'application/zip';
+
+/// Asks Share or Save under [title], then hands over the file [build] makes.
+/// Returns true once the file was shared or saved.
+Future<bool> shareOrSave(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+  required String mimeType,
+  required Future<File> Function() build,
+}) async {
+  final l10n = context.l10n;
+  final files = ref.read(exportFilesProvider);
   final to = await showPickSheet<ExportDestination>(
     context: context,
-    title: csv ? l10n.dataExportCsv : l10n.dataExportBackup,
+    title: title,
     options: ExportDestination.values,
     labelOf: (d) => switch (d) {
       ExportDestination.share => l10n.exportShare,
@@ -59,17 +85,12 @@ Future<bool> exportData(
   );
   if (to == null || !context.mounted) return false;
   try {
-    final File file = await runWithProgress(
+    final file = await runWithProgress(
       context,
       message: l10n.exportWorking,
-      task: () =>
-          csv ? transfer.buildBrewsCsv(l10n) : transfer.buildBackupExport(),
+      task: build,
     );
-    final saved = await transfer.deliver(
-      file,
-      to.value,
-      csv ? 'text/csv' : 'application/zip',
-    );
+    final saved = await files.deliver(file, to.value, mimeType);
     if (saved && to.value == ExportDestination.saveAs && context.mounted) {
       snack(context, l10n.exportSaved);
     }
@@ -80,14 +101,39 @@ Future<bool> exportData(
   }
 }
 
-/// Shows [error] as an import problem, whatever its type.
-Future<void> showImportProblem(BuildContext context, Exception error) =>
-    showImportError(
-      context,
-      error is ImportException
-          ? error
-          : const ImportException(ImportProblem.failed),
-    );
+/// Shares or saves the diary files in [from] as they are, in one ZIP
+/// (ADR-0064): a diary that does not open cannot be exported.
+Future<bool> copyDiaryFiles(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+  required Directory from,
+}) => shareOrSave(
+  context,
+  ref,
+  title: title,
+  mimeType: zipMimeType,
+  build: () async => packDiary(
+    from,
+    await ref
+        .read(exportFilesProvider)
+        .newFile(diaryCopyFileName(DateTime.now())),
+  ),
+);
+
+/// Shows [error] as an import problem, whatever its type, with an optional
+/// [note] on what to do next.
+Future<void> showImportProblem(
+  BuildContext context,
+  Exception error, {
+  String? note,
+}) => showImportError(
+  context,
+  note: note,
+  error is ImportException
+      ? error
+      : const ImportException(ImportProblem.failed),
+);
 
 /// The "Import a backup" row: the one name and icon of the import flow, on
 /// the Backup & export page and in Settings while the backup is paused.

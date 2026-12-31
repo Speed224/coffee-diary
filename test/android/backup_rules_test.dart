@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:coffee_diary/core/backup/backup_state.dart';
+import 'package:coffee_diary/core/recovery/set_aside.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Plain test(): reads the Android project files (R16 review, ADR-0053).
@@ -39,6 +40,17 @@ void main() {
     for (final section in ['cloud-backup', 'device-transfer']) {
       expect(_fileExcludes(xml, section), containsAll(wanted), reason: section);
     }
+  });
+
+  test('a diary set aside stays out of the cloud backup only', () {
+    const aside = '$setAsideFolder/';
+    final xml = _read('$_xml/data_extraction_rules.xml');
+    expect(
+      _fileExcludes(_read('$_xml/backup_rules.xml'), 'full-backup-content'),
+      contains(aside),
+    );
+    expect(_fileExcludes(xml, 'cloud-backup'), contains(aside));
+    expect(_fileExcludes(xml, 'device-transfer'), isNot(contains(aside)));
   });
 
   test('the manifest application references both rule files', () {
