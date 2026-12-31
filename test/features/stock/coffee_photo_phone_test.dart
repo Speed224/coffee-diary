@@ -1,6 +1,5 @@
 import 'package:coffee_diary/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/coffee_photo_ui.dart';
 import '../../helpers/equipment_ui.dart';
