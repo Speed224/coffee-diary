@@ -106,6 +106,17 @@ void main() {
   });
 
   group('showMultiChoiceSheet', () {
+    testWidgets('a swipe down closes it and keeps the ticks', (tester) async {
+      final out = _Out<List<String>>();
+      await _openMulti(tester, out);
+      await tester.tap(find.text('Gamma'));
+      await tester.pump();
+      await tester.fling(find.text('Pick many'), const Offset(0, 400), 2000);
+      await tester.pumpAndSettle();
+      expect(out.done, isTrue);
+      expect(out.value, ['Beta', 'Gamma']);
+    });
+
     testWidgets(
       'select, deselect and a barrier tap return the selection in order',
       (tester) async {
