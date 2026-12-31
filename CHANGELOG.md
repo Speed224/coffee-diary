@@ -5,8 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0-rc.35] - 2026-12-31
+
 ### Added
 - If the diary does not open, a page explains it and offers to try again, save a copy of the data, restore a backup or start from scratch. Your data is set aside, never deleted: you find it in Backup & export.
+  After a restore or a fresh start from that page the automatic backup is paused, so your last good backup is kept. "Reset local data" also deletes the diary set aside.
 
 ### Fixed
 - If an update of the app's database is interrupted (app closed, phone off, storage full), the next launch starts it again instead of failing every time.

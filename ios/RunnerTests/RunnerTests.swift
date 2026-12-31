@@ -58,7 +58,8 @@ final class BackupFolderTests {
     var reply: Data?
     messenger.handler?(message) { reply = $0 }
     try await then?()
-    for _ in 0..<500 where reply == nil {
+    // A busy simulator can take many seconds for its first coordinated write.
+    for _ in 0..<6000 where reply == nil {
       try? await Task.sleep(nanoseconds: 10_000_000)
     }
     guard let reply else { return "no answer" }
@@ -137,7 +138,8 @@ final class BackupFolderTests {
   @Test func aBackupThatCannotBeReadLeavesTheOldOne() async throws {
     try oldBackup("old")
     try fm.removeItem(at: fresh)
-    #expect(await write(try ref(picked)) != "ok")
+    let status = await write(try ref(picked))
+    #expect(status == "failed" || status == "unavailable")
     #expect(text(backup) == "old")
   }
 
