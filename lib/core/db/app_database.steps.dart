@@ -24,7 +24,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -35,7 +35,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -53,7 +53,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -73,7 +73,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -84,7 +84,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -107,7 +107,7 @@ final class Schema2 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -299,7 +299,7 @@ i1.GeneratedColumn<String> _column_13(String aliasedName) =>
       aliasedName,
       false,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL REFERENCES coffees(id)ON DELETE CASCADE',
+      $customConstraints: 'NOT NULL REFERENCES coffees(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<String> _column_14(String aliasedName) =>
     i1.GeneratedColumn<String>(
@@ -308,7 +308,7 @@ i1.GeneratedColumn<String> _column_14(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES catalog_items(id)ON DELETE RESTRICT',
+          'NOT NULL REFERENCES catalog_items(id) ON DELETE RESTRICT',
     );
 
 class Shape4 extends i0.VersionedTable {
@@ -409,7 +409,7 @@ i1.GeneratedColumn<String> _column_21(String aliasedName) =>
       aliasedName,
       true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NULL REFERENCES lots(id)ON DELETE RESTRICT',
+      $customConstraints: 'NULL REFERENCES lots(id) ON DELETE RESTRICT',
     );
 i1.GeneratedColumn<double> _column_22(String aliasedName) =>
     i1.GeneratedColumn<double>(
@@ -452,7 +452,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -463,7 +463,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -481,7 +481,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -501,7 +501,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -512,7 +512,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -535,7 +535,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -553,7 +553,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -571,7 +571,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -592,7 +592,7 @@ final class Schema3 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -747,7 +747,7 @@ i1.GeneratedColumn<String> _column_29(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES brew_methods(id)ON DELETE CASCADE',
+          'NOT NULL REFERENCES brew_methods(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<double> _column_30(String aliasedName) =>
     i1.GeneratedColumn<double>(
@@ -779,7 +779,7 @@ i1.GeneratedColumn<String> _column_33(String aliasedName) =>
       aliasedName,
       true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NULL REFERENCES grinders(id)ON DELETE RESTRICT',
+      $customConstraints: 'NULL REFERENCES grinders(id) ON DELETE RESTRICT',
     );
 i1.GeneratedColumn<String> _column_34(String aliasedName) =>
     i1.GeneratedColumn<String>(
@@ -817,7 +817,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -828,7 +828,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -846,7 +846,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -866,7 +866,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -877,7 +877,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -900,7 +900,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -921,7 +921,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -939,7 +939,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -963,7 +963,7 @@ final class Schema4 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1066,7 +1066,7 @@ i1.GeneratedColumn<String> _column_35(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES brew_methods(id)ON DELETE RESTRICT',
+          'NOT NULL REFERENCES brew_methods(id) ON DELETE RESTRICT',
     );
 i1.GeneratedColumn<String> _column_36(String aliasedName) =>
     i1.GeneratedColumn<String>(
@@ -1074,7 +1074,7 @@ i1.GeneratedColumn<String> _column_36(String aliasedName) =>
       aliasedName,
       true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NULL REFERENCES recipes(id)ON DELETE SET NULL',
+      $customConstraints: 'NULL REFERENCES recipes(id) ON DELETE SET NULL',
     );
 i1.GeneratedColumn<int> _column_37(String aliasedName) =>
     i1.GeneratedColumn<int>(
@@ -1132,7 +1132,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -1143,7 +1143,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -1161,7 +1161,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1181,7 +1181,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -1192,7 +1192,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1215,7 +1215,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1236,7 +1236,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1254,7 +1254,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1278,7 +1278,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1307,7 +1307,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -1329,7 +1329,7 @@ final class Schema5 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -1403,7 +1403,7 @@ i1.GeneratedColumn<String> _column_40(String aliasedName) =>
       aliasedName,
       false,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL REFERENCES brews(id)ON DELETE CASCADE',
+      $customConstraints: 'NOT NULL REFERENCES brews(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<int> _column_41(String aliasedName) =>
     i1.GeneratedColumn<int>(
@@ -1469,7 +1469,7 @@ i1.GeneratedColumn<String> _column_47(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES ratings(brew_id)ON DELETE CASCADE',
+          'NOT NULL REFERENCES ratings(brew_id) ON DELETE CASCADE',
     );
 
 final class Schema6 extends i0.VersionedSchema {
@@ -1502,7 +1502,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -1513,7 +1513,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -1531,7 +1531,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1552,7 +1552,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -1563,7 +1563,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1586,7 +1586,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1607,7 +1607,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1625,7 +1625,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1649,7 +1649,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1678,7 +1678,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -1700,7 +1700,7 @@ final class Schema6 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -1806,7 +1806,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -1817,7 +1817,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -1835,7 +1835,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1856,7 +1856,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -1867,7 +1867,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1890,7 +1890,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1911,7 +1911,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1929,7 +1929,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1953,7 +1953,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -1982,7 +1982,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -2004,7 +2004,7 @@ final class Schema7 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -2083,7 +2083,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -2094,7 +2094,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -2112,7 +2112,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2133,7 +2133,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -2144,7 +2144,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2167,7 +2167,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2188,7 +2188,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2211,7 +2211,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2237,7 +2237,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2268,7 +2268,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -2290,7 +2290,7 @@ final class Schema8 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -2527,7 +2527,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -2538,7 +2538,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -2556,7 +2556,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2577,7 +2577,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -2588,7 +2588,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2611,7 +2611,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2633,7 +2633,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2657,7 +2657,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2683,7 +2683,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2714,7 +2714,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -2736,7 +2736,7 @@ final class Schema9 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -2879,7 +2879,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -2890,7 +2890,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -2908,7 +2908,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2929,7 +2929,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -2940,7 +2940,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2963,7 +2963,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -2985,7 +2985,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3009,7 +3009,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3035,7 +3035,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3066,7 +3066,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3098,7 +3098,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -3120,7 +3120,7 @@ final class Schema10 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -3362,7 +3362,7 @@ i1.GeneratedColumn<String> _column_69(String aliasedName) =>
       aliasedName,
       true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NULL REFERENCES waters(id)ON DELETE RESTRICT',
+      $customConstraints: 'NULL REFERENCES waters(id) ON DELETE RESTRICT',
     );
 
 final class Schema11 extends i0.VersionedSchema {
@@ -3398,7 +3398,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -3409,7 +3409,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -3427,7 +3427,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3448,7 +3448,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -3459,7 +3459,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3482,7 +3482,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3504,7 +3504,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3528,7 +3528,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3554,7 +3554,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3586,7 +3586,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3618,7 +3618,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -3640,7 +3640,7 @@ final class Schema11 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -3778,7 +3778,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -3789,7 +3789,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -3807,7 +3807,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3830,7 +3830,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -3841,7 +3841,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3864,7 +3864,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3886,7 +3886,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3910,7 +3910,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3936,7 +3936,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -3968,7 +3968,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4000,7 +4000,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -4022,7 +4022,7 @@ final class Schema12 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -4150,7 +4150,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -4161,7 +4161,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -4179,7 +4179,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4202,7 +4202,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -4213,7 +4213,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4236,7 +4236,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4258,7 +4258,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4282,7 +4282,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4308,7 +4308,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4340,7 +4340,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4373,7 +4373,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -4395,7 +4395,7 @@ final class Schema13 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -4547,7 +4547,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -4558,7 +4558,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -4576,7 +4576,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4599,7 +4599,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -4610,7 +4610,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4633,7 +4633,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4655,7 +4655,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4679,7 +4679,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4705,7 +4705,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4737,7 +4737,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4770,7 +4770,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -4792,7 +4792,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -4803,7 +4803,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4822,7 +4822,7 @@ final class Schema14 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -4961,7 +4961,7 @@ i1.GeneratedColumn<String> _column_78(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES sync_sources(id)ON DELETE CASCADE',
+          'NOT NULL REFERENCES sync_sources(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<String> _column_79(String aliasedName) =>
     i1.GeneratedColumn<String>(
@@ -5041,7 +5041,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -5052,7 +5052,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -5070,7 +5070,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5093,7 +5093,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -5104,7 +5104,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5127,7 +5127,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5149,7 +5149,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5173,7 +5173,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5199,7 +5199,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5231,7 +5231,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5264,7 +5264,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -5286,7 +5286,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -5297,7 +5297,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5317,7 +5317,7 @@ final class Schema15 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5449,7 +5449,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -5460,7 +5460,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -5478,7 +5478,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5501,7 +5501,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -5512,7 +5512,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5535,7 +5535,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5557,7 +5557,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5581,7 +5581,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5609,7 +5609,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5641,7 +5641,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5675,7 +5675,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -5697,7 +5697,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -5708,7 +5708,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5728,7 +5728,7 @@ final class Schema16 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5931,7 +5931,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -5942,7 +5942,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -5960,7 +5960,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -5983,7 +5983,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -5994,7 +5994,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6017,7 +6017,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6039,7 +6039,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6063,7 +6063,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6090,7 +6090,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6122,7 +6122,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6156,7 +6156,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -6178,7 +6178,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -6189,7 +6189,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6209,7 +6209,7 @@ final class Schema17 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6354,7 +6354,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -6365,7 +6365,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -6383,7 +6383,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6407,7 +6407,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -6418,7 +6418,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6441,7 +6441,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6463,7 +6463,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6487,7 +6487,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6514,7 +6514,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6546,7 +6546,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6580,7 +6580,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -6602,7 +6602,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -6613,7 +6613,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6633,7 +6633,7 @@ final class Schema18 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6774,7 +6774,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -6785,7 +6785,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -6803,7 +6803,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6827,7 +6827,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -6838,7 +6838,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6861,7 +6861,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6880,7 +6880,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6902,7 +6902,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6926,7 +6926,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6953,7 +6953,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -6985,7 +6985,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7019,7 +7019,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -7041,7 +7041,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -7052,7 +7052,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7072,7 +7072,7 @@ final class Schema19 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7166,7 +7166,7 @@ i1.GeneratedColumn<String> _column_89(String aliasedName) =>
       aliasedName,
       false,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL REFERENCES lots(id)ON DELETE CASCADE',
+      $customConstraints: 'NOT NULL REFERENCES lots(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<double> _column_90(String aliasedName) =>
     i1.GeneratedColumn<double>(
@@ -7231,7 +7231,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -7242,7 +7242,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -7260,7 +7260,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7284,7 +7284,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -7295,7 +7295,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7319,7 +7319,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7338,7 +7338,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7360,7 +7360,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7384,7 +7384,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7411,7 +7411,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7443,7 +7443,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7477,7 +7477,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -7499,7 +7499,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -7510,7 +7510,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7530,7 +7530,7 @@ final class Schema20 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7677,7 +7677,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -7688,7 +7688,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -7706,7 +7706,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7731,7 +7731,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -7742,7 +7742,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7766,7 +7766,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7785,7 +7785,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7807,7 +7807,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7833,7 +7833,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7860,7 +7860,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7892,7 +7892,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7927,7 +7927,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'maintenance_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -7947,7 +7947,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -7969,7 +7969,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -7980,7 +7980,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8000,7 +8000,7 @@ final class Schema21 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8248,7 +8248,7 @@ i1.GeneratedColumn<String> _column_98(String aliasedName) =>
       aliasedName,
       true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NULL REFERENCES grinders(id)ON DELETE CASCADE',
+      $customConstraints: 'NULL REFERENCES grinders(id) ON DELETE CASCADE',
     );
 i1.GeneratedColumn<int> _column_99(String aliasedName) =>
     i1.GeneratedColumn<int>(
@@ -8320,7 +8320,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -8331,7 +8331,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -8349,7 +8349,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8371,7 +8371,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'coffee_origins',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_13,
@@ -8390,7 +8390,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'coffee_origin_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(origin_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (origin_id, item_id)'],
       columns: [_column_104, _column_14],
       attachedDatabase: database,
     ),
@@ -8401,7 +8401,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -8412,7 +8412,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8436,7 +8436,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8455,7 +8455,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8477,7 +8477,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8503,7 +8503,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8530,7 +8530,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8562,7 +8562,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8596,7 +8596,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'brew_lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, lot_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, lot_id)'],
       columns: [_column_40, _column_105, _column_90, _column_102],
       attachedDatabase: database,
     ),
@@ -8607,7 +8607,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'maintenance_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8627,7 +8627,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -8649,7 +8649,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -8660,7 +8660,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8680,7 +8680,7 @@ final class Schema22 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -8836,7 +8836,7 @@ i1.GeneratedColumn<String> _column_104(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints:
-          'NOT NULL REFERENCES coffee_origins(id)ON DELETE CASCADE',
+          'NOT NULL REFERENCES coffee_origins(id) ON DELETE CASCADE',
     );
 
 class Shape39 extends i0.VersionedTable {
@@ -8905,7 +8905,7 @@ i1.GeneratedColumn<String> _column_105(String aliasedName) =>
       aliasedName,
       false,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL REFERENCES lots(id)ON DELETE RESTRICT',
+      $customConstraints: 'NOT NULL REFERENCES lots(id) ON DELETE RESTRICT',
     );
 
 final class Schema23 extends i0.VersionedSchema {
@@ -8953,7 +8953,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -8964,7 +8964,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -8982,7 +8982,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9004,7 +9004,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'coffee_origins',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_13,
@@ -9023,7 +9023,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'coffee_origin_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(origin_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (origin_id, item_id)'],
       columns: [_column_104, _column_14],
       attachedDatabase: database,
     ),
@@ -9034,7 +9034,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -9045,7 +9045,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9069,7 +9069,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9088,7 +9088,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9111,7 +9111,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9137,7 +9137,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9164,7 +9164,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9196,7 +9196,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9231,7 +9231,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'brew_lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, lot_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, lot_id)'],
       columns: [_column_40, _column_105, _column_90, _column_102],
       attachedDatabase: database,
     ),
@@ -9242,7 +9242,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'maintenance_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9262,7 +9262,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -9284,7 +9284,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -9295,7 +9295,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9315,7 +9315,7 @@ final class Schema23 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9536,7 +9536,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'settings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY("key")'],
+      tableConstraints: ['PRIMARY KEY ("key")'],
       columns: [_column_0, _column_1],
       attachedDatabase: database,
     ),
@@ -9547,7 +9547,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, built_in_key)'],
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (kind, built_in_key)'],
       columns: [
         _column_2,
         _column_3,
@@ -9565,7 +9565,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'coffees',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9587,7 +9587,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'coffee_origins',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_13,
@@ -9606,7 +9606,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'coffee_origin_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(origin_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (origin_id, item_id)'],
       columns: [_column_104, _column_14],
       attachedDatabase: database,
     ),
@@ -9617,7 +9617,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'coffee_catalog_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(coffee_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (coffee_id, item_id)'],
       columns: [_column_13, _column_14],
       attachedDatabase: database,
     ),
@@ -9628,7 +9628,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9652,7 +9652,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'lot_withdrawals',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9671,7 +9671,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'brew_methods',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9694,7 +9694,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'grinders',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9724,7 +9724,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'recipes',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9751,7 +9751,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'waters',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9783,7 +9783,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'brews',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9818,7 +9818,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'brew_lots',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, lot_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, lot_id)'],
       columns: [_column_40, _column_105, _column_90, _column_102],
       attachedDatabase: database,
     ),
@@ -9829,7 +9829,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'maintenance_items',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9849,7 +9849,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'ratings',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id)'],
       columns: [
         _column_40,
         _column_41,
@@ -9871,7 +9871,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'rating_flavor_tags',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(brew_id, item_id)'],
+      tableConstraints: ['PRIMARY KEY (brew_id, item_id)'],
       columns: [_column_47, _column_14],
       attachedDatabase: database,
     ),
@@ -9882,7 +9882,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'sync_sources',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,
@@ -9902,7 +9902,7 @@ final class Schema24 extends i0.VersionedSchema {
       entityName: 'sync_records',
       withoutRowId: false,
       isStrict: false,
-      tableConstraints: ['PRIMARY KEY(id)'],
+      tableConstraints: ['PRIMARY KEY (id)'],
       columns: [
         _column_2,
         _column_3,

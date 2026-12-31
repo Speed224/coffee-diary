@@ -16,5 +16,10 @@ void main() {
         entry.value.colorScheme.surfaceContainer,
       );
     });
+
+    test('dialogs and sheets darken the page alike (${entry.key})', () {
+      expect(entry.value.dialogTheme.barrierColor, Colors.black54);
+      expect(entry.value.bottomSheetTheme.modalBarrierColor, Colors.black54);
+    });
   }
 }

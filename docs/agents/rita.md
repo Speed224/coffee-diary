@@ -98,3 +98,6 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
 - File-swap recovery (ADR-0064): enumerate old files x new files x kill step of the undo itself, not only of the move;
   ask what an unreadable marker does; a "save a copy" must finish a pending undo first.
 - Rules in an ordered list: swap neighbours in a scratch copy; unchanged tests may not pin the order.
+- `sqlite3` bump: diff its `hook/build.dart` too (3.9.5 changed the Android and iOS linker flags, changelog silent).
+- Regenerated drift files: compare old and new with whitespace and trailing commas removed.
+- material_ui 1.13+ closes a dragged sheet with `maybePop`: a `PopScope` inside a sheet now blocks the swipe.
