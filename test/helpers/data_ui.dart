@@ -24,21 +24,30 @@ import 'transfer.dart';
 /// spinner never settles), then settles the page.
 ///
 /// The database lives in the fake-async zone and the isolate in the real one:
-/// alternate a real-zone yield and a pump until the dialog is gone. Work in
-/// the fake zone (each drift step) needs a pump, not real time, so the yield
-/// is zero-length: a 10 ms real sleep per pump made each export or import
-/// cost ~6 s. Bounds are real time: [_grace] for a dialog that never shows,
-/// [_patience] in all.
+/// alternate a real-zone yield and a pump. Work in the fake zone (each drift
+/// step) needs a pump, not real time, so the yield is zero-length: a 10 ms
+/// real sleep per pump made each export or import cost ~6 s.
+///
+/// Done = [_quietTurns] turns in a row with no spinner and no frame scheduled.
+/// Never `pumpAndSettle` here: a second spinner (the label review after the
+/// photo dialog) may wait for real I/O, which `pumpAndSettle` never lets run.
+/// A dialog that has not shown yet gets [_grace] of real time and
+/// [_graceTurns] turns, so a loaded machine waits longer, not less.
 Future<void> untilIdle(WidgetTester t) async {
   var spun = false;
+  var turns = 0;
+  var quiet = 0;
   final clock = Stopwatch()..start();
   while (clock.elapsed < _patience) {
     await _step(t);
+    turns++;
     final up = find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
     if (up) spun = true;
-    if (!up && (spun || clock.elapsed > _grace)) break;
+    quiet = up || t.binding.hasScheduledFrame ? 0 : quiet + 1;
+    final shown = spun || (turns >= _graceTurns && clock.elapsed > _grace);
+    if (shown && quiet >= _quietTurns) return;
   }
-  await t.pumpAndSettle();
+  fail('the page did not become idle in $_patience');
 }
 
 /// Waits (real time, bounded) until [done] is true, pumping between checks;
@@ -53,6 +62,12 @@ Future<void> untilTrue(WidgetTester t, bool Function() done) async {
 
 /// How long [untilIdle] waits for a progress dialog that may never show.
 const _grace = Duration(milliseconds: 300);
+
+/// The least turns [untilIdle] waits for that dialog.
+const _graceTurns = 50;
+
+/// How many turns in a row without a spinner or a frame count as idle.
+const _quietTurns = 5;
 
 /// The most [untilIdle] and [untilTrue] wait in real time.
 const _patience = Duration(seconds: 30);

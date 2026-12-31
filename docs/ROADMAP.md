@@ -21,10 +21,9 @@ Base (M1–M6) is built before the "nice to have" milestones.
 
 F1 (owner feedback round 1, after M7 and M8) ☑: grinder clicks and RPM, bag price per kg, timer cues, backup location, handedness tab order. See CHANGELOG.
 
-M11 ◐: app icon, splash, About, portrait lock, signed release pipeline and release gates are built.
-Still open for the owner: create the release keystore and store it in 1Password, add the GitHub secrets and
-variable ([docs/RELEASING.md](RELEASING.md) §1–2), push tag `v1.0.0-rc.1`, run the device test (RELEASING §5).
-Store contact address and privacy page publishing are not blocking `rc.1` (RELEASING §6).
+M11 ◐: signing, release pipeline and gates are built; every release since `v1.0.0-rc.1` goes to GitHub Releases and to
+the Play closed test (Alpha). Still open: Play production access (12 testers for 14 days) and the iOS channel.
+
 F2 (Google Drive backup, owner feedback round 2, spec `docs/specs/f2-drive-backup.md`, ADR-0037) ☑: Android Drive backup through the Drive API, offline-first. See CHANGELOG.
 
 Owner feedback round 3 (rc.7, 2026-12-03) ☑: map borders and filters, Stats filters, layout and FAB fixes, Stock sort and filters, equipment reorder, database v9 (ADR-0038). See CHANGELOG.
@@ -61,8 +60,8 @@ share card, grinder burr type and size, favourite coffees, grind hint chips, gui
 
 Owner feature round R20 (rc.26, 2026-12-08, specs `docs/specs/r20-blend-ratio.md` and `docs/specs/r20-roaster-blends-species.md`, ADR-0059, ADR-0060) ☑: live ratio beside dose and water, brew blends of up to five bags, roaster blends with origin percentages, coffee species per origin, database v22 with blends and origins in export v22, CSV coffeeGrams and species columns. See CHANGELOG.
 
-Open follow-ups (not blocking rc.23):
-- iOS: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
+Open follow-ups:
+- Before any iOS release: exclude `backup_state.json` from iCloud backup (`isExcludedFromBackup`).
 - S3 device check of the Drive restore (versions list, "(previous)" copy, connect guard).
 - In-app "Scan QR" (the phone camera already scans the QR card).
 
@@ -76,8 +75,6 @@ Owner feature round R24 (rc.33, 2026-12-25, spec `docs/specs/r24-ready-grinders.
 
 Owner feature round R25 (rc.34, 2026-12-31) ☑: Save and Close keyboard above the open keyboard in every form, ✓ key on number and time fields, TDS behind "Add TDS" at the end of the brew form. Open: try it on the phone. See CHANGELOG.
 
-Specs for M4–M11 are ready as drafts in `docs/specs/`.
-
 ## Later / not now
 
 Owner's parked ideas (from `docs/OWNER_DECISIONS.md`, R19 section). Not planned.
@@ -89,5 +86,4 @@ Owner's parked ideas (from `docs/OWNER_DECISIONS.md`, R19 section). Not planned.
 ## Open questions
 
 - iOS distribution channel.
-- Open-source license if the repo becomes public.
-- Release signing keys stored in 1Password (M11).
+- Licence: the repository is public and has none.

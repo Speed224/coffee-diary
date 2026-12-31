@@ -1,7 +1,7 @@
 # Rita — Reviewer memory
 
 Agent definition: [.claude/agents/rita.md](../../.claude/agents/rita.md).
-Append dated bullets. Keep under ~60 lines; Carlo prunes it.
+Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes it.
 
 ## Error handling and data
 - `on Object` / `catchError((Object _) {})` swallow programming Errors: ask for `on Exception` plus a test that throws an Exception. Errors that skip `on Exception` (StateError, TypeError, RangeError from `.characters`) need their own probe.
@@ -68,7 +68,7 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 
 ## R22 suggestions (2026-12-19)
 - Text enums with a fallback (`brewStyle`, `quickTaste`, `burrType`): every form that edits the row must carry the unknown stored text through (precedent `GrinderDraft.keepBurrType`); `parseX(stored)` → null → save writes null and loses a newer app's value. Grep every `Draft.of` for a parsed enum.
-- Unit literals inside sentences ("{seconds} s", "{ey} %", "{temp} °C", "{value} mg/L") wrap the unit alone onto a new line: ask for U+00A0 between placeholder and unit. The app has no NBSP anywhere yet (unit* keys too).
+- Unit literals inside sentences ("{seconds} s", "{ey} %", "{temp} °C", "{value} mg/L") wrap the unit alone onto a new line: ask for U+00A0 between placeholder and unit. The `suggest*` keys have it; the `unit*` keys do not.
 - "Apply one change to copied values" helpers: when two stored fields mean the same thing (grindClicks + grindSetting text), changing one leaves a contradiction in the saved row. Probe with both set.
 - Dial-in engine: steps sized by a personal slope ("aim at the band centre") can be big for a low-confidence, no-taste reading; check every rule that reaches the slope against the spec's "agrees with the taste" wording.
 - A page provider that reads a second stream with `.value ?? const []` (coffee views, flavour keys) computes once without it: the first frame (and any screen that reads it once, like a pre-filled form) can show a different result than the settled page.
@@ -88,3 +88,8 @@ Append dated bullets. Keep under ~60 lines; Carlo prunes it.
 - Save reachable while typing: grep `hasFocus|onFocusChange|onEditingComplete|onSubmitted` for fields that commit on blur. The tap-outside unfocus lands after the button's `onTap`, so such a field would lose its last edit (none today; every field reports through its controller).
 - Compact timer bar: beside two 48 dp buttons the time cell gets a third of the flex space (56 dp at 360 dp). Probe idle, loaded, h:mm:ss and running for all four hands with Roboto, and read the `FittedBox` factor.
 - A field moved in a form leaves its old place in ARCHITECTURE.md and the ADR even when DESIGN, PRODUCT and OWNER_DECISIONS are updated: grep the hook name (`afterOf`).
+
+## Migrations and pruning (2026-12-31)
+- Migration wrapper: run old and new `app_database.dart` from every `schemaAt(N)` on a file database (`createBackgroundConnection`) with child rows, and diff full dumps.
+- drift's `createAll` is not re-runnable (indexes lack `IF NOT EXISTS`): check `onCreate` for atomicity as well as `onUpgrade`.
+- Folding dated notes can widen their scope ("on `suggest*` only" became "always"): grep each folded "always/never/only".

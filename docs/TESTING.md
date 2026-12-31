@@ -16,6 +16,7 @@ Mandatory tests:
   `migrateAndValidate`, and intermediate targets lack the tables it seeds, so they cannot be
   validated. Chain coverage comes from every start version -> latest, plus a data-integrity
   test per step.
+  `migration_interrupted_test.dart` checks that a failed upgrade rolls back whole and the next launch works.
 - No preset data (R8, ADR-0043): `createTestDb()` is a fresh install: built-ins and the default sync source, no
   waters. Sync never touches the network in tests: `testOverrides` serves the repository's `data/` through
   `FakeHttpsFetcher`; `syncInto(db)` (same helper file) fills a DB the way the Sync button does.
@@ -36,6 +37,8 @@ device; runs in CI after `flutter test`). On a device/emulator: `flutter test in
 - Wait helpers (`untilIdle`, `untilTrue` in `test/helpers/data_ui.dart`) alternate a zero-length real-zone yield
   and a 20 ms pump, bounded by real time. Never sleep real milliseconds per pump: drift runs in the fake zone and
   needs pumps, not time (a 10 ms sleep per pump made each export/import wait cost ~6 s).
+  `untilIdle` ends after a few quiet turns and never calls `pumpAndSettle`, which would starve real I/O behind a
+  second spinner; its grace period counts turns too, so a loaded machine does not cut it short.
 
 Regression rules (M3):
 - Every form gets at least one phone-size (360x640) test; the tall view alone hides overflow and range bugs.

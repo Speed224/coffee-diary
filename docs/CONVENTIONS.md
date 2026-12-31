@@ -40,6 +40,8 @@ Owner: **Rita**. This is the checklist used in every review.
   query-plan test that EXPLAINs the repository's real statements (captured via a QueryInterceptor).
 - A new table = one `exportTables` entry (`core/export/export_tables.dart`); per-table import rules go in
   its `check`/`columnNormalizers` hooks, never in a per-table `if`/`switch` elsewhere (ADR-0020).
+- Database creation and the whole drift upgrade each run in **one transaction** (`AppDatabase.migration`): an interrupted upgrade must leave the
+  old database untouched. A new step goes into `_upgradeSteps`, never outside it.
 - Every `schemaVersion` bump: an `exportSteps` entry (identity allowed) + a fixture
   `test/fixtures/export/vN.json` and its test.
 - A schema bump on a synced table (a `SyncTarget`) must keep the sync "edited" check stable: baselines are
