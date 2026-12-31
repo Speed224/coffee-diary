@@ -2973,9 +2973,13 @@
   "@resetConfirmTitle": {
     "description": "Reset confirmation dialog title."
   },
-  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings and any diary set aside.\n\nKept: backup files and the backup location or Google Drive link.",
+  "resetConfirmMessage": "Deleted: coffees, bags, brews, ratings, recipes, your equipment and waters, photos, settings.\n\nKept: backup files and the backup location or Google Drive link.",
   "@resetConfirmMessage": {
     "description": "Reset confirmation dialog: what is deleted and what is kept."
+  },
+  "resetConfirmSetAside": "The diary set aside is deleted too.",
+  "@resetConfirmSetAside": {
+    "description": "Added to resetConfirmMessage when there is a diary set aside."
   },
   "resetConfirmAcknowledge": "I understand this can’t be undone",
   "@resetConfirmAcknowledge": {

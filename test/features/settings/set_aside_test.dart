@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/recovery/set_aside.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/data_ui.dart';
 
@@ -34,6 +35,21 @@ void main() {
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     expect(file.existsSync(), isTrue);
+
+    // The reset takes it too, and says so.
+    await seeText(t, 'Reset local data');
+    await t.tap(find.text('Reset local data'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Continue without backup'));
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining('The diary set aside is deleted too.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView).first, const Offset(0, 1500));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Delete'));
     await t.pumpAndSettle();
