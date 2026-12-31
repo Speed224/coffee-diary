@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
+import '../../../core/ui/import_error_dialog.dart';
 import '../../../core/ui/progress_dialog.dart';
 import '../../../core/ui/snack.dart';
 import 'backup_guard.dart';

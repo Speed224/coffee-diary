@@ -2,18 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/router.dart';
+import '../../../../app/routes.dart';
 import '../../../../core/catalog/catalog_kind.dart';
 import '../../../../core/catalog/catalog_providers.dart';
 import '../../../../core/equipment/equipment_providers.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
 import '../../../../core/ui/handed.dart';
+import '../../../../core/utils/numbers.dart';
 import '../../data/stats_models.dart';
+import '../../data/stats_providers.dart';
 import '../../data/stats_repository.dart';
 import '../keep_last.dart';
 import '../stats_format.dart';
-import '../stats_providers.dart';
 import 'ranking_row.dart';
 import 'stats_card.dart';
 
@@ -78,7 +79,7 @@ class _AverageCardState extends ConsumerState<AverageCard> {
               label: nameOf(s),
               detail: s.detail,
               fraction: s.averageOverall! / 10,
-              value: formatScore(locale, s.averageOverall!),
+              value: formatOneDecimal(locale, s.averageOverall!),
               caption: l10n.statsRatedCount(s.rated),
               onTap: group.opensCoffee && s.key != null
                   ? () => context.push(AppRoutes.coffee(s.key!))

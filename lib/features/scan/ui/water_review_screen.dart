@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/equipment/equipment_providers.dart';
 import '../../../core/equipment/water_labels.dart';

@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/brew/blend.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/brew/brew_providers.dart';
@@ -193,7 +193,7 @@ List<Widget> _rows(BuildContext context, BrewEntry e) {
         title: Text(
           l10n.brewRetained(
             l10n.unitGramsDecimal(retained.grams),
-            NumberFormat('0.0', locale).format(retained.perGram),
+            formatOneDecimal(locale, retained.perGram),
           ),
         ),
       ),

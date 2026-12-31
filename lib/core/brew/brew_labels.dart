@@ -6,6 +6,7 @@ import '../equipment/brew_values_format.dart';
 import '../equipment/method_labels.dart';
 import '../l10n/l10n.dart';
 import '../utils/durations.dart';
+import '../utils/numbers.dart';
 import 'brew_timing.dart';
 import 'brews_repository.dart';
 import 'extraction.dart';
@@ -50,7 +51,7 @@ String formatTds(String locale, double tds) =>
 
 /// An extraction yield in percent with one decimal, in [locale] (no unit).
 String formatExtraction(String locale, double ey) =>
-    NumberFormat('0.0', locale).format(ey);
+    formatOneDecimal(locale, ey);
 
 /// `1.35 %` for the TDS [tds] (detail tile, compare table).
 String brewTdsText(AppLocalizations l10n, String locale, double tds) =>

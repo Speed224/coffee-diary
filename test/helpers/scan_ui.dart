@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/platform/photo_capture.dart';
 import 'package:coffee_diary/core/platform/text_recognizer.dart';

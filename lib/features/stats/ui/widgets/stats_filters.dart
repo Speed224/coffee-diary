@@ -17,9 +17,10 @@ import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
 import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
+import '../../data/stats_providers.dart';
 import '../../data/stats_repository.dart';
 import '../stats_format.dart';
-import '../stats_providers.dart';
+import '../watch_stats_range.dart';
 
 /// How many stats choices differ from the defaults: a period other than
 /// [StatsPeriod.initial] counts as one, plus the method, roaster, process

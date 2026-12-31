@@ -1,12 +1,12 @@
 import 'package:coffee_diary/core/platform/speech.dart';
-import 'package:coffee_diary/features/brew/ui/timer/guide_voice_toggle.dart';
+import 'package:coffee_diary/core/ui/guide_voice_toggle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../helpers/fake_speech.dart';
-import '../../../helpers/pump_app.dart';
+import '../../helpers/fake_speech.dart';
+import '../../helpers/pump_app.dart';
 
 // The voice coach switch without a voice (BT14, BT18, review R19 M3).
 

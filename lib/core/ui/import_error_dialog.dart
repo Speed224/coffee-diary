@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/export/import_exception.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/ui/tokens.dart';
+import '../export/import_exception.dart';
+import '../l10n/l10n.dart';
+import 'tokens.dart';
 
 /// The localized reason of an import problem.
 String importErrorMessage(AppLocalizations l10n, ImportException e) =>
@@ -54,3 +54,17 @@ Future<void> showImportError(
     ),
   );
 }
+
+/// Shows [error] as an import problem, whatever its type, with an optional
+/// [note] on what to do next.
+Future<void> showImportProblem(
+  BuildContext context,
+  Exception error, {
+  String? note,
+}) => showImportError(
+  context,
+  note: note,
+  error is ImportException
+      ? error
+      : const ImportException(ImportProblem.failed),
+);

@@ -1,4 +1,4 @@
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/maintenance/maintenance_repository.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/utils/clock.dart';

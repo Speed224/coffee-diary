@@ -13,7 +13,7 @@ import '../core/ui/handed.dart';
 import '../core/ui/icon_action_button.dart';
 import '../core/ui/tokens.dart';
 import '../features/stock/ui/widgets/stock_search_bar.dart';
-import 'router.dart';
+import 'routes.dart';
 
 /// The primary action of a tab, shown as the shell FAB (an [AddFab]).
 class _ShellAction {

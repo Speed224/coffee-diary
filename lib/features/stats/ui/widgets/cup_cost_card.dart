@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/numbers.dart';
 import '../../data/stats_models.dart';
+import '../../data/stats_providers.dart';
 import '../keep_last.dart';
-import '../stats_providers.dart';
 import 'stats_card.dart';
 
 /// Cost per cup (R9): the average cost of a brew and the total spent on the

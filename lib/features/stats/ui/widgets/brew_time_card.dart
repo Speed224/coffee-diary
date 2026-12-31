@@ -12,8 +12,8 @@ import '../../../../core/ui/charts/range_bar.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../../data/stats_models.dart';
+import '../../data/stats_providers.dart';
 import '../keep_last.dart';
-import '../stats_providers.dart';
 import 'stats_card.dart';
 
 String _time(int ms) => formatBrewDuration(Duration(milliseconds: ms));

@@ -1,4 +1,4 @@
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/brew/recipe_plan.dart';
 import 'package:coffee_diary/core/equipment/brew_field.dart';
 import 'package:coffee_diary/core/equipment/brew_values.dart';

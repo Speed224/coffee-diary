@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/l10n/l10n.dart';
-import '../../../../core/platform/speech.dart';
-import '../../../../core/settings/settings_providers.dart';
-import '../../../../core/ui/snack.dart';
+import '../l10n/l10n.dart';
+import '../platform/speech.dart';
+import '../settings/settings_providers.dart';
+import 'snack.dart';
 
 /// Turns the voice coach [on] or off and saves the setting (BT14, BT18).
 ///

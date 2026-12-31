@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:coffee_diary/features/stats/data/stats_providers.dart';
 import 'package:coffee_diary/features/stats/data/world_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/map_legend.dart';
 import 'package:coffee_diary/features/stats/ui/map/map_zoom_buttons.dart';
@@ -11,7 +12,6 @@ import 'package:coffee_diary/features/stats/ui/map/origin_list.dart';
 import 'package:coffee_diary/features/stats/ui/map/origins_map.dart';
 import 'package:coffee_diary/features/stats/ui/map/world_map_painter.dart';
 import 'package:coffee_diary/features/stats/ui/origins_map_screen.dart';
-import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
 import 'package:coffee_diary/features/stats/ui/widgets/stats_filters.dart';
 import 'package:coffee_diary/features/stock/ui/coffee_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';

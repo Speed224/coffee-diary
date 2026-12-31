@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/router.dart';
+import '../../../../app/routes.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/mass_format.dart';
-import '../stats_providers.dart';
+import '../../data/stats_providers.dart';
 import 'stats_card.dart';
 
 /// "Your year": the latest reviewable year with its brews and kilograms and a

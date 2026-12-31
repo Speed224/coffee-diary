@@ -32,7 +32,7 @@ Rating and maintenance reminders: own local-notification channel `coffee_diary/r
 `flutter_local_notifications`). Since R19 (ADR-0057) `ReminderScheduler.schedule` takes a `channelId`
 (`ratingChannelId` = `rating_reminders`, default; `maintenanceChannelId` = `maintenance`); maintenance ids are
 `maintenance:<itemId>` (`maintenanceNotificationPrefix`) and iOS shows them in the foreground too (rating ids stay
-silent there). Native code carries only the id; one Dart dispatcher `notificationTapRoute(id)` (`app/router.dart`)
+silent there). Native code carries only the id; one Dart dispatcher `notificationTapRoute(id)` (`app/routes.dart`)
 maps `maintenance:` to the Maintenance list and anything else to the rating route.
 Timer keep-awake uses our own small platform channel (`coffee_diary/screen`, ADR-0014, no `wakelock_plus`).
 Home-screen "New brew" shortcut: static Android shortcut / iOS quick action, routed on our own
@@ -52,7 +52,7 @@ lib/
   main.dart
   app/                  # App widget, router, theme wiring
   core/
-    coffee_link/        # coffee_link.dart: link format v1 codec, pure Dart (ADR-0050)
+    coffee_link/        # coffee_link.dart (+ its encode and decode parts): link format v1 codec, pure Dart (ADR-0050)
     data/               # local_reset.dart: LocalReset, deletes the local data, backup paused (ADR-0041);
                         # user_data.dart: hasUserDataProvider (any coffee/bag/brew/grinder/water/recipe; R16)
     db/                 # drift database, tables (tables/), migrations (app_database.steps.dart),
@@ -132,7 +132,7 @@ lib/
     brew/               # diary, brew form, timer (ui/timer/) (F4); R19: compare (data/brew_compare.dart,
                         # ui/brew_compare_screen.dart + brew_compare_pick.dart), brew_form_save.dart (saveBrew),
                         # ui/widgets/ brew_tds_field, brew_grind_hints_field + grind_hint_chips, brew_copied_line,
-                        # brew_voice (+ ui/timer/guide_voice.dart, guide_voice_toggle.dart), brew_timeline_layout
+                        # brew_voice (+ ui/timer/guide_voice.dart), brew_timeline_layout
                         # (pure strip geometry of BrewTimeline); R22 suggestions (ADR-0061):
                         # data/suggestions_providers.dart, ui/suggestions/ (screen, card, trial list, texts,
                         # help), ui/widgets/quick_taste_sheet.dart
@@ -164,9 +164,9 @@ tool/world_map/         # map asset build script + README (source, SHA-256, lice
 
 Each feature: `data/` (repository, queries) and `ui/` (screens, feature widgets, providers).
 No feature imports another feature's `ui/`; cross-feature reuse goes through `core/`.
-Known exceptions (debt, to move into `core/`): `settings/ui/reset_flow.dart` and `share/ui/year_card_screen.dart`
-→ `stats/ui/stats_providers.dart`; `share/data/year_card_mapper.dart` → `stats/ui/stats_format.dart`; `settings/ui/settings_screen.dart` →
-`brew/ui/timer/guide_voice_toggle.dart` (R19). Do not add new ones.
+What several features show lives in `core/ui/`: `share_or_save.dart`, `import_error_dialog.dart`,
+`guide_voice_toggle.dart`; what several features read lives in a feature's `data/` (`stats/data/stats_providers.dart`).
+A screen imports `app/routes.dart` (paths and `leaveMissing`), not `app/router.dart`, which imports every screen.
 Full-screen pages (detail, forms) are top-level go_router routes outside the tab shell.
 
 ## Data model

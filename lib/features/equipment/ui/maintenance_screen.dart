@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/repository_exceptions.dart';
 import '../../../core/equipment/equipment_providers.dart';
@@ -19,6 +18,7 @@ import '../../../core/ui/snack.dart';
 import '../../../core/ui/theme.dart';
 import '../../../core/ui/waiting_page.dart';
 import '../../../core/utils/mass_format.dart';
+import '../../../core/utils/numbers.dart';
 
 /// Lists the maintenance items, due ones first, with "Done today" (ADR-0057).
 class MaintenanceScreen extends ConsumerWidget {
@@ -146,7 +146,9 @@ Color? _barColor(ThemeData theme, AppColors colors, MaintenanceStatus s) {
 String _everyLabel(AppLocalizations l10n, String locale, MaintenanceItem item) {
   final days = item.intervalDays;
   if (days != null) return l10n.maintenanceEveryDays(days);
-  return l10n.maintenanceEveryKg(_kg(locale, item.intervalGrams! / 1000));
+  return l10n.maintenanceEveryKg(
+    formatFieldDecimal(locale, item.intervalGrams! / 1000),
+  );
 }
 
 String _stateLabel(AppLocalizations l10n, MaintenanceStatus s) {
@@ -161,6 +163,3 @@ String _stateLabel(AppLocalizations l10n, MaintenanceStatus s) {
     l10n.unitKilogramsDecimal(s.item.intervalGrams! / 1000),
   );
 }
-
-/// A kilogram interval for "every {kg} kg": up to one decimal.
-String _kg(String locale, double kg) => NumberFormat('0.#', locale).format(kg);

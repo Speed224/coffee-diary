@@ -1,4 +1,4 @@
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/coffee_photo_ui.dart';

@@ -6,12 +6,12 @@ import '../../../core/catalog/catalog_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/mass_format.dart';
+import '../../../core/utils/numbers.dart';
 import '../data/origin_stats.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
+import '../data/stats_providers.dart';
 import '../data/stats_repository.dart';
-import 'stats_format.dart';
-import 'stats_providers.dart';
 
 /// The origin rows of [range] narrowed by [filter] and ordered by [metric],
 /// split for the map, with the origin items they were resolved from; loading
@@ -72,7 +72,7 @@ String mapMetricText(AppLocalizations l10n, MapMetric metric, GroupStat row) =>
       MapMetric.rating =>
         row.rated > 0 && row.averageOverall != null
             ? l10n.mapAverageScore(
-                formatScore(l10n.localeName, row.averageOverall!),
+                formatOneDecimal(l10n.localeName, row.averageOverall!),
               )
             : l10n.ratingNotRated,
     };

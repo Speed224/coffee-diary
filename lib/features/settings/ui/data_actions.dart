@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/backup/backup_providers.dart';
-import '../../../core/export/export_files.dart';
-import '../../../core/export/export_names.dart';
 import '../../../core/export/export_providers.dart';
 import '../../../core/export/import_exception.dart';
 import '../../../core/export/import_reader.dart';
@@ -15,11 +13,11 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/ui/action_tile.dart';
-import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/ui/import_error_dialog.dart';
 import '../../../core/ui/progress_dialog.dart';
+import '../../../core/ui/share_or_save.dart';
 import '../../../core/ui/snack.dart';
-import 'import_error_dialog.dart';
 import 'import_sheet.dart';
 
 /// The strings in the language [settings] will apply; [fallback] when they
@@ -55,84 +53,6 @@ Future<bool> exportData(
   );
 }
 
-/// The type of the ZIP files handed over.
-const String zipMimeType = 'application/zip';
-
-/// Asks Share or Save under [title], then hands over the file [build] makes.
-/// Returns true once the file was shared or saved.
-Future<bool> shareOrSave(
-  BuildContext context,
-  WidgetRef ref, {
-  required String title,
-  required String mimeType,
-  required Future<File> Function() build,
-}) async {
-  final l10n = context.l10n;
-  final files = ref.read(exportFilesProvider);
-  final to = await showPickSheet<ExportDestination>(
-    context: context,
-    title: title,
-    options: ExportDestination.values,
-    labelOf: (d) => switch (d) {
-      ExportDestination.share => l10n.exportShare,
-      ExportDestination.saveAs => l10n.exportSaveAs,
-    },
-    leadingOf: (d) => Icon(switch (d) {
-      ExportDestination.share => Icons.share_outlined,
-      ExportDestination.saveAs => Icons.save_alt,
-    }),
-  );
-  if (to == null || !context.mounted) return false;
-  try {
-    final file = await runWithProgress(
-      context,
-      message: l10n.exportWorking,
-      task: build,
-    );
-    final saved = await files.deliver(file, to.value, mimeType);
-    if (saved && to.value == ExportDestination.saveAs && context.mounted) {
-      snack(context, l10n.exportSaved);
-    }
-    return saved;
-  } on Exception {
-    if (context.mounted) snack(context, l10n.exportFailed);
-    return false;
-  }
-}
-
-/// Shares or saves the ZIP that [pack] makes of the diary files as they are
-/// (ADR-0064): a diary that does not open cannot be exported.
-Future<bool> copyDiaryFiles(
-  BuildContext context,
-  WidgetRef ref, {
-  required String title,
-  required Future<File> Function(File target) pack,
-}) => shareOrSave(
-  context,
-  ref,
-  title: title,
-  mimeType: zipMimeType,
-  build: () async => pack(
-    await ref
-        .read(exportFilesProvider)
-        .newFile(diaryCopyFileName(DateTime.now())),
-  ),
-);
-
-/// Shows [error] as an import problem, whatever its type, with an optional
-/// [note] on what to do next.
-Future<void> showImportProblem(
-  BuildContext context,
-  Exception error, {
-  String? note,
-}) => showImportError(
-  context,
-  note: note,
-  error is ImportException
-      ? error
-      : const ImportException(ImportProblem.failed),
-);
-
 /// The "Import a backup" row: the one name and icon of the import flow, on
 /// the Backup & export page and in Settings while the backup is paused.
 Widget importBackupTile(BuildContext context, WidgetRef ref) => ActionTile(
@@ -141,12 +61,6 @@ Widget importBackupTile(BuildContext context, WidgetRef ref) => ActionTile(
   subtitle: context.l10n.dataImportHint,
   onTap: () => importBackup(context, ref),
 );
-
-/// The icon of exporting a backup; archive icons mean only Archive.
-const IconData exportIcon = Icons.upload_file;
-
-/// The icon of importing a backup.
-const IconData importIcon = Icons.file_open_outlined;
 
 /// Picks a backup file and goes on with [importPlan].
 Future<void> importBackup(BuildContext context, WidgetRef ref) async {

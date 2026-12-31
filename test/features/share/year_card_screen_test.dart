@@ -4,7 +4,7 @@ import 'package:coffee_diary/core/export/export_providers.dart';
 import 'package:coffee_diary/core/platform/file_transfer.dart';
 import 'package:coffee_diary/features/share/ui/year_card.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
-import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
+import 'package:coffee_diary/features/stats/data/stats_providers.dart';
 import 'package:flutter/widgets.dart' show decodeImageFromList;
 import 'package:flutter_test/flutter_test.dart';
 

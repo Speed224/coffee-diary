@@ -10,7 +10,7 @@ import '../../../core/ui/chips_field.dart';
 import '../../../core/ui/handed.dart';
 import '../../../core/ui/icon_action_button.dart';
 import '../../../core/ui/tokens.dart';
-import '../../stats/ui/stats_providers.dart';
+import '../../stats/data/stats_providers.dart';
 import '../data/year_card_mapper.dart';
 import 'card_preview_parts.dart';
 import 'image_share_actions.dart';

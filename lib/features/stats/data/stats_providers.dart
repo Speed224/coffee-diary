@@ -1,16 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/database_provider.dart';
 import '../../../core/utils/clock.dart';
-import '../data/origin_stats.dart';
-import '../data/stats_models.dart';
-import '../data/stats_period.dart';
-import '../data/stats_repository.dart';
-import '../data/world_map.dart';
-import '../data/year_review.dart';
+import 'origin_stats.dart';
+import 'stats_models.dart';
+import 'stats_period.dart';
+import 'stats_repository.dart';
+import 'world_map.dart';
+import 'year_review.dart';
 
 /// The stats repository on the app database.
 final statsRepositoryProvider = Provider<StatsRepository>(
@@ -91,12 +90,6 @@ final statsRangeProvider = Provider.autoDispose
             ),
           );
     });
-
-/// Watches [statsRangeProvider] for the locale's first day of the week.
-AsyncValue<StatsRange?> watchStatsRange(WidgetRef ref, BuildContext context) {
-  final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-  return ref.watch(statsRangeProvider(index == 0 ? 7 : index));
-}
 
 /// What a stats card shows: the chosen period's range and the filters.
 typedef StatsQuery = ({StatsRange range, StatsFilter filter});
