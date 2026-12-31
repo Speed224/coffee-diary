@@ -95,3 +95,5 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
 - Folding dated notes can widen their scope ("on `suggest*` only" became "always"): grep each folded "always/never/only".
 - 2026-12-31: Riverpod 3 retries an `Exception` but not an `Error`: failure tests with `StateError` miss the
   `AsyncLoading`-with-error state real database errors go through.
+- File-swap recovery (ADR-0064): enumerate old files x new files x kill step of the undo itself, not only of the move;
+  ask what an unreadable marker does; a "save a copy" must finish a pending undo first.

@@ -65,6 +65,13 @@ class DiaryRecovery {
     ).apply(plan, ImportMode.replace);
   });
 
+  /// Zips the files of the current diary as they are into [target], once an
+  /// interrupted way out is undone (else some would be in the other folder).
+  Future<File> pack(File target) async {
+    await _undoInterrupted();
+    return packDiary(documents, target);
+  }
+
   Future<OpenedDiary> _openWith(Future<void> Function(AppDatabase) fill) async {
     final db = _open();
     try {
@@ -125,7 +132,7 @@ class DiaryRecovery {
   Future<void> _undo(Directory aside) async {
     final marker = File('${aside.path}/$movingMarker');
     if (marker.existsSync()) {
-      final had = (jsonDecode(await marker.readAsString()) as List).toSet();
+      final had = await _filesIn(marker);
       for (final name in diaryFileNames) {
         final moved = existsAt('${aside.path}/$name');
         if (moved || !had.contains(name)) {
@@ -135,6 +142,18 @@ class DiaryRecovery {
       }
     }
     await aside.delete(recursive: true);
+  }
+
+  /// The files listed in [marker]. An unreadable one counts as listing all of
+  /// them: then nothing is deleted that is not put back.
+  Future<Set<Object?>> _filesIn(File marker) async {
+    try {
+      final json = jsonDecode(await marker.readAsString());
+      if (json is List) return json.toSet();
+    } on Exception catch (e) {
+      debugPrint('Unreadable $movingMarker: $e');
+    }
+    return diaryFileNames.toSet();
   }
 
   Future<void> _move(

@@ -13,7 +13,6 @@ import '../../../core/export/import_reader.dart';
 import '../../../core/export/importer.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
-import '../../../core/recovery/set_aside.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/ui/action_tile.dart';
 import '../../../core/ui/choice_sheet.dart';
@@ -101,20 +100,19 @@ Future<bool> shareOrSave(
   }
 }
 
-/// Shares or saves the diary files in [from] as they are, in one ZIP
+/// Shares or saves the ZIP that [pack] makes of the diary files as they are
 /// (ADR-0064): a diary that does not open cannot be exported.
 Future<bool> copyDiaryFiles(
   BuildContext context,
   WidgetRef ref, {
   required String title,
-  required Directory from,
+  required Future<File> Function(File target) pack,
 }) => shareOrSave(
   context,
   ref,
   title: title,
   mimeType: zipMimeType,
-  build: () async => packDiary(
-    from,
+  build: () async => pack(
     await ref
         .read(exportFilesProvider)
         .newFile(diaryCopyFileName(DateTime.now())),

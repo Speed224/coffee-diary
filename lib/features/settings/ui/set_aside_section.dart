@@ -33,7 +33,7 @@ List<Widget> setAsideSection(
           context,
           ref,
           title: l10n.resetSaveCopy,
-          from: diary.dir,
+          pack: (target) => packDiary(diary.dir, target),
         ),
       ),
       ActionTile(

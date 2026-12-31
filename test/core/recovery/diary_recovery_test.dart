@@ -27,7 +27,8 @@ void main() {
   late File photo;
   late MemoryBackupStateStore backup;
 
-  AppDatabase openFile() => AppDatabase(NativeDatabase(dbFile));
+  AppDatabase openFile() =>
+      AppDatabase(NativeDatabase.createBackgroundConnection(dbFile));
 
   DiaryRecovery rig({AppDatabase Function()? open, BackupStateStore? store}) =>
       DiaryRecovery(
@@ -176,6 +177,26 @@ void main() {
         expect(File('${dbFile.path}-shm').existsSync(), isFalse);
       });
     }
+  }
+
+  for (final marker in ['["coffee_diary.sqlite","photos"]', 'garbage']) {
+    test('killed during the undo (marker: $marker): a copy or the next launch '
+        'finishes it', () async {
+      // The database is back; the photos are not, and the new diary's folder
+      // is still in the way.
+      dbFile.writeAsStringSync('old');
+      photo.writeAsStringSync('new');
+      final aside = '${support.path}/$setAsideFolder/1';
+      File('$aside/photos/p1.jpg')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('photo');
+      File('$aside/$movingMarker').writeAsStringSync(marker);
+
+      await rig().pack(File('${support.path}/copy.zip'));
+      expect(dbFile.readAsStringSync(), 'old');
+      expect(photo.readAsStringSync(), 'photo');
+      expect(Directory(aside).existsSync(), isFalse);
+    });
   }
 
   test('a working diary opens with its settings', () async {

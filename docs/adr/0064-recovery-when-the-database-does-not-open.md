@@ -30,4 +30,7 @@ no space), the app stayed on the launch screen at every start, with no way to re
 ## Consequences
 - When even an empty diary cannot be created (no space), the screen says so and stays: freeing space and trying again,
   or saving a copy and reinstalling, are the only ways on.
+- A kill between pausing the backup and deleting `moving.json` brings the old diary back with its backup paused:
+  safe, and visible in Settings.
+- iOS includes `set_aside/` in the iCloud device backup, like the rest of Application Support.
 - Reminders already scheduled for the old diary still fire; opening one shows that the brew is missing.

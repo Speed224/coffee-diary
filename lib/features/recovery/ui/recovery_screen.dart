@@ -164,7 +164,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                 context,
                 ref,
                 title: l10n.recoverySaveCopy,
-                from: widget.recovery.documents,
+                pack: widget.recovery.pack,
               ),
             ),
             ActionTile(
