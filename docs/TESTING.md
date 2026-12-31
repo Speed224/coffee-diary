@@ -27,11 +27,13 @@ Mandatory tests:
 - Both locales build every screen without missing keys.
 
 Commands: `flutter analyze`, `flutter test`, `flutter test integration_test -d flutter-tester` (headless, no
-device; runs in CI after `flutter test`). On a device/emulator: `flutter test integration_test -d <id>`.
+device; its own job in CI). On a device/emulator: `flutter test integration_test -d <id>`.
 - Run **one** `flutter test` process per worktree, with the default concurrency (about 65 s for the whole
   suite, 2026-12-04). It builds the sqlite3 native asset once and shares it, so it does not race (checked 2026-12-02 from a
   deleted `build/native_assets`). Two `flutter test` processes at once in the same worktree DO race on
-  `build/native_assets` (libsqlite3) and unrelated files fail. CI runs one `flutter test`: nothing to change.
+  `build/native_assets` (libsqlite3) and unrelated files fail. In CI every job has its own machine.
+- CI (`ci.yml`): `static`, `test` (three shares of the test files, `tool/ci/test_shard.sh`) and `integration` run in
+  parallel; `analyze-and-test`, the check `main` requires, passes only when all of them succeeded.
 - Timing: `flutter test -j 1 --file-reporter json:<file>` gives one test at a time with start/done times per
   test (and a `loading` entry per file, the compile); sum them per test and per file to find slow ones.
 - Wait helpers (`untilIdle`, `untilTrue` in `test/helpers/data_ui.dart`) alternate a zero-length real-zone yield
