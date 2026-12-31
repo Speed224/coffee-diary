@@ -73,7 +73,12 @@ this file is the checklist. When the owner decides something new, add a line her
 ## Forms and keyboard
 - While the soft keyboard is open, the first tap outside the field only ends editing; Save, the timer buttons and
   Back act at once (R6).
-- Android Back closes the keyboard first (R2). Save is hidden while the keyboard is open (R2).
+- Android Back closes the keyboard first (R2).
+- While the keyboard is open, a row above it holds **Save** and a "Close keyboard" button beside it, in every form:
+  one tap saves (R25, 2026-12-31, replaces "Save is hidden while the keyboard is open", R2). Owner: "mi rimane lì e
+  devo cliccare fuori e poi salvare" → picked mockup A over a ✓ key alone and over closing by itself after a pause.
+  While the brew timer runs its bar keeps the timer controls. The keyboard's own key on number and time fields is ✓
+  and closes it; only between two fields side by side (Dose → Grammi acqua) it moves to the next one.
 - Search fields that can create say "Search or add"; search is accent- and case-insensitive (R7).
 - Every search field sits at the bottom, in the thumb zone (R7): the choice sheets' last row, Stock's search above
   the navigation, in one row with the camera and + (R21); while typing it rides on the keyboard. Kit: `SearchField` /
@@ -285,7 +290,7 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Mockups (R19, 2026-12-05) approved as shown: "ok a tutto". This includes the coordinator choices: brew again as a
   ↻ icon in the brew detail top bar plus "Rifai questa estrazione" / "Confronta con…" in the menus, copying
   everything except rating, notes and time (finished bag → newest bag of the same coffee); TDS next to "Caffè in
-  tazza", extraction yield computed (TDS × beverage ÷ dose) with "ideale 18–22 %", also in detail tiles and the
+  tazza" (moved in R25), extraction yield computed (TDS × beverage ÷ dose) with "ideale 18–22 %", also in detail tiles and the
   Diary row; compare screen with differing rows tinted brown; voice coach speaker toggle in the guided screen top
   bar, step read 3 s before it starts, system TTS offline; maintenance items every N days or every N kg ground on a
   grinder, "Fatto oggi", notification when due; "Il tuo anno" card in Stats from December (past years always),
@@ -381,6 +386,11 @@ Owner reviewed features seen in similar Play Store apps. Mockups first, then dev
 - Reversed dial: in R24 (spec r24 §9). "ok per le ghiere al contrario", confirmed after learning that the AeroPress
   grinder is not one ("No, aggiungila lo stesso"). A switch on the grinder, "Numero più alto = più fine", off by
   default; no ready-made grinder sets it. CD: it sits in the form's Clicks section, after the step.
+
+## TDS at the end of the form (R25, 2026-12-31)
+- Owner: "il TDS è un parametro davvero di nicchia, non ha senso che stia lì in mezzo alla zona caffè" → picked mockup
+  A: a small "Aggiungi TDS" button after Note, the last thing in the brew form, opens the field; a brew that already
+  has a TDS shows the field open. No setting, detail and Diary unchanged.
 
 ## Tests
 - Tests grow with features but each must check real behaviour, and the suite must stay fast; slow tests are fixed

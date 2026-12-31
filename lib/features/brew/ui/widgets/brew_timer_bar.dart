@@ -5,6 +5,7 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/confirm_dialog.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/icon_action_button.dart';
+import '../../../../core/ui/keyboard_save_bar.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../../../core/utils/durations.dart';
 import '../timer/brew_timer.dart';
@@ -35,10 +36,10 @@ import 'timer_action_button.dart';
 /// and [onEvent] receives every accepted tap.
 ///
 /// While the keyboard is open (`viewInsets.bottom > 0`) it shrinks to one
-/// compact row (time, smaller buttons; 72 dp) so the form keeps room. It
-/// drops Save (like every FormPage, Save hides while typing) and Reset, and
-/// keeps the timer controls (Undo only without a skip-ahead); same
-/// handedness, same 500 ms guard.
+/// compact row (time, smaller buttons; 72 dp) so the form keeps room. Before
+/// the start and while paused it offers Save and "Close keyboard" (R25), and
+/// drops Resume, Undo and Reset; while running it keeps the timer controls
+/// (Undo only without a skip-ahead). Same handedness, same 500 ms guard.
 class BrewTimerBar extends StatefulWidget {
   /// Creates the bar over [timer].
   const BrewTimerBar({
@@ -161,8 +162,8 @@ class _BrewTimerBarState extends State<BrewTimerBar>
   /// - running: Start pour (skip-ahead, when it applies), Pause (unless the
   ///   big button is Pause), Undo;
   /// - paused: Resume (after a live run), Undo, Reset.
-  /// [compact] (keyboard open) drops Save and Reset and keeps at most two:
-  /// Undo only when there is no skip-ahead.
+  /// [compact] (keyboard open) keeps at most two: Undo only when there is no
+  /// skip-ahead, and none while paused (the big button is Save).
   List<TimerActionSpec> _smalls(
     AppLocalizations l10n, {
     required bool compact,
@@ -173,7 +174,7 @@ class _BrewTimerBarState extends State<BrewTimerBar>
     final undo = spec(Icons.undo, l10n.timerUndo, () => _emit(t.undo()));
     switch (t.status) {
       case TimerStatus.idle:
-        return [if (!compact) _saveSpec(l10n)];
+        return [_saveSpec(l10n)];
       case TimerStatus.running:
         final skipPour = t.canSkipToPour;
         final skipStep = t.canSkipStep;
@@ -196,12 +197,12 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           if (t.canUndo && !(compact && skip)) undo,
         ];
       case TimerStatus.paused:
+        if (compact) return const [];
         return [
           if (t.canResume)
             spec(Icons.play_arrow, l10n.timerResume, () => _emit(t.resume())),
           if (t.canUndo) undo,
-          if (t.canReset && !compact)
-            spec(Icons.restart_alt, l10n.timerReset, _reset),
+          if (t.canReset) spec(Icons.restart_alt, l10n.timerReset, _reset),
         ];
     }
   }
@@ -235,42 +236,36 @@ class _BrewTimerBarState extends State<BrewTimerBar>
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
     final hasMarks = timerCaption(l10n, t, segments) == null;
-    // Both factors: a loaded brew (paused, nothing to resume or undo) has no
-    // compact button, so this cell is the whole bar; a Center without a
-    // heightFactor took every dp above the keyboard and left the form 0 high
-    // (owner, rc.13).
+    // Both factors: a Center without a heightFactor takes every dp above the
+    // keyboard and leaves the form 0 high (owner, rc.13).
     final timeCell = running
         ? time
         : _editTimes(
             l10n,
             Center(widthFactor: 1, heightFactor: 1, child: time),
           );
-    // Typing hides Save (FormPage rule): only timer controls stay.
-    final big = t.nextAction == null
-        ? null
-        : timerActionButton(
-            context,
-            _big(l10n),
-            big: true,
-            compact: true,
-            bloom: t.nextIsBloom,
-          );
+    final big = timerActionButton(
+      context,
+      _big(l10n),
+      big: true,
+      compact: true,
+      bloom: t.nextIsBloom,
+    );
     final smalls = [
       for (final spec in _smalls(l10n, compact: true))
         timerActionButton(context, spec, big: false, compact: true),
+      if (!running) const CloseKeyboardButton(),
     ];
-    final outer = big ?? smalls.firstOrNull;
-    final rest = big == null ? smalls.skip(1).toList() : smalls;
     return ActionBarFrame(
       child: Stack(
         children: [
           HandedActionArea(
             dense: true,
             child: HandedActionPair(
-              primary: outer ?? timeCell,
-              secondary: rest.firstOrNull,
-              more: rest.skip(1).toList(),
-              inner: outer == null ? null : timeCell,
+              primary: big,
+              secondary: smalls.firstOrNull,
+              more: smalls.skip(1).toList(),
+              inner: timeCell,
             ),
           ),
           if (hasMarks)

@@ -286,11 +286,14 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `FloatingActionScaffold.clearance` (168 dp + the bottom inset) so the FAB never covers the last field. Save validates, is disabled (grey) while `onSave` runs, always resets
   the flag, and shows `commonSaveError` on `Exception`.
   `onSave` navigates on success.
-  Save **hides while the keyboard is open** (owner, rc.5: a Save floating on the keyboard read as
-  "confirm this field" and left the form); system Back, Done on the last field or a tap outside closes the
-  keyboard and brings it back. Custom `actions` (the brew timer bar) stay in `bottomNavigationBar` (so
-  snackbars float above it), padded by `viewInsets.bottom` because Scaffold never lifts the bottom bar above
-  the keyboard, and hide their own Save there; the body is sized by max(bar, inset) so nothing double-resizes.
+  **While the keyboard is open Save rides on it** (owner, R25; replaces rc.5's "Save hides"): `KeyboardSaveBar`
+  (`keyboard_save_bar.dart`, a dense `HandedActionArea`) holds the Save pill at the hand's side and, on its inner
+  side, the tonal `CloseKeyboardButton` (`keyboard_hide_outlined`, `commonCloseKeyboard`), which only ends the
+  editing, so Save never reads as "confirm this field". The floating Save is back when the keyboard closes. Custom
+  `actions` (the brew timer bar) stay in `bottomNavigationBar` (so snackbars float above it) and show the same two
+  buttons in their own compact row: before the start beside Start, while paused instead of Resume, Undo and Reset;
+  while the timer runs only its controls. Both bars are padded by `viewInsets.bottom` because Scaffold never lifts
+  the bottom bar above the keyboard; the body is sized by max(bar, inset) so nothing double-resizes.
   **First tap ends editing** (owner, round 6; reverses round 5's "one tap acts"): while a text field has focus
   and the soft keyboard is visible, the first tap on the form body outside that field only unfocuses it (the
   keyboard closes); the tapped control (another field, a picker, a chip, a switch, a slider, a row) does not act,
@@ -311,7 +314,8 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   (`EditableTextTapUpOutsideIntent` override) just before the button acts, so a closing sheet or dialog never
   refocuses the last field (which reopened the keyboard). Save cannot double-submit (`_saving`). Scrolling dismisses the keyboard
   (`onDrag`), because the iOS number pad has no Done key. `NumberField` and `DurationField` use
-  `TextInputAction.next` (moves to the next field); single-line text fields keep the default Done (unfocuses);
+  Done (the ✓ key closes the keyboard, R25), or Next at the start of a `FieldPair`, where it moves to the field beside
+  (`FieldPair.inputAction`: Dose → Water grams, pour start → end); single-line text fields keep the default Done (unfocuses);
   multi-line notes keep Enter for new lines (Back closes). Covered by `form_page_keyboard_test.dart` (300 dp
   keyboard at 360x640; the first-tap tests run on Android and iOS). `guardDiscard` adds a PopScope prompt (`commonKeepEditing`); dirty is set by
   `Form.onChanged` or `FormPageController.markDirty()` (for catalog pickers etc.), cleared during save.
@@ -457,7 +461,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   `sortMethods(list, l10n, {lastUsed})` puts used methods first (latest first), then the old order, and
   `MethodField(lastUsed, enabled)` passes it (locked while the timer runs); `BrewValuesFields(extraFields, helperOf, afterOf)` also
   shows fields a stored brew has but the method lacks (R19 `afterOf(field, values)`: a widget right after that field's
-  control, used by the brew form's TDS field and grind-hint chips; the recipe form passes none); `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
+  control, used by the brew form's grind-hint chips; the recipe form passes none); `MethodField` (required, no "Not set") and `GrinderField` (searchable, create on the spot) show active items
   plus the current one; `BrewValuesFields` holds the only `switch (field.input)` that builds *controls*; `brewFieldValueText` in
   `brew_values_format.dart` holds the only one that builds *display text* (different output type, no
   shared body worth extracting, and both are exhaustive so a new `BrewInput` fails to compile in both). The

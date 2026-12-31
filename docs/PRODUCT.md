@@ -502,7 +502,7 @@ stock of coffee bags that decreases as brews are logged.
     the brew menu open a new brew with everything copied except rating, notes, time and TDS (CD). A finished bag
     is replaced by the newest bag of the same coffee (CD: newest by roast date; none left → the old bag stays,
     with its warning).
-  - BT7–BT10 **TDS and extraction yield**: optional "TDS" (%) next to "Coffee in cup"; extraction yield = TDS ×
+  - BT7–BT10 **TDS and extraction yield**: optional "TDS" (%) at the end of the form (R25); extraction yield = TDS ×
     Coffee in cup ÷ dose, "ideal 18–22 %", in the form, the detail tiles and the Diary row ("EY 20,2 %"). CD:
     0.01–30 %, not a recipe value, CSV columns, no colour for out-of-range values.
   - BT11–BT13 **Compare two brews**: "Compare with…" in the brew menu; side by side, differing rows tinted brown.
@@ -551,6 +551,11 @@ stock of coffee bags that decreases as brews are logged.
     "30 scatti (0.6.0)": J-Ultra, K-Ultra, C5 ESP Pro. Not in the CSV.
   - A grinder whose higher numbers are finer has a switch in its form (off by default); suggestions then move the
     dial value the other way.
+
+### Feature round R25 — Keyboard and TDS
+- Owner decisions 2026-12-31 (`OWNER_DECISIONS.md`, "Forms and keyboard" and "TDS at the end of the form"). Save and
+  "Close keyboard" sit above the open keyboard in every form; the ✓ key closes it on number and time fields; the TDS
+  opens from "Add TDS" after the notes. No data change.
 
 ## Out of scope (for now)
 - Accounts, multi-user, server sync of the user's data (R8 only downloads public reference datasets). Imperial

@@ -1,0 +1,1 @@
+Save now stays above the open keyboard in every form, so one tap is enough. A button beside it only closes the keyboard, and so does the check key on number fields. TDS has moved out of the coffee fields: tap "Add TDS" at the end of a brew to enter it.

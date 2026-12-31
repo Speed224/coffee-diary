@@ -5,6 +5,7 @@ import 'confirm_dialog.dart';
 import 'first_tap_ends_editing.dart';
 import 'floating_action_scaffold.dart';
 import 'icon_action_button.dart';
+import 'keyboard_save_bar.dart';
 import 'snack.dart';
 import 'tokens.dart';
 
@@ -25,9 +26,10 @@ class FormPageController {
 
 /// A full-screen form: app bar, scrolling fields and a floating icon-only
 /// Save at the handedness position, with no bar under it (owner, round 7),
-/// or a custom bottom bar (see [actions]). Save hides while the keyboard
-/// is open; text fields end editing with their keyboard action (Next moves
-/// on, Done unfocuses) or with a tap outside the field. While a field is
+/// or a custom bottom bar (see [actions]). While the keyboard is open the
+/// floating Save gives way to a [KeyboardSaveBar] riding on it (R25); text
+/// fields end editing with their keyboard action (Done unfocuses, Next moves
+/// to the field beside) or with a tap outside the field. While a field is
 /// being edited with the soft keyboard showing, the first tap on the rest of
 /// the form only ends the editing ([FirstTapEndsEditing]); Save, the custom
 /// actions and Back act at once.
@@ -73,9 +75,9 @@ class FormPage extends StatefulWidget {
 
   /// Replaces the bottom Save area (e.g. the brew timer bar).
   ///
-  /// Null keeps the floating Save, hidden while the keyboard is open.
-  /// A custom area stays above the keyboard and must hide its own Save
-  /// there (`viewInsets.bottom > 0`). `save` is null while saving and runs
+  /// Null keeps the floating Save ([KeyboardSaveBar] while the keyboard is
+  /// open). A custom area stays above the keyboard and shows its own Save and
+  /// `CloseKeyboardButton` there (`viewInsets.bottom > 0`). `save` is null while saving and runs
   /// the same validate, saving and error path as that button.
   final Widget Function(BuildContext context, VoidCallback? save)? actions;
 
@@ -206,6 +208,7 @@ class _FormPageState extends State<FormPage> {
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final floatingSave = widget.actions == null;
+    final save = _saving ? null : _save;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -231,21 +234,20 @@ class _FormPageState extends State<FormPage> {
             child: FirstTapEndsEditing(child: _body(context, floatingSave)),
           ),
         ),
-        // Save hides while the keyboard is open; Done, Back or a tap outside
-        // the fields closes the keyboard and brings it back.
-        action: floatingSave
-            ? IconFab.save(onPressed: _saving ? null : _save)
-            : null,
-        // Custom [actions] (the brew timer) stay, padded by the inset because
-        // Scaffold never lifts the bottom bar; they hide their own Save. The
+        // The scaffold hides it while the keyboard is open.
+        action: floatingSave ? IconFab.save(onPressed: save) : null,
+        // The bar on the keyboard, or the custom [actions] (the brew timer),
+        // padded by the inset because Scaffold never lifts the bottom bar. The
         // body is sized by max(bar height, inset): no double resize.
-        bottomNavigationBar: floatingSave
+        bottomNavigationBar: floatingSave && keyboard <= 0
             ? null
             // Its buttons (the brew timer) act on the first tap and end the
             // editing (owner, round 6).
             : Padding(
                 padding: EdgeInsets.only(bottom: keyboard),
-                child: widget.actions!(context, _saving ? null : _save),
+                child:
+                    widget.actions?.call(context, save) ??
+                    KeyboardSaveBar(onSave: save),
               ),
       ),
     );

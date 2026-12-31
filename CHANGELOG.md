@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [1.0.0-rc.34] - 2026-12-31
+
+### Changed
+- In every form, Save stays above the open keyboard: one tap saves. A button beside it only closes the keyboard.
+- The key of the number keyboard now closes it. Between two fields side by side, such as Dose and Water grams, it still moves to the next one.
+- TDS is no longer in the middle of the brew form: "Add TDS" at the end opens the field.
+
 ## [1.0.0-rc.33] - 2026-12-25
 
 ### Added

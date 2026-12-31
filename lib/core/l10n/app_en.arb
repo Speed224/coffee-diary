@@ -510,6 +510,10 @@
       }
     }
   },
+  "commonCloseKeyboard": "Close keyboard",
+  "@commonCloseKeyboard": {
+    "description": "Tooltip of the icon button above the keyboard that only closes it."
+  },
   "commonSave": "Save",
   "@commonSave": {
     "description": "Button."
@@ -4118,6 +4122,10 @@
   "brewComparePourCount": "Pours",
   "@brewComparePourCount": {
     "description": "Compare row: number of pours."
+  },
+  "brewAddTds": "Add TDS",
+  "@brewAddTds": {
+    "description": "Button at the end of the brew form that opens the TDS field."
   },
   "fieldTds": "TDS",
   "@fieldTds": {

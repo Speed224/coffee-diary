@@ -20,7 +20,7 @@ const _labels = {
 void main() {
   for (final entry in _labels.entries.take(1)) {
     for (final h in [Handedness.left]) {
-      testWidgets('real brew form, keyboard open: timer stays, Save hides: '
+      testWidgets('real brew form, keyboard open: timer or Save stays: '
           '${entry.key} $h', (tester) async {
         final (start, endPour, bloom, pause) = entry.value;
         final rig = await BrewRig.pump(
@@ -33,7 +33,7 @@ void main() {
         addTearDown(tester.view.resetViewInsets);
         await tester.pump();
 
-        Future<void> check(String state) async {
+        Future<void> check(String state, {required bool save}) async {
           await tester.pump();
           expect(tester.takeException(), isNull, reason: state);
           final bar = find.byType(BrewTimerBar);
@@ -42,13 +42,14 @@ void main() {
             matching: find.bySubtype<ButtonStyleButton>(),
           );
           expect(buttons, findsAtLeastNWidgets(1), reason: state);
-          // Typing hides Save; the timer controls stay.
-          expect(
-            find.descendant(of: bar, matching: find.text('Save')),
-            findsNothing,
-            reason: state,
-          );
-          expect(find.byTooltip('Save'), findsNothing, reason: state);
+          // Save and Close keyboard, except while the timer runs (R25).
+          for (final name in ['Save', 'Close keyboard']) {
+            expect(
+              find.byTooltip(name),
+              save ? findsOneWidget : findsNothing,
+              reason: '$state: $name',
+            );
+          }
           for (final b in buttons.evaluate()) {
             final f = find.byWidget(b.widget);
             expect(f.hitTestable(), findsOneWidget, reason: state);
@@ -64,24 +65,26 @@ void main() {
           );
         }
 
-        await check('idle');
+        await check('idle', save: true);
+        expect(rig.button(start), findsOneWidget);
         await rig.tapTimer(start);
-        await check('running, bloom water');
+        await check('running, bloom water', save: false);
         expect(rig.button(endPour), findsOneWidget);
         expect(find.byTooltip(pause), findsOneWidget);
         await rig.tapTimer(endPour, after: const Duration(seconds: 10));
-        await check('running, bloom');
+        await check('running, bloom', save: false);
         expect(rig.button(bloom), findsOneWidget);
         // Pause is a real, tappable control above the keyboard.
         await rig.tapTimer(pause, after: const Duration(seconds: 20));
         expect(tester.takeException(), isNull);
         expect(rig.awake.isOn, isFalse);
-        await check('paused');
-        expect(find.byTooltip('Resume'), findsOneWidget); // now the outer one
-        // Closing the keyboard brings Save back.
+        await check('paused', save: true);
+        // Closing the keyboard brings the other timer controls back.
+        expect(find.byTooltip('Resume'), findsNothing);
         tester.view.resetViewInsets();
         await tester.pump();
         expect(rig.button('Save'), findsOneWidget);
+        expect(find.byTooltip('Resume'), findsOneWidget);
       });
     }
   }

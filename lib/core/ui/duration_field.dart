@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../brew/brew_timing.dart';
 import '../l10n/l10n.dart';
 import '../utils/durations.dart';
+import 'field_pair.dart';
 import 'theme.dart';
 
 /// Text controller for a [DurationField] that keeps the stored precision.
@@ -158,7 +159,7 @@ class DurationField extends StatelessWidget {
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: const [DurationInputFormatter()],
-      textInputAction: TextInputAction.next,
+      textInputAction: FieldPair.inputAction(context),
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (_) => _validate(l10n),
       decoration: InputDecoration(
