@@ -20,6 +20,11 @@ double? parseDecimal(String input) {
 String formatFieldDecimal(String locale, num? value) =>
     value == null ? '' : NumberFormat('0.#', locale).format(value);
 
+/// [value] with one decimal always shown, in [locale]'s format ("8.4" /
+/// "8,0"): scores, sizes, ratios.
+String formatOneDecimal(String locale, double value) =>
+    NumberFormat('0.0', locale).format(value);
+
 /// A price or cost with two decimals in [locale]'s format and no currency
 /// symbol: prices are plain numbers (ST8).
 String formatAmount(String locale, double value) =>

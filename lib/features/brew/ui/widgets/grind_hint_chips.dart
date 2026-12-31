@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/brew/grind_hints.dart';
@@ -8,6 +7,7 @@ import '../../../../core/equipment/brew_values_format.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/chips_field.dart';
 import '../../../../core/ui/tokens.dart';
+import '../../../../core/utils/numbers.dart';
 
 /// "Used with this coffee": the [hints] as chips under the grind setting,
 /// the one equal to the typed [values] selected; a tap calls [onPicked].
@@ -52,7 +52,7 @@ class GrindHintChips extends StatelessWidget {
       );
       final score = h.averageScore;
       if (score == null) return grind ?? '';
-      final shown = NumberFormat('0.#', locale).format(score);
+      final shown = formatFieldDecimal(locale, score);
       return '$grind · ${l10n.brewGrindHintScore(shown)}';
     }
 

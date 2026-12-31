@@ -11,10 +11,6 @@ import '../data/stats_repository.dart';
 /// Shown where a value is missing.
 const statsNoValue = '–';
 
-/// A score with one decimal in [locale]'s format ("8.4" / "8,4").
-String formatScore(String locale, double value) =>
-    NumberFormat('0.0', locale).format(value);
-
 /// A whole number in [locale]'s format ("1,234" / "1.234").
 String formatCount(String locale, int value) =>
     NumberFormat.decimalPattern(locale).format(value);

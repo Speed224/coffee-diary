@@ -145,7 +145,7 @@ decoration. Green never means "action". Brown/ink carries structure and text.
   folder"; picking the other destination confirms first — owner request 2026-12-01). Export first asks Share / Save to in
   a pick sheet. Every long action runs under the blocking progress dialog; results are SnackBars (import
   results carry Undo). Error text uses `colorScheme.error`; no other status colors. Icons (R8 consistency):
-  export backup `exportIcon` (`upload_file`), import `importIcon` (`file_open`), both in `data_actions.dart`;
+  export backup `exportIcon` (`upload_file`), import `importIcon` (`file_open`), both in `share_or_save.dart`;
   archive icons mean only Archive.
 - **Reset local data** (owner request 2026-12-02, ADR-0041, `reset_flow.dart`): the data page ends with a
   "Start over" section and one destructive `ActionTile` (icon and title in `colorScheme.error`). Step 1 is a
@@ -664,10 +664,10 @@ decoration. Green never means "action". Brown/ink carries structure and text.
 - `widgets/ranking_row.dart` (`RankingRow(label, detail?, fraction, value, caption?, onTap?)`): the average-score
   row: name (+ detail) over an 8 dp bar (`bar` on `track`, filled to `fraction`), value and caption at the end,
   at least 48 dp tall, tappable only with `onTap`.
-- `stats_format.dart`: `formatMass` (under 1,000 g as `850 g` / `18.5 g`, from 1,000 g as `1.2 kg`, rounded to one
-  decimal first), `formatScore`, `formatAmount` (2 decimals, no currency symbol), `formatCount`; always through
-  `intl` with the current locale. The bucket/group labels (`bucketLabel`, `groupLabel`) belong to S2 because they
-  need the S1 enums.
+- `formatMass` (`core/utils/mass_format.dart`; under 1,000 g as `850 g` / `18.5 g`, from 1,000 g as `1.2 kg`, rounded
+  to one decimal first), `formatOneDecimal` and `formatAmount` (`core/utils/numbers.dart`; 2 decimals, no currency
+  symbol), `formatCount` (`stats_format.dart`); always through `intl` with the current locale. The
+  bucket/group labels (`bucketLabel`, `groupLabel`) belong to S2 because they need the S1 enums.
 - Tests (no goldens): `test/features/stats/ui/` at 360x640 in EN and IT, light and dark, text scale 1.3; bars are
   checked through semantics nodes (`find.bySemanticsLabel` does not see painter nodes: walk the `SemanticsNode`
   tree) and `test/helpers/pump_kit.dart`.

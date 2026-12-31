@@ -4,6 +4,7 @@ import '../../../core/backup/backup_state.dart';
 import '../../../core/backup/drive_backup.dart';
 import '../../../core/brew/brew_labels.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/numbers.dart';
 
 /// The one-line status of the automatic backup, for the Settings row and the
 /// data page: running, paused (after a local reset, ADR-0041), error, off,
@@ -48,5 +49,5 @@ String formatBytes(AppLocalizations l10n, String locale, int bytes) {
   if (bytes < 1000000) {
     return l10n.sizeKb('${(bytes / 1000).round().clamp(1, 999)}');
   }
-  return l10n.sizeMb(NumberFormat('0.0', locale).format(bytes / 1000000));
+  return l10n.sizeMb(formatOneDecimal(locale, bytes / 1000000));
 }

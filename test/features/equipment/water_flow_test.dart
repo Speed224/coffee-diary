@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/equipment/water_params.dart';
 import 'package:coffee_diary/core/equipment/water_values.dart';

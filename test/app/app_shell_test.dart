@@ -1,5 +1,5 @@
 import 'package:coffee_diary/app/app.dart';
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/settings/app_settings.dart';
 import 'package:coffee_diary/core/settings/settings_providers.dart';
 import 'package:coffee_diary/core/settings/settings_repository.dart';

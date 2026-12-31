@@ -148,7 +148,7 @@ String suggestionWhy(
 }) {
   final time = _timeClause(l10n, s);
   final hasTime = s.timeS == null ? 'no' : 'yes';
-  String one(double v) => NumberFormat('0.0', locale).format(v);
+  String one(double v) => formatOneDecimal(locale, v);
   String two(double v) => NumberFormat('0.00', locale).format(v);
   final seconds = ((s.to ?? 0) - (s.from ?? 0)).abs().round();
   switch (s.reason) {

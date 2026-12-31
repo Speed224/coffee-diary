@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/catalog/catalog_field.dart';
 import '../../../core/catalog/catalog_kind.dart';
 import '../../../core/db/app_database.dart';

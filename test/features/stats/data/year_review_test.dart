@@ -1,9 +1,9 @@
 import 'package:coffee_diary/core/db/database_provider.dart';
 import 'package:coffee_diary/features/stats/data/stats_models.dart';
 import 'package:coffee_diary/features/stats/data/stats_period.dart';
+import 'package:coffee_diary/features/stats/data/stats_providers.dart';
 import 'package:coffee_diary/features/stats/data/stats_repository.dart';
 import 'package:coffee_diary/features/stats/data/year_review.dart';
-import 'package:coffee_diary/features/stats/ui/stats_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

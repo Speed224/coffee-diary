@@ -6,7 +6,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
 import '../../stats/data/year_review.dart';
-import '../../stats/ui/stats_format.dart';
 import '../ui/year_card.dart';
 
 /// The year card of [review] (BT29): every value formatted for [locale];
@@ -40,9 +39,11 @@ YearCardData yearCardData(
     coffees: totals.coffees,
     origins: review.origins.length,
     roasters: review.roasters,
-    average: average == null ? null : formatScore(locale, average),
+    average: average == null ? null : formatOneDecimal(locale, average),
     bestCoffee: best?.label,
-    bestScore: best == null ? null : formatScore(locale, best.averageOverall!),
+    bestScore: best == null
+        ? null
+        : formatOneDecimal(locale, best.averageOverall!),
     topMethod: topMethod == null ? null : methodLabel(l10n, topMethod),
     topMethodIcon: topMethod?.methodIcon,
     topMethodPercent: topMethod == null ? null : review.topMethodPercent,

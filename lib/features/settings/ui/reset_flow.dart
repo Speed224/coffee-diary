@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/backup/backup_providers.dart';
 import '../../../core/backup/backup_state.dart';
 import '../../../core/data/local_reset.dart';
@@ -17,7 +17,7 @@ import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/section_header.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
-import '../../stats/ui/stats_providers.dart';
+import '../../stats/data/stats_providers.dart';
 import 'backup_location_section.dart';
 import 'backup_status.dart';
 import 'data_actions.dart';

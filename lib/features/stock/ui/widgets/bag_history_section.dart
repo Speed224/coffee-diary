@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/router.dart';
+import '../../../../app/routes.dart';
 import '../../../../core/equipment/brew_method_config.dart';
 import '../../../../core/equipment/method_icon_view.dart';
 import '../../../../core/equipment/method_labels.dart';

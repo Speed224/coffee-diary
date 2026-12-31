@@ -2,16 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/catalog/catalog_labels.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/ui/choice_sheet.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/utils/numbers.dart';
 import '../data/origin_stats.dart';
 import '../data/stats_models.dart';
 import '../data/stats_period.dart';
+import '../data/stats_providers.dart';
 import '../data/stats_repository.dart';
 import '../data/world_map.dart';
 import 'keep_last.dart';
@@ -20,8 +22,7 @@ import 'map/map_legend.dart';
 import 'map/origin_list.dart';
 import 'map/origins_map.dart';
 import 'origin_rows.dart';
-import 'stats_format.dart';
-import 'stats_providers.dart';
+import 'watch_stats_range.dart';
 import 'widgets/stats_filters.dart';
 
 /// Full-screen origins map: map data caption, legend, the framed map and the
@@ -123,7 +124,7 @@ class _OriginsMapScreenState extends ConsumerState<OriginsMapScreen> {
         final avg = r.averageOverall;
         return avg == null
             ? l10n.mapCoffeeLabelUnrated(name, count)
-            : l10n.mapCoffeeLabel(name, count, formatScore(locale, avg));
+            : l10n.mapCoffeeLabel(name, count, formatOneDecimal(locale, avg));
       },
     );
     if (picked != null) await router.push(AppRoutes.coffee(picked.value.key!));

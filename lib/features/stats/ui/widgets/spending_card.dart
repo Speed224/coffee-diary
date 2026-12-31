@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/numbers.dart';
 import '../../data/stats_models.dart';
+import '../../data/stats_providers.dart';
 import '../keep_last.dart';
-import '../stats_providers.dart';
 import 'stats_card.dart';
 
 /// Spending: the bags bought in the period and what they cost; plain numbers,

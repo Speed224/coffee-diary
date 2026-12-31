@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../../../app/routes.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/repository_exceptions.dart';
 import '../../../core/equipment/equipment_providers.dart';

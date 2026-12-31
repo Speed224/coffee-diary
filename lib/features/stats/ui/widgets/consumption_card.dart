@@ -7,9 +7,9 @@ import '../../../../core/ui/chips_field.dart';
 import '../../../../core/utils/mass_format.dart';
 import '../../data/stats_models.dart';
 import '../../data/stats_period.dart';
+import '../../data/stats_providers.dart';
 import '../keep_last.dart';
 import '../stats_format.dart';
-import '../stats_providers.dart';
 import 'stats_card.dart';
 
 /// Consumption per bucket as a bar chart, with a Grams / Brews switch; the

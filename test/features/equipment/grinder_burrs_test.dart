@@ -1,4 +1,4 @@
-import 'package:coffee_diary/app/router.dart';
+import 'package:coffee_diary/app/routes.dart';
 import 'package:coffee_diary/core/db/app_database.dart';
 import 'package:coffee_diary/core/ui/picker_field.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/router.dart';
+import '../../../../app/routes.dart';
 import '../../../../core/brew/blend.dart';
 import '../../../../core/catalog/catalog_chips.dart';
 import '../../../../core/catalog/catalog_kind.dart';

@@ -7,9 +7,10 @@ import '../../../core/ui/tokens.dart';
 import '../../../core/utils/mass_format.dart';
 import '../../../core/utils/numbers.dart';
 import '../data/stats_models.dart';
+import '../data/stats_providers.dart';
 import 'keep_last.dart';
 import 'stats_format.dart';
-import 'stats_providers.dart';
+import 'watch_stats_range.dart';
 import 'widgets/average_card.dart';
 import 'widgets/brew_time_card.dart';
 import 'widgets/consumption_card.dart';
@@ -178,7 +179,9 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
       ),
       SummaryTile(
         label: l10n.statsTileAverage,
-        value: average == null ? statsNoValue : formatScore(locale, average),
+        value: average == null
+            ? statsNoValue
+            : formatOneDecimal(locale, average),
         detail: t.rated > 0 ? l10n.statsRatedCount(t.rated) : null,
       ),
       if (t.pricedBrews > 0)

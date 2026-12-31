@@ -2,16 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/router.dart';
+import '../../../../app/routes.dart';
 import '../../../../core/catalog/catalog_labels.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/ui/handed.dart';
 import '../../../../core/ui/tokens.dart';
 import '../../data/origin_stats.dart';
+import '../../data/stats_providers.dart';
 import '../keep_last.dart';
 import '../map/origins_map.dart';
 import '../origin_rows.dart';
-import '../stats_providers.dart';
 import 'stats_card.dart';
 
 /// The Stats tab's "Origins" card: a static map, the top three countries and

@@ -8,10 +8,10 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/platform/file_transfer.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/handed.dart';
+import '../../../core/ui/import_error_dialog.dart';
 import '../../../core/ui/safe_bottom.dart';
 import '../../../core/ui/tokens.dart';
 import 'backup_status.dart';
-import 'import_error_dialog.dart';
 import 'import_sheet.dart';
 
 /// What the user picked in the found-backup sheet.

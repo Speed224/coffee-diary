@@ -6,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/platform/speech.dart';
 import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/ui/guide_voice_toggle.dart';
 import '../../../../core/ui/snack.dart';
 import '../timer/brew_timer.dart';
 import '../timer/guide_voice.dart';
-import '../timer/guide_voice_toggle.dart';
 
 /// The voice coach of the brew form on [context]'s screen. The strings are
 /// read when a step is due, the "lost" SnackBar only while it is mounted.
