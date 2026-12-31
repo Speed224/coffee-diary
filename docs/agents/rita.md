@@ -105,3 +105,6 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
 - SAF guards: "still loading" and "renamed on create" matter for the folder as well as the file; open the source before
   a `"wt"` target.
 - Pure-move refactors: check ordered blocks, not only a line multiset, and grep who still imports the old file.
+- Release review: read every check on the release commit; `native.yml` can be red while `analyze-and-test` is green.
+- Tests that poll for a reply: a "no answer" value makes `!= "ok"` pass; ask for the exact status.
+- After library updates, dry-run `release.yml` on `main` before the tag: it holds the only iOS release build.
