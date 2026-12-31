@@ -315,21 +315,32 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
     /**
      * Finds or creates the folder, then reports a backup file already there or creates an empty one.
      * Fails closed: a listing still loading, or a create the provider renamed ("… (1).zip": a same-named
-     * file exists that the listing did not show) counts as a backup with unknown metadata. Null when the
+     * file or folder exists that the listing did not show) counts as a backup with unknown metadata. Null when the
      * provider refuses the folder or the file.
      */
     private fun inspectTarget(tree: Uri, fileName: String, folderName: String): Pick? {
-        val dir = resolveDir(tree, folderName) ?: return null
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val dir = findDir(tree, folderName) ?: run {
+            // A folder the listing does not show yet may hold a backup.
+            if (childrenLoading(tree, rootId)) return Pick(unknownBackup)
+            val created = resolveDir(tree, folderName) ?: return null
+            if (displayName(created) != folderName) return renamed(created)
+            created
+        }
         val dirId = DocumentsContract.getDocumentId(dir)
         findChild(tree, dirId, fileName, directory = false)?.let { return Pick(foundBackup(tree, it)) }
         if (childrenLoading(tree, dirId)) return Pick(unknownBackup)
         val created = DocumentsContract.createDocument(activity.contentResolver, dir, "application/zip", fileName)
             ?: return null
-        if (displayName(created) == fileName) return Pick(null)
+        return if (displayName(created) == fileName) Pick(null) else renamed(created)
+    }
+
+    /** The provider gave [created] another name because the wanted one is taken: drop it, assume a backup. */
+    private fun renamed(created: Uri): Pick {
         try {
             DocumentsContract.deleteDocument(activity.contentResolver, created)
         } catch (e: Exception) {
-            // Best effort: an empty stray file.
+            // Best effort: an empty stray file or folder.
         }
         return Pick(unknownBackup)
     }
@@ -553,9 +564,12 @@ class FilesChannel(private val activity: Activity, messenger: BinaryMessenger) {
     }
 
     private fun copyTo(file: File, uri: Uri, mode: String) {
-        val out = activity.contentResolver.openOutputStream(uri, mode)
-            ?: throw FileNotFoundException(uri.toString())
-        out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+        // The source first: opening the target empties the backup it holds.
+        file.inputStream().use { input ->
+            val out = activity.contentResolver.openOutputStream(uri, mode)
+                ?: throw FileNotFoundException(uri.toString())
+            out.use { input.copyTo(it) }
+        }
     }
 
     /** Runs [work] off the main thread and replies on it. */

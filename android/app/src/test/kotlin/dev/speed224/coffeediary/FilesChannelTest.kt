@@ -116,9 +116,8 @@ class FilesChannelTest {
         }
     }
 
-    private fun write(ref: Uri = tree()) = start(
-        "writeBackup", "path" to fresh.path, "ref" to ref.toString(), "fileName" to BACKUP, "folderName" to FOLDER,
-    )()
+    /** As Dart does: the names are the native defaults. */
+    private fun write() = start("writeBackup", "path" to fresh.path, "ref" to tree().toString())()
 
     private fun read(to: File) = start(
         "readBackup", "path" to to.path, "ref" to tree().toString(), "fileName" to BACKUP, "folderName" to FOLDER,
@@ -200,6 +199,23 @@ class FilesChannelTest {
     }
 
     @Test
+    fun `a new backup that is gone leaves the old one`() {
+        grant()
+        oldBackup("old")
+        fresh.delete()
+        assertEquals(status("unavailable"), write())
+        assertEquals("old", backup.readText())
+    }
+
+    @Test
+    fun `a write that breaks is a failure`() {
+        grant()
+        oldBackup("old")
+        storage.broken = true
+        assertEquals(status("failed"), write())
+    }
+
+    @Test
     fun `a missing argument is an error, not a crash`() {
         val error = assertThrows(FlutterException::class.java) { start("writeBackup", "path" to fresh.path)() }
         assertEquals("bad_args", error.code)
@@ -239,7 +255,8 @@ class FilesChannelTest {
     @Test
     fun `what the provider cannot tell counts as a backup`() {
         val unknown = mapOf("size" to null, "modified" to null)
-        // The listing is not complete yet.
+        // The listing of the folder is not complete yet.
+        backup.parentFile!!.mkdir()
         storage.loading = true
         assertEquals(unknown, (choose() as Map<*, *>)["existing"])
         assertFalse(backup.exists())
@@ -247,9 +264,16 @@ class FilesChannelTest {
         // The listing misses a file the provider then refuses to overwrite: the stray copy goes.
         oldBackup("old")
         storage.hidden = BACKUP
-        storage.renameCreated = true
         assertEquals(unknown, (choose() as Map<*, *>)["existing"])
         assertEquals(listOf(BACKUP), backup.parentFile!!.list()!!.toList())
+        assertEquals("old", backup.readText())
+        // The listing misses the whole folder, still loading or not.
+        storage.hidden = FOLDER
+        assertEquals(unknown, (choose() as Map<*, *>)["existing"])
+        storage.loading = true
+        assertEquals(unknown, (choose() as Map<*, *>)["existing"])
+        storage.loading = false
+        assertEquals(listOf(FOLDER), picked.list()!!.toList())
         assertEquals("old", backup.readText())
         // The file is there, its size and date are not known.
         storage.hidden = null
@@ -296,6 +320,17 @@ class FilesChannelTest {
         assertNull(read(target))
         assertArrayEquals(bytes, target.readBytes())
         assertArrayEquals(bytes, backup.readBytes())
+        assertFalse(File(target.path + ".part").exists())
+    }
+
+    @Test
+    fun `a restore that breaks leaves nothing behind`() {
+        oldBackup("old")
+        storage.broken = true
+        val target = File(activity.cacheDir, "restore.zip").apply { writeText("before") }
+        val error = assertThrows(FlutterException::class.java) { read(target) }
+        assertEquals("io", error.code)
+        assertEquals("before", target.readText())
         assertFalse(File(target.path + ".part").exists())
     }
 

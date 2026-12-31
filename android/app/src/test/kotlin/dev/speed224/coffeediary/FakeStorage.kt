@@ -22,10 +22,12 @@ class FakeStorage : DocumentsProvider() {
     lateinit var root: File
     var loading = false
     var refuseCreate = false
-    var renameCreated = false
     var hidden: String? = null
     var refusedMode: String? = null
     var failOpen = false
+
+    /** Files open, but reading and writing them fails. */
+    var broken = false
     var unknownSize = false
     val openedModes = mutableListOf<String>()
 
@@ -78,7 +80,13 @@ class FakeStorage : DocumentsProvider() {
 
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
         if (refuseCreate) throw FileNotFoundException("read-only provider")
-        val name = if (renameCreated) displayName.replace(".zip", " (1).zip") else displayName
+        // As the system's storage does when the name is taken.
+        val taken = File(fileOf(parentDocumentId), displayName).exists()
+        val name = when {
+            !taken -> displayName
+            mimeType == Document.MIME_TYPE_DIR -> "$displayName (1)"
+            else -> displayName.replace(".zip", " (1).zip")
+        }
         val file = File(fileOf(parentDocumentId), name)
         if (mimeType == Document.MIME_TYPE_DIR) file.mkdir() else file.createNewFile()
         return idOf(file)
@@ -96,7 +104,9 @@ class FakeStorage : DocumentsProvider() {
         openedModes += mode
         if (mode == refusedMode) throw IllegalArgumentException("unsupported mode $mode")
         if (failOpen) throw FileNotFoundException(documentId)
-        return ParcelFileDescriptor.open(fileOf(documentId), ParcelFileDescriptor.parseMode(mode))
+        val file = ParcelFileDescriptor.open(fileOf(documentId), ParcelFileDescriptor.parseMode(mode))
+        if (broken) file.close()
+        return file
     }
 }
 

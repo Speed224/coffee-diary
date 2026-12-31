@@ -49,7 +49,8 @@ Native code (`native.yml`, when `android/`, `ios/` or a library changes):
 - Swift: `ios/RunnerTests`, Swift Testing inside the app on a simulator:
   `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=…'`.
 - A test calls the channel through a fake messenger, as Dart does. First covered: the backup folder of
-  `FilesChannel` (choose, write, read); the same cases on both sides.
+  `FilesChannel` (choose, write, read).
+  Send the arguments Dart really sends: extra ones hide the native defaults.
 
 Regression rules (M3):
 - Every form gets at least one phone-size (360x640) test; the tall view alone hides overflow and range bugs.
@@ -203,7 +204,7 @@ Restore from Google Drive (R16, ADR-0053):
   (guard → Restore, Replace with the folder texts, Cancel, unreadable file → message and held, row Undo after a
   guarded restore → held, row Undo after a plain import → not held); `data_transfer_test.dart` (restore marker
   survives a restart, cleared by a plain import); `file_transfer_test.dart` (`existing` map,
-  `readBackup` arguments). The native side has its own tests (below).
+  `readBackup` arguments). The native side has its own tests (above).
 - Review fixes (Undo re-holds, `exists` after "Back up now" shows paused, re-pick while held shows the guard,
   `storageFull` message, stalled download) each get one regression test in these files.
 - The Android backup exclusions (`backup_rules.xml`, `data_extraction_rules.xml`) are XML: checked in review and on

@@ -23,7 +23,7 @@ private final class Messenger: NSObject, FlutterBinaryMessenger {
 }
 
 /// The backup folder of `coffee_diary/files` (ADR-0036, ADR-0053), called as Dart does.
-/// Android has the same cases in `FilesChannelTest.kt`.
+/// Android has its own in `FilesChannelTest.kt`.
 @MainActor
 @Suite(.serialized)
 final class BackupFolderTests {
@@ -72,7 +72,7 @@ final class BackupFolderTests {
   private func write(_ ref: String) async -> String? {
     let reply = await call(
       "writeBackup",
-      ["path": fresh.path, "ref": ref, "fileName": "backup.zip", "folderName": "Coffee Diary"])
+      ["path": fresh.path, "ref": ref])
     return (reply as? [String: Any])?["status"] as? String
   }
 
@@ -176,7 +176,8 @@ final class BackupFolderTests {
 
   @Test func anICloudFileNotDownloadedCountsAsABackup() async throws {
     try oldBackup("")
-    #expect(try await choose()?["existing"] == nil)
+    let empty = try #require(try await choose())
+    #expect(empty["existing"] == nil)
     try fm.removeItem(at: backup)
     let placeholder = backup.deletingLastPathComponent()
       .appendingPathComponent(".backup.zip.icloud")
