@@ -158,9 +158,6 @@ class GrinderScale {
   }
 }
 
-/// [v] to the two decimals a dial value is shown with.
-double roundDial(double v) => (v * 100).round() / 100;
-
 /// The click scale of [g]; null unless min, max and step are all set.
 GrinderScale? scaleOf(Grinder? g) {
   final scale = g?.clickScale;

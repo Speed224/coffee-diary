@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../equipment/brew_style.dart';
+import '../equipment/grind_scale.dart';
 import 'cup_taste.dart';
 import 'dial_in_config.dart';
 import 'dial_in_targets.dart';

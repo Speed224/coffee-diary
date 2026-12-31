@@ -415,7 +415,8 @@ v11 = water conductivity, ADR-0040).
   label styles come only from `ChartStyle` (`lib/core/ui/charts/`, moved there in R22), also used by the origins
   map, the year card and the Suggestions trial-time chart (`BarChart` with a target band).
 - **Suggestions** (R22, ADR-0061, [spec](specs/r22-suggestions.md)): one pure engine (`core/brew/dial_in.dart`)
-  tries its rules in order, the first answer wins; it reads the brews of one coffee set on one method and returns exactly one change with a reason and a confidence.
+  reads the brews of one coffee set on one method, tries its rules in order (the first answer wins) and returns
+  exactly one change with a reason and a confidence.
   Method family = `brewStyle` (flow-through / immersion); per-method and per-roast numbers are const data in
   `dial_in_config.dart` keyed by `BuiltInMethod` (others use the family default), never code branches. Taste reading:
   quick taste, else the rating, else none. The personal grind slope is used only when it agrees with a taste

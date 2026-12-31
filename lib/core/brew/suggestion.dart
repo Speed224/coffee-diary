@@ -1,9 +1,9 @@
 import '../equipment/brew_field.dart';
 import '../equipment/brew_values.dart';
+import '../equipment/grind_scale.dart';
 import '../utils/numbers.dart';
 import 'cup_taste.dart';
 import 'dial_in_config.dart';
-import 'dial_in_trial.dart';
 
 // What the dial-in rules answer (ADR-0061), and how it changes a new brew.
 

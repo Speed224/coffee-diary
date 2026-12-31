@@ -11,7 +11,7 @@ import 'suggestion.dart';
 
 export 'dial_in_config.dart';
 export 'dial_in_targets.dart' show timeTarget;
-export 'dial_in_trial.dart' hide roundDial;
+export 'dial_in_trial.dart';
 export 'suggestion.dart';
 
 /// The dial-in rules (ADR-0061): from the brews of one coffee (or blend) on

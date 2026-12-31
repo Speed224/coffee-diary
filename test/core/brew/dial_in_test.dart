@@ -349,6 +349,14 @@ void main() {
       }
     });
 
+    test('the temperature comes before the refractometer', () {
+      final s = suggestNext([
+        trial(tempC: 80, beverage: 220, tds: 0.9),
+      ], flowCtx(roast: 'light'))!;
+      expect(s.extraction, lessThan(18));
+      expect(s.reason, SuggestionReason.temperature);
+    });
+
     test('a blend of mixed roasts (no roast key) skips the temperature', () {
       final s = suggest([
         trial(tempC: 98, taste: CupTaste.sour, timeS: 180),

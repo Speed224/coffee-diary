@@ -8,8 +8,8 @@ import 'suggestion.dart';
 
 // The bands the dial-in rules aim at (ADR-0061).
 
-/// The time and strength bands of the user's best cups at about [dose] grams;
-/// null where there are too few.
+/// The time and strength bands of the user's best cups; null where there are
+/// too few. Only cups at about [dose] grams count for the time.
 ({IntBand? time, NumBand? tds}) personalBands(
   List<DialInTrial> trials,
   double dose,
