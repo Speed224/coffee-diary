@@ -97,3 +97,4 @@ Fold dated notes into rules at each release. Keep under ~60 lines; Carlo prunes 
   `AsyncLoading`-with-error state real database errors go through.
 - File-swap recovery (ADR-0064): enumerate old files x new files x kill step of the undo itself, not only of the move;
   ask what an unreadable marker does; a "save a copy" must finish a pending undo first.
+- Rules in an ordered list: swap neighbours in a scratch copy; unchanged tests may not pin the order.

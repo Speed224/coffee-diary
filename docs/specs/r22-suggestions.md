@@ -156,6 +156,9 @@ column the user could not have set). `seedFreshInstall` seeds the style from the
 
 ## 3. Rules engine — `lib/core/brew/dial_in.dart` + `dial_in_config.dart` (new, pure Dart, Sergio)
 
+Since 2026-12-31 the engine is split: rules in `dial_in.dart`, moves in `dial_in_reading.dart`, bands in
+`dial_in_targets.dart`, input types in `dial_in_trial.dart`, `Suggestion` and its enums in `suggestion.dart`.
+
 No Flutter, l10n or drift import in `dial_in_config.dart`; `dial_in.dart` imports only `BrewEntry`/`BrewValues`/
 `Grinder` types for the mappers. Texts are built elsewhere (§5.6).
 

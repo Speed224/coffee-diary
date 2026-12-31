@@ -21,7 +21,8 @@ const int maxRpm = 5000;
 /// Most steps a click scale can have.
 const int maxClickSteps = 2000;
 
-double _round2(double v) => (v * 100).round() / 100;
+/// [v] to the two decimals a dial value is kept with.
+double roundDial(double v) => (v * 100).round() / 100;
 
 /// Positions min, min + step, …, max of a grinder adjustment (ADR-0035).
 class GrindScale {
@@ -44,7 +45,7 @@ class GrindScale {
   /// (2 decimals).
   double snap(double value) {
     final index = ((value - min) / step).round().clamp(0, steps);
-    return _round2(min + index * step);
+    return roundDial(min + index * step);
   }
 
   /// This scale widened to contain [value] (stored data outside the range);
@@ -53,8 +54,8 @@ class GrindScale {
     if (value == null || (value >= min && value <= max)) return this;
     final down = value < min ? ((min - value) / step).ceil() : 0;
     final up = value > max ? ((value - max) / step).ceil() : 0;
-    final lo = _round2(min - down * step);
-    final hi = _round2(max + up * step);
+    final lo = roundDial(min - down * step);
+    final hi = roundDial(max + up * step);
     return GrindScale(min: lo, max: hi, step: step);
   }
 }
