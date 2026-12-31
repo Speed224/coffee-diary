@@ -41,8 +41,16 @@ jobs:
       - run: flutter build apk --config-only
       - name: Kotlin tests
         working-directory: android
+        shell: bash # with pipefail
         # No Dart code is needed: skip its build.
-        run: ./gradlew --console=plain :app:testDebugUnitTest -x compileFlutterBuildDebug
+        run: |
+          # Maven Central answers 429 to shared runners at times: only then, wait and go on.
+          for attempt in 1 2 3 4 5; do
+            ./gradlew --console=plain :app:testDebugUnitTest -x compileFlutterBuildDebug 2>&1 | tee gradle.log && exit 0
+            grep -q 'status code 429' gradle.log || exit 1
+            echo "Attempt $attempt: Maven Central is limiting us" && sleep 45
+          done
+          exit 1
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
